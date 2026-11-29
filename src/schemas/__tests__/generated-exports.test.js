@@ -47,6 +47,33 @@ describe('generated OpenAPI Zod schemas', () => {
     expect(detailCrew.shape.comms_username.safeParse('lead1').success).toBe(true);
   });
 
+  test('PossibleMatches describes GET /review/applications/{id}/possible-matches', () => {
+    expect(generated.PossibleMatches).toBeDefined();
+    expect(typeof generated.PossibleMatches.safeParse).toBe('function');
+
+    const match = {
+      source: 'main',
+      id: 'vet-1',
+      type: 'Veteran',
+      name: 'Ada Lovelace',
+      score: 87,
+      reasons: ['Same last name', 'Same birth date'],
+      crossType: false,
+    };
+
+    expect(generated.PossibleMatches.safeParse({ threshold: 50, matches: [match] }).success).toBe(true);
+    expect(generated.PossibleMatches.safeParse({ threshold: 50, matches: [] }).success).toBe(true);
+
+    expect(
+      generated.PossibleMatch.safeParse({ ...match, source: 'review', type: 'GuardianApp', crossType: true }).success
+    ).toBe(true);
+    expect(generated.PossibleMatch.safeParse({ ...match, source: 'other' }).success).toBe(false);
+    expect(generated.PossibleMatch.safeParse({ ...match, type: 'Other' }).success).toBe(false);
+
+    const tooMany = Array.from({ length: 11 }, (_, index) => ({ ...match, id: `vet-${index}` }));
+    expect(generated.PossibleMatches.safeParse({ threshold: 50, matches: tooMany }).success).toBe(false);
+  });
+
   test('form schema modules re-export API schemas without replacing form schemas', () => {
     expect(veteranApiSchema).toBe(generated.Veteran);
     expect(guardianApiSchema).toBe(generated.Guardian);

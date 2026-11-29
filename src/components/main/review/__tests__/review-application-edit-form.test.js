@@ -6,11 +6,21 @@ import { ReviewApplicationEditForm } from '@/components/main/review/review-appli
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({ children, href, target }) => (
+    <a href={href} target={target}>
+      {children}
+    </a>
+  ),
+}));
+
 jest.mock('@/lib/api', () => ({
   api: {
     updateReviewApplication: jest.fn(),
     updateReviewApplicationStatus: jest.fn(),
     acceptReviewApplication: jest.fn(),
+    getReviewApplicationPossibleMatches: jest.fn(),
   },
 }));
 
@@ -72,6 +82,7 @@ describe('ReviewApplicationEditForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCan.mockImplementation(() => true);
+    api.getReviewApplicationPossibleMatches.mockResolvedValue({ threshold: 50, matches: [] });
   });
 
   test('offers Cold War and Gulf War after Vietnam in the war era dropdown', async () => {
@@ -181,6 +192,55 @@ describe('ReviewApplicationEditForm', () => {
     expect(birthLabel.textContent).not.toMatch(/\(Age:/);
 
     jest.useRealTimers();
+  });
+
+  test('shows possible duplicates in the header and still accepts after dismiss', async () => {
+    api.getReviewApplicationPossibleMatches.mockResolvedValue({
+      threshold: 50,
+      matches: [
+        {
+          source: 'main',
+          id: 'vet-9',
+          type: 'Veteran',
+          name: 'Ada Lovelace',
+          score: 87,
+          reasons: ['Same last name'],
+          crossType: false,
+        },
+      ],
+    });
+    api.acceptReviewApplication.mockResolvedValue({
+      application: { ...baseApplication, app_status: 'Accepted' },
+    });
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+
+    const heading = screen.getByRole('heading', { name: 'Veteran application' });
+    const header = heading.closest('.MuiCardContent-root');
+    const alert = await within(header).findByRole('alert', { name: /possible duplicates found/i });
+    expect(alert).not.toHaveAttribute('aria-label');
+    expect(alert.className).toMatch(/MuiAlert-standardWarning/);
+    expect(within(alert).getByRole('link', { name: 'Ada Lovelace' })).toHaveAttribute(
+      'href',
+      '/veterans/details?id=vet-9'
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(within(alert).getByRole('button', { name: /close/i }));
+
+    expect(within(header).queryByText(/possible duplicates found/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    const acceptButton = screen.getByRole('button', { name: /accept into logistics/i });
+    expect(acceptButton).toBeEnabled();
+    await user.click(acceptButton);
+
+    await waitFor(() => {
+      expect(api.acceptReviewApplication).toHaveBeenCalledWith('review-app-1', {
+        app_status_note: '',
+      });
+    });
   });
 
   test('hides accept and disables review actions without those permissions', () => {

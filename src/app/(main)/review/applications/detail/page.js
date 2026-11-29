@@ -28,17 +28,20 @@ export default function Page() {
 
   React.useEffect(() => {
     if (!applicationId) {
+      setApplication(null);
       setError('No application ID provided');
       setLoading(false);
-      return;
+      return undefined;
     }
+
+    setApplication(null);
+    setError(null);
+    setLoading(true);
 
     let cancelled = false;
 
     const load = async () => {
       try {
-        setLoading(true);
-        setError(null);
         const data = await api.getReviewApplication(applicationId);
         if (!cancelled) {
           setApplication(data);

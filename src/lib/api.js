@@ -776,6 +776,18 @@ class ApiClient {
     }
   }
 
+  async getReviewApplicationPossibleMatches(id) {
+    try {
+      const response = await this.request(`/review/applications/${id}/possible-matches`, {
+        method: 'GET',
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to fetch possible matches: ${error.message}`);
+      throw error;
+    }
+  }
+
   async updateReviewApplication(id, data) {
     try {
       const response = await this.request(`/review/applications/${id}`, {
