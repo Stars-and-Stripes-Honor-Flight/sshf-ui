@@ -153,7 +153,7 @@ describe('ReviewPossibleMatches', () => {
     const adaRow = rowFor(alert, 'Ada Lovelace');
     expect(within(adaRow).getByText('Veteran')).toBeInTheDocument();
     expect(adaRow).toHaveTextContent('Logistics');
-    expect(adaRow).toHaveTextContent('87');
+    expect(adaRow).toHaveTextContent('Score: 87');
     expect(adaRow).toHaveTextContent('Same last name, Same birth date');
 
     const gus = within(alert).getByRole('link', { name: 'Gus Hopper' });
@@ -162,7 +162,7 @@ describe('ReviewPossibleMatches', () => {
     const gusRow = rowFor(alert, 'Gus Hopper');
     expect(within(gusRow).getByText('Guardian')).toBeInTheDocument();
     expect(gusRow).toHaveTextContent('Logistics');
-    expect(gusRow).toHaveTextContent('73');
+    expect(gusRow).toHaveTextContent('Score: 73');
     expect(gusRow).toHaveTextContent('Same phone');
 
     const vera = within(alert).getByRole('link', { name: 'Vera Lane' });
@@ -172,7 +172,7 @@ describe('ReviewPossibleMatches', () => {
     expect(within(veraRow).getByText('Veteran')).toBeInTheDocument();
     expect(veraRow).not.toHaveTextContent('Veteran application');
     expect(veraRow).toHaveTextContent('Review queue');
-    expect(veraRow).toHaveTextContent('91');
+    expect(veraRow).toHaveTextContent('Score: 91');
     expect(veraRow).toHaveTextContent('Same last name, Same address');
 
     const gina = within(alert).getByRole('link', { name: 'Gina Ruiz' });
@@ -182,7 +182,7 @@ describe('ReviewPossibleMatches', () => {
     expect(within(ginaRow).getByText('Guardian')).toBeInTheDocument();
     expect(ginaRow).not.toHaveTextContent('Guardian application');
     expect(ginaRow).toHaveTextContent('Review queue');
-    expect(ginaRow).toHaveTextContent('66');
+    expect(ginaRow).toHaveTextContent('Score: 66');
 
     expect(api.getReviewApplicationPossibleMatches).toHaveBeenCalledWith('review-app-1');
   });
@@ -204,7 +204,7 @@ describe('ReviewPossibleMatches', () => {
     renderMatches({ _id: 'review-app-1', app_status: 'New' });
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('87');
+    expect(alert).toHaveTextContent('Score: 87');
     expect(alert).not.toHaveTextContent(/\b50\b/);
     expect(screen.queryByText(/threshold/i)).not.toBeInTheDocument();
   });

@@ -107,7 +107,9 @@ export function ReviewPossibleMatches({ application }) {
             {' · '}
             <Box component="span">{formatMatchSource(match.source)}</Box>
             {' · '}
-            <Box component="span">{match.score}</Box>
+            <Box component="span">
+              Score: {match.score}
+            </Box>
             {match.reasons?.length ? (
               <>
                 {' · '}
