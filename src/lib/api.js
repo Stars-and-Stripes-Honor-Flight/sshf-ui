@@ -776,6 +776,15 @@ class ApiClient {
     }
   }
 
+  /**
+   * Probable duplicates for an application under review.
+   * Stub only: `api-review.test.js` is the spec (issue #301).
+   */
+  async getReviewApplicationPossibleMatches(id) {
+    void id;
+    throw new Error('getReviewApplicationPossibleMatches is not implemented');
+  }
+
   async updateReviewApplication(id, data) {
     try {
       const response = await this.request(`/review/applications/${id}`, {

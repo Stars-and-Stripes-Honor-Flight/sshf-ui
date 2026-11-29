@@ -73,6 +73,39 @@ describe('review application API client', () => {
     expect(JSON.parse(options.body)).toEqual({ app_status_note: 'OK' });
   });
 
+  test('getReviewApplicationPossibleMatches GETs possible-matches and returns the body', async () => {
+    const body = {
+      threshold: 50,
+      matches: [
+        {
+          source: 'review',
+          id: 'app-2',
+          type: 'GuardianApp',
+          name: 'Gina Ruiz',
+          score: 66,
+          reasons: ['Same last name'],
+          crossType: true,
+        },
+      ],
+    };
+    mockFetchWith(body);
+
+    const result = await api.getReviewApplicationPossibleMatches('app-1');
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toContain('/review/applications/app-1/possible-matches');
+    expect(options.method).toBe('GET');
+    expect(result).toEqual(body);
+  });
+
+  test('getReviewApplicationPossibleMatches shows toast and rethrows on failure', async () => {
+    fetchMock = jest.fn().mockRejectedValue(new Error('Network error'));
+    global.fetch = fetchMock;
+
+    await expect(api.getReviewApplicationPossibleMatches('app-1')).rejects.toThrow('Network error');
+    expect(toast.error).toHaveBeenCalledWith('Failed to fetch possible matches: Network error');
+  });
+
   test('acceptReviewApplication shows toast on 409 without generic failure toast', async () => {
     fetchMock = jest.fn().mockResolvedValue({
       ok: false,
