@@ -81,7 +81,7 @@ const sampleBody = {
       type: 'Guardian',
       name: 'Gus Hopper',
       score: 73,
-      reasons: ['Same phone'],
+      reasons: ['Same phone', 'different record type'],
       crossType: true,
     },
     {
@@ -142,8 +142,9 @@ describe('ReviewPossibleMatches', () => {
     api.getReviewApplicationPossibleMatches.mockResolvedValue(sampleBody);
     renderMatches({ _id: 'review-app-1', app_status: 'New' });
 
-    const alert = await screen.findByRole('alert');
+    const alert = await screen.findByRole('alert', { name: /possible duplicates found/i });
     expect(alert).toHaveTextContent('Possible duplicates found');
+    expect(alert).not.toHaveAttribute('aria-label');
     expect(alert.className).toMatch(/MuiAlert-standardWarning/);
     expect(within(alert).getAllByRole('listitem')).toHaveLength(4);
 
@@ -192,7 +193,9 @@ describe('ReviewPossibleMatches', () => {
     renderMatches({ _id: 'review-app-1', app_status: 'New' });
 
     const alert = await screen.findByRole('alert');
-    expect(within(rowFor(alert, 'Gus Hopper')).getByText('Other type')).toBeInTheDocument();
+    const gusRow = rowFor(alert, 'Gus Hopper');
+    expect(within(gusRow).getByText('Other type')).toBeInTheDocument();
+    expect(gusRow).toHaveTextContent('different record type');
     expect(within(rowFor(alert, 'Ada Lovelace')).queryByText('Other type')).not.toBeInTheDocument();
     expect(within(rowFor(alert, 'Vera Lane')).queryByText('Other type')).not.toBeInTheDocument();
     expect(within(rowFor(alert, 'Gina Ruiz')).queryByText('Other type')).not.toBeInTheDocument();
@@ -210,12 +213,22 @@ describe('ReviewPossibleMatches', () => {
   });
 
   test('renders nothing when matches is empty', async () => {
-    api.getReviewApplicationPossibleMatches.mockResolvedValue({ threshold: 50, matches: [] });
+    let resolveMatches;
+    api.getReviewApplicationPossibleMatches.mockReturnValue(
+      new Promise((resolve) => {
+        resolveMatches = resolve;
+      })
+    );
     renderMatches({ _id: 'review-app-1', app_status: 'New' });
 
     await waitFor(() => {
       expect(api.getReviewApplicationPossibleMatches).toHaveBeenCalledWith('review-app-1');
     });
+
+    await act(async () => {
+      resolveMatches({ threshold: 50, matches: [] });
+    });
+    await flushEffects();
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByText(/possible duplicates found/i)).not.toBeInTheDocument();
@@ -288,6 +301,45 @@ describe('ReviewPossibleMatches', () => {
     expect(screen.queryByText(/possible duplicates found/i)).not.toBeInTheDocument();
   });
 
+  test('shows the alert again when a different application is opened after dismiss', async () => {
+    api.getReviewApplicationPossibleMatches.mockImplementation(async (id) => {
+      if (id === 'review-app-2') {
+        return {
+          threshold: 50,
+          matches: [
+            {
+              source: 'main',
+              id: 'vet-2',
+              type: 'Veteran',
+              name: 'Bea Other',
+              score: 80,
+              reasons: ['Same last name'],
+              crossType: false,
+            },
+          ],
+        };
+      }
+      return sampleBody;
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = renderMatches({ _id: 'review-app-1', app_status: 'New' });
+
+    const alert = await screen.findByRole('alert');
+    await user.click(within(alert).getByRole('button', { name: /close/i }));
+    expect(screen.queryByText(/possible duplicates found/i)).not.toBeInTheDocument();
+
+    rerender(
+      <>
+        <ReviewPossibleMatches application={{ _id: 'review-app-2', app_status: 'New' }} />
+        <button type="button">Accept into logistics</button>
+      </>
+    );
+
+    expect(await screen.findByRole('alert', { name: /possible duplicates found/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bea Other' })).toBeInTheDocument();
+  });
+
   test('shows no alert while possible matches are loading', async () => {
     let resolveMatches;
     api.getReviewApplicationPossibleMatches.mockReturnValue(
@@ -309,12 +361,22 @@ describe('ReviewPossibleMatches', () => {
   });
 
   test('shows no alert when loading possible matches fails', async () => {
-    api.getReviewApplicationPossibleMatches.mockRejectedValue(new Error('Network error'));
+    let rejectMatches;
+    api.getReviewApplicationPossibleMatches.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectMatches = reject;
+      })
+    );
     renderMatches({ _id: 'review-app-1', app_status: 'New' });
 
     await waitFor(() => {
       expect(api.getReviewApplicationPossibleMatches).toHaveBeenCalledWith('review-app-1');
     });
+
+    await act(async () => {
+      rejectMatches(new Error('Network error'));
+    });
+    await flushEffects();
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByText(/possible duplicates found/i)).not.toBeInTheDocument();

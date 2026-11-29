@@ -219,6 +219,7 @@ describe('ReviewApplicationEditForm', () => {
     const heading = screen.getByRole('heading', { name: 'Veteran application' });
     const header = heading.closest('.MuiCardContent-root');
     const alert = await within(header).findByRole('alert', { name: /possible duplicates found/i });
+    expect(alert).not.toHaveAttribute('aria-label');
     expect(alert.className).toMatch(/MuiAlert-standardWarning/);
     expect(within(alert).getByRole('link', { name: 'Ada Lovelace' })).toHaveAttribute(
       'href',
