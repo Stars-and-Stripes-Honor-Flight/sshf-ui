@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.0.0
+ * OpenAPI spec version: 2.1.0
  */
 import * as zod from 'zod';
 
@@ -18,6 +18,7 @@ import {
   FutureStatusActivateRequest,
   GenericDocumentWrite,
   Guardian,
+  PossibleMatches,
   QueryRequest,
   QueryResults,
   RecentActivityEntry,
@@ -133,8 +134,7 @@ export const GetDocsIdDiffResponse = DocDiff
 
 
 /**
- * Proxies the CouchDB `flight-csv` list export and returns a CSV file.
- * This export accepts a flight name and an optional role filter.
+ * Returns a flight roster CSV for the selected flight and optional role filter.
  * The response is served as a downloadable CSV attachment.
  * @summary Export flight roster data as CSV
  */
@@ -149,8 +149,7 @@ export const GetExportsFlightResponse = zod.unknown()
 
 
 /**
- * Proxies the CouchDB `callcenterfollowup-csv` list export and returns
- * a CSV file for the selected flight.
+ * Returns a call center follow-up CSV for the selected flight.
  * @summary Export call center follow-up list as CSV
  */
 export const GetExportsCallcenterfollowupQueryParams = zod.object({
@@ -161,8 +160,7 @@ export const GetExportsCallcenterfollowupResponse = zod.unknown()
 
 
 /**
- * Proxies the CouchDB `tourlead-csv` list export and returns
- * a CSV file for the selected flight.
+ * Returns a tour lead CSV for the selected flight.
  * @summary Export tour lead data as CSV
  */
 export const GetExportsTourleadQueryParams = zod.object({
@@ -193,8 +191,9 @@ export const GetFlightsIdAssignmentsResponse = FlightAssignment
  * Adds a specified number of veterans from the waitlist to the flight.
  *
  * The selection follows these rules:
- * - Veterans are taken in order of application date
- * - When a veteran in a group is selected, all group members are added
+ * - Veterans are taken in waitlist order: WWII, then Korea, then Vietnam,
+ *   then all other conflicts by application date. When a veteran in a
+ *   group is selected, all group members are added regardless of tier.
  * - Veterans with paired guardians have their guardian added automatically
  * - Flight history entries are recorded for each assignment
  *
@@ -708,6 +707,17 @@ export const PostReviewApplicationsIdAcceptResponse = ReviewApplicationAcceptRes
 
 
 /**
+ * Loads the review application and searches the logistics and review databases by last name and phone using the match_by_last_name and match_by_phone views (up to 100 CouchDB rows per view key; additional candidates with the same key are not loaded). Returns scored matches at or above MATCH_PROMPT_THRESHOLD (default 50). Query parameters are ignored.
+ * @summary List probable duplicate matches for an application under review
+ */
+export const GetReviewApplicationsIdPossibleMatchesParams = zod.object({
+  "id": zod.string().describe('Review application document ID')
+})
+
+export const GetReviewApplicationsIdPossibleMatchesResponse = PossibleMatches
+
+
+/**
  * Searches for veterans and guardians based on provided criteria.
  * The search can be filtered by status or flight, but not both simultaneously.
  * If status is not 'All', flight filter will be ignored.
@@ -1016,9 +1026,11 @@ export const GetWaitlistVeteranGroupsResponse = zod.array(GetWaitlistVeteranGrou
 
 /**
  * Retrieves paginated waitlist entries from the database.
- * The veteran waitlist shows veterans waiting to be assigned to a flight.
+ * The veteran waitlist shows veterans waiting to be assigned to a flight,
+ * ordered as WWII, then Korea, then Vietnam, then all other conflicts by
+ * application date as defined by the database views.
  * The guardian waitlist shows unpaired guardians waiting to be matched with a veteran.
- * Results are returned in waitlist order as defined by the database views.
+ * Guardian results are returned in waitlist order as defined by the database views.
  * @summary Retrieve waitlist entries for veterans or guardians
  */
 export const getWaitlistQueryOffsetDefault = 0;

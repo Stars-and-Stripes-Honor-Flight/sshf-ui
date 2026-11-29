@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.0.0
+ * OpenAPI spec version: 2.1.0
  */
 
 export * from './addVeteransResult.zod';
@@ -50,6 +50,7 @@ export * from './getRecentActivity500.zod';
 export * from './getRecentActivity503.zod';
 export * from './getRecentActivityParams.zod';
 export * from './getReviewApplications400.zod';
+export * from './getReviewApplicationsIdPossibleMatches400.zod';
 export * from './getReviewApplicationsParams.zod';
 export * from './getSearch500.zod';
 export * from './getSearch503.zod';
@@ -100,6 +101,8 @@ export * from './patchVeteransIdSeat200.zod';
 export * from './patchVeteransIdSeat503.zod';
 export * from './patchVeteransIdSeatBody.zod';
 export * from './patchVeteransIdVaccinatedBody.zod';
+export * from './possibleMatch.zod';
+export * from './possibleMatches.zod';
 export * from './postDocs201.zod';
 export * from './postDocs400.zod';
 export * from './postDocs409.zod';

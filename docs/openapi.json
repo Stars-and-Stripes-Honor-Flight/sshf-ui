@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "SSHF API",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "API for managing veterans documents with Google authentication"
   },
   "servers": [
@@ -3346,6 +3346,73 @@
           }
         }
       },
+      "PossibleMatch": {
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "type",
+          "name",
+          "score",
+          "reasons",
+          "crossType"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "main",
+              "review"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Veteran",
+              "Guardian",
+              "VeteranApp",
+              "GuardianApp"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "crossType": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PossibleMatches": {
+        "type": "object",
+        "required": [
+          "threshold",
+          "matches"
+        ],
+        "properties": {
+          "threshold": {
+            "type": "integer"
+          },
+          "matches": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/PossibleMatch"
+            }
+          }
+        }
+      },
       "DocRevision": {
         "type": "object",
         "required": [
@@ -4157,7 +4224,7 @@
     "/exports/flight": {
       "get": {
         "summary": "Export flight roster data as CSV",
-        "description": "Proxies the CouchDB `flight-csv` list export and returns a CSV file.\nThis export accepts a flight name and an optional role filter.\nThe response is served as a downloadable CSV attachment.\n",
+        "description": "Returns a flight roster CSV for the selected flight and optional role filter.\nThe response is served as a downloadable CSV attachment.\n",
         "tags": [
           "Exports"
         ],
@@ -4247,7 +4314,7 @@
     "/exports/callcenterfollowup": {
       "get": {
         "summary": "Export call center follow-up list as CSV",
-        "description": "Proxies the CouchDB `callcenterfollowup-csv` list export and returns\na CSV file for the selected flight.\n",
+        "description": "Returns a call center follow-up CSV for the selected flight.\n",
         "tags": [
           "Exports"
         ],
@@ -4322,7 +4389,7 @@
     "/exports/tourlead": {
       "get": {
         "summary": "Export tour lead data as CSV",
-        "description": "Proxies the CouchDB `tourlead-csv` list export and returns\na CSV file for the selected flight.\n",
+        "description": "Returns a tour lead CSV for the selected flight.\n",
         "tags": [
           "Exports"
         ],
@@ -4463,7 +4530,7 @@
       },
       "post": {
         "summary": "Add veterans from waitlist to flight",
-        "description": "Adds a specified number of veterans from the waitlist to the flight.\n\nThe selection follows these rules:\n- Veterans are taken in order of application date\n- When a veteran in a group is selected, all group members are added\n- Veterans with paired guardians have their guardian added automatically\n- Flight history entries are recorded for each assignment\n\nEach veteran is saved, then each paired guardian. A CouchDB 409 is\nretried once after the current revision is re-read. If that retry still\nconflicts, the failure is a conflict for that document.\n\nThe response is 200 only when every attempted save succeeds. When a\nveteran or guardian save fails, the status is 409 if any remaining\nfailure is a conflict and 500 otherwise. Both failure responses list\nthe ids that were saved and the ids that failed.\n\nThe veteranCount must be between 1 and 100.\n",
+        "description": "Adds a specified number of veterans from the waitlist to the flight.\n\nThe selection follows these rules:\n- Veterans are taken in waitlist order: WWII, then Korea, then Vietnam,\n  then all other conflicts by application date. When a veteran in a\n  group is selected, all group members are added regardless of tier.\n- Veterans with paired guardians have their guardian added automatically\n- Flight history entries are recorded for each assignment\n\nEach veteran is saved, then each paired guardian. A CouchDB 409 is\nretried once after the current revision is re-read. If that retry still\nconflicts, the failure is a conflict for that document.\n\nThe response is 200 only when every attempted save succeeds. When a\nveteran or guardian save fails, the status is 409 if any remaining\nfailure is a conflict and 500 otherwise. Both failure responses list\nthe ids that were saved and the ids that failed.\n\nThe veteranCount must be between 1 and 100.\n",
         "tags": [
           "Flight Assignments"
         ],
@@ -7103,6 +7170,74 @@
         }
       }
     },
+    "/review/applications/{id}/possible-matches": {
+      "get": {
+        "summary": "List probable duplicate matches for an application under review",
+        "description": "Loads the review application and searches the logistics and review databases by last name and phone using the match_by_last_name and match_by_phone views (up to 100 CouchDB rows per view key; additional candidates with the same key are not loaded). Returns scored matches at or above MATCH_PROMPT_THRESHOLD (default 50). Query parameters are ignored.\n",
+        "tags": [
+          "Review Applications"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "applications:review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Review application document ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked possible matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PossibleMatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid document id or document is not a review application",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Application not found"
+          },
+          "500": {
+            "description": "Server error"
+          },
+          "503": {
+            "description": "Database session unavailable"
+          }
+        }
+      }
+    },
     "/search": {
       "get": {
         "summary": "Search for veterans and guardians",
@@ -8661,7 +8796,7 @@
     "/waitlist": {
       "get": {
         "summary": "Retrieve waitlist entries for veterans or guardians",
-        "description": "Retrieves paginated waitlist entries from the database.\nThe veteran waitlist shows veterans waiting to be assigned to a flight.\nThe guardian waitlist shows unpaired guardians waiting to be matched with a veteran.\nResults are returned in waitlist order as defined by the database views.\n",
+        "description": "Retrieves paginated waitlist entries from the database.\nThe veteran waitlist shows veterans waiting to be assigned to a flight,\nordered as WWII, then Korea, then Vietnam, then all other conflicts by\napplication date as defined by the database views.\nThe guardian waitlist shows unpaired guardians waiting to be matched with a veteran.\nGuardian results are returned in waitlist order as defined by the database views.\n",
         "tags": [
           "Waitlist"
         ],
