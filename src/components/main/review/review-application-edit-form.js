@@ -27,6 +27,7 @@ import { toast } from '@/components/core/toaster';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { Option } from '@/components/core/option';
+import { ReviewPossibleMatches } from '@/components/main/review/review-possible-matches';
 import { ReviewStatusChip } from '@/components/main/review/review-status-chip';
 import { api } from '@/lib/api';
 import { ACCEPT_CONFLICT_MESSAGE, REVIEW_APPLICATION_TYPES, SERVICE_BRANCHES, SHIRT_SIZES, VET_TYPES } from '@/lib/review/constants';
@@ -176,6 +177,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                 Submitted {application.date_time || '—'} · App date {application.app_date || '—'}
                 {application.ip_address ? ` · IP ${application.ip_address}` : ''}
               </Typography>
+              <ReviewPossibleMatches application={application} />
               {acceptMessage ? (
                 <Alert severity={acceptMessage.includes('modified') ? 'warning' : 'success'}>
                   {acceptMessage}
