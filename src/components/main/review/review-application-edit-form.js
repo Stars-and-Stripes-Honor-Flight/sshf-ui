@@ -177,7 +177,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                 Submitted {application.date_time || '—'} · App date {application.app_date || '—'}
                 {application.ip_address ? ` · IP ${application.ip_address}` : ''}
               </Typography>
-              <ReviewPossibleMatches application={application} />
+              <ReviewPossibleMatches key={application._id} application={application} />
               {acceptMessage ? (
                 <Alert severity={acceptMessage.includes('modified') ? 'warning' : 'success'}>
                   {acceptMessage}

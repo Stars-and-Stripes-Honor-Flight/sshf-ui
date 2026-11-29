@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -56,6 +57,10 @@ export function ReviewPossibleMatches({ application }) {
   const appStatus = application?.app_status;
 
   React.useEffect(() => {
+    setDismissed(false);
+  }, [applicationId]);
+
+  React.useEffect(() => {
     if (!canReview || !applicationId || !shouldFetchPossibleMatches(appStatus)) {
       setMatches([]);
       setLoading(false);
@@ -93,11 +98,11 @@ export function ReviewPossibleMatches({ application }) {
     return null;
   }
 
+  const titleId = `review-possible-duplicates-${applicationId}`;
+
   return (
-    <Alert severity="warning" onClose={() => setDismissed(true)} aria-label="Possible duplicates found">
-      <Box component="span" sx={{ display: 'block', fontWeight: 600, mb: 1 }}>
-        Possible duplicates found
-      </Box>
+    <Alert severity="warning" onClose={() => setDismissed(true)} aria-labelledby={titleId}>
+      <AlertTitle id={titleId}>Possible duplicates found</AlertTitle>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {matches.map((match) => (
           <Box component="li" role="listitem" key={`${match.source}-${match.id}`} sx={{ mb: 0.5 }}>
