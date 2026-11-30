@@ -44,6 +44,7 @@ export const NAV_LEAF_PERMISSION = {
   'exports:flight': PERMISSIONS.EXPORTS_READ,
   'exports:callcenter': PERMISSIONS.EXPORTS_READ,
   'exports:tourlead': PERMISSIONS.EXPORTS_READ,
+  reports: PERMISSIONS.EXPORTS_READ,
   'tools:query': PERMISSIONS.RECORDS_READ,
 };
 
@@ -53,6 +54,7 @@ const ROUTE_PERMISSIONS = [
   { prefix: '/flights/create', permission: PERMISSIONS.FLIGHTS_MANAGE },
   { prefix: '/review', permission: PERMISSIONS.APPLICATIONS_REVIEW },
   { prefix: '/exports', permission: PERMISSIONS.EXPORTS_READ },
+  { prefix: '/reports', permission: PERMISSIONS.EXPORTS_READ },
   { prefix: '/tools/query', permission: PERMISSIONS.RECORDS_READ },
   { prefix: '/search-flights', permission: PERMISSIONS.RECORDS_READ },
   { prefix: '/search', permission: PERMISSIONS.RECORDS_READ },

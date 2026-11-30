@@ -77,9 +77,12 @@ export function SideNav({ color = 'evident', items = [] }) {
 
 function renderNavGroups({ items, pathname }) {
   const children = items.reduce((acc, curr) => {
+    const singleLeafSameTitle =
+      curr.items?.length === 1 && curr.items[0]?.title === curr.title && !curr.items[0]?.items;
+
     acc.push(
       <Stack component="li" key={curr.key} spacing={1.5}>
-        {curr.title ? (
+        {curr.title && !singleLeafSameTitle ? (
           <div>
             <Typography sx={{ color: 'var(--NavGroup-title-color)', fontSize: '0.875rem', fontWeight: 500 }}>
               {curr.title}
@@ -100,9 +103,38 @@ function renderNavGroups({ items, pathname }) {
   );
 }
 
+function hoistSingleLeafGroup(node) {
+  const childItems = node.items;
+  if (
+    !Array.isArray(childItems) ||
+    childItems.length !== 1 ||
+    childItems[0].title !== node.title ||
+    !childItems[0].href ||
+    childItems[0].items
+  ) {
+    return null;
+  }
+  const child = childItems[0];
+  return { ...child, icon: node.icon ?? child.icon };
+}
+
 function renderNavItems({ depth = 0, items = [], pathname }) {
   const children = items.reduce((acc, curr) => {
     const { items: childItems, key, ...item } = curr;
+    const hoisted = hoistSingleLeafGroup(curr);
+    if (hoisted) {
+      acc.push(
+        <NavItem
+          depth={depth}
+          forceOpen={false}
+          itemKey={hoisted.key}
+          key={hoisted.key}
+          pathname={pathname}
+          {...hoisted}
+        />
+      );
+      return acc;
+    }
 
     // Open all items with children by default
     const forceOpen = Boolean(childItems);

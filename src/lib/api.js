@@ -860,6 +860,28 @@ class ApiClient {
     return { status: response.status, body };
   }
 
+  async listReports() {
+    const response = await this.request('/reports', {
+      method: 'GET',
+    });
+    return response.json();
+  }
+
+  async runReport(id, params = {}) {
+    const queryParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        queryParams.append(key, String(value));
+      }
+    });
+    const query = queryParams.toString();
+    const path = query ? `/reports/${encodeURIComponent(id)}?${query}` : `/reports/${encodeURIComponent(id)}`;
+    const response = await this.request(path, {
+      method: 'GET',
+    });
+    return response.json();
+  }
+
   // Export tour lead as CSV
   async exportTourLead(flightName = '') {
     try {

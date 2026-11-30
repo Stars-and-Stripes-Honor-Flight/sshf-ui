@@ -148,6 +148,19 @@ export const layoutConfig = {
           ],
         },
         {
+          key: 'reports',
+          title: 'Reports',
+          icon: 'file',
+          items: [
+            {
+              key: 'reports',
+              title: 'Reports',
+              href: paths.main.reports,
+              matcher: { type: 'equals', href: '/reports' },
+            },
+          ],
+        },
+        {
           key: 'tools',
           title: 'Tools',
           icon: 'database',
