@@ -123,14 +123,15 @@ function renderNavItems({ depth = 0, items = [], pathname }) {
     const { items: childItems, key, ...item } = curr;
     const hoisted = hoistSingleLeafGroup(curr);
     if (hoisted) {
+      const { key: hoistedKey, ...hoistedRest } = hoisted;
       acc.push(
         <NavItem
           depth={depth}
           forceOpen={false}
-          itemKey={hoisted.key}
-          key={hoisted.key}
+          itemKey={hoistedKey}
+          key={hoistedKey}
           pathname={pathname}
-          {...hoisted}
+          {...hoistedRest}
         />
       );
       return acc;
