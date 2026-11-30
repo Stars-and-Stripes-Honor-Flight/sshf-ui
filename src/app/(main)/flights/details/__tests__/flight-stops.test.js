@@ -1,6 +1,7 @@
 /**
  * Stops card on the flight details page (issue #306).
- * The card is a region named "Stops". Each list uses textboxes
+ * The card is a region named "Stops" and starts collapsed.
+ * Open it with the header button "Stops", then each list uses textboxes
  * "Alpha stop N" / "Bravo stop N" and buttons "Add Alpha stop",
  * "Remove Alpha stop N", "Move Alpha stop N up", "Move Alpha stop N down"
  * (and the same for Bravo), plus "Save stops".
@@ -76,6 +77,13 @@ function stopsRegion() {
   return screen.getByRole('region', { name: 'Stops' });
 }
 
+async function expandStops(user) {
+  const header = await screen.findByRole('button', { name: 'Stops' });
+  if (header.getAttribute('aria-expanded') !== 'true') {
+    await user.click(header);
+  }
+}
+
 describe('Flight stops card (issue #306)', () => {
   beforeEach(() => {
     mockCan.mockImplementation(() => true);
@@ -97,9 +105,11 @@ describe('Flight stops card (issue #306)', () => {
   });
 
   test('shows the Alpha and Bravo lists from the flight document', async () => {
+    const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).getByRole('textbox', { name: 'Alpha stop 1' })).toHaveValue('IAD');
     expect(within(stops).getByRole('textbox', { name: 'Alpha stop 2' })).toHaveValue('ANC');
     expect(within(stops).getByRole('textbox', { name: 'Bravo stop 1' })).toHaveValue('911');
@@ -110,8 +120,9 @@ describe('Flight stops card (issue #306)', () => {
   test('adds a stop to the list that was clicked', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    await user.click(await screen.findByRole('button', { name: 'Add Bravo stop' }));
+    await user.click(screen.getByRole('button', { name: 'Add Bravo stop' }));
 
     const stops = stopsRegion();
     expect(within(stops).getByRole('textbox', { name: 'Bravo stop 3' })).toHaveValue('');
@@ -121,8 +132,9 @@ describe('Flight stops card (issue #306)', () => {
   test('removes the chosen stop and keeps the other list', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    await user.click(await screen.findByRole('button', { name: 'Remove Alpha stop 1' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Alpha stop 1' }));
 
     const stops = stopsRegion();
     expect(within(stops).getByRole('textbox', { name: 'Alpha stop 1' })).toHaveValue('ANC');
@@ -133,8 +145,9 @@ describe('Flight stops card (issue #306)', () => {
   test('reorders a list and leaves the first move-up control disabled', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).getByRole('button', { name: 'Move Alpha stop 1 up' })).toBeDisabled();
     expect(within(stops).getByRole('button', { name: 'Move Alpha stop 2 down' })).toBeDisabled();
 
@@ -154,9 +167,11 @@ describe('Flight stops card (issue #306)', () => {
         },
       })
     );
+    const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).getByRole('button', { name: 'Add Alpha stop' })).toBeDisabled();
     expect(within(stops).getByRole('button', { name: 'Add Bravo stop' })).toBeEnabled();
     expect(within(stops).getAllByRole('textbox', { name: /Alpha stop/ })).toHaveLength(10);
@@ -165,8 +180,9 @@ describe('Flight stops card (issue #306)', () => {
   test('does not save a label longer than 16 characters', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    const field = await screen.findByRole('textbox', { name: 'Alpha stop 1' });
+    const field = screen.getByRole('textbox', { name: 'Alpha stop 1' });
     await user.clear(field);
     await user.type(field, '12345678901234567');
     await user.click(screen.getByRole('button', { name: 'Save stops' }));
@@ -189,10 +205,12 @@ describe('Flight stops card (issue #306)', () => {
   });
 
   test('disables the stops card when the flight is completed', async () => {
+    const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).getByRole('textbox', { name: 'Alpha stop 1' })).toBeDisabled();
     expect(within(stops).getByRole('button', { name: 'Add Alpha stop' })).toBeDisabled();
     expect(within(stops).getByRole('button', { name: 'Remove Bravo stop 1' })).toBeDisabled();
@@ -201,10 +219,12 @@ describe('Flight stops card (issue #306)', () => {
   });
 
   test('disables the stops card when completed is the legacy string true', async () => {
+    const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: 'true' }));
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).getByRole('textbox', { name: 'Alpha stop 1' })).toBeDisabled();
     expect(within(stops).getByRole('button', { name: 'Save stops' })).toBeDisabled();
   });
@@ -212,8 +232,9 @@ describe('Flight stops card (issue #306)', () => {
   test('saves both lists through updateFlight and keeps the rest of the flight document', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    await user.click(await screen.findByRole('button', { name: 'Save stops' }));
+    await user.click(screen.getByRole('button', { name: 'Save stops' }));
 
     expect(api.updateFlight).toHaveBeenCalledWith('flight-214', {
       _id: 'flight-214',
@@ -230,8 +251,9 @@ describe('Flight stops card (issue #306)', () => {
   test('keeps the untouched list when the other list changes', async () => {
     const user = userEvent.setup();
     render(<Page />);
+    await expandStops(user);
 
-    const alpha = await screen.findByRole('textbox', { name: 'Alpha stop 1' });
+    const alpha = screen.getByRole('textbox', { name: 'Alpha stop 1' });
     await user.clear(alpha);
     await user.type(alpha, 'DCA');
     await user.click(screen.getByRole('button', { name: 'Save stops' }));
@@ -258,8 +280,9 @@ describe('Flight stops card (issue #306)', () => {
     delete documentWithoutStops.stops;
     api.getFlight.mockResolvedValue(documentWithoutStops);
     render(<Page />);
+    await expandStops(user);
 
-    const stops = await screen.findByRole('region', { name: 'Stops' });
+    const stops = stopsRegion();
     expect(within(stops).queryByRole('textbox')).not.toBeInTheDocument();
 
     await user.click(within(stops).getByRole('button', { name: 'Save stops' }));
