@@ -47,6 +47,7 @@ export const paths = {
       callCenterFollowup: '/exports/callcenterfollowup',
       tourLead: '/exports/tourlead'
     },
+    reports: '/reports',
     tools: {
       query: '/tools/query'
     }
