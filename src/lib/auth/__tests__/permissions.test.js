@@ -41,6 +41,10 @@ describe('permission helpers', () => {
     expect(requiredPermissionForPath('/settings/account')).toBeNull();
     expect(requiredPermissionForPath('/')).toBeNull();
   });
+
+  test('requires exports:read for /reports', () => {
+    expect(requiredPermissionForPath('/reports')).toBe(PERMISSIONS.EXPORTS_READ);
+  });
 });
 
 describe('friendlyForbiddenMessage', () => {

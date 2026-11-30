@@ -30,6 +30,7 @@ const PROTECTED_PATHS = [
   '/guardians',
   '/guardians/create',
   '/guardians/details',
+  '/reports',
   '/review/applications',
   '/review/applications/detail',
   '/search',

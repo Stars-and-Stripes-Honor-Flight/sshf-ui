@@ -2,7 +2,7 @@ import * as React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { PERMISSIONS } from '@/lib/auth/permissions';
+import { PERMISSIONS, requiredPermissionForPath } from '@/lib/auth/permissions';
 
 const mockUsePathname = jest.fn();
 const mockUsePermissions = jest.fn();
@@ -110,6 +110,38 @@ describe('FullAccessGuard', () => {
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
     expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
     expect(screen.queryByText(/contact an administrator/i)).not.toBeInTheDocument();
+  });
+
+  test('blocks /reports for a REVIEW user without exports:read', () => {
+    mockUsePermissions.mockReturnValue(
+      permissionsFor([PERMISSIONS.APPLICATIONS_REVIEW])
+    );
+    mockUsePathname.mockReturnValue('/reports');
+
+    render(
+      <FullAccessGuard>
+        <div>Reports content</div>
+      </FullAccessGuard>
+    );
+
+    expect(screen.queryByText('Reports content')).not.toBeInTheDocument();
+    expect(screen.getByText(/exports:read/i)).toBeInTheDocument();
+  });
+
+  test('renders /reports for a user with exports:read', () => {
+    mockUsePermissions.mockReturnValue(
+      permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ])
+    );
+    mockUsePathname.mockReturnValue('/reports');
+
+    render(
+      <FullAccessGuard>
+        <div>Reports content</div>
+      </FullAccessGuard>
+    );
+
+    expect(requiredPermissionForPath('/reports')).toBe(PERMISSIONS.EXPORTS_READ);
+    expect(screen.getByText('Reports content')).toBeInTheDocument();
   });
 
   test('still renders children on settings routes without permissions', () => {
