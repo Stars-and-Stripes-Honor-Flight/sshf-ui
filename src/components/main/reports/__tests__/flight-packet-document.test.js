@@ -24,17 +24,52 @@ jest.mock('@react-pdf/renderer', () => {
   };
 });
 
+const LETTER_WIDTH = 792;
+
+const STOP_LABELS = ['IAD', 'ANC', 'TBD', 'MARINES', 'L/K/V', 'FDR/MLK', 'DCA', 'BWI', 'ORF', 'PHL'];
+
 function propsFor(node) {
   return JSON.parse(node.getAttribute('data-props') || '{}');
 }
 
-function sampleModel() {
-  const rosterColumns = [
+function flatStyle(props) {
+  const style = props?.style;
+  if (Array.isArray(style)) {
+    return Object.assign({}, ...style.filter(Boolean));
+  }
+  return style || {};
+}
+
+function textNodes(root) {
+  return [...root.querySelectorAll('[data-pdf="Text"]')];
+}
+
+function directTexts(view) {
+  return [...view.children].filter((child) => child.getAttribute('data-pdf') === 'Text');
+}
+
+function rosterColumns(stopLabels) {
+  return [
+    { id: 'conflict', label: 'Conflict' },
+    { id: 'branch', label: 'Branch' },
     { id: 'seat', label: 'Seat' },
+    { id: 'medLevel', label: 'Med Level' },
+    { id: 'veteranLast', label: 'Veteran Last' },
+    { id: 'veteranFirst', label: 'Veteran First' },
+    { id: 'guardianLast', label: 'Guardian Last' },
+    { id: 'guardianFirst', label: 'Guardian First' },
     { id: 'tip', label: '$' },
-    { id: 'stop_1', label: 'IAD' },
+    ...stopLabels.map((label, index) => ({ id: `stop_${index + 1}`, label })),
     { id: 'warning', label: 'Warning' },
   ];
+}
+
+function printableColumns(columns) {
+  return columns.filter((column) => column.id !== 'warning' && column.label !== 'Warning');
+}
+
+function sampleModel() {
+  const columns = rosterColumns(['IAD']);
   return {
     banner: ['Alex Example is paired on two buses'],
     buses: [
@@ -53,16 +88,29 @@ function sampleModel() {
         },
         dateLabel: 'May 01, 2026',
         cellBusLabel: 'ALPHA WHITE',
-        rosterColumns,
+        mismatchLegend: '* Bus mismatch',
+        rosterColumns: columns,
         rosterRows: [
-          { kind: 'pair', veteran_last: 'Rivera', guardian_last: 'Nguyen' },
+          {
+            kind: 'pair',
+            mismatch: true,
+            veteranLast: 'Rivera',
+            veteranFirst: 'Alex',
+            guardianLast: 'Nguyen',
+            guardianFirst: 'Blair',
+            warning: 'Rivera is on Alpha White but paired guardian Nguyen is on Bravo Red.',
+          },
           { marker: 'gap' },
-          { kind: 'unpaired', guardian_last: 'Quinn' },
+          { kind: 'unpaired', mismatch: false, guardianLast: 'Quinn', guardianFirst: 'Drew', warning: '' },
         ],
         crew: { rows: [{ position: 'Medical Team', last: 'Example', first: 'Pat' }] },
         cell: {
-          columns: [{ id: 'cell', label: 'Cell number' }],
-          rows: [{ guardian_last: 'Nguyen', cell: '555-0100' }],
+          columns: [
+            { id: 'seat', label: 'Seat' },
+            { id: 'last', label: 'Guardian Last' },
+            { id: 'cellPhone', label: 'Cell number' },
+          ],
+          rows: [{ seat: '1', last: 'Nguyen', cellPhone: '555-0100' }],
         },
       },
       {
@@ -80,13 +128,68 @@ function sampleModel() {
         },
         dateLabel: 'May 01, 2026',
         cellBusLabel: 'ALPHA GREEN',
-        rosterColumns,
-        rosterRows: [{ kind: 'pair', veteran_last: 'Stone', guardian_last: 'Park' }],
+        mismatchLegend: '',
+        rosterColumns: columns,
+        rosterRows: [
+          {
+            kind: 'pair',
+            mismatch: false,
+            veteranLast: 'Stone',
+            veteranFirst: 'Riley',
+            guardianLast: 'Park',
+            guardianFirst: 'Avery',
+            warning: '',
+          },
+        ],
         crew: null,
         cell: {
-          columns: [{ id: 'cell', label: 'Cell number' }],
-          rows: [{ guardian_last: 'Park', cell: '555-0101' }],
+          columns: [
+            { id: 'seat', label: 'Seat' },
+            { id: 'last', label: 'Guardian Last' },
+            { id: 'cellPhone', label: 'Cell number' },
+          ],
+          rows: [{ seat: '2', last: 'Park', cellPhone: '555-0101' }],
         },
+      },
+    ],
+  };
+}
+
+function tenStopModel() {
+  const columns = rosterColumns(STOP_LABELS);
+  return {
+    banner: [],
+    buses: [
+      {
+        meta: {
+          flightDate: '2026-05-01',
+          flightName: 'May 2026',
+          bus: 'Alpha1',
+          busLabel: 'Alpha Red',
+          company: 'North Bus Co',
+          color: 'Red',
+          stops: STOP_LABELS,
+          busCaptain: 'Casey Example',
+          busDriver: '',
+          returnTime: '',
+        },
+        dateLabel: 'May 01, 2026',
+        cellBusLabel: 'ALPHA RED',
+        mismatchLegend: '',
+        rosterColumns: columns,
+        rosterRows: [
+          {
+            kind: 'pair',
+            mismatch: false,
+            veteranLast: 'Abendroth',
+            veteranFirst: 'Example',
+            guardianLast: 'Parker',
+            guardianFirst: 'Quinn',
+            warning: '',
+          },
+        ],
+        crew: null,
+        cell: { columns: [{ id: 'cellPhone', label: 'Cell number' }], rows: [] },
       },
     ],
   };
@@ -95,6 +198,38 @@ function sampleModel() {
 function renderDocument(model = sampleModel()) {
   const { FlightPacketDocument } = require('@/components/main/reports/flight-packet-document');
   return render(<FlightPacketDocument model={model} />);
+}
+
+function headerLabelNodes(page) {
+  return textNodes(page).filter((node) =>
+    printableColumns(rosterColumns(['IAD'])).some((column) => column.label === node.textContent)
+  );
+}
+
+function widthForLabel(page, label) {
+  const node = textNodes(page).find((item) => item.textContent === label);
+  return flatStyle(propsFor(node)).width;
+}
+
+function horizontalPadding(page) {
+  const style = flatStyle(propsFor(page));
+  if (style.paddingHorizontal) return style.paddingHorizontal * 2;
+  return (style.paddingLeft || 0) + (style.paddingRight || 0);
+}
+
+function expectSpreadsheetGrid(page) {
+  const label = textNodes(page).find((node) => node.textContent === 'Seat' || node.textContent === 'Cell number');
+  expect(label).toBeTruthy();
+  const row = label.parentElement;
+  const cells = directTexts(row);
+  expect(cells.length).toBeGreaterThan(1);
+  for (const cell of cells) {
+    const style = flatStyle(propsFor(cell));
+    expect(style.borderRightWidth).toBeGreaterThan(0);
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.width).toEqual(expect.any(Number));
+    expect(propsFor(cell).wrap).not.toBe(false);
+  }
 }
 
 describe('FlightPacketDocument', () => {
@@ -119,6 +254,21 @@ describe('FlightPacketDocument', () => {
     expect(pages[3]).toHaveTextContent('ALPHA GREEN');
   });
 
+  test('prints each roster column header once, from the API columns only', () => {
+    renderDocument();
+
+    const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
+    const labels = textNodes(pages[0]).map((node) => node.textContent);
+    for (const column of printableColumns(rosterColumns(['IAD']))) {
+      expect(labels.filter((label) => label === column.label)).toHaveLength(1);
+    }
+
+    const nameRow = [...pages[0].querySelectorAll('[data-pdf="View"]')].find((view) =>
+      directTexts(view).some((text) => text.textContent === 'Rivera' || text.textContent === 'Rivera *')
+    );
+    expect(directTexts(nameRow)).toHaveLength(printableColumns(rosterColumns(['IAD'])).length);
+  });
+
   test('prints crew on the last roster page, with blank driver and return-time lines', () => {
     renderDocument();
 
@@ -129,6 +279,68 @@ describe('FlightPacketDocument', () => {
     expect(pages[1]).not.toHaveTextContent('Medical Team');
   });
 
+  test('lays out Date, Captain, Group, and Color on their own lines, with room to write driver and return time', () => {
+    renderDocument();
+
+    const page = document.querySelector('[data-pdf="Page"]');
+    const lines = textNodes(page).map((node) => node.textContent);
+
+    expect(lines.some((line) => /^Date\b/.test(line) && !/Captain|Group|Color/.test(line))).toBe(true);
+    expect(lines.some((line) => /^Captain\b/.test(line) && !/Group|Color/.test(line))).toBe(true);
+    expect(lines.some((line) => /^Group\b/.test(line) && !/Color|Captain/.test(line))).toBe(true);
+    expect(lines.some((line) => /^Color\b/.test(line) && !/Captain|Group/.test(line))).toBe(true);
+    expect(lines.some((line) => /Captain/.test(line) && /Group/.test(line) && /Color/.test(line))).toBe(false);
+
+    for (const label of ['Bus Driver Name:', 'Return time:']) {
+      const node = textNodes(page).find((item) => item.textContent.startsWith(label));
+      expect(flatStyle(propsFor(node)).minHeight).toBeGreaterThanOrEqual(16);
+    }
+
+    expect(flatStyle(propsFor(page)).paddingTop).toBeGreaterThanOrEqual(130);
+  });
+
+  test('draws vertical and horizontal grid lines on roster and cell tables', () => {
+    renderDocument();
+
+    const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
+    expectSpreadsheetGrid(pages[0]);
+    expectSpreadsheetGrid(pages[1]);
+
+    const dataRow = [...pages[0].querySelectorAll('[data-pdf="View"]')].find((view) =>
+      directTexts(view).some((text) => text.textContent.startsWith('Rivera'))
+    );
+    for (const cell of directTexts(dataRow)) {
+      const style = flatStyle(propsFor(cell));
+      expect(style.borderRightWidth).toBeGreaterThan(0);
+      expect(style.borderBottomWidth).toBeGreaterThan(0);
+    }
+  });
+
+  test('sizes columns so ten stop headers fit on the page without overlapping the names', () => {
+    renderDocument(tenStopModel());
+
+    const page = document.querySelector('[data-pdf="Page"]');
+    expect(widthForLabel(page, 'Conflict')).toBeLessThanOrEqual(32);
+    expect(widthForLabel(page, 'Branch')).toBeLessThanOrEqual(32);
+    expect(widthForLabel(page, 'Seat')).toBeLessThanOrEqual(28);
+    expect(widthForLabel(page, 'Med Level')).toBeLessThanOrEqual(36);
+    expect(widthForLabel(page, '$')).toBeLessThanOrEqual(18);
+    expect(widthForLabel(page, 'Veteran Last')).toBeGreaterThanOrEqual(60);
+    expect(widthForLabel(page, 'Guardian Last')).toBeGreaterThanOrEqual(60);
+    expect(widthForLabel(page, 'Veteran First')).toBeGreaterThanOrEqual(48);
+    expect(widthForLabel(page, 'Guardian First')).toBeGreaterThanOrEqual(48);
+
+    for (const label of STOP_LABELS) {
+      const width = widthForLabel(page, label);
+      expect(width).toBeGreaterThanOrEqual(30);
+      expect(width).toBeLessThanOrEqual(40);
+    }
+
+    const printed = printableColumns(rosterColumns(STOP_LABELS));
+    const sum = printed.reduce((total, column) => total + widthForLabel(page, column.label), 0);
+    expect(sum + horizontalPadding(page)).toBeLessThanOrEqual(LETTER_WIDTH);
+  });
+
   test('prints the warning banner once', () => {
     renderDocument();
 
@@ -136,6 +348,18 @@ describe('FlightPacketDocument', () => {
       page.textContent.includes('Alex Example is paired on two buses')
     );
     expect(hits).toHaveLength(1);
+  });
+
+  test('drops the Warning column and marks a bus mismatch with an asterisk and a legend', () => {
+    renderDocument();
+
+    const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
+    expect(headerLabelNodes(pages[0]).map((node) => node.textContent)).not.toContain('Warning');
+    expect(pages[0]).toHaveTextContent('Rivera *');
+    expect(pages[0]).toHaveTextContent('* Bus mismatch');
+    expect(pages[0]).not.toHaveTextContent('paired guardian Nguyen');
+    expect(pages[2]).not.toHaveTextContent('Stone *');
+    expect(pages[2]).not.toHaveTextContent('* Bus mismatch');
   });
 
   test('paints a color swatch from meta.color, with a border on White', () => {

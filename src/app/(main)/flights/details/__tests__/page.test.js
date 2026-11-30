@@ -6,6 +6,7 @@ import '@testing-library/jest-dom';
 
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESET_STORAGE_KEY, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
 import { api } from '@/lib/api';
 
 import Page from '../page';
@@ -30,13 +31,19 @@ jest.mock('@/lib/api', () => ({
     }),
     getFlightDetails: jest.fn(),
     getFlightAssignments: jest.fn(),
+    runReport: jest.fn(),
   },
+}));
+
+jest.mock('@/components/main/reports/flight-packet-pdf', () => ({
+  openFlightPacketPdf: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/components/core/toaster', () => ({
   toast: {
     success: jest.fn(),
     error: jest.fn(),
+    warning: jest.fn(),
   },
 }));
 
@@ -1390,6 +1397,125 @@ describe('Print guardian list (issue #262)', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Print guardian list' }));
     expect(await screen.findByRole('dialog', { name: 'Print guardian list' })).toBeInTheDocument();
+  });
+});
+
+describe('Flight packet button (issue #306)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    openFlightPacketPdf.mockClear();
+    openFlightPacketPdf.mockResolvedValue(undefined);
+    api.runReport.mockReset();
+    toast.warning.mockClear();
+    toast.error.mockClear();
+    api.getFlightDetails.mockResolvedValue({
+      flight: {
+        name: 'May 2026',
+        flight_date: '2026-05-01',
+        capacity: 40,
+      },
+      stats: { flight: {}, tours: {}, buses: {} },
+      pairs: [paired],
+    });
+    api.getFlightAssignments.mockResolvedValue({
+      counts: {
+        veterans: 1,
+        guardians: 1,
+        veteransConfirmed: 1,
+        guardiansConfirmed: 1,
+        remaining: 10,
+      },
+    });
+  });
+
+  test('shows Flight packet next to Print guardian list for a user with exports:read', async () => {
+    mockCan.mockImplementation((permission) => permission === 'records:read' || permission === 'exports:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
+
+    render(<Page />);
+
+    const print = await screen.findByRole('button', { name: 'Print guardian list' });
+    const packet = screen.getByRole('button', { name: 'Flight packet' });
+    expect(packet).toBeEnabled();
+    expect(print.compareDocumentPosition(packet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('hides Flight packet from a user without exports:read', async () => {
+    mockCan.mockImplementation((permission) => permission === 'records:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
+
+    render(<Page />);
+
+    expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Flight packet' })).not.toBeInTheDocument();
+  });
+
+  test('keeps Flight packet enabled on a completed flight', async () => {
+    mockCan.mockImplementation((permission) => permission === 'exports:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
+
+    render(<Page />);
+
+    expect(await screen.findByRole('button', { name: 'Flight packet' })).toBeEnabled();
+  });
+
+  test('downloads the flight packet PDF for this flight id and toasts warnings', async () => {
+    const user = userEvent.setup();
+    const result = {
+      warnings: ['Alex Example is paired on two buses'],
+      sections: [{ id: 'roster:Alpha1' }],
+    };
+    mockCan.mockImplementation((permission) => permission === 'exports:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
+    api.runReport.mockResolvedValue(result);
+
+    render(<Page />);
+
+    await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() => {
+      expect(api.runReport).toHaveBeenCalledWith('flight-packet', { flightId: 'flight-214' });
+    });
+    expect(openFlightPacketPdf).toHaveBeenCalledWith(expect.objectContaining({ result }));
+    expect(toast.warning).toHaveBeenCalledWith('Alex Example is paired on two buses');
+  });
+
+  test('disables Flight packet while the report request is in flight', async () => {
+    const user = userEvent.setup();
+    let resolveRun;
+    mockCan.mockImplementation((permission) => permission === 'exports:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
+    api.runReport.mockImplementation(() => new Promise((resolve) => {
+      resolveRun = resolve;
+    }));
+
+    render(<Page />);
+
+    const button = await screen.findByRole('button', { name: 'Flight packet' });
+    await user.click(button);
+
+    expect(screen.getByRole('button', { name: /preparing/i })).toBeDisabled();
+    resolveRun({ warnings: [], sections: [{ id: 'roster:Alpha1' }] });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Flight packet' })).toBeEnabled();
+    });
+  });
+
+  test('toasts a safe error and does not download when the report request throws', async () => {
+    const user = userEvent.setup();
+    mockCan.mockImplementation((permission) => permission === 'exports:read');
+    api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
+    api.runReport.mockRejectedValue(new Error('offline: secret detail'));
+
+    render(<Page />);
+
+    await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Could not prepare the flight packet. Please try again.');
+    });
+    expect(openFlightPacketPdf).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/secret detail/));
   });
 });
 

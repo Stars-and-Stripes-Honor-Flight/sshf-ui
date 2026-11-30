@@ -41,10 +41,23 @@ describe('buildFlightPacketModel', () => {
     expect(alpha.cellBusLabel).toBe('ALPHA GREEN');
   });
 
-  test('keeps roster columns from the section, including the blank tip and stop columns', () => {
+  test('keeps roster columns from the section, including the blank tip and stop columns, and drops Warning', () => {
     const model = buildFlightPacketModel(flightPacketFixture);
     const alpha = model.buses[1];
 
+    expect(alpha.rosterColumns.map((column) => column.id)).toEqual([
+      'conflict',
+      'branch',
+      'seat',
+      'medLevel',
+      'veteranLast',
+      'veteranFirst',
+      'guardianLast',
+      'guardianFirst',
+      'tip',
+      'stop_1',
+      'stop_2',
+    ]);
     expect(alpha.rosterColumns.map((column) => column.label)).toEqual([
       'Conflict',
       'Branch',
@@ -57,8 +70,23 @@ describe('buildFlightPacketModel', () => {
       '$',
       'IAD',
       'ANC',
-      'Warning',
     ]);
+    expect(alpha.rosterColumns.some((column) => column.id === 'warning' || column.label === 'Warning')).toBe(false);
+  });
+
+  test('marks a row with a bus-mismatch warning and adds a legend only for that bus', () => {
+    const model = buildFlightPacketModel(flightPacketFixture);
+    const bravo = model.buses[0];
+    const alpha = model.buses[1];
+    const paired = bravo.rosterRows.find((row) => row.kind === 'pair');
+    const unpaired = bravo.rosterRows.find((row) => row.kind === 'unpaired');
+
+    expect(paired.mismatch).toBe(false);
+    expect(unpaired.mismatch).toBe(true);
+    expect(unpaired.warning).toBe('Alex Example is paired on two buses');
+    expect(bravo.mismatchLegend).toBe('* Bus mismatch');
+    expect(alpha.rosterRows.every((row) => row.mismatch !== true)).toBe(true);
+    expect(alpha.mismatchLegend).toBe('');
   });
 
   test('emits no bus pages when sections are empty', () => {
