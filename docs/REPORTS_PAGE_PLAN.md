@@ -1,7 +1,7 @@
 # Reports page and flight packet (#306)
 
 Planning only. This PR adds no code, no schema sync, and no OpenAPI edit.
-Implementation waits on the [open decisions](#open-decisions). Items 1 and 3–7 there are recommendations pending Steve's approval. Item 2 is decided.
+Steve approved every decision below. Implementation follows those decisions.
 
 Backend contract is already on dev: sshf-api PR #186, [docs/REPORT_REGISTRY_PLAN.md](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-api/blob/main/docs/REPORT_REGISTRY_PLAN.md). The UI prints that JSON. It does not recompute bus labels, conflict codes, branch codes, or med levels.
 
@@ -31,7 +31,7 @@ There is no flight edit form today. Create is `FlightCreateForm` (`POST /flights
 
 ## What implementation adds
 
-Sketch only. Layout choices are in the open decisions.
+Sketch only. Layout choices are the approved decisions.
 
 1. **Reports route.** `src/app/(main)/reports/page.js` at `/reports`, added to `paths.main`. Nav leaf gated by `exports:read`. `ROUTE_PERMISSIONS` gets a `/reports` prefix ahead of any shorter prefix that could swallow it (none does today). The page loads `GET /reports`, lists titles, and builds inputs from `params`. The only param today is `flightId`, rendered as the flight select above. Download PDF calls `GET /reports/{id}` with that `_id`. Empty catalog, empty `sections`, in-flight requests, and errors use the export page's `Alert` and disabled buttons. `warnings` render as a warning `Alert` after a successful run. The page does not call `/exports/*`.
 2. **Client.** `api.listReports()` and `api.runReport(id, params)` on `ApiClient`. Query string is the report's declared params, one key each.
@@ -71,21 +71,21 @@ Manual check before the reports PR merges: one dev flight with `stops.alpha` set
 
 See decision 7. `package.json` is `2.1.0`. The latest GitHub release is `v2.0.0` (2026-11-18). `getUiVersion` reads `package.json` only. No second version file.
 
-## Open decisions
+## Decisions
 
-1. **On-screen preview.** Recommend no roster grid. After a successful run, show `warnings` in an `Alert` and download the PDF. `sections: []` is an info alert and no file. A generic table can wait until a second report needs to be read on screen.
+1. **On-screen preview. APPROVED.** No roster grid. After a successful run, show `warnings` in an `Alert` and download the PDF. `sections: []` is an info alert and no file. A generic table can wait until a second report needs to be read on screen.
 
-2. **CSV export. DECIDED (Steve).** PDF only. No per-section CSV and no zip. A CSV or zip download can be filed as a later issue if someone asks.
+2. **CSV export. APPROVED.** PDF only. No per-section CSV and no zip. A CSV or zip download can be filed as a later issue if someone asks.
 
-3. **Where Alpha and Bravo stops are edited.** There is no flight edit form. Recommend a Stops card on the flight details page, shown only when `can(flights:manage)`. Two ordered lists, one text field per label, with add, remove, and move. Cap 10 fields. Not a comma-separated box: order is the column index, and labels may contain spaces. Disabled when the flight is completed, using the same `true` / `'true'` check as the roster. Create flight stays without stops. The API stores `{ alpha: [], bravo: [] }` when the field is omitted. Do not build an editor for name, date, or capacity in this issue.
+3. **Where Alpha and Bravo stops are edited. APPROVED.** There is no flight edit form. A Stops card on the flight details page, shown only when `can(flights:manage)`. Two ordered lists, one text field per label, with add, remove, and move. Cap 10 fields. Not a comma-separated box: order is the column index, and labels may contain spaces. Disabled when the flight is completed, using the same `true` / `'true'` check as the roster. Create flight stays without stops. The API stores `{ alpha: [], bravo: [] }` when the field is omitted. Do not build an editor for name, date, or capacity in this issue.
 
-4. **Nav placement.** Recommend a new group **Reports** after Exports, icon key `file` (already in `nav-icons.js`), one leaf **Reports** at `/reports`, `exports:read`. Do not add it under Exports. Those three pages download server files by flight name. This page runs `/reports/{id}` by document id. READ users see it. REVIEW and MEDICAL do not.
+4. **Nav placement. APPROVED.** A new group **Reports** after Exports, icon key `file` (already in `nav-icons.js`), one leaf **Reports** at `/reports`, `exports:read`. Do not add it under Exports. Those three pages download server files by flight name. This page runs `/reports/{id}` by document id. READ users see it. REVIEW and MEDICAL do not.
 
-5. **Generic rendering versus flight-packet rendering.** Recommend one page driven by the catalog. `flightId` is the only param control. A report id of `flight-packet` gets the PDF opener. Later reports are listed and are not downloadable until their own issue adds a PDF. No generic CSV. A param name other than `flightId` disables Download and says this report cannot be run from the page yet. Do not build Meal Needs or Email Addresses.
+5. **Generic rendering versus flight-packet rendering. APPROVED.** One page driven by the catalog. `flightId` is the only param control. A report id of `flight-packet` gets the PDF opener. Later reports are listed and are not downloadable until their own issue adds a PDF. No generic CSV. A param name other than `flightId` disables Download and says this report cannot be run from the page yet. Do not build Meal Needs or Email Addresses.
 
-6. **PDF fonts, color, and page breaks.** Recommend staying on Helvetica and Helvetica-Bold, landscape US Letter, same as the guardian list. No new font files. Treat `meta.color` as a small header swatch, not a full-page fill: Red `#C8102E`, White `#FFFFFF` with a black border, Blue `#0033A0`, Green `#00843D`, Gold `#C4A35A`. Each bus starts a new page. The roster may flow onto extra pages with the header repeated. The cell list is the next page. The crew footer sits on the last roster page of that bus, after the unpaired rows. Column widths and the checkbox drawing wait until the manual PDF check. Shrink below the guardian list's 8pt only if a 10-stop roster overflows Letter. Do not switch to tabloid unless that check fails.
+6. **PDF fonts, color, and page breaks. APPROVED.** Helvetica and Helvetica-Bold, landscape US Letter, same as the guardian list. No new font files. Treat `meta.color` as a small header swatch, not a full-page fill: Red `#C8102E`, White `#FFFFFF` with a black border, Blue `#0033A0`, Green `#00843D`, Gold `#C4A35A`. Each bus starts a new page. The roster may flow onto extra pages with the header repeated. The cell list is the next page. The crew footer sits on the last roster page of that bus, after the unpaired rows. Column widths and the checkbox drawing wait until the manual PDF check. Shrink below the guardian list's 8pt only if a 10-stop roster overflows Letter. Do not switch to tabloid unless that check fails.
 
-7. **Split PRs, and the 2.1.0 version.** Recommend two implementation PRs after this plan, both inside unreleased `2.1.0`. No version bump.
+7. **Split PRs, and the 2.1.0 version. APPROVED.** Two implementation PRs after this plan, both inside unreleased `2.1.0`. No version bump.
    - First: `npm run sync-schemas`, then the stops card and its tests. Roll-call columns are empty until stops can be saved. Generated report schemas may land here unused.
    - Second: Reports page, API methods, PDF, and their tests.
    Do not combine them. The stops card is usable without the packet, and the packet PR should not also be the schema-sync review.
