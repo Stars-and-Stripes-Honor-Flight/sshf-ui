@@ -1887,6 +1887,26 @@
             "default": false,
             "description": "Whether the flight is completed"
           },
+          "stops": {
+            "type": "object",
+            "description": "Optional roll-call stop labels shared by bus company. Staff enter the lists from the Tour Lead plan. The roster $ tip column is not a stop.",
+            "properties": {
+              "alpha": {
+                "type": "array",
+                "description": "Stop labels for Alpha buses (from the Tour Lead plan).",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "bravo": {
+                "type": "array",
+                "description": "Stop labels for Bravo buses (from the Tour Lead plan).",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "metadata": {
             "type": "object",
             "properties": {
@@ -3730,6 +3750,150 @@
             "description": "Any flight status that begins with Future-"
           }
         }
+      },
+      "ReportCatalog": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "params": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "params"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reports"
+        ]
+      },
+      "ReportResult": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "meta": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "type"
+                    ]
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "group",
+                "columns",
+                "rows"
+              ]
+            }
+          }
+        },
+        "required": [
+          "report",
+          "params",
+          "warnings",
+          "sections"
+        ]
       }
     }
   },
@@ -6712,6 +6876,131 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "get": {
+        "summary": "List reports available to the caller",
+        "tags": [
+          "Reports"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "exports:read",
+        "responses": {
+          "200": {
+            "description": "Report catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      }
+    },
+    "/reports/{id}": {
+      "get": {
+        "summary": "Run a registered report",
+        "description": "Runs one report by id. For flight-packet, pass flightId as the flight\ndocument _id (the same id as GET /flights/{id}), not the flight name.\n",
+        "tags": [
+          "Reports"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "exports:read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Report id"
+          },
+          {
+            "in": "query",
+            "name": "flightId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Flight document id for flight-packet"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid report parameters or document id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          },
+          "404": {
+            "description": "Report or flight not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database session error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

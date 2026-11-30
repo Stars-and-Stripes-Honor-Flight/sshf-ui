@@ -20,6 +20,10 @@ export const Flight = zod.object({
   "flight_date": zod.string().regex(flightFlightDateRegExp).describe('Flight date in YYYY-MM-DD format'),
   "capacity": zod.number().int().min(1).describe('Flight capacity (required, positive integer)'),
   "completed": zod.boolean().default(flightCompletedDefault).describe('Whether the flight is completed'),
+  "stops": zod.object({
+  "alpha": zod.array(zod.string()).optional().describe('Stop labels for Alpha buses (from the Tour Lead plan).'),
+  "bravo": zod.array(zod.string()).optional().describe('Stop labels for Bravo buses (from the Tour Lead plan).')
+}).optional().describe('Optional roll-call stop labels shared by bus company. Staff enter the lists from the Tour Lead plan. The roster $ tip column is not a stop.'),
   "metadata": zod.object({
   "created_at": zod.string().datetime({"offset":true}).optional().describe('Creation timestamp'),
   "created_by": zod.string().optional().describe('User who created the record'),
