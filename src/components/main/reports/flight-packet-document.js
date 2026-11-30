@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 
+import { cellColumnWidth, rosterColumnWidth } from '@/components/main/reports/flight-packet-layout';
+import { printableRosterColumns } from '@/components/main/reports/flight-packet-model';
+
 const COLOR_SWATCH = {
   Red: { backgroundColor: '#C8102E' },
   White: { backgroundColor: '#FFFFFF', border: '1pt solid #000000' },
@@ -11,22 +14,24 @@ const COLOR_SWATCH = {
 
 const styles = StyleSheet.create({
   page: {
-    paddingTop: 72,
-    paddingBottom: 40,
+    paddingTop: 132,
+    paddingBottom: 36,
     paddingHorizontal: 28,
     fontFamily: 'Helvetica',
     fontSize: 8,
   },
-  header: {
+  cellPage: {
+    paddingTop: 48,
+    paddingBottom: 36,
+    paddingHorizontal: 28,
+    fontFamily: 'Helvetica',
+    fontSize: 8,
+  },
+  fixedHeader: {
     position: 'absolute',
     top: 16,
     left: 28,
     right: 28,
-  },
-  title: {
-    fontSize: 11,
-    fontFamily: 'Helvetica-Bold',
-    marginBottom: 4,
   },
   headerRow: {
     flexDirection: 'row',
@@ -38,35 +43,36 @@ const styles = StyleSheet.create({
     height: 12,
     marginRight: 6,
   },
-  row: {
-    flexDirection: 'row',
-    borderBottomWidth: 0.4,
-    borderBottomColor: '#cccccc',
-    paddingVertical: 2,
-  },
-  headerLine: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#000000',
-    paddingBottom: 2,
-    marginBottom: 2,
-  },
-  cell: {
-    paddingRight: 3,
-    flexGrow: 0,
-  },
-  headerCell: {
+  title: {
+    fontSize: 11,
     fontFamily: 'Helvetica-Bold',
+    marginBottom: 4,
+  },
+  metaLine: {
+    marginBottom: 3,
     fontSize: 8,
   },
-  gap: {
-    height: 6,
-    marginVertical: 4,
+  writeLine: {
+    marginBottom: 6,
+    fontSize: 8,
+    minHeight: 16,
   },
   banner: {
     fontFamily: 'Helvetica-Bold',
     marginBottom: 6,
     fontSize: 9,
+  },
+  legend: {
+    marginBottom: 4,
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+  },
+  tableRow: {
+    flexDirection: 'row',
+  },
+  gap: {
+    height: 6,
+    marginVertical: 4,
   },
   crewBlock: {
     marginTop: 12,
@@ -78,43 +84,67 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 2,
   },
-  blankLine: {
-    marginTop: 4,
-    marginBottom: 2,
-  },
 });
 
 function swatchStyle(colorName) {
   return COLOR_SWATCH[colorName] ?? COLOR_SWATCH.White;
 }
 
-function columnWidth(columns, columnId) {
-  const base = 52;
-  if (columnId === 'warning') return 90;
-  if (columnId === 'veteran_last' || columnId === 'guardian_last') return 64;
-  if (columnId === 'veteran_first' || columnId === 'guardian_first') return 56;
-  if (columnId === 'tip') return 18;
-  if (String(columnId).startsWith('stop_')) return 22;
-  return base;
+function gridCellStyle(width, bold = false) {
+  return {
+    width,
+    borderRightWidth: 0.5,
+    borderBottomWidth: 0.5,
+    borderColor: '#000000',
+    padding: 2,
+    fontSize: 8,
+    ...(bold ? { fontFamily: 'Helvetica-Bold' } : {}),
+  };
+}
+
+function rosterCellText(row, column) {
+  const id = column.id;
+  let value = row[id] ?? '';
+  if (id === 'veteranLast' && row.mismatch === true) {
+    const last = String(value).trim();
+    if (last) {
+      value = `${last} *`;
+    }
+  }
+  return String(value);
+}
+
+function GridRow({ columns, getWidth, getText, bold = false }) {
+  return (
+    <View style={styles.tableRow}>
+      {columns.map((column) => (
+        <Text key={column.id} wrap style={gridCellStyle(getWidth(column.id), bold)}>
+          {getText(column)}
+        </Text>
+      ))}
+    </View>
+  );
 }
 
 function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
-  const { meta, dateLabel, rosterColumns, rosterRows, crew } = bus;
+  const { meta, dateLabel, rosterRows, crew, mismatchLegend } = bus;
+  const rosterColumns = printableRosterColumns(bus.rosterColumns);
 
   return (
     <Page size="LETTER" orientation="landscape" style={styles.page}>
-      <View fixed style={styles.header}>
+      <View fixed style={styles.fixedHeader}>
         <View style={styles.headerRow}>
           <View style={{ ...styles.swatchBase, ...swatchStyle(meta.color) }} />
           <Text style={styles.title}>
-            {dateLabel} · {meta.flightName} · {meta.busLabel}
+            {meta.flightName} · {meta.busLabel}
           </Text>
         </View>
-        <Text>
-          Captain: {meta.busCaptain} · Group: {meta.bus} · Color: {meta.color} · Roll call
-        </Text>
-        <Text style={styles.blankLine}>Bus Driver Name:</Text>
-        <Text style={styles.blankLine}>Return time:</Text>
+        <Text style={styles.metaLine}>Date: {dateLabel}</Text>
+        <Text style={styles.metaLine}>Captain: {meta.busCaptain || ''}</Text>
+        <Text style={styles.metaLine}>Group: {meta.bus || ''}</Text>
+        <Text style={styles.metaLine}>Color: {meta.color || ''} · Roll call</Text>
+        <Text style={styles.writeLine}>Bus Driver Name:</Text>
+        <Text style={styles.writeLine}>Return time:</Text>
         {showBanner && banner.length > 0
           ? banner.map((line) => (
               <Text key={line} style={styles.banner}>
@@ -122,34 +152,25 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
               </Text>
             ))
           : null}
-        <View style={styles.headerLine}>
-          {rosterColumns.map((column) => (
-            <Text
-              key={column.id}
-              style={[styles.headerCell, styles.cell, { width: columnWidth(rosterColumns, column.id) }]}
-            >
-              {column.label}
-            </Text>
-          ))}
-        </View>
+        {mismatchLegend ? <Text style={styles.legend}>{mismatchLegend}</Text> : null}
+        <GridRow
+          columns={rosterColumns}
+          getWidth={rosterColumnWidth}
+          getText={(column) => column.label}
+          bold
+        />
       </View>
       {rosterRows.map((row, index) => {
         if (row.marker === 'gap') {
           return <View key={`gap-${index}`} style={styles.gap} />;
         }
         return (
-          <View key={`row-${index}`} style={styles.row}>
-            {rosterColumns.map((column) => (
-              <Text key={column.id} style={[styles.cell, { width: columnWidth(rosterColumns, column.id) }]}>
-                {row[column.id] ?? ''}
-              </Text>
-            ))}
-            <Text style={styles.cell}>
-              {[row.veteran_last, row.veteran_first, row.guardian_last, row.guardian_first]
-                .filter(Boolean)
-                .join(' ')}
-            </Text>
-          </View>
+          <GridRow
+            key={`row-${index}`}
+            columns={rosterColumns}
+            getWidth={rosterColumnWidth}
+            getText={(column) => rosterCellText(row, column)}
+          />
         );
       })}
       {isLastRosterPage && crew?.rows?.length ? (
@@ -168,30 +189,29 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
 }
 
 function CellPage({ bus }) {
-  const { meta, dateLabel, cellBusLabel, cell } = bus;
+  const { dateLabel, cellBusLabel, cell } = bus;
+  const columns = cell.columns ?? [];
 
   return (
-    <Page size="LETTER" orientation="landscape" style={styles.page}>
-      <View fixed style={styles.header}>
+    <Page size="LETTER" orientation="landscape" style={styles.cellPage}>
+      <View fixed style={styles.fixedHeader}>
         <Text style={styles.title}>
           {dateLabel} · {cellBusLabel}
         </Text>
-        <View style={styles.headerLine}>
-          {(cell.columns ?? []).map((column) => (
-            <Text key={column.id} style={[styles.headerCell, styles.cell, { width: columnWidth(cell.columns, column.id) }]}>
-              {column.label}
-            </Text>
-          ))}
-        </View>
+        <GridRow
+          columns={columns}
+          getWidth={cellColumnWidth}
+          getText={(column) => column.label}
+          bold
+        />
       </View>
       {(cell.rows ?? []).map((row, index) => (
-        <View key={`cell-${index}`} style={styles.row}>
-          {(cell.columns ?? []).map((column) => (
-            <Text key={column.id} style={[styles.cell, { width: columnWidth(cell.columns, column.id) }]}>
-              {row[column.id] ?? ''}
-            </Text>
-          ))}
-        </View>
+        <GridRow
+          key={`cell-${index}`}
+          columns={columns}
+          getWidth={cellColumnWidth}
+          getText={(column) => String(row[column.id] ?? '')}
+        />
       ))}
     </Page>
   );

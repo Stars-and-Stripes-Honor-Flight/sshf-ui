@@ -68,6 +68,7 @@ import {
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
 import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
+import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
@@ -904,6 +905,7 @@ function FlightDetailsPage() {
                   </Typography>
                   <Stack direction="row" spacing={1}>
                     <GuardianListPrintButton pairs={pairs} flightName={flight.name} flightDate={flight.flight_date} />
+                    {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
                     {canWriteRecords && pairs.some(p => p.busMismatch) && (
                       <Button
                         variant="outlined"
