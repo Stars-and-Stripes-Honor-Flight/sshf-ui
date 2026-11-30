@@ -70,6 +70,9 @@ import {
 import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
 import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
+import { useNavigationBack } from '@/hooks/use-navigation-back';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import {
   loadFlightRosterControls,
   saveFlightRosterControls,
@@ -97,6 +100,26 @@ function FlightDetailsPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
+  const [stopsDirty, setStopsDirty] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!canManageFlights || !flightDocument) {
+      setStopsDirty(false);
+    }
+  }, [canManageFlights, flightDocument]);
+
+  const baseHandleGoBack = useNavigationBack();
+  const {
+    unsavedChangesDialogOpen,
+    handleDiscardChanges,
+    handleCloseDialog,
+    entityType: unsavedEntityType,
+  } = useUnsavedChanges({
+    isDirty: stopsDirty,
+    onNavigate: baseHandleGoBack,
+    entityType: 'flight',
+    interceptRouter: true,
+  });
   
   // Filter states
   const [nameFilter, setNameFilter] = React.useState('');
@@ -674,6 +697,7 @@ function FlightDetailsPage() {
                   flight={flightDocument}
                   disabled={isCompleted}
                   onSaved={setFlightDocument}
+                  onDirtyChange={setStopsDirty}
                 />
               ) : null}
 
@@ -1209,6 +1233,12 @@ function FlightDetailsPage() {
               </Stack>
             </>
           )}
+          <UnsavedChangesDialog
+            open={unsavedChangesDialogOpen}
+            onClose={handleCloseDialog}
+            onDiscard={handleDiscardChanges}
+            entityType={unsavedEntityType}
+          />
         </Stack>
       </Box>
     </Box>

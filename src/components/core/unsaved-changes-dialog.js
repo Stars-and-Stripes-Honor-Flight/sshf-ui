@@ -16,6 +16,7 @@ export function UnsavedChangesDialog({ open, onClose, onDiscard, entityType = 'r
       onClose={onClose}
       maxWidth="sm"
       fullWidth
+      slotProps={{ transition: { timeout: 0 } }}
       PaperProps={{
         sx: {
           borderRadius: 2

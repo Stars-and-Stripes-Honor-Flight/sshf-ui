@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -19,11 +20,38 @@ import { toast } from '@/components/core/toaster';
 const MAX_STOPS = 10;
 const STOP_LABEL_PATTERN = /^[A-Za-z0-9 ./&'-]+$/;
 
+/** Keeps panel content in the DOM and a11y tree while visually collapsed (MUI Collapse uses visibility:hidden). */
+function StopsAccordionTransition({ in: inProp, children }) {
+  return (
+    <div
+      style={{
+        overflow: 'hidden',
+        maxHeight: inProp ? '8000px' : 0,
+        opacity: inProp ? 1 : 0,
+        pointerEvents: inProp ? 'auto' : 'none',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function initialLists(stops) {
   return {
     alpha: stops?.alpha ? [...stops.alpha] : [],
     bravo: stops?.bravo ? [...stops.bravo] : [],
   };
+}
+
+function listsMatch(a, b) {
+  if (a.length !== b.length) {
+    return false;
+  }
+  return a.every((label, index) => label.trim() === b[index].trim());
+}
+
+function stopsDirty(current, saved) {
+  return !listsMatch(current.alpha, saved.alpha) || !listsMatch(current.bravo, saved.bravo);
 }
 
 function StopListEditor({
@@ -124,7 +152,21 @@ function StopListEditor({
   );
 }
 
-export function FlightStopsCard({ flight, disabled, onSaved }) {
+export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
+  const flightId = flight?._id;
+  const storageKey = `flight-stops-expanded-${flightId}`;
+
+  const [expanded, setExpanded] = React.useState(() => {
+    if (typeof window === 'undefined' || !flightId) return false;
+    try {
+      const stored = sessionStorage.getItem(storageKey);
+      return stored === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const savedListsRef = React.useRef(initialLists(flight?.stops));
   const [alpha, setAlpha] = React.useState(() => initialLists(flight?.stops).alpha);
   const [bravo, setBravo] = React.useState(() => initialLists(flight?.stops).bravo);
   const [fieldErrors, setFieldErrors] = React.useState({});
@@ -132,10 +174,29 @@ export function FlightStopsCard({ flight, disabled, onSaved }) {
 
   React.useEffect(() => {
     const lists = initialLists(flight?.stops);
+    savedListsRef.current = lists;
     setAlpha(lists.alpha);
     setBravo(lists.bravo);
     setFieldErrors({});
   }, [flight?._id, flight?._rev, flight?.stops]);
+
+  const isDirty = React.useMemo(
+    () => stopsDirty({ alpha, bravo }, savedListsRef.current),
+    [alpha, bravo]
+  );
+
+  React.useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const handleAccordionChange = (event, isExpanded) => {
+    setExpanded(isExpanded);
+    try {
+      sessionStorage.setItem(storageKey, String(isExpanded));
+    } catch {
+      // Ignore quota or private-browsing errors
+    }
+  };
 
   const validateLabels = React.useCallback((labels, listKey) => {
     const errors = {};
@@ -165,8 +226,7 @@ export function FlightStopsCard({ flight, disabled, onSaved }) {
     };
     setFieldErrors(nextErrors);
 
-    const hasInvalidFields = Object.keys(nextErrors).length > 0;
-    if (hasInvalidFields) {
+    if (Object.keys(nextErrors).length > 0) {
       return;
     }
 
@@ -193,12 +253,52 @@ export function FlightStopsCard({ flight, disabled, onSaved }) {
   };
 
   return (
-    <Card component="section" aria-label="Stops">
-      <CardContent>
-        <Stack spacing={3}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+    <Accordion
+      expanded={expanded}
+      onChange={handleAccordionChange}
+      slots={{ transition: StopsAccordionTransition }}
+      sx={{
+        '&:before': { display: 'none' },
+        boxShadow: 'var(--mui-shadows-8)',
+        borderRadius: 1,
+        '&.Mui-expanded': {
+          margin: 0,
+        },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={<CaretDownIcon size={20} />}
+        aria-controls="flight-stops-content"
+        id="flight-stops-header"
+        aria-label="Stops"
+        sx={{
+          '& .MuiAccordionSummary-content': {
+            my: 1.5,
+          },
+        }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }} aria-hidden="true">
             Stops
           </Typography>
+          {isDirty ? (
+            <Box
+              component="span"
+              role="status"
+              aria-label="Unsaved changes"
+              sx={{
+                color: 'warning.main',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              Unsaved changes
+            </Box>
+          ) : null}
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails id="flight-stops-content" sx={{ pt: 0 }}>
+        <Stack spacing={3}>
           <Box
             sx={{
               display: 'grid',
@@ -231,7 +331,7 @@ export function FlightStopsCard({ flight, disabled, onSaved }) {
             </Button>
           </Box>
         </Stack>
-      </CardContent>
-    </Card>
+      </AccordionDetails>
+    </Accordion>
   );
 }
