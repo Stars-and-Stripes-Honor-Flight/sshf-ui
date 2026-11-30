@@ -1,0 +1,337 @@
+'use client';
+
+import * as React from 'react';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
+import { CaretUp as CaretUpIcon } from '@phosphor-icons/react/dist/ssr/CaretUp';
+
+import { api } from '@/lib/api';
+import { flightSchema } from '@/schemas/flight';
+import { toast } from '@/components/core/toaster';
+
+const MAX_STOPS = 10;
+const STOP_LABEL_PATTERN = /^[A-Za-z0-9 ./&'-]+$/;
+
+/** Keeps panel content in the DOM and a11y tree while visually collapsed (MUI Collapse uses visibility:hidden). */
+function StopsAccordionTransition({ in: inProp, children }) {
+  return (
+    <div
+      style={{
+        overflow: 'hidden',
+        maxHeight: inProp ? '8000px' : 0,
+        opacity: inProp ? 1 : 0,
+        pointerEvents: inProp ? 'auto' : 'none',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function initialLists(stops) {
+  return {
+    alpha: stops?.alpha ? [...stops.alpha] : [],
+    bravo: stops?.bravo ? [...stops.bravo] : [],
+  };
+}
+
+function listsMatch(a, b) {
+  if (a.length !== b.length) {
+    return false;
+  }
+  return a.every((label, index) => label.trim() === b[index].trim());
+}
+
+function stopsDirty(current, saved) {
+  return !listsMatch(current.alpha, saved.alpha) || !listsMatch(current.bravo, saved.bravo);
+}
+
+function StopListEditor({
+  tourLabel,
+  labels,
+  disabled,
+  fieldErrors,
+  onLabelsChange,
+}) {
+  const listKey = tourLabel.toLowerCase();
+
+  const setLabel = (index, value) => {
+    const next = [...labels];
+    next[index] = value;
+    onLabelsChange(next);
+  };
+
+  const addStop = () => {
+    if (labels.length >= MAX_STOPS) {
+      return;
+    }
+    onLabelsChange([...labels, '']);
+  };
+
+  const removeStop = (index) => {
+    onLabelsChange(labels.filter((_, i) => i !== index));
+  };
+
+  const moveStop = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= labels.length) {
+      return;
+    }
+    const next = [...labels];
+    [next[index], next[target]] = [next[target], next[index]];
+    onLabelsChange(next);
+  };
+
+  return (
+    <Stack spacing={1.5}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+        {tourLabel}
+      </Typography>
+      {labels.map((label, index) => {
+        const stopNumber = index + 1;
+        const namePrefix = `${tourLabel} stop ${stopNumber}`;
+        const hasError = Boolean(fieldErrors[`${listKey}-${index}`]);
+        return (
+          <Stack key={`${listKey}-${index}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <TextField
+              size="small"
+              fullWidth
+              disabled={disabled}
+              value={label}
+              error={hasError}
+              inputProps={{
+                'aria-label': namePrefix,
+                maxLength: 17,
+              }}
+              onChange={(event) => setLabel(index, event.target.value)}
+            />
+            <IconButton
+              size="small"
+              disabled={disabled || index === 0}
+              aria-label={`Move ${namePrefix} up`}
+              onClick={() => moveStop(index, -1)}
+            >
+              <CaretUpIcon />
+            </IconButton>
+            <IconButton
+              size="small"
+              disabled={disabled || index === labels.length - 1}
+              aria-label={`Move ${namePrefix} down`}
+              onClick={() => moveStop(index, 1)}
+            >
+              <CaretDownIcon />
+            </IconButton>
+            <IconButton
+              size="small"
+              disabled={disabled}
+              aria-label={`Remove ${namePrefix}`}
+              onClick={() => removeStop(index)}
+            >
+              ×
+            </IconButton>
+          </Stack>
+        );
+      })}
+      <Button
+        size="small"
+        variant="outlined"
+        disabled={disabled || labels.length >= MAX_STOPS}
+        onClick={addStop}
+      >
+        Add {tourLabel} stop
+      </Button>
+    </Stack>
+  );
+}
+
+export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
+  const flightId = flight?._id;
+  const storageKey = `flight-stops-expanded-${flightId}`;
+
+  const [expanded, setExpanded] = React.useState(() => {
+    if (typeof window === 'undefined' || !flightId) return false;
+    try {
+      const stored = sessionStorage.getItem(storageKey);
+      return stored === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const savedListsRef = React.useRef(initialLists(flight?.stops));
+  const [alpha, setAlpha] = React.useState(() => initialLists(flight?.stops).alpha);
+  const [bravo, setBravo] = React.useState(() => initialLists(flight?.stops).bravo);
+  const [fieldErrors, setFieldErrors] = React.useState({});
+  const [saving, setSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    const lists = initialLists(flight?.stops);
+    savedListsRef.current = lists;
+    setAlpha(lists.alpha);
+    setBravo(lists.bravo);
+    setFieldErrors({});
+  }, [flight?._id, flight?._rev, flight?.stops]);
+
+  const isDirty = React.useMemo(
+    () => stopsDirty({ alpha, bravo }, savedListsRef.current),
+    [alpha, bravo]
+  );
+
+  React.useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const handleAccordionChange = (event, isExpanded) => {
+    setExpanded(isExpanded);
+    try {
+      sessionStorage.setItem(storageKey, String(isExpanded));
+    } catch {
+      // Ignore quota or private-browsing errors
+    }
+  };
+
+  const validateLabels = React.useCallback((labels, listKey) => {
+    const errors = {};
+    labels.forEach((label, index) => {
+      const trimmed = label.trim();
+      if (
+        trimmed.length === 0 ||
+        trimmed.length > 16 ||
+        !STOP_LABEL_PATTERN.test(trimmed) ||
+        trimmed === '$'
+      ) {
+        errors[`${listKey}-${index}`] = true;
+      }
+    });
+    return errors;
+  }, []);
+
+  const handleSave = async () => {
+    const trimmedStops = {
+      alpha: alpha.map((label) => label.trim()),
+      bravo: bravo.map((label) => label.trim()),
+    };
+
+    const nextErrors = {
+      ...validateLabels(alpha, 'alpha'),
+      ...validateLabels(bravo, 'bravo'),
+    };
+    setFieldErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    const payload = {
+      ...flight,
+      stops: trimmedStops,
+    };
+
+    const parsed = flightSchema.safeParse(payload);
+    if (!parsed.success) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const updated = await api.updateFlight(flight._id, parsed.data);
+      onSaved?.(updated);
+      toast.success('Stops saved');
+    } catch (error) {
+      console.error('Failed to save stops:', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Accordion
+      expanded={expanded}
+      onChange={handleAccordionChange}
+      slots={{ transition: StopsAccordionTransition }}
+      sx={{
+        '&:before': { display: 'none' },
+        boxShadow: 'var(--mui-shadows-8)',
+        borderRadius: 1,
+        '&.Mui-expanded': {
+          margin: 0,
+        },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={<CaretDownIcon size={20} />}
+        aria-controls="flight-stops-content"
+        id="flight-stops-header"
+        aria-label="Stops"
+        sx={{
+          '& .MuiAccordionSummary-content': {
+            my: 1.5,
+          },
+        }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }} aria-hidden="true">
+            Stops
+          </Typography>
+          {isDirty ? (
+            <Box
+              component="span"
+              role="status"
+              aria-label="Unsaved changes"
+              sx={{
+                color: 'warning.main',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              Unsaved changes
+            </Box>
+          ) : null}
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails id="flight-stops-content" sx={{ pt: 0 }}>
+        <Stack spacing={3}>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 3,
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            }}
+          >
+            <StopListEditor
+              tourLabel="Alpha"
+              labels={alpha}
+              disabled={disabled || saving}
+              fieldErrors={fieldErrors}
+              onLabelsChange={setAlpha}
+            />
+            <StopListEditor
+              tourLabel="Bravo"
+              labels={bravo}
+              disabled={disabled || saving}
+              fieldErrors={fieldErrors}
+              onLabelsChange={setBravo}
+            />
+          </Box>
+          <Box>
+            <Button
+              variant="contained"
+              disabled={disabled || saving}
+              onClick={handleSave}
+            >
+              Save stops
+            </Button>
+          </Box>
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
+  );
+}

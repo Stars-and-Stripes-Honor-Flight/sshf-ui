@@ -22,6 +22,8 @@ import {
   QueryRequest,
   QueryResults,
   RecentActivityEntry,
+  ReportCatalog,
+  ReportResult,
   ReviewApplication,
   ReviewApplicationAcceptResult,
   ReviewApplicationIntake,
@@ -627,6 +629,28 @@ export const GetRecentActivityQueryParams = zod.object({
 
 export const GetRecentActivityResponseItem = RecentActivityEntry
 export const GetRecentActivityResponse = zod.array(GetRecentActivityResponseItem)
+
+
+/**
+ * @summary List reports available to the caller
+ */
+export const GetReportsResponse = ReportCatalog
+
+
+/**
+ * Runs one report by id. For flight-packet, pass flightId as the flight
+ * document _id (the same id as GET /flights/{id}), not the flight name.
+ * @summary Run a registered report
+ */
+export const GetReportsIdParams = zod.object({
+  "id": zod.string().describe('Report id')
+})
+
+export const GetReportsIdQueryParams = zod.object({
+  "flightId": zod.string().describe('Flight document id for flight-packet')
+})
+
+export const GetReportsIdResponse = ReportResult
 
 
 /**

@@ -39,7 +39,6 @@ export default function Page() {
     isDirty,
     onNavigate: baseHandleGoBack,
     entityType: 'veteran',
-    interceptRouter: true, // Intercept browser back button
   });
   
   // Handle form navigation ready callback
