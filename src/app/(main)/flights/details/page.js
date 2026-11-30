@@ -118,7 +118,6 @@ function FlightDetailsPage() {
     isDirty: stopsDirty,
     onNavigate: baseHandleGoBack,
     entityType: 'flight',
-    interceptRouter: true,
   });
   
   // Filter states

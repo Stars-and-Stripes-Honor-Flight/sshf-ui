@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -44,12 +44,11 @@ function trackBeforeUnload() {
   };
 }
 
-function GuardedLinks({ isDirty }) {
+function GuardedLinks({ isDirty, onNavigate = jest.fn() }) {
   const guard = useUnsavedChanges({
     isDirty,
-    onNavigate: jest.fn(),
+    onNavigate,
     entityType: 'record',
-    interceptRouter: true,
   });
 
   return (
@@ -182,6 +181,61 @@ describe('useUnsavedChanges in-app link clicks', () => {
     const aux = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
     search.dispatchEvent(aux);
     expect(aux.defaultPrevented).toBe(false);
+    expect(screen.queryByRole('dialog', { name: /unsaved changes/i })).not.toBeInTheDocument();
+  });
+});
+
+function here() {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+describe('useUnsavedChanges browser Back (not intercepted)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('clean Back moves exactly one history entry and does not call onNavigate from the hook', async () => {
+    const onNavigate = jest.fn();
+    const listPath = '/flights?browser-back-test';
+    const detailsPath = '/flights/details?id=1&browser-back-test';
+
+    window.history.pushState({ marker: 'floor' }, '', '/floor-browser-back-test');
+    window.history.pushState({ marker: 'list' }, '', listPath);
+    window.history.pushState({ marker: 'details' }, '', detailsPath);
+
+    render(<GuardedLinks isDirty={false} onNavigate={onNavigate} />);
+
+    let popCount = 0;
+    const countPop = () => {
+      popCount += 1;
+    };
+    window.addEventListener('popstate', countPop);
+
+    expect(here()).toBe(detailsPath);
+    act(() => {
+      window.history.back();
+    });
+
+    await waitFor(() => {
+      expect(popCount).toBe(1);
+      expect(here()).toBe(listPath);
+    });
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    window.removeEventListener('popstate', countPop);
+  });
+
+  test('dirty Back does not open the unsaved changes dialog', () => {
+    const listPath = '/flights?browser-back-test';
+    const detailsPath = '/flights/details?id=1&browser-back-test';
+
+    window.history.pushState({ marker: 'floor' }, '', '/floor-browser-back-test');
+    window.history.pushState({ marker: 'list' }, '', listPath);
+    window.history.pushState({ marker: 'details' }, '', detailsPath);
+
+    render(<GuardedLinks isDirty />);
+    window.history.back();
+
     expect(screen.queryByRole('dialog', { name: /unsaved changes/i })).not.toBeInTheDocument();
   });
 });

@@ -38,19 +38,17 @@ function isPlainPrimaryClick(event) {
 }
 
 /**
- * Hook for handling unsaved changes on both app navigation and browser back
+ * Hook for unsaved changes: in-app link guarding, explicit back/leave via handleNavigation,
+ * and beforeunload while dirty. Browser Back is not intercepted.
  */
-export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record', interceptRouter = false }) {
+export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }) {
   const router = useRouter();
   const [unsavedChangesDialogOpen, setUnsavedChangesDialogOpen] = React.useState(false);
   const [pendingNavigation, setPendingNavigation] = React.useState(null);
-  const [isFromBrowserBack, setIsFromBrowserBack] = React.useState(false);
   const isDiscardingRef = React.useRef(false);
 
-  // For app navigation (buttons/links in the UI)
   const handleNavigation = React.useCallback(() => {
     if (isDirty) {
-      setIsFromBrowserBack(false);
       setPendingNavigation(() => onNavigate);
       setUnsavedChangesDialogOpen(true);
     } else {
@@ -58,20 +56,11 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record', 
     }
   }, [isDirty, onNavigate]);
 
-  // User clicked "Discard Changes"
   const handleDiscardChanges = React.useCallback(() => {
     setUnsavedChangesDialogOpen(false);
     isDiscardingRef.current = true;
 
-    if (isFromBrowserBack) {
-      window.history.back();
-      setTimeout(() => {
-        window.history.back();
-        setTimeout(() => {
-          isDiscardingRef.current = false;
-        }, 100);
-      }, 100);
-    } else if (pendingNavigation) {
+    if (pendingNavigation) {
       pendingNavigation();
       setTimeout(() => {
         isDiscardingRef.current = false;
@@ -81,38 +70,13 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record', 
     }
 
     setPendingNavigation(null);
-    setIsFromBrowserBack(false);
-  }, [isFromBrowserBack, pendingNavigation]);
+  }, [pendingNavigation]);
 
-  // User closed dialog - stay on current page
   const handleCloseDialog = React.useCallback(() => {
     setUnsavedChangesDialogOpen(false);
     setPendingNavigation(null);
-    setIsFromBrowserBack(false);
   }, []);
 
-  // Intercept browser back button
-  React.useEffect(() => {
-    if (!interceptRouter || typeof window === 'undefined') return;
-
-    const handlePopState = () => {
-      if (isDirty) {
-        window.history.pushState(null, '', window.location.href);
-        setIsFromBrowserBack(true);
-        setPendingNavigation(null);
-        setUnsavedChangesDialogOpen(true);
-      } else {
-        onNavigate();
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [isDirty, interceptRouter, onNavigate]);
-
-  // Warn on page unload only while dirty
   React.useEffect(() => {
     if (!isDirty || typeof window === 'undefined') {
       return undefined;
@@ -133,7 +97,6 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record', 
     };
   }, [isDirty]);
 
-  // Intercept in-app link navigation while dirty
   React.useEffect(() => {
     if (!isDirty || typeof window === 'undefined' || typeof document === 'undefined') {
       return undefined;
@@ -155,7 +118,6 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record', 
       const href = anchor.getAttribute('href');
       event.preventDefault();
       event.stopPropagation();
-      setIsFromBrowserBack(false);
       setPendingNavigation(() => () => {
         router.push(href);
       });
