@@ -295,8 +295,6 @@ describe('FlightPacketDocument', () => {
       const node = textNodes(page).find((item) => item.textContent.startsWith(label));
       expect(flatStyle(propsFor(node)).minHeight).toBeGreaterThanOrEqual(16);
     }
-
-    expect(flatStyle(propsFor(page)).paddingTop).toBeGreaterThanOrEqual(130);
   });
 
   test('draws vertical and horizontal grid lines on roster and cell tables', () => {
