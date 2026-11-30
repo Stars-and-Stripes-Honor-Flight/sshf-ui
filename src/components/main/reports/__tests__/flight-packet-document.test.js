@@ -65,7 +65,11 @@ function rosterColumns(stopLabels) {
 }
 
 function printableColumns(columns) {
-  return columns.filter((column) => column.id !== 'warning' && column.label !== 'Warning');
+  return columns.filter((column) => column.id !== 'warning' && column.label !== 'Warning' && column.id !== 'tip' && column.label !== '$');
+}
+
+function stopColumns(columns) {
+  return columns.filter((column) => String(column.id).startsWith('stop_'));
 }
 
 function sampleModel() {
@@ -155,6 +159,44 @@ function sampleModel() {
   };
 }
 
+function zeroStopModel() {
+  const columns = rosterColumns([]);
+  return {
+    banner: [],
+    buses: [
+      {
+        meta: {
+          flightDate: '2026-05-01',
+          flightName: 'May 2026',
+          bus: 'Alpha1',
+          busLabel: 'Alpha Red',
+          company: 'North Bus Co',
+          color: 'Red',
+          stops: [],
+          busCaptain: 'Casey Example',
+          busDriver: '',
+          returnTime: '',
+        },
+        dateLabel: 'May 01, 2026',
+        cellBusLabel: 'ALPHA RED',
+        mismatchLegend: '',
+        rosterColumns: columns,
+        rosterRows: [
+          {
+            kind: 'pair',
+            mismatch: false,
+            veteranLast: 'Abendroth',
+            veteranFirst: 'Example',
+            warning: '',
+          },
+        ],
+        crew: null,
+        cell: { columns: [{ id: 'cellPhone', label: 'Cell number' }], rows: [] },
+      },
+    ],
+  };
+}
+
 function tenStopModel() {
   const columns = rosterColumns(STOP_LABELS);
   return {
@@ -217,6 +259,51 @@ function horizontalPadding(page) {
   return (style.paddingLeft || 0) + (style.paddingRight || 0);
 }
 
+function viewWithLabels(page, labels) {
+  return [...page.querySelectorAll('[data-pdf="View"]')].find((view) => {
+    const texts = directTexts(view).map((node) => node.textContent);
+    return labels.every((label) => texts.includes(label));
+  });
+}
+
+function expectGridBorders(node) {
+  const style = flatStyle(propsFor(node));
+  expect(style.borderRightWidth).toBeGreaterThan(0);
+  expect(style.borderBottomWidth).toBeGreaterThan(0);
+  expect(style.width).toEqual(expect.any(Number));
+}
+
+function expectReturnTimeRow(page, columns) {
+  const stops = stopColumns(columns);
+  const headerRow = viewWithLabels(page, ['Seat', stops[0].label]);
+  const returnRow = viewWithLabels(page, ['Return Time']);
+  expect(headerRow).toBeTruthy();
+  expect(returnRow).toBeTruthy();
+  expect(returnRow.compareDocumentPosition(headerRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  const cells = directTexts(returnRow);
+  expect(cells.map((node) => node.textContent)).toEqual([
+    'Return Time',
+    ...Array(stops.length - 1).fill(''),
+  ]);
+  for (const cell of cells) {
+    expectGridBorders(cell);
+  }
+  expect(flatStyle(propsFor(cells[0])).width).toBe(widthForLabel(page, stops[0].label));
+
+  for (const child of returnRow.children) {
+    if (child.getAttribute('data-pdf') !== 'View') continue;
+    const style = flatStyle(propsFor(child));
+    expect(style.borderRightWidth || 0).toBe(0);
+    expect(style.borderBottomWidth || 0).toBe(0);
+  }
+  const returnLabels = cells.map((node) => node.textContent);
+  for (const column of printableColumns(columns)) {
+    if (String(column.id).startsWith('stop_')) continue;
+    expect(returnLabels).not.toContain(column.label);
+  }
+}
+
 function expectSpreadsheetGrid(page) {
   const label = textNodes(page).find((node) => node.textContent === 'Seat' || node.textContent === 'Cell number');
   expect(label).toBeTruthy();
@@ -254,11 +341,12 @@ describe('FlightPacketDocument', () => {
     expect(pages[3]).toHaveTextContent('ALPHA GREEN');
   });
 
-  test('prints each roster column header once, from the API columns only', () => {
+  test('prints each roster column header once and omits the tip column the API sends', () => {
     renderDocument();
 
     const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
     const labels = textNodes(pages[0]).map((node) => node.textContent);
+    expect(labels).not.toContain('$');
     for (const column of printableColumns(rosterColumns(['IAD']))) {
       expect(labels.filter((label) => label === column.label)).toHaveLength(1);
     }
@@ -322,7 +410,7 @@ describe('FlightPacketDocument', () => {
     expect(widthForLabel(page, 'Branch')).toBeLessThanOrEqual(32);
     expect(widthForLabel(page, 'Seat')).toBeLessThanOrEqual(28);
     expect(widthForLabel(page, 'Med Level')).toBeLessThanOrEqual(36);
-    expect(widthForLabel(page, '$')).toBeLessThanOrEqual(18);
+    expect(textNodes(page).map((node) => node.textContent)).not.toContain('$');
     expect(widthForLabel(page, 'Veteran Last')).toBeGreaterThanOrEqual(60);
     expect(widthForLabel(page, 'Guardian Last')).toBeGreaterThanOrEqual(60);
     expect(widthForLabel(page, 'Veteran First')).toBeGreaterThanOrEqual(48);
@@ -337,6 +425,26 @@ describe('FlightPacketDocument', () => {
     const printed = printableColumns(rosterColumns(STOP_LABELS));
     const sum = printed.reduce((total, column) => total + widthForLabel(page, column.label), 0);
     expect(sum + horizontalPadding(page)).toBeLessThanOrEqual(LETTER_WIDTH);
+    expect(sum + horizontalPadding(page)).toBeGreaterThanOrEqual(LETTER_WIDTH - 2);
+  });
+
+  test('prints a Return Time write-in row above the stop headers and leaves the other stop cells blank', () => {
+    renderDocument();
+    const oneStop = document.querySelector('[data-pdf="Page"]');
+    expectReturnTimeRow(oneStop, rosterColumns(['IAD']));
+
+    renderDocument(tenStopModel());
+    const tenStop = document.querySelector('[data-pdf="Page"]');
+    expectReturnTimeRow(tenStop, rosterColumns(STOP_LABELS));
+  });
+
+  test('does not print a Return Time row when the roster has no stops', () => {
+    renderDocument(zeroStopModel());
+
+    const page = document.querySelector('[data-pdf="Page"]');
+    const labels = textNodes(page).map((node) => node.textContent);
+    expect(labels).not.toContain('$');
+    expect(labels).not.toContain('Return Time');
   });
 
   test('prints the warning banner once', () => {

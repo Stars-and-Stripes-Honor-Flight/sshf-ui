@@ -75,14 +75,14 @@ function textValue(node) {
     .join('');
 }
 
-function walk(node, origin, acc) {
+function walk(node, origin, texts, cells) {
   if (!node?.box) return;
   const left = origin.left + (node.box.left || 0);
   const top = origin.top + (node.box.top || 0);
   const value = textValue(node).trim();
   const isText = node.type === 'TEXT';
-  if (isText && value) {
-    acc.push({
+  if (isText) {
+    const item = {
       text: value,
       left,
       top,
@@ -92,10 +92,12 @@ function walk(node, origin, acc) {
         text: String(line.string || '').trim(),
         width: line.box?.width || 0,
       })),
-    });
+    };
+    cells.push(item);
+    if (value) texts.push(item);
   }
   const next = { left, top };
-  for (const child of node.children || []) walk(child, next, acc);
+  for (const child of node.children || []) walk(child, next, texts, cells);
 }
 
 async function layoutFor(model) {
@@ -111,7 +113,8 @@ async function layoutFor(model) {
   const root = globalThis.__PDF_LAYOUT__;
   return (root?.children || []).map((page) => {
     const texts = [];
-    walk(page, { left: 0, top: 0 }, texts);
+    const cells = [];
+    walk(page, { left: 0, top: 0 }, texts, cells);
     const paddingLeft = page.style?.paddingLeft ?? page.style?.paddingHorizontal ?? 0;
     const paddingRight = page.style?.paddingRight ?? page.style?.paddingHorizontal ?? 0;
     return {
@@ -120,6 +123,7 @@ async function layoutFor(model) {
       paddingLeft,
       paddingRight,
       texts,
+      cells,
     };
   });
 }
@@ -132,5 +136,9 @@ const stops10 = await layoutFor({
   banner: [],
   buses: [busModel(STOPS_10, 4)],
 });
+const stops0 = await layoutFor({
+  banner: [],
+  buses: [busModel([], 2)],
+});
 
-process.stdout.write(`${JSON.stringify({ roster, stops10 })}\n`);
+process.stdout.write(`${JSON.stringify({ roster, stops10, stops0 })}\n`);

@@ -38,10 +38,10 @@ await esbuild.build({
 const result = spawnSync(
   process.execPath,
   nodeEsmInvokeArgs(path.join(here, '../../flight/pdf-render-check/register-next-react.mjs'), outfile),
-  { cwd: root, encoding: 'utf8' }
+  { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
 );
 fs.rmSync(outfile, { force: true });
 
-if (result.stdout) process.stdout.write(result.stdout);
-if (result.stderr) process.stderr.write(result.stderr);
+if (result.stdout) fs.writeSync(1, result.stdout);
+if (result.stderr) fs.writeSync(2, result.stderr);
 process.exit(result.status ?? 1);
