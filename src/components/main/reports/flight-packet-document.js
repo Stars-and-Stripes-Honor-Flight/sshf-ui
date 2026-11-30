@@ -105,6 +105,17 @@ function gridCellStyle(width, { bold = false, header = false } = {}) {
   };
 }
 
+function isStopColumn(column) {
+  return String(column?.id ?? '').startsWith('stop_');
+}
+
+/** Roster columns drawn in the PDF (Warning and tip/$ are omitted). */
+function pdfRosterColumns(columns) {
+  return printableRosterColumns(columns).filter(
+    (column) => column.id !== 'tip' && column.label !== '$'
+  );
+}
+
 function rosterCellText(row, column) {
   const id = column.id;
   let value = row[id] ?? '';
@@ -147,10 +158,27 @@ function GridRow({ columns, getWidth, getText, header = false }) {
   );
 }
 
+function ReturnTimeRow({ stopColumns, getWidth, leadingWidth }) {
+  return (
+    <View fixed style={styles.tableRow}>
+      <View style={{ width: leadingWidth }} />
+      {stopColumns.map((column, index) => (
+        <Text key={column.id} wrap style={gridCellStyle(getWidth(column.id), { header: true })}>
+          {index === 0 ? 'Return Time' : ''}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
   const { meta, dateLabel, rosterRows, crew, mismatchLegend } = bus;
-  const rosterColumns = printableRosterColumns(bus.rosterColumns);
+  const rosterColumns = pdfRosterColumns(bus.rosterColumns);
+  const stopColumns = rosterColumns.filter(isStopColumn);
   const columnWidth = buildColumnWidths(rosterColumns);
+  const leadingWidth = rosterColumns
+    .filter((column) => !isStopColumn(column))
+    .reduce((sum, column) => sum + columnWidth(column.id), 0);
 
   return (
     <Page size="LETTER" orientation="landscape" style={styles.page}>
@@ -169,6 +197,9 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
           ))
         : null}
       {mismatchLegend ? <Text style={styles.legend}>{mismatchLegend}</Text> : null}
+      {stopColumns.length > 0 ? (
+        <ReturnTimeRow stopColumns={stopColumns} getWidth={columnWidth} leadingWidth={leadingWidth} />
+      ) : null}
       <View fixed style={styles.tableHeaderRow}>
         {rosterColumns.map((column) => (
           <Text key={column.id} style={gridCellStyle(columnWidth(column.id), { bold: true, header: true })}>

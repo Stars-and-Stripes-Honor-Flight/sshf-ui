@@ -11,7 +11,7 @@ const ROSTER_BASE_WEIGHT = {
   conflict: 28,
   branch: 28,
   seat: 24,
-  medLevel: 34,
+  medLevel: 32,
   veteranLast: 64,
   guardianLast: 64,
   veteranFirst: 52,

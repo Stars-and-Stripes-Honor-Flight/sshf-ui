@@ -1,6 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
-
+import { renderFlightPacketDocument } from '@/components/main/reports/flight-packet-dom-render';
 import '@testing-library/jest-dom';
 
 jest.mock('@react-pdf/renderer', () => {
@@ -239,7 +238,7 @@ function tenStopModel() {
 
 function renderDocument(model = sampleModel()) {
   const { FlightPacketDocument } = require('@/components/main/reports/flight-packet-document');
-  return render(<FlightPacketDocument model={model} />);
+  return renderFlightPacketDocument(<FlightPacketDocument model={model} />);
 }
 
 function headerLabelNodes(page) {
