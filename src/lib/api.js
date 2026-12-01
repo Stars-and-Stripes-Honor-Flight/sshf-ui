@@ -123,7 +123,8 @@ class ApiClient {
 
       return response;
     } catch (error) {
-      console.error('API request error:', error);
+      const status = error?.status;
+      console.error('API request error', typeof status === 'number' ? status : 'unknown');
       throw error;
     }
   }

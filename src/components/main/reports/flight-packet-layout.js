@@ -20,17 +20,6 @@ const ROSTER_BASE_WEIGHT = {
   stop: 34,
 };
 
-const CELL_BASE_WEIGHT = {
-  seat: 28,
-  last: 64,
-  guardian_last: 64,
-  first: 52,
-  guardian_first: 52,
-  cell: 72,
-  cellPhone: 72,
-  notes: 90,
-};
-
 function weightForRosterColumn(columnId) {
   const id = String(columnId ?? '');
   if (id.startsWith('stop_')) {
@@ -39,15 +28,14 @@ function weightForRosterColumn(columnId) {
   return ROSTER_BASE_WEIGHT[id] ?? 40;
 }
 
-function weightForCellColumn(columnId) {
-  return CELL_BASE_WEIGHT[String(columnId ?? '')] ?? 48;
-}
-
 /**
  * Integer column widths that sum exactly to PACKET_CONTENT_WIDTH.
  */
 export function buildColumnWidths(columns, weightFn = weightForRosterColumn) {
   const ids = columns.map((column) => column.id);
+  if (ids.length === 0) {
+    return () => 40;
+  }
   const floats = ids.map((id) => weightFn(id));
   const totalWeight = floats.reduce((sum, value) => sum + value, 0);
   const scaled = floats.map((weight) => (weight / totalWeight) * PACKET_CONTENT_WIDTH);
@@ -63,14 +51,4 @@ export function buildColumnWidths(columns, weightFn = weightForRosterColumn) {
   const map = new Map();
   ids.forEach((id, index) => map.set(id, widths[index]));
   return (columnId) => map.get(columnId) ?? 40;
-}
-
-/** @deprecated Use buildColumnWidths(columns) for roster tables. */
-export function rosterColumnWidth(columnId) {
-  return weightForRosterColumn(columnId);
-}
-
-/** @deprecated Use buildColumnWidths(columns, weightForCellColumn) for cell tables. */
-export function cellColumnWidth(columnId) {
-  return weightForCellColumn(columnId);
 }

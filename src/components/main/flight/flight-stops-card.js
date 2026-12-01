@@ -24,6 +24,7 @@ const STOP_LABEL_PATTERN = /^[A-Za-z0-9 ./&'-]+$/;
 function StopsAccordionTransition({ in: inProp, children }) {
   return (
     <div
+      {...(!inProp ? { inert: '' } : {})}
       style={{
         overflow: 'hidden',
         maxHeight: inProp ? '8000px' : 0,
@@ -34,6 +35,22 @@ function StopsAccordionTransition({ in: inProp, children }) {
       {children}
     </div>
   );
+}
+
+function stopLabelIssue(trimmed) {
+  if (trimmed.length === 0) {
+    return 'Enter a stop label.';
+  }
+  if (trimmed.length > 16) {
+    return 'Use 16 characters or fewer.';
+  }
+  if (trimmed === '$') {
+    return 'A stop label cannot be $.';
+  }
+  if (!STOP_LABEL_PATTERN.test(trimmed)) {
+    return "Use only letters, numbers, spaces, and . / & ' -.";
+  }
+  return '';
 }
 
 function initialLists(stops) {
@@ -98,7 +115,8 @@ function StopListEditor({
       {labels.map((label, index) => {
         const stopNumber = index + 1;
         const namePrefix = `${tourLabel} stop ${stopNumber}`;
-        const hasError = Boolean(fieldErrors[`${listKey}-${index}`]);
+        const helper = fieldErrors[`${listKey}-${index}`] ?? '';
+        const hasError = Boolean(helper);
         return (
           <Stack key={`${listKey}-${index}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <TextField
@@ -107,6 +125,7 @@ function StopListEditor({
               disabled={disabled}
               value={label}
               error={hasError}
+              helperText={helper || undefined}
               inputProps={{
                 'aria-label': namePrefix,
                 maxLength: 17,
@@ -171,6 +190,7 @@ export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
   const [bravo, setBravo] = React.useState(() => initialLists(flight?.stops).bravo);
   const [fieldErrors, setFieldErrors] = React.useState({});
   const [saving, setSaving] = React.useState(false);
+  const savingRef = React.useRef(false);
 
   React.useEffect(() => {
     const lists = initialLists(flight?.stops);
@@ -201,20 +221,20 @@ export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
   const validateLabels = React.useCallback((labels, listKey) => {
     const errors = {};
     labels.forEach((label, index) => {
-      const trimmed = label.trim();
-      if (
-        trimmed.length === 0 ||
-        trimmed.length > 16 ||
-        !STOP_LABEL_PATTERN.test(trimmed) ||
-        trimmed === '$'
-      ) {
-        errors[`${listKey}-${index}`] = true;
+      const issue = stopLabelIssue(label.trim());
+      if (issue) {
+        errors[`${listKey}-${index}`] = issue;
       }
     });
     return errors;
   }, []);
 
   const handleSave = async () => {
+    if (savingRef.current) {
+      return;
+    }
+    savingRef.current = true;
+
     const trimmedStops = {
       alpha: alpha.map((label) => label.trim()),
       bravo: bravo.map((label) => label.trim()),
@@ -227,6 +247,7 @@ export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
     setFieldErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
+      savingRef.current = false;
       return;
     }
 
@@ -237,6 +258,8 @@ export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
 
     const parsed = flightSchema.safeParse(payload);
     if (!parsed.success) {
+      toast.error('Could not save stops. Check the labels and try again.');
+      savingRef.current = false;
       return;
     }
 
@@ -248,6 +271,7 @@ export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
     } catch (error) {
       console.error('Failed to save stops:', error);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
