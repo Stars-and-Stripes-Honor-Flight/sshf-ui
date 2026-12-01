@@ -319,6 +319,31 @@ function expectSpreadsheetGrid(page) {
 }
 
 describe('FlightPacketDocument', () => {
+  test('sets a readable PDF title from the flight name', () => {
+    renderDocument();
+
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('May 2026 flight packet');
+  });
+
+  test('uses a fallback PDF title when the flight name is missing or blank', () => {
+    const missing = sampleModel();
+    missing.buses.forEach((bus) => {
+      bus.meta.flightName = '';
+    });
+    renderDocument(missing);
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('Flight packet');
+
+    const blank = sampleModel();
+    blank.buses.forEach((bus) => {
+      bus.meta.flightName = '   ';
+    });
+    renderDocument(blank);
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('Flight packet');
+
+    renderDocument({ banner: [], buses: [] });
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('Flight packet');
+  });
+
   test('uses a landscape US Letter page in Helvetica', () => {
     renderDocument();
 

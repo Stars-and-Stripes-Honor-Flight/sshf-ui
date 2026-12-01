@@ -271,6 +271,15 @@ function CellPage({ bus }) {
   );
 }
 
+function flightPacketDocumentTitle(model) {
+  const flightName = model?.buses?.[0]?.meta?.flightName;
+  const trimmed = String(flightName ?? '').trim();
+  if (!trimmed) {
+    return 'Flight packet';
+  }
+  return `${trimmed} flight packet`;
+}
+
 /**
  * Landscape flight packet PDF built from buildFlightPacketModel output.
  */
@@ -279,7 +288,7 @@ export function FlightPacketDocument({ model }) {
   let bannerShown = false;
 
   return (
-    <Document>
+    <Document title={flightPacketDocumentTitle(model)}>
       {buses.flatMap((bus) => {
         const showBanner = !bannerShown && banner.length > 0;
         if (showBanner) bannerShown = true;

@@ -184,6 +184,12 @@ function Cell({ column, row }) {
   return <Text style={[styles.cell, { width }, centered ? styles.centered : null]}>{cellText(column.id, row)}</Text>;
 }
 
+function guardianListDocumentTitle(flightName, from, to) {
+  const trimmed = String(flightName ?? '').trim();
+  const safe = trimmed || 'flight';
+  return `${safe} guardians ${from}-${to}`;
+}
+
 /**
  * Landscape guardian list. Rows, labels, and the printed timestamp are already built.
  */
@@ -191,7 +197,7 @@ export function GuardianListDocument({ rows, flightName, flightDate, from, to, p
   const columns = getGuardianListColumns();
 
   return (
-    <Document>
+    <Document title={guardianListDocumentTitle(flightName, from, to)}>
       <Page size="LETTER" orientation="landscape" style={styles.page}>
         <View fixed style={styles.header}>
           <Text style={styles.title}>

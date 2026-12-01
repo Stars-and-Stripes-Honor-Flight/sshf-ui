@@ -12,13 +12,10 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
-import { pdf } from '@react-pdf/renderer';
 
 import { api } from '@/lib/api';
 import { getFlightsSorted, formatFlightNameForDisplay } from '@/lib/flights';
-import { buildFlightPacketModel } from '@/components/main/reports/flight-packet-model';
-import { FlightPacketDocument } from '@/components/main/reports/flight-packet-document';
-import { downloadPdfBlob } from '@/components/main/reports/flight-packet-pdf';
+import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
 
 function requiresNonFlightIdParam(report) {
   return (report?.params ?? []).some((param) => param.required && param.name !== 'flightId');
@@ -70,26 +67,24 @@ function ReportsPage() {
     setInfoMessage('');
     setWarnings([]);
 
+    const targetWindow = window.open('', '_blank');
     try {
       setIsRunning(true);
       const result = await api.runReport('flight-packet', { flightId: selectedFlightId });
 
       if (!(result?.sections ?? []).length) {
         setInfoMessage('This flight has no bus data to include in the packet.');
+        if (targetWindow && !targetWindow.closed) targetWindow.close();
         return;
       }
+
+      await openFlightPacketPdf({ result, targetWindow });
 
       if (result.warnings?.length) {
         setWarnings(result.warnings);
       }
-
-      const model = buildFlightPacketModel(result);
-      const blob = await pdf(<FlightPacketDocument model={model} />).toBlob();
-      const firstBus = model.buses[0]?.meta ?? {};
-      downloadPdfBlob(blob, {
-        fileName: `${String(firstBus.flightName || 'flight').replace(/[^\w.-]+/g, '-')}-flight-packet.pdf`,
-      });
     } catch (err) {
+      if (targetWindow && !targetWindow.closed) targetWindow.close();
       setRunError('Failed to run report');
       console.error(err);
     } finally {
