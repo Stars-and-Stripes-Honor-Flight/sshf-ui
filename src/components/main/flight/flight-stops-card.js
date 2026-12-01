@@ -22,9 +22,24 @@ const STOP_LABEL_PATTERN = /^[A-Za-z0-9 ./&'-]+$/;
 
 /** Keeps panel content in the DOM and a11y tree while visually collapsed (MUI Collapse uses visibility:hidden). */
 function StopsAccordionTransition({ in: inProp, children }) {
+  const applyInert = React.useCallback(
+    (node) => {
+      if (node) {
+        if (inProp) {
+          node.inert = false;
+          node.removeAttribute('inert');
+        } else {
+          node.inert = true;
+          node.setAttribute('inert', '');
+        }
+      }
+    },
+    [inProp]
+  );
+
   return (
     <div
-      {...(!inProp ? { inert: '' } : {})}
+      ref={applyInert}
       style={{
         overflow: 'hidden',
         maxHeight: inProp ? '8000px' : 0,
