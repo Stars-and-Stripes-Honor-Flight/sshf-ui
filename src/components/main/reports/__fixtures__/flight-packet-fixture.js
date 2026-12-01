@@ -80,7 +80,7 @@ export const flightPacketFixture = {
           guardianFirst: 'Drew',
           tip: '',
           stop_1: '',
-          warning: 'Alex Example is paired on two buses',
+          warning: 'Rivera is on Alpha Green but paired guardian Quinn is on Bravo Red.',
         },
       ],
     },

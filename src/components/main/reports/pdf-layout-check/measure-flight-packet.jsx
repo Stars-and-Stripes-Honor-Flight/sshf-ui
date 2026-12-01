@@ -5,6 +5,8 @@ import { FlightPacketDocument } from '@/components/main/reports/flight-packet-do
 
 const STOPS_6 = ['IAD', 'ANC', 'TBD', 'MARINES', 'L/K/V', 'FDR/MLK'];
 const STOPS_10 = [...STOPS_6, 'DCA', 'BWI', 'ORF', 'KAF'];
+// 16 characters, no spaces or punctuation, so the header has no wrap point.
+const STOPS_10_LONG = ['NATIONALAIRSPACE', ...STOPS_10.slice(1)];
 
 function rosterColumns(stops) {
   return [
@@ -140,5 +142,9 @@ const stops0 = await layoutFor({
   banner: [],
   buses: [busModel([], 2)],
 });
+const longStop = await layoutFor({
+  banner: [],
+  buses: [busModel(STOPS_10_LONG, 4)],
+});
 
-process.stdout.write(`${JSON.stringify({ roster, stops10, stops0 })}\n`);
+process.stdout.write(`${JSON.stringify({ roster, stops10, stops0, longStop })}\n`);

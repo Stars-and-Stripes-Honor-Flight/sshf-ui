@@ -20,6 +20,8 @@ const config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
+  // The flight-packet DOM render helper lives next to its tests. It is not a suite.
+  testPathIgnorePatterns: ['flight-packet-dom-render\\.js'],
 };
 
 export default createJestConfig(config);
