@@ -66,7 +66,8 @@ const styles = StyleSheet.create({
   },
   tableHeaderRow: {
     flexDirection: 'row',
-    marginBottom: 2,
+    marginBottom: 0,
+    paddingBottom: 2,
   },
   gap: {
     height: 6,
@@ -96,6 +97,8 @@ function swatchStyle(colorName) {
 function gridCellStyle(width, { bold = false, header = false } = {}) {
   return {
     width,
+    borderLeftWidth: 0.5,
+    borderTopWidth: 0.5,
     borderRightWidth: 0.5,
     borderBottomWidth: 0.5,
     borderColor: '#000000',
@@ -119,7 +122,7 @@ function pdfRosterColumns(columns) {
 function rosterCellText(row, column) {
   const id = column.id;
   let value = row[id] ?? '';
-  if (id === 'veteranLast' && row.mismatch === true) {
+  if ((id === 'veteranLast' || id === 'guardianLast') && row.mismatch === true) {
     const last = String(value).trim();
     if (last) {
       value = `${last} *`;
@@ -141,7 +144,6 @@ function WorksheetInfo({ meta, dateLabel }) {
         <Text style={styles.infoLine}>Color: {meta.color || ''} · Roll call</Text>
         <Text style={styles.writeLine}>Return time:</Text>
       </View>
-      <View style={styles.infoColumn} />
     </View>
   );
 }
@@ -171,7 +173,7 @@ function ReturnTimeRow({ stopColumns, getWidth, leadingWidth }) {
   );
 }
 
-function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
+function RosterPage({ bus, showBanner, banner }) {
   const { meta, dateLabel, rosterRows, crew, mismatchLegend } = bus;
   const rosterColumns = pdfRosterColumns(bus.rosterColumns);
   const stopColumns = rosterColumns.filter(isStopColumn);
@@ -182,7 +184,7 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
 
   return (
     <Page size="LETTER" orientation="landscape" style={styles.page}>
-      <View style={styles.titleRow}>
+      <View fixed style={styles.titleRow}>
         <View style={{ ...styles.swatchBase, ...swatchStyle(meta.color) }} />
         <Text style={styles.title}>
           {meta.flightName} · {meta.busLabel}
@@ -220,7 +222,7 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
           />
         );
       })}
-      {isLastRosterPage && crew?.rows?.length ? (
+      {crew?.rows?.length ? (
         <View style={styles.crewBlock} wrap={false}>
           {crew.rows.map((crewRow, idx) => (
             <View key={idx} style={styles.crewRow}>
@@ -237,7 +239,11 @@ function RosterPage({ bus, showBanner, banner, isLastRosterPage }) {
 
 function CellPage({ bus }) {
   const { dateLabel, cellBusLabel, cell } = bus;
-  const columns = cell.columns ?? [];
+  const columns = cell?.columns ?? [];
+  const rows = cell?.rows ?? [];
+  if (columns.length === 0 || rows.length === 0) {
+    return null;
+  }
   const columnWidth = buildColumnWidths(columns, (id) => {
     if (id === 'seat') return 28;
     if (id === 'last' || id === 'guardian_last') return 64;
@@ -259,7 +265,7 @@ function CellPage({ bus }) {
           </Text>
         ))}
       </View>
-      {(cell.rows ?? []).map((row, index) => (
+      {rows.map((row, index) => (
         <GridRow
           key={`cell-${index}`}
           columns={columns}
@@ -292,15 +298,17 @@ export function FlightPacketDocument({ model }) {
       {buses.flatMap((bus) => {
         const showBanner = !bannerShown && banner.length > 0;
         if (showBanner) bannerShown = true;
+        const cellColumns = bus.cell?.columns ?? [];
+        const cellRows = bus.cell?.rows ?? [];
+        const includeCellPage = cellColumns.length > 0 && cellRows.length > 0;
         return [
           <RosterPage
             key={`${bus.meta?.bus}-roster`}
             bus={bus}
             showBanner={showBanner}
             banner={banner}
-            isLastRosterPage
           />,
-          <CellPage key={`${bus.meta?.bus}-cell`} bus={bus} />,
+          ...(includeCellPage ? [<CellPage key={`${bus.meta?.bus}-cell`} bus={bus} />] : []),
         ];
       })}
     </Document>

@@ -215,4 +215,39 @@ describe('flight packet PDF layout', () => {
     expect(page.texts.some((item) => item.text === 'Return Time')).toBe(false);
     expect((page.cells || []).some((item) => item.text === 'Return Time')).toBe(false);
   });
+
+  test('repeats the bus title on the second roster page', () => {
+    expect(layout.roster.length).toBeGreaterThan(1);
+    const page = layout.roster[1];
+    expect(page.texts.some((item) => item.text.includes('Nov 2026'))).toBe(true);
+    expect(page.texts.some((item) => item.text.includes('Alpha Red'))).toBe(true);
+  });
+
+  /**
+   * Expected fix: wrap or clip the header to the stop column.
+   * Widening every stop column to fit 16 unwrapped Helvetica-Bold 6pt
+   * characters (~53pt) would take about 530pt for 10 stops and leave too
+   * little for the name columns this packet already requires.
+   * Shrinking the shared header to about 4pt would be hard to read on paper.
+   * The label stays 6pt in the current column; its ink must not enter the next one.
+   */
+  test('keeps a 16-character no-space stop header inside its own column', () => {
+    expect('NATIONALAIRSPACE').toHaveLength(16);
+    expect('NATIONALAIRSPACE').not.toMatch(/\s/);
+
+    const page = layout.longStop[0];
+    const cell = page.texts.find((item) => item.text.replace(/[\s-]/g, '').includes('NATIONALAIRSPACE'));
+    const neighbor = page.texts.find((item) => item.text === 'ANC');
+
+    expect(cell).toBeTruthy();
+    expect(neighbor).toBeTruthy();
+    expect(cell.left).toBeLessThan(neighbor.left);
+    expect(cell.left + cell.width).toBeLessThanOrEqual(neighbor.left + 0.5);
+    expect(overlaps(cell, neighbor)).toBe(false);
+    expect(cell.lines.length).toBeGreaterThan(0);
+    for (const line of cell.lines) {
+      expect(line.width).toBeLessThanOrEqual(cell.width + 0.5);
+      expect(cell.left + line.width).toBeLessThanOrEqual(neighbor.left + 0.5);
+    }
+  });
 });

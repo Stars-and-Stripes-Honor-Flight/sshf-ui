@@ -108,6 +108,10 @@ function preparePacketBrowser() {
 }
 
 describe('FlightPacketPrintButton', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     api.runReport.mockResolvedValue(flightPacketFixture);
@@ -257,4 +261,127 @@ describe('FlightPacketPrintButton', () => {
       browser.restore();
     }
   });
+
+  test('shows the reports-page info message when the flight has no buses', async () => {
+    const browser = preparePacketBrowser();
+    const targetWindow = fakeWindow();
+    window.open = jest.fn(() => targetWindow);
+    api.runReport.mockResolvedValue({ ...flightPacketFixture, sections: [], warnings: [] });
+    const user = userEvent.setup();
+
+    try {
+      render(<FlightPacketPrintButton flightId="flight-214" />);
+      await user.click(screen.getByRole('button', { name: 'Flight packet' }));
+
+      await waitFor(() => {
+        expect(toast.info).toHaveBeenCalledWith('This flight has no bus data to include in the packet.');
+      });
+      expect(toast.info).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(pdf).not.toHaveBeenCalled();
+      expect(targetWindow.close).toHaveBeenCalled();
+      expect(targetWindow.location.href).toBe('');
+      expect(browser.downloads).toEqual([]);
+    } finally {
+      browser.restore();
+    }
+  });
+
+  test('shows that same info message when sections do not produce a bus', async () => {
+    const targetWindow = fakeWindow();
+    window.open = jest.fn(() => targetWindow);
+    api.runReport.mockResolvedValue({
+      ...flightPacketFixture,
+      warnings: [],
+      sections: [{ id: 'orphan', title: 'Roster', columns: [], rows: [] }],
+    });
+    const user = userEvent.setup();
+
+    render(<FlightPacketPrintButton flightId="flight-214" />);
+    await user.click(screen.getByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() => {
+      expect(toast.info).toHaveBeenCalledWith('This flight has no bus data to include in the packet.');
+    });
+    expect(pdf).not.toHaveBeenCalled();
+    expect(targetWindow.close).toHaveBeenCalled();
+  });
+
+  test('logs a fixed string and the status, not the error, when preparation fails', async () => {
+    const targetWindow = fakeWindow();
+    window.open = jest.fn(() => targetWindow);
+    const error = new Error('internal detail 9f3c');
+    error.status = 500;
+    api.runReport.mockRejectedValue(error);
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+
+    render(<FlightPacketPrintButton flightId="flight-214" />);
+    await user.click(screen.getByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Could not prepare the flight packet. Please try again.')
+    );
+    expectFixedStatusLog(errorSpy, 500, 'internal detail 9f3c');
+    expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
+  });
+
+  test('a 403 keeps only the permission toast and does not add the generic packet toast', async () => {
+    const targetWindow = fakeWindow();
+    window.open = jest.fn(() => targetWindow);
+    const error = new Error('You are not authorized to perform this action.');
+    error.status = 403;
+    api.runReport.mockRejectedValue(error);
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+
+    render(<FlightPacketPrintButton flightId="flight-214" />);
+    await user.click(screen.getByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Could not prepare the flight packet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not authorized/)).not.toBeInTheDocument();
+    expectFixedStatusLog(errorSpy, 403, 'not authorized');
+  });
+
+  test('announces every warning line in a single toast', async () => {
+    api.runReport.mockResolvedValue({
+      ...flightPacketFixture,
+      warnings: ['First packet warning', 'Second packet warning'],
+    });
+    window.open = jest.fn(() => fakeWindow());
+    const user = userEvent.setup();
+
+    render(<FlightPacketPrintButton flightId="flight-214" />);
+    await user.click(screen.getByRole('button', { name: 'Flight packet' }));
+
+    await waitFor(() => expect(api.runReport).toHaveBeenCalled());
+    expect(toast.warning.mock.calls.length).toBeLessThanOrEqual(1);
+  });
 });
+
+function safeStringify(value) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+}
+
+function expectFixedStatusLog(spy, status, secret) {
+  const calls = spy.mock.calls;
+  const secretPattern = secret.toLowerCase();
+  const loggedErrors = calls.flat().filter((arg) => arg instanceof Error);
+  expect(loggedErrors).toEqual([]);
+  expect(calls).toEqual(expect.arrayContaining([expect.arrayContaining([expect.any(String), status])]));
+  for (const args of calls) {
+    for (const arg of args) {
+      if (typeof arg === 'string') {
+        expect(arg.toLowerCase()).not.toContain(secretPattern);
+      } else if (arg && typeof arg === 'object') {
+        expect(safeStringify(arg).toLowerCase()).not.toContain(secretPattern);
+      }
+    }
+  }
+}

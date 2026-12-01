@@ -83,7 +83,7 @@ describe('buildFlightPacketModel', () => {
 
     expect(paired.mismatch).toBe(false);
     expect(unpaired.mismatch).toBe(true);
-    expect(unpaired.warning).toBe('Alex Example is paired on two buses');
+    expect(unpaired.warning).toBe('Rivera is on Alpha Green but paired guardian Quinn is on Bravo Red.');
     expect(bravo.mismatchLegend).toBe('* Bus mismatch');
     expect(alpha.rosterRows.every((row) => row.mismatch !== true)).toBe(true);
     expect(alpha.mismatchLegend).toBe('');

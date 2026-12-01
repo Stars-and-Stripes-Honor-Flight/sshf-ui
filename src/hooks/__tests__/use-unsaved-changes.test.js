@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -237,5 +239,12 @@ describe('useUnsavedChanges browser Back (not intercepted)', () => {
     window.history.back();
 
     expect(screen.queryByRole('dialog', { name: /unsaved changes/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('useUnsavedChanges source', () => {
+  test('ends with a trailing newline', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../use-unsaved-changes.js'));
+    expect(source.subarray(-1)).toEqual(Buffer.from('\n'));
   });
 });

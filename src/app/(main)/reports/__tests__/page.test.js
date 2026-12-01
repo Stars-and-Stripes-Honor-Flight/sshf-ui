@@ -9,6 +9,7 @@ import { pdf } from '@react-pdf/renderer';
 import { api } from '@/lib/api';
 import { downloadFlightRosterCSV } from '@/lib/exports';
 import { getFlightsSorted } from '@/lib/flights';
+import { toast } from '@/components/core/toaster';
 import {
   flightPacketFixture,
   reportCatalogFixture,
@@ -143,6 +144,10 @@ function preparePacketBrowser() {
 }
 
 describe('Reports page', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     api.listReports.mockResolvedValue(reportCatalogFixture);
     api.runReport.mockResolvedValue(flightPacketFixture);
@@ -407,4 +412,64 @@ describe('Reports page', () => {
     expect(pdf).not.toHaveBeenCalled();
     expect(targetWindow.location.href).toBe('');
   });
+
+  test('a 403 shows no second error alert and logs a fixed string plus status', async () => {
+    const targetWindow = fakeWindow();
+    window.open = jest.fn(() => targetWindow);
+    const error = new Error('internal detail 9f3c');
+    error.status = 403;
+    api.runReport.mockRejectedValue(error);
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+
+    renderPage();
+    await chooseFlightAndReport(user);
+    await user.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+    expectFixedStatusLog(errorSpy, 403, 'internal detail 9f3c');
+  });
+
+  test('logs a fixed string and status when a non-403 report request fails', async () => {
+    const error = new Error('internal detail 9f3c');
+    error.status = 502;
+    api.runReport.mockRejectedValue(error);
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+
+    renderPage();
+    await chooseFlightAndReport(user);
+    await user.click(screen.getByRole('button', { name: /download pdf/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/failed to run report/i);
+    expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
+    expectFixedStatusLog(errorSpy, 502, 'internal detail 9f3c');
+  });
 });
+
+function safeStringify(value) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+}
+
+function expectFixedStatusLog(spy, status, secret) {
+  const calls = spy.mock.calls;
+  const secretPattern = secret.toLowerCase();
+  expect(calls.flat().filter((arg) => arg instanceof Error)).toEqual([]);
+  expect(calls).toEqual(expect.arrayContaining([expect.arrayContaining([expect.any(String), status])]));
+  for (const args of calls) {
+    for (const arg of args) {
+      if (typeof arg === 'string') {
+        expect(arg.toLowerCase()).not.toContain(secretPattern);
+      } else if (arg && typeof arg === 'object') {
+        expect(safeStringify(arg).toLowerCase()).not.toContain(secretPattern);
+      }
+    }
+  }
+}

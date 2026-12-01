@@ -85,8 +85,16 @@ function ReportsPage() {
       }
     } catch (err) {
       if (targetWindow && !targetWindow.closed) targetWindow.close();
+      const status = err?.status;
+      if (status === 403) {
+        console.error('Failed to run report', status);
+        return;
+      }
       setRunError('Failed to run report');
-      console.error(err);
+      console.error(
+        'Failed to run report',
+        typeof status === 'number' ? status : 'unknown'
+      );
     } finally {
       setIsRunning(false);
     }

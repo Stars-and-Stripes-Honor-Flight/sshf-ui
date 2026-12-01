@@ -157,6 +157,8 @@ function FlightDetailsPage() {
   }, [flightId, router]);
 
   React.useEffect(() => {
+    let ignore = false;
+
     const fetchFlightData = async () => {
       try {
         setLoading(true);
@@ -165,21 +167,33 @@ function FlightDetailsPage() {
           api.getFlightAssignments(flightId),
           api.getFlight(flightId),
         ]);
+        if (ignore) {
+          return;
+        }
         setFlightData(detailsData);
         setAssignmentData(assignmentData);
         setFlightDocument(flightRecord);
       } catch (err) {
+        if (ignore) {
+          return;
+        }
         console.error('Failed to fetch flight data:', err);
         setError('Failed to load flight data. Please try again later.');
         toast.error('Failed to load flight data. Please try again later.');
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
 
     if (flightId) {
       fetchFlightData();
     }
+
+    return () => {
+      ignore = true;
+    };
   }, [flightId]);
 
   const handleAddAssignments = async () => {
@@ -615,7 +629,7 @@ function FlightDetailsPage() {
                               <Button
                                 variant="outlined"
                                 size="small"
-                                disabled={!completeFlightEnabled}
+                                disabled={!completeFlightEnabled || stopsDirty}
                                 aria-describedby={
                                   completeFlightDateHelp ? completeFlightDateHelpId : undefined
                                 }

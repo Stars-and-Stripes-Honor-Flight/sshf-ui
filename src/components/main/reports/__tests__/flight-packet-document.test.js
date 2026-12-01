@@ -1,5 +1,5 @@
 import React from 'react';
-import { renderFlightPacketDocument } from '@/components/main/reports/flight-packet-dom-render';
+import { renderFlightPacketDocument } from './flight-packet-dom-render';
 import '@testing-library/jest-dom';
 
 jest.mock('@react-pdf/renderer', () => {
@@ -501,5 +501,82 @@ describe('FlightPacketDocument', () => {
 
     expect(white?.style?.border).toBeTruthy();
     expect(green).toBeTruthy();
+  });
+
+  test('marks a bus mismatch on the guardian last name when the veteran last name is blank', () => {
+    const model = sampleModel();
+    model.buses[0].rosterRows = [
+      {
+        kind: 'unpaired',
+        mismatch: true,
+        veteranLast: '',
+        veteranFirst: '',
+        guardianLast: 'Quinn',
+        guardianFirst: 'Drew',
+        warning: 'Rivera is on Alpha White but paired guardian Quinn is on Bravo Red.',
+      },
+    ];
+    model.buses[0].mismatchLegend = '* Bus mismatch';
+    renderDocument(model);
+
+    const page = document.querySelector('[data-pdf="Page"]');
+    const row = [...page.querySelectorAll('[data-pdf="View"]')].find((view) =>
+      directTexts(view).some((text) => text.textContent.startsWith('Quinn'))
+    );
+    const cells = directTexts(row).map((text) => text.textContent);
+
+    expect(cells).toContain('Quinn *');
+    expect(cells).not.toContain('Quinn');
+    expect(page).toHaveTextContent('* Bus mismatch');
+    expect(cells.some((text) => text.startsWith(' *'))).toBe(false);
+  });
+
+  test('closes the grid on the top and left and does not leave a gap under the header', () => {
+    renderDocument(tenStopModel());
+
+    const page = document.querySelector('[data-pdf="Page"]');
+    const header = viewWithLabels(page, ['Conflict', 'Seat', 'IAD']);
+    const headerStyle = flatStyle(propsFor(header));
+    expect(headerStyle.marginBottom || 0).toBe(0);
+
+    const headerCells = directTexts(header);
+    expect(flatStyle(propsFor(headerCells[0])).borderLeftWidth).toBeGreaterThan(0);
+    for (const cell of headerCells) {
+      expect(flatStyle(propsFor(cell)).borderTopWidth).toBeGreaterThan(0);
+    }
+
+    const returnRow = viewWithLabels(page, ['Return Time']);
+    for (const cell of directTexts(returnRow)) {
+      expect(flatStyle(propsFor(cell)).borderTopWidth).toBeGreaterThan(0);
+    }
+
+    const dataRow = [...page.querySelectorAll('[data-pdf="View"]')].find((view) =>
+      directTexts(view).some((text) => text.textContent === 'Abendroth')
+    );
+    expect(flatStyle(propsFor(directTexts(dataRow)[0])).borderLeftWidth).toBeGreaterThan(0);
+  });
+
+  test('does not render a cell page when the cell column list is empty', () => {
+    const model = zeroStopModel();
+    model.buses[0].cell = { columns: [], rows: [] };
+
+    expect(() => renderDocument(model)).not.toThrow();
+    const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).not.toHaveTextContent('Cell number');
+  });
+
+  test('skips the cell page when the bus has column headers but no guardian rows', () => {
+    const model = sampleModel();
+    for (const bus of model.buses) {
+      bus.cell = { ...bus.cell, rows: [] };
+    }
+    renderDocument(model);
+
+    const pages = [...document.querySelectorAll('[data-pdf="Page"]')];
+    expect(pages).toHaveLength(2);
+    expect(document.body).not.toHaveTextContent('Cell number');
+    expect(document.body).not.toHaveTextContent('ALPHA WHITE');
+    expect(document.body).not.toHaveTextContent('ALPHA GREEN');
   });
 });

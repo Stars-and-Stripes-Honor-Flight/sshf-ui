@@ -15,6 +15,8 @@ import { useSettings } from '@/hooks/use-settings';
 import { useNavItemsState } from '@/hooks/use-nav-items-state';
 import { Logo } from '@/components/core/logo';
 
+import { hoistSingleLeafGroup } from '@/components/main/layout/hoist-single-leaf';
+
 import { icons } from '../nav-icons';
 import { NavVersionLine } from '../nav-version';
 import { navColorStyles } from './styles';
@@ -78,7 +80,10 @@ export function SideNav({ color = 'evident', items = [] }) {
 function renderNavGroups({ items, pathname }) {
   const children = items.reduce((acc, curr) => {
     const singleLeafSameTitle =
-      curr.items?.length === 1 && curr.items[0]?.title === curr.title && !curr.items[0]?.items;
+      curr.items?.length === 1 &&
+      curr.items[0]?.title === curr.title &&
+      !curr.items[0]?.items &&
+      Boolean(curr.items[0]?.href);
 
     acc.push(
       <Stack component="li" key={curr.key} spacing={1.5}>
@@ -101,21 +106,6 @@ function renderNavGroups({ items, pathname }) {
       {children}
     </Stack>
   );
-}
-
-function hoistSingleLeafGroup(node) {
-  const childItems = node.items;
-  if (
-    !Array.isArray(childItems) ||
-    childItems.length !== 1 ||
-    childItems[0].title !== node.title ||
-    !childItems[0].href ||
-    childItems[0].items
-  ) {
-    return null;
-  }
-  const child = childItems[0];
-  return { ...child, icon: node.icon ?? child.icon };
 }
 
 function renderNavItems({ depth = 0, items = [], pathname }) {
