@@ -58,6 +58,26 @@ const CHECKBOX_ROW_SX = {
   alignItems: 'center',
 };
 
+const SHEET_PAPER_SX = {
+  width: '100%',
+  height: '100dvh',
+  maxHeight: '100dvh',
+  margin: 0,
+  top: 'auto',
+  bottom: 0,
+  left: 0,
+  right: 0,
+  borderRadius: 0,
+  bgcolor: 'transparent',
+  boxShadow: 'none',
+  overflow: 'hidden',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'flex-end',
+  outline: 'none',
+  position: 'relative',
+};
+
 function normalizeBus(value) {
   return value && value !== 'None' ? value : 'None';
 }
@@ -160,12 +180,12 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
   const titleId = React.useId();
   const dialogRef = React.useRef(null);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [baseline, setBaseline] = React.useState(() => (pair ? buildFormState(pair) : null));
-  const [form, setForm] = React.useState(() => (pair ? buildFormState(pair) : null));
+  const [baseline, setBaseline] = React.useState(null);
+  const [form, setForm] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = React.useState(false);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (pair && open) {
       const next = buildFormState(pair);
       setBaseline(next);
@@ -207,13 +227,6 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     };
   }, [open, isDirty, saving, unsavedDialogOpen]);
 
-  React.useEffect(() => {
-    if (!open || !dialogRef.current) {
-      return;
-    }
-    dialogRef.current.focus({ preventScroll: true });
-  }, [open]);
-
   const busesMatch =
     form?.hasGuardian && normalizeBus(form.guardianBus) === normalizeBus(form.veteranBus);
   const busMismatch = form?.hasGuardian && !busesMatch;
@@ -244,6 +257,17 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     },
     [handleModalClose]
   );
+
+  const handleSlideEntered = React.useCallback(() => {
+    dialogRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handleSlideExited = React.useCallback(() => {
+    setForm(null);
+    setBaseline(null);
+    setSaving(false);
+    setUnsavedDialogOpen(false);
+  }, []);
 
   const handleVeteranBusChange = (event) => {
     const nextBus = event.target.value;
@@ -306,10 +330,6 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     onClose();
   };
 
-  if (!pair || !form) {
-    return null;
-  }
-
   const busMenuItems = BUS_OPTIONS.map((bus) => (
     <MenuItem key={bus} value={bus}>
       {bus === 'None' ? 'None' : formatBusDisplay(bus)}
@@ -324,256 +344,250 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
         onClose={handleModalClose}
         hideBackdrop
         transitionDuration={prefersReducedMotion ? 0 : undefined}
-        slotProps={{
-          paper: {
-            sx: {
-              width: '100%',
-              height: '100dvh',
-              maxHeight: '100dvh',
-              margin: 0,
-              top: 'auto',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              borderRadius: 0,
-              bgcolor: 'transparent',
-              boxShadow: 'none',
-              overflow: 'hidden',
-              position: 'relative',
-            },
-          },
+        SlideProps={{
+          onEntered: handleSlideEntered,
+          onExited: handleSlideExited,
+        }}
+        PaperProps={{
+          ref: dialogRef,
+          role: 'dialog',
+          'aria-modal': true,
+          'aria-labelledby': form ? titleId : undefined,
+          tabIndex: -1,
+          sx: SHEET_PAPER_SX,
         }}
       >
-        <Box
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          tabIndex={-1}
-          sx={{
-            width: '100%',
-            height: '100%',
-            minHeight: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            outline: 'none',
-            position: 'relative',
-          }}
-        >
-          <Box
-            aria-hidden="true"
-            onClick={handleBackdropClose}
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              bgcolor: 'rgba(0, 0, 0, 0.5)',
-            }}
-          />
-          <Box
-            sx={{
-              position: 'relative',
-              top: 'auto',
-              bottom: 0,
-              width: '100%',
-              maxHeight: 'min(92vh, 720px)',
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              bgcolor: 'background.paper',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              flexShrink: 0,
-            }}
-          >
+        {form ? (
+          <>
             <Box
               aria-hidden="true"
+              onClick={handleBackdropClose}
               sx={{
-                width: 40,
-                height: 4,
-                borderRadius: 2,
-                bgcolor: 'action.disabled',
-                mx: 'auto',
-                mt: 1.5,
-                flexShrink: 0,
+                position: 'absolute',
+                inset: 0,
+                bgcolor: 'rgba(0, 0, 0, 0.5)',
               }}
             />
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
+            <Box
+              sx={{
+                position: 'relative',
+                top: 'auto',
+                bottom: 0,
+                width: '100%',
+                maxHeight: 'min(92vh, 720px)',
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                bgcolor: 'background.paper',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                flexShrink: 0,
+              }}
             >
-              <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
-                Edit {form.titleName}
-              </Typography>
-              <IconButton aria-label="Close" onClick={requestClose} disabled={saving} sx={CLOSE_ICON_SX}>
-                <XIcon size={20} />
-              </IconButton>
-            </Stack>
-
-            <Box sx={{ flex: 1, overflow: 'auto', px: 2, pb: 2 }}>
-              <Stack spacing={2}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  Veteran
+              <Box
+                aria-hidden="true"
+                sx={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: 2,
+                  bgcolor: 'action.disabled',
+                  mx: 'auto',
+                  mt: 1.5,
+                  flexShrink: 0,
+                }}
+              />
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
+              >
+                <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
+                  Edit {form.titleName}
                 </Typography>
-                <Stack direction="row" spacing={1}>
-                  <TextField
-                    select
-                    fullWidth
-                    label="Veteran Bus"
-                    value={form.veteranBus}
-                    onChange={handleVeteranBusChange}
-                    disabled={saving}
-                    sx={TOUCH_FIELD_SX}
-                    slotProps={{
-                      select: { native: false },
-                    }}
-                  >
-                    {busMenuItems}
-                  </TextField>
-                  <TextField
-                    fullWidth
-                    label="Veteran Seat"
-                    value={form.veteranSeat}
-                    onChange={(event) =>
-                      setForm((current) => (current ? { ...current, veteranSeat: event.target.value } : current))
-                    }
-                    disabled={saving}
-                    sx={TOUCH_FIELD_SX}
-                  />
-                </Stack>
+                <IconButton aria-label="Close" onClick={requestClose} disabled={saving} sx={CLOSE_ICON_SX}>
+                  <XIcon size={20} />
+                </IconButton>
+              </Stack>
 
-                {form.hasGuardian ? (
-                  <>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      Guardian
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
-                      <TextField
-                        select
-                        fullWidth
-                        label="Guardian Bus"
-                        value={form.guardianBus}
-                        onChange={handleGuardianBusChange}
-                        disabled={saving}
-                        helperText={busesMatch ? "Matches veteran's bus" : undefined}
-                        sx={TOUCH_FIELD_SX}
-                        slotProps={{
-                          select: { native: false },
-                        }}
-                      >
-                        {busMenuItems}
-                      </TextField>
-                      <TextField
-                        fullWidth
-                        label="Guardian Seat"
-                        value={form.guardianSeat}
-                        onChange={(event) =>
-                          setForm((current) => (current ? { ...current, guardianSeat: event.target.value } : current))
-                        }
-                        disabled={saving}
-                        sx={TOUCH_FIELD_SX}
-                      />
-                    </Stack>
-
-                    {busMismatch ? (
-                      <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
-                        <Stack spacing={1} sx={{ width: '100%' }}>
-                          <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
-                            Bus mismatch
-                          </Typography>
-                          <Typography component="span" variant="body2">
-                            {`Veteran is on ${formatBusDisplay(form.veteranBus)}. Guardian is on ${formatBusDisplay(form.guardianBus)}.`}
-                          </Typography>
-                          <Button
-                            color="warning"
-                            variant="outlined"
-                            onClick={handleUseVeteranBus}
-                            disabled={saving}
-                            sx={{ ...ALERT_ACTION_SX, alignSelf: 'flex-start', whiteSpace: 'nowrap' }}
-                          >
-                            Use veteran&apos;s bus
-                          </Button>
-                        </Stack>
-                      </Alert>
-                    ) : null}
-
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      Training
-                    </Typography>
-                    <FormControlLabel
-                      sx={CHECKBOX_ROW_SX}
-                      control={
-                        <Checkbox
-                          checked={form.waiver}
-                          onChange={(event) =>
-                            setForm((current) => (current ? { ...current, waiver: event.target.checked } : current))
-                          }
-                          disabled={saving}
-                          inputProps={{ 'aria-label': 'Waiver' }}
-                          sx={{ '--Button-minHeight': '44px', p: 1 }}
-                        />
+              <Box sx={{ flex: 1, overflow: 'auto', px: 2, pb: 2 }}>
+                <Stack spacing={2}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                    Veteran
+                  </Typography>
+                  <Stack direction="row" spacing={1}>
+                    <TextField
+                      select
+                      fullWidth
+                      label="Veteran Bus"
+                      value={form.veteranBus}
+                      onChange={handleVeteranBusChange}
+                      disabled={saving}
+                      sx={TOUCH_FIELD_SX}
+                      slotProps={{
+                        select: { native: false },
+                      }}
+                    >
+                      {busMenuItems}
+                    </TextField>
+                    <TextField
+                      fullWidth
+                      label="Veteran Seat"
+                      value={form.veteranSeat}
+                      onChange={(event) =>
+                        setForm((current) => (current ? { ...current, veteranSeat: event.target.value } : current))
                       }
-                      label="Waiver"
+                      disabled={saving}
+                      sx={TOUCH_FIELD_SX}
                     />
+                  </Stack>
 
-                    <FormControlLabel
-                      sx={CHECKBOX_ROW_SX}
-                      control={
-                        <Checkbox
-                          checked={form.seeMedical}
+                  {form.hasGuardian ? (
+                    <>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        Guardian
+                      </Typography>
+                      <Stack direction="row" spacing={1}>
+                        <TextField
+                          select
+                          fullWidth
+                          label="Guardian Bus"
+                          value={form.guardianBus}
+                          onChange={handleGuardianBusChange}
+                          disabled={saving}
+                          helperText={busesMatch ? "Matches veteran's bus" : undefined}
+                          sx={TOUCH_FIELD_SX}
+                          slotProps={{
+                            select: { native: false },
+                          }}
+                        >
+                          {busMenuItems}
+                        </TextField>
+                        <TextField
+                          fullWidth
+                          label="Guardian Seat"
+                          value={form.guardianSeat}
                           onChange={(event) =>
                             setForm((current) =>
-                              current ? { ...current, seeMedical: event.target.checked } : current
+                              current ? { ...current, guardianSeat: event.target.value } : current
                             )
                           }
                           disabled={saving}
-                          inputProps={{ 'aria-label': 'See Medical' }}
-                          sx={{ '--Button-minHeight': '44px', p: 1 }}
+                          sx={TOUCH_FIELD_SX}
                         />
-                      }
-                      label="See Medical"
-                    />
-                  </>
+                      </Stack>
+
+                      {busMismatch ? (
+                        <Alert
+                          severity="warning"
+                          sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}
+                        >
+                          <Stack spacing={1} sx={{ width: '100%' }}>
+                            <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
+                              Bus mismatch
+                            </Typography>
+                            <Typography component="span" variant="body2">
+                              {`Veteran is on ${formatBusDisplay(form.veteranBus)}. Guardian is on ${formatBusDisplay(form.guardianBus)}.`}
+                            </Typography>
+                            <Button
+                              color="inherit"
+                              variant="outlined"
+                              onClick={handleUseVeteranBus}
+                              disabled={saving}
+                              sx={{
+                                ...ALERT_ACTION_SX,
+                                alignSelf: 'flex-start',
+                                whiteSpace: 'nowrap',
+                                color: '#663c00',
+                                borderColor: '#663c00',
+                                '&:hover': {
+                                  borderColor: '#663c00',
+                                  bgcolor: 'rgba(102, 60, 0, 0.08)',
+                                },
+                              }}
+                            >
+                              Use veteran&apos;s bus
+                            </Button>
+                          </Stack>
+                        </Alert>
+                      ) : null}
+
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        Training
+                      </Typography>
+                      <FormControlLabel
+                        sx={CHECKBOX_ROW_SX}
+                        control={
+                          <Checkbox
+                            checked={form.waiver}
+                            onChange={(event) =>
+                              setForm((current) => (current ? { ...current, waiver: event.target.checked } : current))
+                            }
+                            disabled={saving}
+                            inputProps={{ 'aria-label': 'Waiver' }}
+                            sx={{ '--Button-minHeight': '44px', p: 1 }}
+                          />
+                        }
+                        label="Waiver"
+                      />
+
+                      <FormControlLabel
+                        sx={CHECKBOX_ROW_SX}
+                        control={
+                          <Checkbox
+                            checked={form.seeMedical}
+                            onChange={(event) =>
+                              setForm((current) =>
+                                current ? { ...current, seeMedical: event.target.checked } : current
+                              )
+                            }
+                            disabled={saving}
+                            inputProps={{ 'aria-label': 'See Medical' }}
+                            sx={{ '--Button-minHeight': '44px', p: 1 }}
+                          />
+                        }
+                        label="See Medical"
+                      />
+                    </>
+                  ) : null}
+                </Stack>
+              </Box>
+
+              <Stack
+                spacing={1}
+                sx={{
+                  position: 'sticky',
+                  bottom: 0,
+                  px: 2,
+                  pt: 1,
+                  pb: 'calc(8px + env(safe-area-inset-bottom))',
+                  borderTop: 1,
+                  borderColor: 'divider',
+                  bgcolor: 'background.paper',
+                }}
+              >
+                {saving ? (
+                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 0.5 }}>
+                    Saving…
+                  </Typography>
                 ) : null}
+                <Stack direction="row" spacing={1}>
+                  <Button fullWidth variant="outlined" onClick={requestClose} disabled={saving} sx={FOOTER_BUTTON_SX}>
+                    Cancel
+                  </Button>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    onClick={handleSave}
+                    disabled={!isDirty || saving}
+                    sx={FOOTER_BUTTON_SX}
+                  >
+                    Save
+                  </Button>
+                </Stack>
               </Stack>
             </Box>
-
-            <Stack
-              spacing={1}
-              sx={{
-                position: 'sticky',
-                bottom: 0,
-                px: 2,
-                pt: 1,
-                pb: 'calc(8px + env(safe-area-inset-bottom))',
-                borderTop: 1,
-                borderColor: 'divider',
-                bgcolor: 'background.paper',
-              }}
-            >
-              {saving ? (
-                <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 0.5 }}>
-                  Saving…
-                </Typography>
-              ) : null}
-              <Stack direction="row" spacing={1}>
-                <Button fullWidth variant="outlined" onClick={requestClose} disabled={saving} sx={FOOTER_BUTTON_SX}>
-                  Cancel
-                </Button>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  onClick={handleSave}
-                  disabled={!isDirty || saving}
-                  sx={FOOTER_BUTTON_SX}
-                >
-                  Save
-                </Button>
-              </Stack>
-            </Stack>
-          </Box>
-        </Box>
+          </>
+        ) : null}
       </Drawer>
 
       <UnsavedChangesDialog
