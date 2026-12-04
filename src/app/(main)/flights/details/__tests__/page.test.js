@@ -995,7 +995,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
     expect(screen.queryByRole('combobox', { name: 'Plane' })).not.toBeInTheDocument();
   });
 
-  test('sort by seat groups Alpha before Bravo when seat numbers match', async () => {
+  test('does not offer a Sort control', async () => {
     api.getFlightDetails.mockResolvedValue(flightDetails(multiPlanePairs));
 
     render(<Page />);
@@ -1098,7 +1098,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     expect(screen.getByText('Nurse')).toBeInTheDocument();
   });
 
-  test('offers Med Exp. sort and persists the selection', async () => {
+  test('does not offer Med Exp. sort', async () => {
     render(<Page />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
@@ -1106,7 +1106,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     expect(screen.queryByLabelText('Sort by')).not.toBeInTheDocument();
   });
 
-  test('loads persisted Med Exp. sort from storage', async () => {
+  test('does not show a Sort control when Med Exp. sort is saved', async () => {
     localStorage.setItem(
       'sshf.flightRosterControls.v1.flight-214',
       JSON.stringify({
@@ -1181,7 +1181,7 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
     expect(within(ginaRow).getByText('C')).toBeInTheDocument();
   });
 
-  test('does not add a Med Lvl sort option', async () => {
+  test('does not offer a Med Lvl sort control', async () => {
     render(<Page />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
@@ -2089,7 +2089,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.queryByRole('link', { name: 'Gail Apple' })).not.toBeInTheDocument();
   });
 
-  test('status sort lists a vet missing mail pair ahead of a ready pair', async () => {
+  test('does not offer a status Sort control', async () => {
     render(<Page />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Sort by')).not.toBeInTheDocument();

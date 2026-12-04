@@ -9,7 +9,7 @@
  * Training-only controls stay out of the toolbar so the row does not jump.
  */
 import React from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -252,24 +252,35 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
-  test('No guardian is reachable and applies immediately, without a fixed home', async () => {
+  test('No guardian is a status chip outside the filters sheet, applies immediately, and clears with the result strip', async () => {
     const user = userEvent.setup();
     await renderLoaded();
 
     const roles = ['checkbox', 'switch', 'button'];
-    let control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
-    if (!control) {
-      await user.click(within(toolbar()).getByRole('button', { name: /^Filters/ }));
-      await screen.findByRole('dialog', { name: 'Filters' });
-      control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
-    }
+    const control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
     expect(control).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
+
     await user.click(control);
 
+    expect(screen.getByText(/Showing 2/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove filter No guardian' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove filter No guardian' })).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
+      expect(saved.noGuardianOnly).toBe(true);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
+      expect(saved.noGuardianOnly).toBe(false);
+    });
   });
 
   test('shows a Showing count and a Clear control that resets filters', async () => {
