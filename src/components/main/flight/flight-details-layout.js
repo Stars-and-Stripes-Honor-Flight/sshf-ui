@@ -5,7 +5,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -14,14 +13,11 @@ import Typography from '@mui/material/Typography';
 
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
 import { FlightDetailsSummary } from '@/components/main/flight/flight-details-summary';
-import { FlightExportMenu } from '@/components/main/flight/flight-export-menu';
 import { FlightStatsSection } from '@/components/main/flight/flight-stats-section';
 import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
-import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
 import { RosterFiltersDialog } from '@/components/main/flight/roster-filters-dialog';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
-import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import {
   filterPairs,
@@ -33,6 +29,23 @@ import {
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
 const SECTION_EXPORTS = 'exports';
+
+function inactiveTabPanelSx(active) {
+  if (active) {
+    return undefined;
+  }
+  return {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
+  };
+}
 
 function countSecondaryFilters({
   crewFilter,
@@ -62,23 +75,16 @@ export function FlightDetailsLayout({
   isCompleted,
   canWriteRecords,
   canManageFlights,
-  canExport,
   stopsDirty,
   onStopsSaved,
   onStopsDirtyChange,
-  showAddAssignmentDialog,
   onOpenAddAssignment,
   onPreviewBusMismatchFixes,
-  onCompleteFlight,
-  completeFlightEnabled,
-  completeFlightDateHelp,
-  completeFlightDateHelpId,
   rosterControls,
   onResetRosterFilters,
   onUpdatePerson,
   onPairingComplete,
   detailsLoading,
-  suppressRosterDisplay = false,
 }) {
   const [section, setSection] = React.useState(SECTION_ROSTER);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
@@ -165,6 +171,9 @@ export function FlightDetailsLayout({
     missingMailOnly,
   });
 
+  const hasBusMismatch = pairs.some((pair) => pair.busMismatch);
+  const assignmentsActive = section === SECTION_ASSIGNMENTS;
+
   const rosterToolbar = (
     <Stack spacing={1.5}>
       <RosterToolbar
@@ -197,7 +206,10 @@ export function FlightDetailsLayout({
 
   return (
     <>
-      <FlightDetailsSummary pairs={pairs} />
+      <FlightDetailsSummary
+        pairs={pairs}
+        onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)}
+      />
 
       {canManageFlights && flightDocument ? (
         <FlightStopsCard
@@ -207,27 +219,6 @@ export function FlightDetailsLayout({
           onDirtyChange={onStopsDirtyChange}
         />
       ) : null}
-
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-        {canManageFlights ? (
-          <Button
-            variant="contained"
-            size="small"
-            disabled={isCompleted}
-            onClick={onOpenAddAssignment}
-          >
-            Add Veterans from Waitlist
-          </Button>
-        ) : null}
-        {canWriteRecords &&
-        pairs.some((pair) => pair.busMismatch) &&
-        section === SECTION_ROSTER ? (
-          <Button variant="outlined" color="warning" size="small" onClick={onPreviewBusMismatchFixes}>
-            Fix Bus Mismatches
-          </Button>
-        ) : null}
-        {canExport ? <FlightExportMenu flightName={flight?.name} stopPropagation={false} /> : null}
-      </Stack>
 
       <Tabs
         value={section}
@@ -242,21 +233,20 @@ export function FlightDetailsLayout({
         <Tab label="Exports & Actions" value={SECTION_EXPORTS} />
       </Tabs>
 
-      <Box hidden={section !== SECTION_ROSTER} role="tabpanel" aria-label="Roster">
+      <Box sx={{ position: 'relative' }}>
+      <Box
+        role="tabpanel"
+        aria-label="Roster"
+        sx={inactiveTabPanelSx(section === SECTION_ROSTER)}
+      >
         <Stack spacing={2} sx={{ pt: 2 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Participants ({pairs.length})
-            </Typography>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <GuardianListPrintButton pairs={pairs} flightName={flight.name} flightDate={flight.flight_date} />
-              {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
-            </Stack>
-          </Stack>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            Participants ({pairs.length})
+          </Typography>
           {rosterToolbar}
           {detailsLoading ? (
             <Typography color="text.secondary">Loading roster…</Typography>
-          ) : suppressRosterDisplay ? null : (
+          ) : (
             <FlightDetailsGrid
               pairs={sortedPairs}
               onUpdate={onUpdatePerson}
@@ -275,7 +265,11 @@ export function FlightDetailsLayout({
         </Stack>
       </Box>
 
-      <Box hidden={section !== SECTION_ASSIGNMENTS} role="tabpanel" aria-label="Assignments & Bus Check">
+      <Box
+        role="tabpanel"
+        aria-label="Assignments & Bus Check"
+        sx={inactiveTabPanelSx(assignmentsActive)}
+      >
         <Stack spacing={2} sx={{ pt: 2 }}>
           {assignmentData ? (
             <Card>
@@ -318,9 +312,7 @@ export function FlightDetailsLayout({
                       </Typography>
                     </Box>
                   </Stack>
-                  {canWriteRecords &&
-                  pairs.some((pair) => pair.busMismatch) &&
-                  section === SECTION_ASSIGNMENTS ? (
+                  {assignmentsActive && canWriteRecords && hasBusMismatch ? (
                     <Button variant="outlined" color="warning" onClick={onPreviewBusMismatchFixes}>
                       Fix Bus Mismatches
                     </Button>
@@ -334,46 +326,17 @@ export function FlightDetailsLayout({
         </Stack>
       </Box>
 
-      <Box hidden={section !== SECTION_EXPORTS} role="tabpanel" aria-label="Exports & Actions">
+      <Box
+        role="tabpanel"
+        aria-label="Exports & Actions"
+        sx={inactiveTabPanelSx(section === SECTION_EXPORTS)}
+      >
         <Stack spacing={2} sx={{ pt: 2 }}>
-          {canExport ? (
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <FlightExportMenu flightName={flight?.name} stopPropagation={false} />
-              <Typography variant="body2">Export flight data</Typography>
-            </Stack>
-          ) : null}
-          {canManageFlights && !isCompleted ? (
-            <>
-              {completeFlightDateHelp ? (
-                <Typography
-                  id={completeFlightDateHelpId}
-                  variant="caption"
-                  sx={{
-                    position: 'absolute',
-                    width: 1,
-                    height: 1,
-                    overflow: 'hidden',
-                    clip: 'rect(0 0 0 0)',
-                  }}
-                >
-                  {completeFlightDateHelp}
-                </Typography>
-              ) : null}
-              <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
-                <span>
-                  <Button
-                    variant="outlined"
-                    disabled={!completeFlightEnabled || stopsDirty}
-                    aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
-                    onClick={onCompleteFlight}
-                  >
-                    Complete Flight
-                  </Button>
-                </span>
-              </Tooltip>
-            </>
-          ) : null}
+          <Typography variant="body2" color="text.secondary">
+            Use the flight actions above the tabs for print, export, and complete flight.
+          </Typography>
         </Stack>
+      </Box>
       </Box>
 
       <RosterFiltersDialog

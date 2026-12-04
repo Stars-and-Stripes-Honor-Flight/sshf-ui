@@ -51,6 +51,9 @@ import { formatFlightNameForDisplay } from '@/lib/flights';
 import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
 import { FlightDetailsLayout } from '@/components/main/flight/flight-details-layout';
+import { FlightExportMenu } from '@/components/main/flight/flight-export-menu';
+import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
+import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { ACTIVITY_PRESETS, loadSavedPreset, savePreset } from '@/components/main/flight/column-configs';
 import { flightHasBothPlanes } from '@/components/main/flight/roster-helpers';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
@@ -608,43 +611,6 @@ function FlightDetailsPage() {
                         size="small"
                         sx={{ fontWeight: 600 }}
                       />
-                      {canManageFlights && !isCompleted ? (
-                        <>
-                          {completeFlightDateHelp ? (
-                            <Typography
-                              id={completeFlightDateHelpId}
-                              variant="caption"
-                              sx={{
-                                position: 'absolute',
-                                width: 1,
-                                height: 1,
-                                overflow: 'hidden',
-                                clip: 'rect(0 0 0 0)',
-                              }}
-                            >
-                              {completeFlightDateHelp}
-                            </Typography>
-                          ) : null}
-                          <Tooltip
-                            title={completeFlightDateHelp}
-                            disableHoverListener={!completeFlightDateHelp}
-                          >
-                            <span>
-                              <Button
-                                variant="outlined"
-                                size="small"
-                                disabled={!completeFlightEnabled || stopsDirty}
-                                aria-describedby={
-                                  completeFlightDateHelp ? completeFlightDateHelpId : undefined
-                                }
-                                onClick={() => setShowCompleteFlightDialog(true)}
-                              >
-                                Complete Flight
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        </>
-                      ) : null}
                     </Stack>
                   </Box>
                 </Stack>
@@ -705,7 +671,48 @@ function FlightDetailsPage() {
                 );
               })() : null}
 
-              <Box aria-hidden={showBusMismatchDialog ? true : undefined}>
+              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <GuardianListPrintButton
+                  pairs={pairs}
+                  flightName={displayFlight.name}
+                  flightDate={displayFlight.flight_date}
+                />
+                {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
+                {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
+                {canManageFlights && !isCompleted ? (
+                  <>
+                    {completeFlightDateHelp ? (
+                      <Typography
+                        id={completeFlightDateHelpId}
+                        variant="caption"
+                        sx={{
+                          position: 'absolute',
+                          width: 1,
+                          height: 1,
+                          overflow: 'hidden',
+                          clip: 'rect(0 0 0 0)',
+                        }}
+                      >
+                        {completeFlightDateHelp}
+                      </Typography>
+                    ) : null}
+                    <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
+                      <span>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          disabled={!completeFlightEnabled || stopsDirty}
+                          aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
+                          onClick={() => setShowCompleteFlightDialog(true)}
+                        >
+                          Complete Flight
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </>
+                ) : null}
+              </Stack>
+
               <FlightDetailsLayout
                 flight={displayFlight}
                 flightDocument={flightDocument}
@@ -716,17 +723,11 @@ function FlightDetailsPage() {
                 isCompleted={isCompleted}
                 canWriteRecords={canWriteRecords}
                 canManageFlights={canManageFlights}
-                canExport={canExport}
                 stopsDirty={stopsDirty}
                 onStopsSaved={setFlightDocument}
                 onStopsDirtyChange={setStopsDirty}
-                showAddAssignmentDialog={showAddAssignmentDialog}
                 onOpenAddAssignment={() => setShowAddAssignmentDialog(true)}
                 onPreviewBusMismatchFixes={handlePreviewBusMismatchFixes}
-                onCompleteFlight={() => setShowCompleteFlightDialog(true)}
-                completeFlightEnabled={completeFlightEnabled}
-                completeFlightDateHelp={completeFlightDateHelp}
-                completeFlightDateHelpId={completeFlightDateHelpId}
                 rosterControls={{
                   nameFilter,
                   setNameFilter,
@@ -758,9 +759,7 @@ function FlightDetailsPage() {
                 onUpdatePerson={handleUpdatePerson}
                 onPairingComplete={handlePairingComplete}
                 detailsLoading={detailsLoading}
-                suppressRosterDisplay={showBusMismatchDialog}
               />
-              </Box>
 
               <Dialog
                 open={showCompleteFlightDialog}
