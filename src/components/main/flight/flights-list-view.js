@@ -191,11 +191,15 @@ export function FlightsListView() {
               sx={{ cursor: 'pointer' }}
             />
             <Chip
-              label="Completed"
+              label={
+                <span style={{ overflow: 'visible', textOverflow: 'clip' }}>
+                  Completed
+                </span>
+              }
               onClick={() => handleStatusFilterChange('completed')}
               color={statusFilter === 'completed' ? 'info' : 'default'}
               variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer' }}
+              sx={{ cursor: 'pointer', flexShrink: 0 }}
             />
             {hasActiveFilters && (
               <Button
@@ -236,6 +240,7 @@ export function FlightsListView() {
         </Box>
       ) : (
         <Box
+          style={{ minWidth: '0px', overflowX: 'hidden' }}
           sx={{
             display: 'grid',
             gridTemplateColumns: {

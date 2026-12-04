@@ -149,7 +149,7 @@ export function VeteranCreateForm() {
 
             <Stack spacing={3}>
               <Typography variant="h6">Contact Information</Typography>
-              <AddressInformationCard control={control} errors={errors} />
+              <AddressInformationCard control={control} errors={errors} embedded />
             </Stack>
           </Stack>
         </CardContent>

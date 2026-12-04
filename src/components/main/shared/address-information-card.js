@@ -16,33 +16,46 @@ export function AddressInformationCard({
   errors,
   emailGridProps = { size: { xs: 12, md: 4 } },
   disabled = false,
+  embedded = false,
 }) {
   const normalizedEmailGrid = normalizeGridProps(emailGridProps);
 
+  const fields = (
+    <>
+      <FormSectionHeader icon={EnvelopeSimple} title="Address Information" />
+      <Grid container spacing={2}>
+        <AddressFields
+          control={control}
+          errors={errors}
+          showCounty
+          showPhoneMbl
+          showEmail={false}
+          disabled={disabled}
+        />
+        <FormTextField
+          control={control}
+          name="address.email"
+          label="Email"
+          error={errors.address?.email}
+          type="email"
+          disabled={disabled}
+          gridProps={normalizedEmailGrid}
+        />
+      </Grid>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="address-section">
+        {fields}
+      </div>
+    );
+  }
+
   return (
     <Card id="address-section" variant="outlined">
-      <CardContent>
-        <FormSectionHeader icon={EnvelopeSimple} title="Address Information" />
-        <Grid container spacing={2}>
-          <AddressFields
-            control={control}
-            errors={errors}
-            showCounty
-            showPhoneMbl
-            showEmail={false}
-            disabled={disabled}
-          />
-          <FormTextField
-            control={control}
-            name="address.email"
-            label="Email"
-            error={errors.address?.email}
-            type="email"
-            disabled={disabled}
-            gridProps={normalizedEmailGrid}
-          />
-        </Grid>
-      </CardContent>
+      <CardContent>{fields}</CardContent>
     </Card>
   );
 }

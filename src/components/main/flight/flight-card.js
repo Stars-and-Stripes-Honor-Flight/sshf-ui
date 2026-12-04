@@ -74,25 +74,42 @@ export function FlightCard({ flight }) {
               />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
+              <Box
+                component="h3"
+                sx={(theme) => ({
+                  fontWeight: 600,
                   color: 'text.primary',
-                  mb: 0.5
-                }}
+                  mb: 0.5,
+                  fontSize: theme.typography.h6.fontSize,
+                  lineHeight: theme.typography.h6.lineHeight,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                })}
               >
                 {formatFlightNameForDisplay(flight.name)}
-              </Typography>
+              </Box>
               <Chip
-                label={statusLabel}
+                label={
+                  <span
+                    style={{
+                      overflow: 'visible',
+                      textOverflow: 'clip',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {statusLabel}
+                  </span>
+                }
                 color={statusColor}
                 size="small"
                 icon={isCompleted ? <CheckCircle weight="fill" /> : <Circle weight="fill" />}
                 sx={{
                   borderRadius: 1,
                   fontWeight: 'medium',
-                  height: '24px'
+                  height: '24px',
+                  flexShrink: 0,
                 }}
               />
             </Box>

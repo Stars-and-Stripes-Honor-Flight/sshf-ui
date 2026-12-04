@@ -19,6 +19,7 @@ import { ActivityListItem } from '@/components/main/activity/activity-list-item'
 import { ActivityMobileCard } from '@/components/main/activity/activity-mobile-card';
 import { ErrorState } from '@/components/core/error-state';
 import { EmptyState } from '@/components/core/empty-state';
+import { isActivityChangeEmpty } from '@/lib/activity-change';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -116,6 +117,7 @@ export function ActivityList() {
   }, [loadActivities]);
 
   const canRetry = error?.status !== 403 && error?.status !== 404;
+  const showChangeColumn = activities.some((activity) => !isActivityChangeEmpty(activity.change));
 
   return (
     <Stack spacing={2}>
@@ -155,14 +157,14 @@ export function ActivityList() {
               <TableRow>
                 <TableCell sx={{ fontWeight: 600, width: '50px' }}></TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Change</TableCell>
+                {showChangeColumn ? <TableCell sx={{ fontWeight: 600 }}>Change</TableCell> : null}
                 <TableCell sx={{ fontWeight: 600 }}>Changed By</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Date/Time</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {activities.map((activity) => (
-                <ActivityListItem key={activity.id} activity={activity} />
+                <ActivityListItem key={activity.id} activity={activity} showChangeColumn={showChangeColumn} />
               ))}
             </TableBody>
           </Table>
@@ -180,6 +182,12 @@ export function ActivityList() {
             rowsPerPage={DEFAULT_PAGE_SIZE}
             rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
             labelDisplayedRows={({ from, to }) => `${from}–${to}`}
+            slotProps={{
+              actions: {
+                previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+                nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+              },
+            }}
           />
         </Box>
       ) : null}
