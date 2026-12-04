@@ -62,6 +62,8 @@ const FIELD_LABELS = {
 };
 
 const ACTION_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
+const DIALOG_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
+const FEEDBACK_SCROLL_MARGIN_TOP = '80px';
 
 function fieldInputId(name) {
   return `review-field-${name.replace(/\./g, '-')}`;
@@ -152,7 +154,7 @@ function NeedsFollowUpHint({ id }) {
   return (
     <FormHelperText
       id={id}
-      sx={{ color: 'warning.main', display: 'flex', alignItems: 'center', gap: 0.5 }}
+      sx={{ color: 'warning.dark', display: 'flex', alignItems: 'center', gap: 0.5 }}
     >
       <Warning size={16} weight="fill" aria-hidden />
       Needs follow-up
@@ -228,6 +230,7 @@ export function ReviewApplicationEditForm({
   const [validationSummary, setValidationSummary] = React.useState(null);
   const [lastAcceptResult, setLastAcceptResult] = React.useState(null);
   const [unsavedCorrectionsOpen, setUnsavedCorrectionsOpen] = React.useState(false);
+  const [unsavedDialogDisableRestoreFocus, setUnsavedDialogDisableRestoreFocus] = React.useState(false);
   const [pendingStatus, setPendingStatus] = React.useState(null);
   const [statusDialog, setStatusDialog] = React.useState(null);
   const [validatedFormValues, setValidatedFormValues] = React.useState(null);
@@ -235,6 +238,8 @@ export function ReviewApplicationEditForm({
   const rejectTriggerRef = React.useRef(null);
   const acceptTriggerRef = React.useRef(null);
   const feedbackAlertRef = React.useRef(null);
+  const pendingValidationFocusRef = React.useRef(null);
+  const retryReturnFocusRef = React.useRef(null);
   const possibleMatchesFetch = useReviewApplicationPossibleMatches(application);
   const { matches: possibleMatches, loading: possibleMatchesLoading, loadFailed: possibleMatchesLoadFailed } =
     possibleMatchesFetch;
@@ -302,21 +307,10 @@ export function ReviewApplicationEditForm({
       return;
     }
     if (typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     node.focus({ preventScroll: true });
   }, [banner]);
-
-  React.useEffect(() => {
-    if (!validationSummary) {
-      return;
-    }
-    const node = feedbackAlertRef.current;
-    if (!node || typeof node.scrollIntoView !== 'function') {
-      return;
-    }
-    node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [validationSummary]);
 
   const unsavedCorrections = hasUnsavedCorrections(dirtyFields);
 
@@ -390,12 +384,17 @@ export function ReviewApplicationEditForm({
       });
       persistApplication(updated);
       toast.success(`Status set to ${nextStatus}`);
-      statusTriggerRef.current?.focus();
+      const returnFocus = retryReturnFocusRef.current || statusTriggerRef.current;
+      retryReturnFocusRef.current = null;
+      requestAnimationFrame(() => returnFocus?.focus());
     } catch (error) {
       setBanner({
         severity: 'error',
         message: error.message,
-        onRetry: () => applyStatusChange(nextStatus),
+        onRetry: () => {
+          retryReturnFocusRef.current = statusTriggerRef.current;
+          void applyStatusChange(nextStatus);
+        },
       });
     } finally {
       setStatusUpdating(false);
@@ -434,12 +433,15 @@ export function ReviewApplicationEditForm({
   const handleUnsavedCorrectionsClose = () => {
     setUnsavedCorrectionsOpen(false);
     setPendingStatus(null);
-    statusTriggerRef.current?.focus();
   };
 
   const handleUnsavedCorrectionsDiscard = () => {
     setUnsavedCorrectionsOpen(false);
-    reset(applicationToFormDefaults(application));
+    const statusNote = getValues('app_status_note');
+    reset({
+      ...applicationToFormDefaults(application),
+      app_status_note: statusNote,
+    });
     const nextStatus = pendingStatus;
     setPendingStatus(null);
     continueStatusAfterCorrections(nextStatus);
@@ -451,10 +453,11 @@ export function ReviewApplicationEditForm({
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0];
       const firstPath = firstIssue?.path?.length ? firstIssue.path.join('.') : null;
+      pendingValidationFocusRef.current = firstPath;
+      setUnsavedDialogDisableRestoreFocus(true);
       setUnsavedCorrectionsOpen(false);
       setPendingStatus(null);
       setValidationSummary(formatIssuesSummary(parsed.error.issues));
-      focusFirstField(firstPath);
       return;
     }
 
@@ -489,7 +492,10 @@ export function ReviewApplicationEditForm({
             setBanner({
               severity: 'error',
               message: error.message,
-              onRetry: () => runAcceptWithOptionalSave(formValues),
+              onRetry: () => {
+                retryReturnFocusRef.current = acceptTriggerRef.current;
+                void runAcceptWithOptionalSave(formValues);
+              },
             });
             return;
           } finally {
@@ -506,6 +512,11 @@ export function ReviewApplicationEditForm({
         }
         setBanner({ severity: 'success', message: 'Application saved to waitlist (logistics database).' });
         toast.success('Application accepted into logistics');
+        if (retryReturnFocusRef.current) {
+          const returnFocus = retryReturnFocusRef.current;
+          retryReturnFocusRef.current = null;
+          requestAnimationFrame(() => returnFocus?.focus());
+        }
       } catch (error) {
         const conflict = getAcceptConflictMessage(error);
         if (conflict) {
@@ -514,7 +525,10 @@ export function ReviewApplicationEditForm({
           setBanner({
             severity: 'error',
             message: error.message,
-            onRetry: () => runAcceptWithOptionalSave(formValues),
+            onRetry: () => {
+              retryReturnFocusRef.current = acceptTriggerRef.current;
+              void runAcceptWithOptionalSave(formValues);
+            },
           });
         }
       } finally {
@@ -590,7 +604,11 @@ export function ReviewApplicationEditForm({
               />
               <ReviewPossibleMatchesLoadFailedAlert visible={possibleMatchesLoadFailed} />
               {validationSummary || banner ? (
-                <Box ref={feedbackAlertRef} tabIndex={-1} sx={{ outline: 'none' }}>
+                <Box
+                  ref={feedbackAlertRef}
+                  tabIndex={-1}
+                  sx={{ outline: 'none', scrollMarginTop: FEEDBACK_SCROLL_MARGIN_TOP }}
+                >
                   {validationSummary ? (
                     <Alert severity="error" role="alert">
                       {validationSummary}
@@ -1190,6 +1208,18 @@ export function ReviewApplicationEditForm({
           onDiscard={handleUnsavedCorrectionsDiscard}
           onSaveAndContinue={handleUnsavedCorrectionsSaveClick}
           busy={busy}
+          disableRestoreFocus={unsavedDialogDisableRestoreFocus}
+          onExited={() => {
+            const fieldPath = pendingValidationFocusRef.current;
+            if (!fieldPath) {
+              return;
+            }
+            pendingValidationFocusRef.current = null;
+            setUnsavedDialogDisableRestoreFocus(false);
+            requestAnimationFrame(() => {
+              focusFirstField(fieldPath);
+            });
+          }}
         />
 
         <ReviewApplicationStatusDialog
@@ -1202,6 +1232,7 @@ export function ReviewApplicationEditForm({
           acceptedAsRev={application.accepted_as_rev}
           isDirty={isDirty}
           missingFollowUpFields={missingFollowUpFields}
+          possibleMatchesLoading={possibleMatchesLoading}
           onClose={handleStatusDialogClose}
           onConfirm={handleStatusDialogConfirm}
           busy={busy}
