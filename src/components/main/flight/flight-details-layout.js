@@ -76,6 +76,7 @@ export function FlightDetailsLayout({
   onResetRosterFilters,
   onUpdatePerson,
   onPairingComplete,
+  onRosterSheetDirtyChange,
   detailsLoading,
 }) {
   const [section, setSection] = React.useState(SECTION_ROSTER);
@@ -256,6 +257,7 @@ export function FlightDetailsLayout({
               guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
               readOnly={!canWriteRecords || isCompleted}
               compactRoster
+              onRosterSheetDirtyChange={onRosterSheetDirtyChange}
             />
           )}
         </Stack>
