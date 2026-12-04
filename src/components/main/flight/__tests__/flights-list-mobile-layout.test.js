@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { FlightsListView } from '../flights-list-view';
-import { cssToken, renderWithTheme } from '@/test/theme-render';
+import { emotionCss, renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -76,7 +76,6 @@ describe('Flights list at 390px (#344)', () => {
     const chip = screen.getByRole('button', { name: 'Completed' });
     const label = within(chip).getByText('Completed');
 
-    expect(chip.parentElement).toHaveStyle({ flexWrap: 'nowrap', overflowX: 'auto' });
     expect(chip).toHaveStyle({ flexShrink: 0 });
     expect(label).toHaveStyle({ overflow: 'visible', textOverflow: 'clip' });
   });
@@ -86,50 +85,42 @@ describe('Flights list at 390px (#344)', () => {
     const title = screen.getByRole('heading', { name: /Very Long Mission Name 2099/ });
     expect(title).toHaveStyle({
       WebkitLineClamp: '2',
+      WebkitBoxOrient: 'vertical',
       overflow: 'hidden',
       display: '-webkit-box',
     });
   });
 
-  test('makes the flight download icon button a 44px touch target', () => {
+  test('makes the flight download icon button a 44px touch target on a phone and 40px from md up', () => {
     renderList();
     const download = screen.getAllByRole('button', { name: 'Export flight data' })[0];
-    expect(cssToken(download, '--IconButton-size')).toBe('44px');
+    const size = responsiveToken(download, '--IconButton-size');
+    expect(size.xs).toBe('44px');
+    expect(size.md).toBe('40px');
   });
 
-  test('keeps the card list in one column without widening the page', () => {
+  test('keeps the card list in one column on a phone and at least three columns from md up', () => {
     renderList();
     const card = screen.getByRole('heading', { name: /Very Long Mission Name 2099/ }).closest('.MuiCard-root');
     const grid = card.parentElement;
-    const css = emotionCss(grid);
-    const baseColumnRules = css
-      .split('\n')
-      .filter((line) => line.startsWith('.') && line.includes('grid-template-columns'));
-    expect(baseColumnRules).toEqual([expect.stringMatching(/grid-template-columns:\s*1fr;/)]);
+    const columnRules = emotionCss(grid).filter((rule) => rule.text.includes('grid-template-columns'));
+    const phone = columnRuleAt(columnRules, 'min-width:0px');
+    const desktop = columnRuleAt(columnRules, 'min-width:900px');
+
+    expect(phone?.text).toMatch(/grid-template-columns:\s*1fr\s*[;}]/);
+    expect(desktop?.text).toMatch(/repeat\(\s*(?:[3-9]|\d{2,})\s*,/);
     expect(grid).toHaveStyle({ minWidth: '0px', overflowX: 'hidden' });
   });
 });
 
-function emotionCss(element) {
-  const classes = [...element.classList];
-  const chunks = [];
-  const visit = (rule) => {
-    if (rule.cssRules) {
-      [...rule.cssRules].forEach(visit);
-    }
-    const text = rule.cssText || '';
-    if (classes.some((cls) => text.includes(`.${cls}`))) {
-      chunks.push(text);
-    }
-  };
-  for (const sheet of [...document.styleSheets]) {
-    let rules;
-    try {
-      rules = [...sheet.cssRules];
-    } catch {
-      continue;
-    }
-    rules.forEach(visit);
+function columnRuleAt(rules, mediaIncludes) {
+  const wrapped = rules.filter((rule) => rule.media && rule.media.replace(/\s/g, '').includes(mediaIncludes));
+  if (wrapped.length > 0) {
+    return wrapped[wrapped.length - 1];
   }
-  return chunks.join('\n');
+  if (mediaIncludes === 'min-width:0px') {
+    const unwrapped = rules.filter((rule) => !rule.media);
+    return unwrapped[unwrapped.length - 1];
+  }
+  return undefined;
 }

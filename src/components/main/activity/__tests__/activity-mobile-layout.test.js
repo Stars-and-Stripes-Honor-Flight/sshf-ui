@@ -1,10 +1,10 @@
 import React from 'react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { ActivityList } from '../activity-list';
 import { api } from '@/lib/api';
-import { cssToken, renderWithTheme } from '@/test/theme-render';
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 const mockNav = { type: 'modified', page: null };
 
@@ -38,7 +38,7 @@ function activity(overrides) {
     name: 'Riley Quinn',
     change: '—',
     recby: 'Casey Morgan',
-    recdate: '2026-03-15T15:04:00Z',
+    recdate: '2026-03-15T12:00:00Z',
     ...overrides,
   };
 }
@@ -56,38 +56,62 @@ describe('Activity log at 390px (#344)', () => {
     mockNav.page = null;
   });
 
-  test('puts who and when on the first line of a mobile card and hides an empty change', async () => {
+  test('puts who changed it and when on the first line and hides an empty change', async () => {
     installMatchMedia(true);
     pageOfEmptyChanges();
     renderWithTheme(<ActivityList />);
 
     const link = await screen.findByRole('link', { name: 'Riley Quinn' });
     const card = link.closest('.MuiCard-root');
-    expect(within(link.parentElement).getByText(/Mar 15, 2026/)).toBeInTheDocument();
+    const changedBy = within(card).getByText('Casey Morgan');
+    expect(within(changedBy.parentElement).getByText(/Mar 15, 2026/)).toBeInTheDocument();
     expect(within(card).queryByText('—')).not.toBeInTheDocument();
     expect(within(card).queryByText('Change')).not.toBeInTheDocument();
   });
 
-  test('hides the Change column on the wider table when every change is empty', async () => {
+  test('shows a real change on the mobile card', async () => {
+    installMatchMedia(true);
+    api.getRecentActivity.mockResolvedValue([
+      activity({ change: 'Updated the fictional phone number' }),
+    ]);
+    renderWithTheme(<ActivityList />);
+
+    const card = (await screen.findByRole('link', { name: 'Riley Quinn' })).closest('.MuiCard-root');
+    expect(within(card).getByText('Change')).toBeInTheDocument();
+    expect(within(card).getByText('Updated the fictional phone number')).toBeInTheDocument();
+  });
+
+  test('hides the Change column when every change is empty and keeps the other columns', async () => {
     installMatchMedia(false);
     pageOfEmptyChanges();
     renderWithTheme(<ActivityList />);
 
     await screen.findByRole('link', { name: 'Riley Quinn' });
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Changed By' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Date/Time' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Change' })).not.toBeInTheDocument();
   });
 
-  test('gives pagination arrows a 44px touch target', async () => {
-    installMatchMedia(true);
+  test('shows the Change column when a row has a real change', async () => {
+    installMatchMedia(false);
+    api.getRecentActivity.mockResolvedValue([
+      activity({ change: 'Updated the fictional phone number' }),
+    ]);
+    renderWithTheme(<ActivityList />);
+
+    expect(await screen.findByRole('columnheader', { name: 'Change' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Updated the fictional phone number' })).toBeInTheDocument();
+  });
+
+  test('gives pagination arrows a 44px touch target on a phone and 40px from md up', async () => {
+    installMatchMedia(false);
     pageOfEmptyChanges();
     renderWithTheme(<ActivityList />);
 
-    await waitFor(() => {
-      expect(api.getRecentActivity).toHaveBeenCalled();
-    });
     const next = await screen.findByRole('button', { name: 'Go to next page' });
     const previous = screen.getByRole('button', { name: 'Go to previous page' });
-    expect(cssToken(next, '--IconButton-size')).toBe('44px');
-    expect(cssToken(previous, '--IconButton-size')).toBe('44px');
+    expect(responsiveToken(next, '--IconButton-size')).toMatchObject({ xs: '44px', md: '40px' });
+    expect(responsiveToken(previous, '--IconButton-size')).toMatchObject({ xs: '44px', md: '40px' });
   });
 });
