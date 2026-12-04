@@ -69,7 +69,7 @@ export function MobileNav({ items = [], open, onClose }) {
       >
         <Box
           component={RouterLink}
-          href={paths.main.search.list}
+          href={paths.home}
           onClick={() => {
             onClose?.();
           }}

@@ -38,14 +38,16 @@ jest.mock('@/hooks/use-permissions', () => ({
  * Stacked bars use one progressbar per metric. Segment nodes inside the
  * capacity, confirmed, and seated bars are marked data-segment="veterans" |
  * "guardians" | "crew". Width is percentOf(count, denominator) as a percent.
- * Colors are three distinct palette values: veterans honorFlightBlue[500],
- * guardians chateauGreen[500], crew california[500].
+ * Stacked segment colors: veterans honorFlightBlue[500], guardians redOrange[500],
+ * crew california[500]. Single-metric bars use chateauGreen[500].
  */
 const SEGMENT_COLORS = {
   veterans: '#0066ff',
-  guardians: '#16b364',
+  guardians: '#f04438',
   crew: '#fb9c0c',
 };
+
+const SINGLE_BAR_COLOR = '#16b364';
 
 const BAR_NAMES = [
   'Capacity',
@@ -192,9 +194,18 @@ describe('HomeDashboard', () => {
     const capacity = expectBar(card, 'Capacity', { value: 91, label: '250 of 274' });
     const confirmed = expectBar(card, 'Confirmed', { value: 99, label: '248 of 250' });
     const seated = expectBar(card, 'Seated', { value: 100, label: '250 of 250' });
-    expectBar(card, 'Veteran mail received', { value: 93, label: '102 of 110' });
-    expectBar(card, 'Guardian training complete', { value: 100, label: '125 of 125' });
-    expectBar(card, 'Crew training complete', { value: 100, label: '15 of 15' });
+    const vetMailBar = expectBar(card, 'Veteran mail received', { value: 93, label: '102 of 110' });
+    const guardianTrainingBar = expectBar(card, 'Guardian training complete', {
+      value: 100,
+      label: '125 of 125',
+    });
+    const crewTrainingBar = expectBar(card, 'Crew training complete', { value: 100, label: '15 of 15' });
+
+    for (const bar of [vetMailBar, guardianTrainingBar, crewTrainingBar]) {
+      const fill = bar.firstElementChild;
+      expect(fill).not.toBeNull();
+      expect(fill).toHaveStyle({ backgroundColor: SINGLE_BAR_COLOR });
+    }
 
     expectSegments(capacity, { veterans: 40, guardians: 46, crew: 5 });
     expectSegments(confirmed, { veterans: 44, guardians: 49, crew: 6 });

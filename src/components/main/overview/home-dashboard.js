@@ -17,14 +17,17 @@ import {
   california,
   chateauGreen,
   honorFlightBlue,
+  redOrange,
 } from '@/styles/theme/colors';
 import { formatCountOf, percentOf } from '@/components/main/overview/dashboard-percent';
 
-const SEGMENT_COLORS = {
+const STACKED_SEGMENT_COLORS = {
   veterans: honorFlightBlue[500],
-  guardians: chateauGreen[500],
+  guardians: redOrange[500],
   crew: california[500],
 };
+
+const SINGLE_BAR_COLOR = chateauGreen[500];
 
 function totalAssigned(flight) {
   return flight.veterans.assigned + flight.guardians.assigned + flight.crew.assigned;
@@ -72,7 +75,7 @@ function DashboardBar({ name, value, label, segments }) {
                 sx={{
                   height: '100%',
                   width: `${segments[segment]}%`,
-                  backgroundColor: SEGMENT_COLORS[segment],
+                  backgroundColor: STACKED_SEGMENT_COLORS[segment],
                   flexShrink: 0,
                 }}
               />
@@ -83,7 +86,7 @@ function DashboardBar({ name, value, label, segments }) {
             sx={{
               height: '100%',
               width: `${value}%`,
-              backgroundColor: 'var(--mui-palette-primary-main)',
+              backgroundColor: SINGLE_BAR_COLOR,
               transition: 'width 0.3s ease',
             }}
           />
