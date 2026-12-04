@@ -17,7 +17,8 @@ export function PersonalInformationCard({
   errors,
   nicknameGridProps, // Optional: pass nicknameGridProps for guardian form
   shirtSizeOptions, // Optional: renders the application shirt size field when provided
-  disabled = false
+  disabled = false,
+  children,
 }) {
   const birthDate = useWatch({ control, name: 'birth_date' });
   const birthDateLabel = formatBirthDateLabelWithAge('Birth Date', birthDate);
@@ -72,6 +73,7 @@ export function PersonalInformationCard({
               gridProps={{ xs: 12, md: 6 }}
             />
           ) : null}
+          {children}
         </Grid>
       </CardContent>
     </Card>
