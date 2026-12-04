@@ -1,0 +1,112 @@
+'use client';
+
+import * as React from 'react';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+
+function formatApplicantType(type) {
+  return type === 'GuardianApp' ? 'Guardian' : 'Veteran';
+}
+
+export function ReviewApplicationStatusDialog({
+  open,
+  variant,
+  applicantName,
+  applicationType,
+  statusNote = '',
+  possibleMatches = [],
+  acceptedAsRev,
+  onClose,
+  onConfirm,
+  confirmDisabled = false,
+  busy = false,
+}) {
+  const titles = {
+    accept: 'Accept into logistics',
+    resync: 'Re-sync to logistics',
+    reject: 'Reject',
+    trash: 'Trash',
+  };
+  const title = titles[variant] || 'Confirm';
+
+  const confirmLabels = {
+    accept: 'Accept into logistics',
+    resync: 'Re-sync',
+    reject: 'Reject',
+    trash: 'Trash',
+  };
+  const confirmLabel = confirmLabels[variant] || 'Confirm';
+
+  const rejectNoteMissing = variant === 'reject' && !String(statusNote || '').trim();
+
+  const titleId = 'review-application-status-dialog-title';
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby={titleId}
+    >
+      <DialogTitle id={titleId}>{title}</DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2}>
+          <Typography variant="body1">
+            <strong>{applicantName}</strong> ({formatApplicantType(applicationType)})
+          </Typography>
+
+          {variant === 'trash' ? (
+            <Typography variant="body2" color="text.secondary">
+              Trash hides the application from the queue. You can still find it later with filters.
+            </Typography>
+          ) : null}
+
+          {variant === 'resync' ? (
+            <Typography variant="body2" color="warning.main">
+              This will overwrite logistics fields for the existing record
+              {acceptedAsRev ? ` (last accept rev: ${acceptedAsRev}).` : '.'}
+            </Typography>
+          ) : null}
+
+          {statusNote ? (
+            <Typography variant="body2">
+              Status note: <em>{statusNote}</em>
+            </Typography>
+          ) : null}
+
+          {variant === 'reject' && rejectNoteMissing ? (
+            <Typography variant="body2" color="error">
+              A reason is required. Enter a status note before rejecting.
+            </Typography>
+          ) : null}
+
+          {possibleMatches.length > 0 && (variant === 'accept' || variant === 'resync') ? (
+            <Typography variant="body2" color="warning.main">
+              Possible duplicate:{' '}
+              {possibleMatches.map((match) => match.name).filter(Boolean).join(', ')}
+            </Typography>
+          ) : null}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ p: 2 }}>
+        <Button onClick={onClose} disabled={busy}>
+          Cancel
+        </Button>
+        <Button
+          onClick={onConfirm}
+          variant="contained"
+          color={variant === 'trash' || variant === 'reject' ? 'error' : variant === 'accept' || variant === 'resync' ? 'success' : 'primary'}
+          disabled={busy || confirmDisabled || rejectNoteMissing}
+        >
+          {confirmLabel}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
