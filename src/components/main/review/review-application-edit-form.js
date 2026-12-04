@@ -69,17 +69,13 @@ function fieldInputId(name) {
   return `review-field-${name.replace(/\./g, '-')}`;
 }
 
-function formatIssuesSummary(issues) {
-  return issues
-    .map((issue) => {
-      const path = issue.path.join('.');
-      const label = FIELD_LABELS[path];
-      if (label) {
-        return `${label}: ${issue.message}`;
-      }
-      return issue.message;
-    })
-    .join('. ');
+function fieldHelperTextId(name) {
+  return `${fieldInputId(name)}-helper-text`;
+}
+
+function joinDescribedBy(...ids) {
+  const value = ids.filter(Boolean).join(' ');
+  return value || undefined;
 }
 
 function formatErrorTreeSummary(formErrors) {
@@ -154,7 +150,7 @@ function NeedsFollowUpHint({ id }) {
   return (
     <FormHelperText
       id={id}
-      sx={{ color: 'warning.dark', display: 'flex', alignItems: 'center', gap: 0.5 }}
+      sx={{ color: '#9A4F00', display: 'flex', alignItems: 'center', gap: 0.5 }}
     >
       <Warning size={16} weight="fill" aria-hidden />
       Needs follow-up
@@ -175,6 +171,8 @@ function LabeledOutlinedField({
   inputId: inputIdOverride,
 }) {
   const inputId = inputIdOverride ?? fieldInputId(name);
+  const helperId = fieldHelperTextId(name);
+  const ariaDescribedBy = joinDescribedBy(error ? helperId : null, describedBy);
   return (
     <FormControl error={Boolean(error)} fullWidth>
       <InputLabel htmlFor={inputId} required={required}>
@@ -188,10 +186,12 @@ function LabeledOutlinedField({
         minRows={minRows}
         inputProps={{
           ...inputProps,
-          ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+          ...(ariaDescribedBy ? { 'aria-describedby': ariaDescribedBy } : {}),
         }}
       />
-      {error ? <FormHelperText>{error.message}</FormHelperText> : null}
+      {error ? (
+        <FormHelperText id={helperId}>{error.message}</FormHelperText>
+      ) : null}
     </FormControl>
   );
 }
@@ -340,7 +340,10 @@ export function ReviewApplicationEditForm({
       const element =
         document.getElementById(fieldInputId(fieldPath)) ||
         document.querySelector(`[name="${fieldPath}"]`);
-      element?.focus();
+      if (element && typeof element.scrollIntoView === 'function') {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      element?.focus({ preventScroll: true });
     },
     [setFocus]
   );
@@ -447,35 +450,33 @@ export function ReviewApplicationEditForm({
     continueStatusAfterCorrections(nextStatus);
   };
 
-  const handleUnsavedCorrectionsSaveClick = async () => {
-    const values = getValues();
-    const parsed = reviewApplicationFormSchema.safeParse(normalizeReviewFormValuesForValidation(values));
-    if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
-      const firstPath = firstIssue?.path?.length ? firstIssue.path.join('.') : null;
+  const handleUnsavedCorrectionsSaveClick = handleSubmit(
+    async (values) => {
+      const nextStatus = pendingStatus;
+      setPendingStatus(null);
+      setUnsavedCorrectionsOpen(false);
+      setSaving(true);
+      setBanner(null);
+      setValidationSummary(null);
+      try {
+        await saveFormValues(values);
+        continueStatusAfterCorrections(nextStatus);
+      } catch (error) {
+        setBanner({ severity: 'error', message: error.message });
+      } finally {
+        setSaving(false);
+      }
+    },
+    (formErrors) => {
+      const firstPath = findFirstErrorPath(formErrors);
       pendingValidationFocusRef.current = firstPath;
       setUnsavedDialogDisableRestoreFocus(true);
       setUnsavedCorrectionsOpen(false);
       setPendingStatus(null);
-      setValidationSummary(formatIssuesSummary(parsed.error.issues));
-      return;
+      setValidationSummary(null);
+      setBanner(null);
     }
-
-    const nextStatus = pendingStatus;
-    setPendingStatus(null);
-    setUnsavedCorrectionsOpen(false);
-    setSaving(true);
-    setBanner(null);
-    setValidationSummary(null);
-    try {
-      await saveFormValues(values);
-      continueStatusAfterCorrections(nextStatus);
-    } catch (error) {
-      setBanner({ severity: 'error', message: error.message });
-    } finally {
-      setSaving(false);
-    }
-  };
+  );
 
   const runAcceptWithOptionalSave = React.useCallback(
     async (formValues) => {
@@ -661,14 +662,23 @@ export function ReviewApplicationEditForm({
                     name="name.first"
                     render={({ field }) => {
                       const inputId = fieldInputId('name.first');
+                      const firstNameError = errors.name?.first;
+                      const helperId = fieldHelperTextId('name.first');
                       return (
-                      <FormControl error={Boolean(errors.name?.first)} fullWidth>
+                      <FormControl error={Boolean(firstNameError)} fullWidth>
                         <InputLabel htmlFor={inputId} required>
                           First name
                         </InputLabel>
-                        <OutlinedInput id={inputId} {...field} label="First name" />
-                        {errors.name?.first ? (
-                          <FormHelperText>{errors.name.first.message}</FormHelperText>
+                        <OutlinedInput
+                          id={inputId}
+                          {...field}
+                          label="First name"
+                          inputProps={
+                            firstNameError ? { 'aria-describedby': helperId } : undefined
+                          }
+                        />
+                        {firstNameError ? (
+                          <FormHelperText id={helperId}>{firstNameError.message}</FormHelperText>
                         ) : null}
                       </FormControl>
                     );
@@ -696,14 +706,23 @@ export function ReviewApplicationEditForm({
                     name="name.last"
                     render={({ field }) => {
                       const inputId = fieldInputId('name.last');
+                      const lastNameError = errors.name?.last;
+                      const helperId = fieldHelperTextId('name.last');
                       return (
-                      <FormControl error={Boolean(errors.name?.last)} fullWidth>
+                      <FormControl error={Boolean(lastNameError)} fullWidth>
                         <InputLabel htmlFor={inputId} required>
                           Last name
                         </InputLabel>
-                        <OutlinedInput id={inputId} {...field} label="Last name" />
-                        {errors.name?.last ? (
-                          <FormHelperText>{errors.name.last.message}</FormHelperText>
+                        <OutlinedInput
+                          id={inputId}
+                          {...field}
+                          label="Last name"
+                          inputProps={
+                            lastNameError ? { 'aria-describedby': helperId } : undefined
+                          }
+                        />
+                        {lastNameError ? (
+                          <FormHelperText id={helperId}>{lastNameError.message}</FormHelperText>
                         ) : null}
                       </FormControl>
                     );
