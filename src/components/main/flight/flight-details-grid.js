@@ -412,8 +412,8 @@ const PairRowStacked = React.memo(function PairRowStacked({
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
 
-  const rowSurface = index % 2 === 0 ? theme.palette.background.default : theme.palette.background.paper;
-  const rowHoverSurface = opaqueRowHoverSurface(theme, rowSurface);
+  const rowSurface = index % 2 === 0 ? ROW_SURFACE_DEFAULT : ROW_SURFACE_PAPER;
+  const rowHoverSurface = opaqueRowHoverSurface(rowSurface);
   const pairRowSx = {
     backgroundColor: rowSurface,
     '&:hover': {
@@ -974,10 +974,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
 const HEADER_Z_INDEX = 3;
 const PINNED_HEADER_Z_INDEX = 4;
 const PINNED_BODY_Z_INDEX = 3;
+const ROW_SURFACE_DEFAULT = 'var(--mui-palette-background-default)';
+const ROW_SURFACE_PAPER = 'var(--mui-palette-background-paper)';
+const HEADER_SURFACE = 'var(--mui-palette-background-paper)';
+
 /** Solid hover fill for pinned cells (action.hover is translucent). */
-function opaqueRowHoverSurface(theme, rowSurface) {
-  return `color-mix(in srgb, ${theme.palette.text.primary} 7%, ${rowSurface})`;
+function opaqueRowHoverSurface(rowSurface) {
+  return `color-mix(in srgb, var(--mui-palette-text-primary) 7%, ${rowSurface})`;
 }
+
+const INTERACTIVE_KEYBOARD_TARGET_SELECTOR =
+  'button, a, [role=button], [role=combobox], [role=menuitem], [role=option], [contenteditable=true]';
 
 function readMainNavHeightPx() {
   const raw = getComputedStyle(document.documentElement).getPropertyValue('--MainNav-height').trim();
@@ -985,17 +992,12 @@ function readMainNavHeightPx() {
   return Number.isFinite(parsed) ? parsed : 56;
 }
 
-function queryStickyChrome() {
-  return document.querySelector('[data-roster-sticky-chrome="true"]');
-}
-
-function isStickyChromeStuck() {
-  const chrome = queryStickyChrome();
-  if (!chrome) {
+function isStickyChromeStuck(stickyChromeElement) {
+  if (!stickyChromeElement) {
     return true;
   }
   const navHeight = readMainNavHeightPx();
-  return chrome.getBoundingClientRect().top <= navHeight + 0.5;
+  return stickyChromeElement.getBoundingClientRect().top <= navHeight + 0.5;
 }
 
 /** Includes cell padding; used for horizontal sticky offsets. */
@@ -1053,11 +1055,12 @@ export function FlightDetailsGrid({
   readOnly = false,
   compactRoster = false,
   stickyChromeHeight = 0,
+  stickyChromeRef = null,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery('(max-width:899px)');
   const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
-  const headerBackground = theme.palette.background.paper;
+  const headerBackground = HEADER_SURFACE;
   const stickyEnabled = !isMobile;
   const scrollerRef = React.useRef(null);
   const [theadScrollPaddingPx, setTheadScrollPaddingPx] = React.useState(40);
@@ -1083,11 +1086,13 @@ export function FlightDetailsGrid({
 
     measureThead();
 
+    const getStickyChrome = () => stickyChromeRef?.current ?? null;
+
     const nudgePageScrollWhileChromeUnset = (deltaY) => {
-      if (deltaY <= 0 || isStickyChromeStuck()) {
+      const chrome = getStickyChrome();
+      if (deltaY <= 0 || isStickyChromeStuck(chrome)) {
         return false;
       }
-      const chrome = queryStickyChrome();
       if (!chrome) {
         return false;
       }
@@ -1103,7 +1108,7 @@ export function FlightDetailsGrid({
       if (event.deltaY <= 0) {
         return;
       }
-      if (isStickyChromeStuck()) {
+      if (isStickyChromeStuck(getStickyChrome())) {
         return;
       }
       event.preventDefault();
@@ -1114,16 +1119,25 @@ export function FlightDetailsGrid({
       if (!scroller.contains(document.activeElement)) {
         return;
       }
-      const target = document.activeElement;
-      const tag = target?.tagName;
+      if (event.defaultPrevented) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return;
+      }
+      if (target.closest(INTERACTIVE_KEYBOARD_TARGET_SELECTOR)) {
         return;
       }
       const pageKeys = ['PageDown', ' ', 'ArrowDown'];
       if (!pageKeys.includes(event.key)) {
         return;
       }
-      if (isStickyChromeStuck()) {
+      if (isStickyChromeStuck(getStickyChrome())) {
         return;
       }
       const deltaY = event.key === 'PageDown' ? window.innerHeight * 0.85 : event.key === ' ' ? window.innerHeight * 0.5 : 48;
@@ -1138,7 +1152,7 @@ export function FlightDetailsGrid({
       scroller.removeEventListener('wheel', onWheel);
       scroller.removeEventListener('keydown', onKeyDown);
     };
-  }, [isMobile, pairs.length, activityPreset, stickyChromeHeight]);
+  }, [isMobile, pairs.length, activityPreset, stickyChromeHeight, stickyChromeRef]);
 
   const gridMaxHeightCss =
     stickyChromeHeight > 0
