@@ -6,6 +6,7 @@ import { File as FileIcon } from '@phosphor-icons/react/dist/ssr/File';
 
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { buildFlightPacketModel } from '@/components/main/reports/flight-packet-model';
 
 export function FlightPacketPrintButton({ flightId }) {
@@ -50,10 +51,7 @@ export function FlightPacketPrintButton({ flightId }) {
     } catch (error) {
       if (targetWindow && !targetWindow.closed) targetWindow.close();
       const status = error?.status;
-      console.error(
-        'Failed to prepare flight packet PDF',
-        typeof status === 'number' ? status : 'unknown'
-      );
+      console.error('Failed to prepare flight packet PDF', typeof status === 'number' ? status : 'unknown');
       if (status !== 403) {
         toast.error('Could not prepare the flight packet. Please try again.');
       }
@@ -65,10 +63,10 @@ export function FlightPacketPrintButton({ flightId }) {
   return (
     <Button
       variant="outlined"
-      size="small"
       onClick={handleClick}
       disabled={preparing}
       startIcon={<FileIcon size={16} />}
+      sx={TOUCH_TARGET_SX}
     >
       {preparing ? 'Preparing…' : 'Flight packet'}
     </Button>
