@@ -39,7 +39,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 
 ### 4. Detail forms and section cards
 - Use MUI 6 `Grid2` with `size={{ xs, md }}` only, including inside `gridProps`. `Grid2` silently ignores legacy `xs`/`md` props.
-- Use uniform 40px inputs (`size="small"`) via the shared wrappers. Use flat single-border cards; never nest `elevation={2}` cards.
+- Use uniform 40px inputs (the theme's default size) via the shared wrappers; pass `size` through and don't force `size="small"`. Use flat single-border cards; never nest `elevation={2}` cards.
 - Lay out each section in 3 bands: a 12-column field grid (codes 2–3 columns, medium fields 4–6), a `#f9fafb` toggle well, then full-width Notes (3–4 rows).
 - Add sticky section jump links and scroll-to-first-error on long forms. Use stepped segmented selectors for discrete scales.
 - Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, `FormSectionHeader`, and `PersonalInformationCard` for create and edit.

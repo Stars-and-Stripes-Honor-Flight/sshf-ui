@@ -168,7 +168,7 @@ Source issues: [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
 **Standards**
 
 - Always use MUI 6 **`Grid2` with `size={{ xs, md }}`**. Never the legacy `xs` / `md` props.
-- **Uniform 40px single-line inputs** (`size="small"`) across TextField, Select, Autocomplete, and date pickers.
+- **Uniform 40px single-line inputs** (the theme's default size) across TextField, Select, Autocomplete, and date pickers. Don't force `size="small"`.
 - **Flat, single-border section cards.** No `elevation={2}` cards nested inside cards.
 - **3-band section anatomy**, in this order:
   1. **Top band:** structured fields in a proportional 12-column grid.
@@ -198,7 +198,7 @@ import Grid from '@mui/material/Grid2';
 </Grid>
 ```
 
-The 40px input height belongs in the shared wrappers, not at each call site. [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) makes the wrappers default to `size="small"` and pass `size` through. Until then, `FormTextField` drops extra props such as `size` (see [Known gaps](#known-gaps-in-current-code)). Don't work around this at call sites.
+The 40px input height belongs in the shared wrappers, not at each call site. [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) makes the wrappers default to the theme's default size and pass `size` through. Until then, `FormTextField` drops extra props such as `size` (see [Known gaps](#known-gaps-in-current-code)). Don't force `size="small"` or work around this at call sites.
 
 **Unsaved-changes wiring** (as on the Veteran, Guardian, and Flight detail pages):
 
@@ -334,7 +334,7 @@ This list is from a code read in December 2026 of the Search and Veteran detail 
 | No shared sticky-header table; `DataTable` has no sticky header | `src/components/core/data-table.js` | [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) |
 | `stickyHeaderBarSurfaceSx` goes semi-transparent (42% plus blur) when the environment banner shows | `src/components/main/shared/sticky-header-surface.js` | [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) |
 | Legacy `xs` / `md` props on `Grid2` (about 156 uses in 10 files), including `gridProps={{ xs, md }}` on shared form fields. #338 relies on the fixed wrappers from #335 for the 40px height rather than setting it at each call site. | Veteran, Guardian, and Flight create/edit forms; shared cards | [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) |
-| Shared form wrappers don't default to `size="small"` (40px), and `FormTextField` accepts but ignores extra props such as `size`. #335 owns this as an acceptance criterion: the wrappers default to `size="small"` and actually pass `size` through. | `src/components/main/shared/form-text-field.js`, `form-select-field.js` | [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) |
+| Shared form wrappers don't default to the theme's default size (40px), and `FormTextField` accepts but ignores extra props such as `size`. #335 owns this as an acceptance criterion: the wrappers default to that size and actually pass `size` through. Don't force `size="small"`. | `src/components/main/shared/form-text-field.js`, `form-select-field.js` | [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) |
 | Create forms aren't guarded by `useUnsavedChanges` / `UnsavedChangesDialog` (only the Veteran, Guardian, and Flight detail pages are) | Veteran, Guardian, and Flight create forms | [#348](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/348) |
 | Roster "See doc" `aria-label` | `src/components/main/flight/roster-cell-renderers.js` | [#274](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/274) |
 | Nested `elevation={2}` section cards | `src/components/main/veteran/*-section.js`, `src/components/main/guardian/*-section.js` | [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) |
