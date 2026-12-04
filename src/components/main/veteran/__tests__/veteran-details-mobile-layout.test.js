@@ -1,0 +1,193 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useForm } from 'react-hook-form';
+import '@testing-library/jest-dom';
+
+import { AdditionalDetailsSection } from '../additional-details-section';
+import { ContactInfoSection } from '../contact-info-section';
+import { VeteranEditForm } from '../veteran-edit-form';
+import { PERMISSIONS } from '@/lib/auth/permissions';
+import { expectStackedFullWidth, field } from '@/components/main/shared/__tests__/grid-size';
+import { renderWithUser } from '@/test/render-with-user';
+import { cssToken } from '@/test/theme-render';
+import { ThemeProvider } from '@mui/material/styles';
+import { createTheme } from '@/styles/theme/create-theme';
+
+const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => ({ get: () => null }),
+}));
+
+jest.mock('@/lib/api', () => ({
+  api: {
+    updateVeteran: jest.fn(),
+    getVeteran: jest.fn(),
+    searchVeterans: jest.fn(),
+  },
+}));
+
+jest.mock('@/components/core/toaster', () => ({
+  toast: { success: jest.fn(), error: jest.fn() },
+}));
+
+const fictionalVeteran = {
+  _id: 'veteran-riley-quinn',
+  _rev: '1-fictional',
+  type: 'Veteran',
+  name: { first: 'Riley', middle: 'Q', last: 'Quinn', nickname: '' },
+  address: {
+    street: '100 Example Lane',
+    city: 'Sampletown',
+    state: 'WI',
+    zip: '53703',
+    county: 'Example County',
+    phone_day: '608-555-0100',
+    phone_mbl: '',
+    phone_eve: '',
+    email: 'riley.quinn@example.com',
+  },
+  service: { branch: 'Army', rank: 'E5', dates: '1968-1970', activity: 'Fictional unit' },
+  vet_type: 'Vietnam',
+  birth_date: '1948-04-02',
+  gender: 'F',
+  app_date: '2024-01-01',
+  weight: '',
+  medical: {
+    level: '1',
+    alt_level: '',
+    food_restriction: 'None',
+    limitations: '',
+    review: '',
+    usesCane: false,
+    usesWalker: false,
+    usesWheelchair: false,
+    usesScooter: false,
+    isWheelchairBound: false,
+    requiresOxygen: false,
+    examRequired: false,
+    release: false,
+    form: false,
+  },
+  flight: {
+    status: 'Active',
+    group: '',
+    bus: '',
+    seat: '',
+    waiver: false,
+    status_note: '',
+    confirmed_date: '',
+    confirmed_by: '',
+    mediaWaiver: false,
+    vaccinated: false,
+    infection_test: false,
+    nofly: false,
+    history: [],
+  },
+  emerg_contact: {
+    name: 'Avery Quinn',
+    relation: 'Sibling',
+    address: {
+      street: '200 Example Lane',
+      city: 'Sampletown',
+      state: 'WI',
+      zip: '53703',
+      phone: '608-555-0199',
+      phone_mbl: '',
+      email: 'avery.quinn@example.com',
+    },
+  },
+  guardian: { name: '', id: '', pref_notes: '', history: [] },
+  mail_call: { name: '', relation: '', notes: '', received: false, adopt: false, address: { phone: '', email: '' } },
+  call: { assigned_to: '', notes: '', fm_number: '', mail_sent: false, email_sent: false, history: [] },
+  shirt: { size: 'L' },
+  apparel: { jacket_size: 'L', delivery: '', item: '', shirt_size: 'L', date: '', by: '', notes: '' },
+  media_newspaper_ok: '',
+  media_interview_ok: '',
+  accommodations: {},
+  homecoming: { destination: '' },
+  metadata: {},
+};
+
+function ContactHarness() {
+  const { control, watch } = useForm({
+    defaultValues: {
+      emerg_contact: fictionalVeteran.emerg_contact,
+      address: fictionalVeteran.address,
+      guardian: fictionalVeteran.guardian,
+    },
+  });
+  return (
+    <ContactInfoSection
+      control={control}
+      errors={{}}
+      veteran={fictionalVeteran}
+      onOpenHistory={() => {}}
+      watch={watch}
+    />
+  );
+}
+
+function ApparelHarness() {
+  const { control } = useForm({
+    defaultValues: {
+      apparel: fictionalVeteran.apparel,
+      shirt: fictionalVeteran.shirt,
+      media_newspaper_ok: 'Unknown',
+      media_interview_ok: 'Unknown',
+      accommodations: { room_type: '' },
+    },
+  });
+  return <AdditionalDetailsSection control={control} errors={{}} />;
+}
+
+describe('Veteran details mobile layout (#344)', () => {
+  test('stacks emergency-contact fields in a single column below sm', () => {
+    const { container } = render(<ContactHarness />);
+    expectStackedFullWidth(field(container, 'emerg_contact.name'));
+    expectStackedFullWidth(field(container, 'emerg_contact.relation'));
+    expectStackedFullWidth(field(container, 'emerg_contact.address.street'));
+    expectStackedFullWidth(field(container, 'emerg_contact.address.city'));
+    expectStackedFullWidth(field(container, 'emerg_contact.address.state'));
+  });
+
+  test('stacks apparel fields in a single column below sm', () => {
+    const { container } = render(<ApparelHarness />);
+    expectStackedFullWidth(field(container, 'apparel.item'));
+    expectStackedFullWidth(field(container, 'apparel.delivery'));
+  });
+
+  test('hides the sticky Save bar while the form is clean', () => {
+    renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
+      permissions: [PERMISSIONS.RECORDS_WRITE],
+    });
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+  });
+
+  test('hides the sticky Save bar when the veteran is read-only', () => {
+    renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, { permissions: [] });
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+  });
+
+  test('shows a 44px Save control only after the form is dirty', async () => {
+    const user = userEvent.setup();
+    renderWithUser(
+      <ThemeProvider theme={theme}>
+        <VeteranEditForm veteran={fictionalVeteran} />
+      </ThemeProvider>,
+      { permissions: [PERMISSIONS.RECORDS_WRITE] }
+    );
+
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+
+    const street = screen.getAllByRole('textbox', { name: /Street Address/i })[0];
+    await user.type(street, ' Apt 4');
+
+    const save = screen.getByRole('button', { name: 'Save Changes' });
+    const minHeight = cssToken(save, '--Button-minHeight') || getComputedStyle(save).minHeight;
+    expect(minHeight).toBe('44px');
+  });
+});
