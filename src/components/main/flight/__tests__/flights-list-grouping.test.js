@@ -29,7 +29,7 @@ jest.mock('@/lib/flights', () => ({
 const { getFlightsSorted, refreshFlights } = jest.requireMock('@/lib/flights');
 const { useRouter } = jest.requireMock('next/navigation');
 
-function flight({ id, name, flight_date, completed, veterans, guardians, capacity = 85 }) {
+function flight({ id, name, flight_date, completed, capacity = 85 }) {
   return {
     _id: id,
     type: 'Flight',
@@ -37,11 +37,6 @@ function flight({ id, name, flight_date, completed, veterans, guardians, capacit
     flight_date,
     capacity,
     completed,
-    counts: {
-      veterans,
-      guardians,
-      remaining: capacity - veterans,
-    },
   };
 }
 
@@ -50,8 +45,6 @@ const fallFlight = flight({
   name: 'Fall 2026',
   flight_date: '2026-10-17',
   completed: false,
-  veterans: 78,
-  guardians: 72,
 });
 
 const todayFlight = flight({
@@ -59,9 +52,6 @@ const todayFlight = flight({
   name: 'Today Mission',
   flight_date: '2026-10-01',
   completed: false,
-  veterans: 10,
-  guardians: 8,
-  capacity: 40,
 });
 
 const holidayFlight = flight({
@@ -69,8 +59,6 @@ const holidayFlight = flight({
   name: 'Holiday 2026',
   flight_date: '2026-12-19',
   completed: true,
-  veterans: 8,
-  guardians: 5,
 });
 
 const juneFlight = flight({
@@ -78,8 +66,6 @@ const juneFlight = flight({
   name: 'June Past 2026',
   flight_date: '2026-06-13',
   completed: true,
-  veterans: 80,
-  guardians: 70,
 });
 
 const activePastFlight = flight({
@@ -87,8 +73,6 @@ const activePastFlight = flight({
   name: 'August Still Open',
   flight_date: '2026-08-01',
   completed: false,
-  veterans: 20,
-  guardians: 12,
 });
 
 const spring2025 = flight({
@@ -96,8 +80,6 @@ const spring2025 = flight({
   name: 'Spring 2025',
   flight_date: '2025-04-12',
   completed: true,
-  veterans: 60,
-  guardians: 55,
 });
 
 const catalog = [fallFlight, todayFlight, holidayFlight, juneFlight, activePastFlight, spring2025];
@@ -373,16 +355,12 @@ describe('Flights list grouping and filters (#329)', () => {
         name: 'Refreshed Upcoming',
         flight_date: '2026-11-07',
         completed: false,
-        veterans: 64,
-        guardians: 58,
       }),
       flight({
         id: 'flight-refreshed-past',
         name: 'Refreshed Past',
         flight_date: '2026-05-02',
         completed: true,
-        veterans: 40,
-        guardians: 30,
       }),
     ];
     refreshFlights.mockResolvedValue(refreshed);
@@ -411,36 +389,6 @@ describe('Flights list grouping and filters (#329)', () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith('/flights/details?id=flight-fall-2026');
-  });
-
-  test('shows veteran and guardian seat bars and seats remaining on an upcoming card', () => {
-    renderList();
-
-    const { view } = cardFor('Fall 2026');
-    expect(view.getByRole('progressbar', { name: 'Veterans' })).toHaveAttribute('aria-valuenow', '78');
-    expect(view.getByRole('progressbar', { name: 'Veterans' })).toHaveAttribute('aria-valuemax', '85');
-    expect(view.getByRole('progressbar', { name: 'Guardians' })).toHaveAttribute('aria-valuenow', '72');
-    expect(view.getByText('78 / 85')).toBeInTheDocument();
-    expect(view.getByText('72 / 85')).toBeInTheDocument();
-    expect(view.getByText(/7.*seats? left/i)).toBeInTheDocument();
-  });
-
-  test('renders a flight that has no counts yet without seat bars or NaN', () => {
-    renderList([
-      {
-        _id: 'flight-no-counts',
-        type: 'Flight',
-        name: 'No Counts Yet',
-        flight_date: '2026-10-20',
-        capacity: 85,
-        completed: false,
-      },
-    ]);
-
-    const { view } = cardFor('No Counts Yet');
-    expect(screen.getByRole('heading', { name: 'No Counts Yet' })).toBeInTheDocument();
-    expect(view.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(view.queryByText(/nan/i)).not.toBeInTheDocument();
   });
 
   test('on a phone, All shows only the newest past card until View all', async () => {
