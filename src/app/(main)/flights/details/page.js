@@ -604,6 +604,12 @@ function FlightDetailsPage() {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
+          height: { md: 'calc(100dvh - var(--MainNav-height) - 16px)' },
+          maxHeight: { md: 'calc(100dvh - var(--MainNav-height) - 16px)' },
+          overflow: { md: 'auto' },
+          '@media (min-width: 900px) and (min-height: 720px)': {
+            overflowY: 'hidden',
+          },
         }}
       >
         <Stack
@@ -640,13 +646,9 @@ function FlightDetailsPage() {
                 flexDirection: 'column',
                 flex: { xs: '0 0 auto', md: '1 1 auto' },
                 minHeight: { md: 0 },
-                maxHeight: {
-                  md: 'calc(100dvh - var(--MainNav-height) - 2 * var(--Content-paddingY) - 16px)',
-                },
-                overflow: { md: 'auto' },
               }}
             >
-              <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 2 } }}>
                 {/* Flight Header */}
                 <div>
                   <DetailBreadcrumb
@@ -782,8 +784,8 @@ function FlightDetailsPage() {
 
               <Box
                 sx={{
-                  flex: { xs: '0 0 auto', md: '1 1 240px' },
-                  minHeight: { md: 240 },
+                  flex: { xs: '0 0 auto', md: 1 },
+                  minHeight: { md: 0 },
                   display: 'flex',
                   flexDirection: 'column',
                   minWidth: 0,
