@@ -16,6 +16,7 @@ export function FormSelectField({
   label,
   error,
   required = false,
+  rules,
   fullWidth = true,
   options = [],
   gridProps = {},
@@ -26,16 +27,24 @@ export function FormSelectField({
 }) {
   const gridSizeProps = normalizeGridProps(gridProps);
   const sizeProps = size !== undefined ? { size } : {};
+  const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
 
   return (
     <Grid {...gridSizeProps}>
       <Controller
         control={control}
         name={name}
+        rules={resolvedRules}
         render={({ field }) => (
           <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
             <InputLabel required={required}>{label}</InputLabel>
-            <Select {...field} className={className} {...sizeProps} {...other}>
+            <Select
+              {...field}
+              className={className}
+              SelectDisplayProps={{ 'data-form-field-name': name }}
+              {...sizeProps}
+              {...other}
+            >
               {options.map((option) => (
                 <Option key={option.value} value={option.value}>
                   {option.label}

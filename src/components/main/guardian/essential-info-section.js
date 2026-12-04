@@ -52,10 +52,13 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
     <Stack spacing={3}>
       <Typography 
         variant="h5" 
+        id="essential-section"
+        tabIndex={-1}
         sx={{ 
           fontWeight: 'bold',
           color: 'primary.main',
-          px: 2 
+          px: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Essential Information
@@ -101,7 +104,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </PersonalInformationCard>
 
       {/* Medical Information Card */}
-      <Card id="medical-section" variant="outlined">
+      <Card
+        id="medical-section"
+        variant="outlined"
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <FormSectionHeader 
             icon={FirstAid} 
@@ -258,7 +265,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Call Center Information Card */}
-      <Card variant="outlined">
+      <Card
+        id="call-center-section"
+        variant="outlined"
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -394,7 +405,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Flight Status Card */}
-      <Card id="flight-section" variant="outlined">
+      <Card
+        id="flight-section"
+        variant="outlined"
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -412,10 +427,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               <Controller
                 control={control}
                 name="flight.status"
+                rules={{ required: 'Status is required' }}
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.flight?.status)} fullWidth>
                     <InputLabel required>Status</InputLabel>
-                    <Select {...field}>
+                    <Select {...field} SelectDisplayProps={{ 'data-form-field-name': 'flight.status' }}>
                       <Option value="Active">Active</Option>
                       <Option value="Flown">Flown</Option>
                       <Option value="Deceased">Deceased</Option>
