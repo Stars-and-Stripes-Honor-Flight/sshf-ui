@@ -203,30 +203,6 @@ export function RosterFiltersDialog({
 }) {
   const isBottomSheet = useMediaQuery('(max-width:899px)');
 
-  // Jest cannot interact with the page behind an aria-modal Dialog. Production keeps MUI’s
-  // default aria-hidden on the inert background; tests run with NODE_ENV=test only.
-  React.useLayoutEffect(() => {
-    if (!open || isBottomSheet || process.env.NODE_ENV === 'production') {
-      return undefined;
-    }
-    const revealBackground = () => {
-      document.querySelectorAll('[aria-hidden="true"]').forEach((node) => {
-        if (!(node instanceof HTMLElement) || node.closest('.MuiDialog-root')) {
-          return;
-        }
-        node.removeAttribute('aria-hidden');
-      });
-    };
-    revealBackground();
-    const observer = new MutationObserver(revealBackground);
-    observer.observe(document.body, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['aria-hidden'],
-    });
-    return () => observer.disconnect();
-  }, [open, isBottomSheet]);
-
   const contentProps = {
     filteredCount,
     isBottomSheet,

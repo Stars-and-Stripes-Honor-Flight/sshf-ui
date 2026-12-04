@@ -586,7 +586,10 @@ function FlightDetailsPage() {
     <Box
       component="main"
       sx={{
-        flexGrow: 1,
+        flex: '1 1 auto',
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
         py: 1,
       }}
     >
@@ -597,9 +600,23 @@ function FlightDetailsPage() {
           m: 'var(--Content-margin)',
           p: 'var(--Content-padding)',
           width: 'var(--Content-width)',
+          flex: '1 1 auto',
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          maxHeight: { md: 'calc(100dvh - var(--MainNav-height))' },
+          overflow: { md: 'hidden' },
         }}
       >
-        <Stack spacing={4}>
+        <Stack
+          spacing={4}
+          sx={{
+            flex: '1 1 auto',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           {loading && (
             <Box display="flex" justifyContent="center" my={4}>
               <CircularProgress />
@@ -620,184 +637,190 @@ function FlightDetailsPage() {
 
           {!error && flightId && (
             <>
-              {/* Flight Header */}
-              <div>
-                <DetailBreadcrumb
-                  segments={[
-                    { label: 'Flights', href: paths.main.search.flights },
-                    { label: formatFlightNameForDisplay(flight.name) },
-                  ]}
-                />
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
-                  <AirplaneTiltIcon size={32} weight="fill" />
-                  <Box sx={{ flex: 1 }}>
-                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
-                      <Typography variant="h4">{formatFlightNameForDisplay(displayFlight.name)}</Typography>
-                      <Chip
-                        label={isCompleted ? 'Completed' : 'Active'}
-                        color={isCompleted ? 'info' : 'success'}
-                        size="small"
-                        sx={{ fontWeight: 600 }}
-                      />
-                    </Stack>
-                  </Box>
-                </Stack>
-                <Typography color="text.secondary" variant="body1">
-                  {displayFlight.flight_date
-                    ? `Flight on ${dayjs(displayFlight.flight_date).format('MMMM DD, YYYY')} • Capacity: ${displayFlight.capacity}`
-                    : null}
-                </Typography>
-              </div>
+              <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {/* Flight Header */}
+                <div>
+                  <DetailBreadcrumb
+                    segments={[
+                      { label: 'Flights', href: paths.main.search.flights },
+                      { label: formatFlightNameForDisplay(flight.name) },
+                    ]}
+                  />
+                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
+                    <AirplaneTiltIcon size={32} weight="fill" />
+                    <Box sx={{ flex: 1 }}>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
+                        <Typography variant="h4">{formatFlightNameForDisplay(displayFlight.name)}</Typography>
+                        <Chip
+                          label={isCompleted ? 'Completed' : 'Active'}
+                          color={isCompleted ? 'info' : 'success'}
+                          size="small"
+                          sx={{ fontWeight: 600 }}
+                        />
+                      </Stack>
+                    </Box>
+                  </Stack>
+                  <Typography color="text.secondary" variant="body1">
+                    {displayFlight.flight_date
+                      ? `Flight on ${dayjs(displayFlight.flight_date).format('MMMM DD, YYYY')} • Capacity: ${displayFlight.capacity}`
+                      : null}
+                  </Typography>
+                </div>
 
-              {/* Seats Available Card */}
-              {flight
-                ? (() => {
-                    // Count total participants (each pair can have 1 or 2 people)
-                    const totalParticipants = pairs.reduce((sum, pair) => sum + pair.people.length, 0);
-                    const seatsAvailable = flight.capacity - totalParticipants;
-                    const occupancyPercentage = Math.round((totalParticipants / flight.capacity) * 100);
+                {/* Seats Available Card */}
+                {flight
+                  ? (() => {
+                      // Count total participants (each pair can have 1 or 2 people)
+                      const totalParticipants = pairs.reduce((sum, pair) => sum + pair.people.length, 0);
+                      const seatsAvailable = flight.capacity - totalParticipants;
+                      const occupancyPercentage = Math.round((totalParticipants / flight.capacity) * 100);
 
-                    return (
-                      <Card>
-                        <CardContent>
-                          <Stack spacing={2}>
-                            <Stack
-                              direction="row"
-                              spacing={2}
-                              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                            >
-                              <Box>
-                                <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
-                                  Seat Availability
-                                </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                                  {seatsAvailable} / {flight.capacity} seats available
-                                </Typography>
-                              </Box>
-                              <Box sx={{ textAlign: 'right' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                  {occupancyPercentage}% Full
-                                </Typography>
-                              </Box>
-                            </Stack>
-                            <Box
-                              sx={{
-                                width: '100%',
-                                height: 8,
-                                borderRadius: 1,
-                                backgroundColor: 'var(--mui-palette-background-level1)',
-                                overflow: 'hidden',
-                              }}
-                            >
+                      return (
+                        <Card>
+                          <CardContent>
+                            <Stack spacing={2}>
+                              <Stack
+                                direction="row"
+                                spacing={2}
+                                sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+                              >
+                                <Box>
+                                  <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
+                                    Seat Availability
+                                  </Typography>
+                                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                    {seatsAvailable} / {flight.capacity} seats available
+                                  </Typography>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                    {occupancyPercentage}% Full
+                                  </Typography>
+                                </Box>
+                              </Stack>
                               <Box
                                 sx={{
-                                  height: '100%',
-                                  width: `${occupancyPercentage}%`,
-                                  backgroundColor:
-                                    occupancyPercentage < 50
-                                      ? 'var(--mui-palette-error-main)'
-                                      : occupancyPercentage < 85
-                                        ? 'var(--mui-palette-warning-main)'
-                                        : 'var(--mui-palette-success-main)',
-                                  transition: 'width 0.3s ease',
+                                  width: '100%',
+                                  height: 8,
+                                  borderRadius: 1,
+                                  backgroundColor: 'var(--mui-palette-background-level1)',
+                                  overflow: 'hidden',
                                 }}
-                              />
-                            </Box>
-                          </Stack>
-                        </CardContent>
-                      </Card>
-                    );
-                  })()
-                : null}
+                              >
+                                <Box
+                                  sx={{
+                                    height: '100%',
+                                    width: `${occupancyPercentage}%`,
+                                    backgroundColor:
+                                      occupancyPercentage < 50
+                                        ? 'var(--mui-palette-error-main)'
+                                        : occupancyPercentage < 85
+                                          ? 'var(--mui-palette-warning-main)'
+                                          : 'var(--mui-palette-success-main)',
+                                    transition: 'width 0.3s ease',
+                                  }}
+                                />
+                              </Box>
+                            </Stack>
+                          </CardContent>
+                        </Card>
+                      );
+                    })()
+                  : null}
 
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                <GuardianListPrintButton
-                  pairs={pairs}
-                  flightName={displayFlight.name}
-                  flightDate={displayFlight.flight_date}
-                />
-                {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
-                {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
-                {canManageFlights && !isCompleted ? (
-                  <>
-                    {completeFlightDateHelp ? (
-                      <Typography
-                        id={completeFlightDateHelpId}
-                        variant="caption"
-                        sx={{
-                          position: 'absolute',
-                          width: 1,
-                          height: 1,
-                          overflow: 'hidden',
-                          clip: 'rect(0 0 0 0)',
-                        }}
-                      >
-                        {completeFlightDateHelp}
-                      </Typography>
-                    ) : null}
-                    <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
-                      <span>
-                        <Button
-                          variant="outlined"
-                          disabled={!completeFlightEnabled || stopsDirty}
-                          aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
-                          onClick={() => setShowCompleteFlightDialog(true)}
-                          sx={TOUCH_TARGET_SX}
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                  <GuardianListPrintButton
+                    pairs={pairs}
+                    flightName={displayFlight.name}
+                    flightDate={displayFlight.flight_date}
+                  />
+                  {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
+                  {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
+                  {canManageFlights && !isCompleted ? (
+                    <>
+                      {completeFlightDateHelp ? (
+                        <Typography
+                          id={completeFlightDateHelpId}
+                          variant="caption"
+                          sx={{
+                            position: 'absolute',
+                            width: 1,
+                            height: 1,
+                            overflow: 'hidden',
+                            clip: 'rect(0 0 0 0)',
+                          }}
                         >
-                          Complete Flight
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </>
-                ) : null}
-              </Stack>
+                          {completeFlightDateHelp}
+                        </Typography>
+                      ) : null}
+                      <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
+                        <span>
+                          <Button
+                            variant="outlined"
+                            disabled={!completeFlightEnabled || stopsDirty}
+                            aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
+                            onClick={() => setShowCompleteFlightDialog(true)}
+                            sx={TOUCH_TARGET_SX}
+                          >
+                            Complete Flight
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    </>
+                  ) : null}
+                </Stack>
+              </Box>
 
-              <FlightDetailsLayout
-                flight={displayFlight}
-                flightDocument={flightDocument}
-                stats={stats}
-                pairs={pairs}
-                assignmentData={assignmentData}
-                flightId={flightId}
-                isCompleted={isCompleted}
-                canWriteRecords={canWriteRecords}
-                canManageFlights={canManageFlights}
-                onStopsSaved={setFlightDocument}
-                onStopsDirtyChange={setStopsDirty}
-                onOpenAddAssignment={() => setShowAddAssignmentDialog(true)}
-                onPreviewBusMismatchFixes={handlePreviewBusMismatchFixes}
-                rosterControls={{
-                  nameFilter,
-                  setNameFilter,
-                  statusFilter,
-                  setStatusFilter,
-                  busFilter,
-                  setBusFilter,
-                  crewFilter,
-                  setCrewFilter,
-                  planeFilter,
-                  setPlaneFilter,
-                  assignedCallerFilter,
-                  setAssignedCallerFilter,
-                  noGuardianOnly,
-                  setNoGuardianOnly,
-                  trainingTypeFilter,
-                  setTrainingTypeFilter,
-                  trainingGuardiansFocus,
-                  setTrainingGuardiansFocus,
-                  missingMailOnly,
-                  setMissingMailOnly,
-                  sortBy: 'name',
-                  activityPreset,
-                  setActivityPreset,
-                  showPlaneFilter,
-                  effectivePlaneFilter,
-                }}
-                onResetRosterFilters={handleResetRosterFilters}
-                onUpdatePerson={handleUpdatePerson}
-                onPairingComplete={handlePairingComplete}
-                detailsLoading={detailsLoading}
-              />
+              <Box
+                sx={{ flex: { xs: '0 0 auto', md: 1 }, minHeight: { md: 0 }, display: 'flex', flexDirection: 'column' }}
+              >
+                <FlightDetailsLayout
+                  flight={displayFlight}
+                  flightDocument={flightDocument}
+                  stats={stats}
+                  pairs={pairs}
+                  assignmentData={assignmentData}
+                  flightId={flightId}
+                  isCompleted={isCompleted}
+                  canWriteRecords={canWriteRecords}
+                  canManageFlights={canManageFlights}
+                  onStopsSaved={setFlightDocument}
+                  onStopsDirtyChange={setStopsDirty}
+                  onOpenAddAssignment={() => setShowAddAssignmentDialog(true)}
+                  onPreviewBusMismatchFixes={handlePreviewBusMismatchFixes}
+                  rosterControls={{
+                    nameFilter,
+                    setNameFilter,
+                    statusFilter,
+                    setStatusFilter,
+                    busFilter,
+                    setBusFilter,
+                    crewFilter,
+                    setCrewFilter,
+                    planeFilter,
+                    setPlaneFilter,
+                    assignedCallerFilter,
+                    setAssignedCallerFilter,
+                    noGuardianOnly,
+                    setNoGuardianOnly,
+                    trainingTypeFilter,
+                    setTrainingTypeFilter,
+                    trainingGuardiansFocus,
+                    setTrainingGuardiansFocus,
+                    missingMailOnly,
+                    setMissingMailOnly,
+                    sortBy: 'name',
+                    activityPreset,
+                    setActivityPreset,
+                    showPlaneFilter,
+                    effectivePlaneFilter,
+                  }}
+                  onResetRosterFilters={handleResetRosterFilters}
+                  onUpdatePerson={handleUpdatePerson}
+                  onPairingComplete={handlePairingComplete}
+                  detailsLoading={detailsLoading}
+                />
+              </Box>
 
               <Dialog
                 open={showCompleteFlightDialog}
