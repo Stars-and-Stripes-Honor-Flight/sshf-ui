@@ -164,7 +164,7 @@ export function FlightDetailsLayout({
   React.useLayoutEffect(() => {
     if (!isDesktopRoster) {
       document.documentElement.style.removeProperty('--FlightDetails-rosterStickyHeight');
-      setStickyChromeHeight(0);
+      setStickyChromeHeight((previous) => (previous === 0 ? previous : 0));
       return undefined;
     }
 
@@ -175,7 +175,7 @@ export function FlightDetailsLayout({
 
     const update = () => {
       const height = Math.round(el.getBoundingClientRect().height);
-      setStickyChromeHeight(height);
+      setStickyChromeHeight((previous) => (previous === height ? previous : height));
       document.documentElement.style.setProperty('--FlightDetails-rosterStickyHeight', `${height}px`);
     };
 
@@ -189,23 +189,7 @@ export function FlightDetailsLayout({
       observer.disconnect();
       document.documentElement.style.removeProperty('--FlightDetails-rosterStickyHeight');
     };
-  }, [
-    isDesktopRoster,
-    section,
-    detailsLoading,
-    pairs.length,
-    filteredPairs.length,
-    filtersOpen,
-    activityPreset,
-    statusFilter,
-    busFilter,
-    nameFilter,
-    crewFilter,
-    assignedCallerFilter,
-    planeFilter,
-    noGuardianOnly,
-    secondaryFilterCount,
-  ]);
+  }, [isDesktopRoster, section, detailsLoading, pairs.length, filtersOpen, activityPreset]);
 
   const hasBusMismatch = pairs.some((pair) => pair.busMismatch);
   const assignmentsActive = section === SECTION_ASSIGNMENTS;
