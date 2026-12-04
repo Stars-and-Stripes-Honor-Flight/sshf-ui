@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
@@ -173,9 +173,8 @@ describe('Veteran details mobile layout (#344)', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
   });
 
-  test('shows a 44px Save control only after the form is dirty', async () => {
-    const user = userEvent.setup();
-    renderWithUser(
+  test('shows a 44px Save control only after the form is dirty', () => {
+    const { container } = renderWithUser(
       <ThemeProvider theme={theme}>
         <VeteranEditForm veteran={fictionalVeteran} />
       </ThemeProvider>,
@@ -184,23 +183,22 @@ describe('Veteran details mobile layout (#344)', () => {
 
     expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
 
-    const street = screen.getAllByRole('textbox', { name: /Street Address/i })[0];
-    await user.type(street, ' Apt 4');
+    const street = container.querySelector('input[name="address.street"]');
+    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
 
     const save = screen.getByRole('button', { name: 'Save Changes' });
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
   });
 
   test('keeps the Save bar visible when saving fails', async () => {
-    const user = userEvent.setup();
     api.updateVeteran.mockRejectedValue(new Error('Network error'));
     const { container } = renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
     const street = container.querySelector('input[name="address.street"]');
-    await user.type(street, ' Apt 4');
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => {
       expect(api.updateVeteran).toHaveBeenCalled();
@@ -217,8 +215,10 @@ describe('Veteran details mobile layout (#344)', () => {
 
     expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Status/ }));
-    await user.click(await screen.findByRole('option', { name: 'Removed' }));
+    const flightSection = document.getElementById('flight-section');
+    const [statusSelect] = within(flightSection).getAllByRole('combobox');
+    fireEvent.mouseDown(statusSelect);
+    await user.click(screen.getByRole('option', { name: 'Removed' }));
 
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
   });
