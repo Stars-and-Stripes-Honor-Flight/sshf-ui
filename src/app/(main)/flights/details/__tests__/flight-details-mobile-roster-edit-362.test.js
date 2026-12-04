@@ -554,6 +554,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
   test('asks before discarding unsaved roster edits and can return to the sheet', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
+    const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example' });
     const sheet = await openSheet(user, roster, 'Ada Example');
     const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
     await user.clear(seat);
@@ -612,6 +613,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
   test('includes the open sheet in the page unsaved-changes guard', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
+    const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example' });
     const sheet = await openSheet(user, roster, 'Ada Example');
     const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
     await user.clear(seat);
@@ -621,11 +623,24 @@ describe('Flight Details mobile roster editing (#362)', () => {
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
 
-    const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example', hidden: true });
-    fireEvent.click(link);
+    // The modal hides the page from assistive tech, so roster links are not reachable behind it.
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+
+    // A tap outside the sheet lands on the scrim, which routes through the unsaved-changes dialog.
+    const scrim = [...sheet.querySelectorAll('[aria-hidden="true"]')].find((node) => node.parentElement === sheet);
+    await user.click(scrim);
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    });
     expect(api.updateVeteranSeat).not.toHaveBeenCalled();
+
+    // Once the entry is discarded the page guard clears, so leaving is no longer blocked.
+    const left = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(left);
+    expect(left.defaultPrevented).toBe(false);
   });
 
   test('keeps Flight Stops in the same page unsaved-changes guard', async () => {
