@@ -1,0 +1,268 @@
+import React from 'react';
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
+import { ThemeProvider } from '@mui/material/styles';
+
+import { GuardianEditForm } from '../guardian-edit-form';
+import { api } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { useNavigationBack } from '@/hooks/use-navigation-back';
+import { PERMISSIONS } from '@/lib/auth/permissions';
+import { renderWithUser } from '@/test/render-with-user';
+import { createTheme } from '@/styles/theme/create-theme';
+
+/**
+ * #327 — guardian edit form has no Mail Call section, so the last jump
+ * target is Apparel. Medical and Flight already have ids.
+ */
+const SECTIONS = [
+  ['Essential', 'essential-section'],
+  ['Medical', 'medical-section'],
+  ['Call Center', 'call-center-section'],
+  ['Flight', 'flight-section'],
+  ['Contact', 'contact-section'],
+  ['Pairing', 'pairing-section'],
+  ['Apparel', 'apparel-section'],
+];
+
+const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
+
+jest.mock('@/lib/api', () => ({
+  api: {
+    updateGuardian: jest.fn(),
+    getVeteran: jest.fn(),
+    searchVeterans: jest.fn(),
+  },
+}));
+
+jest.mock('next/navigation', () => ({
+  useRouter: jest.fn(() => ({ push: jest.fn(), back: jest.fn() })),
+  useSearchParams: () => ({ get: () => null }),
+}));
+
+jest.mock('@/hooks/use-navigation-back', () => ({
+  useNavigationBack: jest.fn(() => jest.fn()),
+}));
+
+jest.mock('@/components/core/toaster', () => ({
+  toast: { success: jest.fn(), error: jest.fn() },
+}));
+
+const fictionalGuardian = {
+  _id: 'guardian-jordan-hale',
+  _rev: '1-fictional',
+  type: 'Guardian',
+  name: { first: 'Jordan', middle: 'R', last: 'Hale', nickname: '' },
+  address: {
+    street: '400 Example Lane',
+    city: 'Sampletown',
+    state: 'WI',
+    zip: '53703',
+    county: 'Example County',
+    phone_day: '608-555-0140',
+    phone_eve: '',
+    phone_mbl: '',
+    email: 'jordan.hale@example.com',
+  },
+  birth_date: '1980-06-15',
+  gender: 'M',
+  weight: '180',
+  occupation: 'Teacher',
+  app_date: '2024-03-01',
+  notes: { service: 'N', other: '' },
+  medical: {
+    level: 'A',
+    food_restriction: 'None',
+    can_push: true,
+    can_lift: true,
+    limitations: '',
+    experience: '',
+    release: false,
+    form: false,
+  },
+  flight: {
+    status: 'Active',
+    id: '',
+    group: '',
+    bus: '',
+    seat: '',
+    waiver: false,
+    vaccinated: false,
+    training: 'None',
+    training_complete: false,
+    training_see_doc: false,
+    training_notes: '',
+    status_note: '',
+    mediaWaiver: false,
+    infection_test: false,
+    nofly: false,
+    booksOrdered: 0,
+    confirmed_date: '',
+    confirmed_by: '',
+    paid: false,
+    exempt: false,
+    history: [],
+  },
+  call: {
+    assigned_to: '',
+    notes: '',
+    fm_number: '',
+    email_sent: false,
+    history: [],
+  },
+  emerg_contact: {
+    name: 'Casey Hale',
+    relation: 'Sibling',
+    address: { phone: '608-555-0141', email: 'casey.hale@example.com' },
+  },
+  veteran: { pref_notes: '', pairings: [], history: [] },
+  shirt: { size: 'M' },
+  apparel: {
+    item: 'None',
+    jacket_size: 'None',
+    shirt_size: 'None',
+    delivery: 'None',
+    date: '',
+    by: '',
+    notes: '',
+  },
+  accommodations: {},
+  metadata: {},
+};
+
+function installMobileMatchMedia() {
+  window.matchMedia = jest.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  }));
+}
+
+function renderForm(props = {}) {
+  return renderWithUser(
+    <ThemeProvider theme={theme}>
+      <GuardianEditForm guardian={fictionalGuardian} {...props} />
+    </ThemeProvider>,
+    { permissions: [PERMISSIONS.RECORDS_WRITE] }
+  );
+}
+
+describe('Guardian edit section jump links (#327)', () => {
+  jest.setTimeout(20000);
+
+  const scrolled = [];
+
+  beforeEach(() => {
+    scrolled.length = 0;
+    installMobileMatchMedia();
+    Element.prototype.scrollIntoView = function scrollIntoView(options) {
+      scrolled.push({ el: this, options });
+    };
+    api.updateGuardian.mockResolvedValue({ ...fictionalGuardian });
+    useRouter.mockReturnValue({ push: jest.fn(), back: jest.fn() });
+    useNavigationBack.mockReturnValue(jest.fn());
+  });
+
+  test('shows a sticky named section nav under the name header, with 44px links', async () => {
+    renderForm();
+
+    act(() => {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 240 });
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    const header = await screen.findByTestId('sticky-header-bar');
+    const nav = screen.getByRole('navigation', { name: 'Form sections' });
+    const position = header.compareDocumentPosition(nav);
+
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(position & Node.DOCUMENT_POSITION_CONTAINED_BY).toBe(0);
+    expect(getComputedStyle(nav).position).toBe('sticky');
+    expect(parseFloat(getComputedStyle(nav).top)).toBeGreaterThan(0);
+
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(SECTIONS.map(([label]) => label));
+
+    for (const [label, id] of SECTIONS) {
+      const link = within(nav).getByRole('link', { name: label });
+      expect(link).toHaveAttribute('href', `#${id}`);
+      expect(getComputedStyle(link).minHeight).toBe('44px');
+    }
+  });
+
+  test('scrolls to each section when its jump link is clicked', async () => {
+    const user = userEvent.setup();
+    const push = jest.fn();
+    const onNavigationReady = jest.fn();
+    useRouter.mockReturnValue({ push, back: jest.fn() });
+    renderForm({ onNavigationReady });
+
+    const street = screen.getAllByRole('textbox', {
+      name: (_accessibleName, el) => el.getAttribute('name') === 'address.street',
+    })[0];
+    await user.type(street, ' Apt 2');
+
+    const nav = screen.getByRole('navigation', { name: 'Form sections' });
+
+    for (const [label, id] of SECTIONS) {
+      scrolled.length = 0;
+      await user.click(within(nav).getByRole('link', { name: label }));
+      const target = document.getElementById(id);
+      expect(target).toEqual(expect.any(HTMLElement));
+      expect(scrolled).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            el: target,
+            options: expect.objectContaining({ behavior: 'smooth' }),
+          }),
+        ])
+      );
+    }
+
+    expect(push).not.toHaveBeenCalled();
+    expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
+  });
+
+  test('scrolls to and focuses the first invalid field on save, without saving', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    const firstName = screen.getByRole('textbox', {
+      name: (_accessibleName, el) => el.getAttribute('name') === 'name.first',
+    });
+    await user.clear(firstName);
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(firstName).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === firstName || el.contains(firstName))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+  });
+
+  test('keeps Save and Cancel in a sticky bar after an edit, and Cancel still goes back', async () => {
+    const user = userEvent.setup();
+    const goBack = jest.fn();
+    useNavigationBack.mockReturnValue(goBack);
+    const onNavigationReady = jest.fn();
+    renderForm({ onNavigationReady });
+
+    const street = screen.getAllByRole('textbox', {
+      name: (_accessibleName, el) => el.getAttribute('name') === 'address.street',
+    })[0];
+    await user.type(street, ' Apt 4');
+
+    expect(onNavigationReady).toHaveBeenCalledWith({ isDirty: true });
+
+    const bar = screen.getByRole('region', { name: 'Save changes' });
+    expect(getComputedStyle(bar).position).toMatch(/^(fixed|sticky)$/);
+
+    const save = within(bar).getByRole('button', { name: 'Save Changes' });
+    expect(save).toBeEnabled();
+    await user.click(within(bar).getByRole('button', { name: 'Cancel' }));
+    expect(goBack).toHaveBeenCalled();
+  });
+});
