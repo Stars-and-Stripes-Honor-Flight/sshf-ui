@@ -73,9 +73,10 @@ async function renderLoaded(width) {
 
 function expectSectionTabs() {
   const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+  expect(within(tabs).getAllByRole('tab')).toHaveLength(2);
   expect(within(tabs).getByRole('tab', { name: 'Roster' })).toBeInTheDocument();
   expect(within(tabs).getByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
-  expect(within(tabs).getByRole('tab', { name: 'Exports & Actions' })).toBeInTheDocument();
+  expect(within(tabs).queryByRole('tab', { name: 'Exports & Actions' })).not.toBeInTheDocument();
   return tabs;
 }
 
@@ -97,7 +98,7 @@ function concealedFromAssistiveTech(node) {
 
 function expectTabPanelContract() {
   const tablist = screen.getByRole('tablist', { name: 'Flight details sections' });
-  const names = ['Roster', 'Assignments & Bus Check', 'Exports & Actions'];
+  const names = ['Roster', 'Assignments & Bus Check'];
   const selected = names.filter((name) => (
     within(tablist).getByRole('tab', { name }).getAttribute('aria-selected') === 'true'
   ));
@@ -123,13 +124,12 @@ function expectTabPanelContract() {
 }
 
 describe('Flight Details sections (#330)', () => {
-  test('splits the page into Roster, Assignments & Bus Check, and Exports & Actions', async () => {
+  test('splits the page into Roster and Assignments & Bus Check', async () => {
     await renderLoaded(1280);
 
     const tabs = expectSectionTabs();
     expect(within(tabs).getByRole('tab', { name: 'Roster' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(tabs).getByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
-    expect(within(tabs).getByRole('tab', { name: 'Exports & Actions' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Exports & Actions' })).not.toBeInTheDocument();
 
     const roster = screen.getByRole('tabpanel', { name: 'Roster' });
     expect(within(roster).getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
@@ -162,7 +162,8 @@ describe('Flight Details sections (#330)', () => {
     expect(screen.getByRole('tab', { name: 'Assignments & Bus Check' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' })).toBeVisible();
 
-    await user.click(screen.getByRole('tab', { name: 'Exports & Actions' }));
+    expect(screen.queryByRole('tab', { name: 'Exports & Actions' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Roster' }));
 
     expect(screen.getByRole('region', { name: 'Flight summary' })).toBeVisible();
     expect(screen.getByRole('heading', { name: /Fall 2026 Flight/ })).toBeVisible();
@@ -226,14 +227,12 @@ describe('Flight Details sections (#330)', () => {
     const user = userEvent.setup();
     await renderLoaded(1280);
 
-    await user.click(screen.getByRole('tab', { name: 'Exports & Actions' }));
-    const panel = screen.getByRole('tabpanel', { name: 'Exports & Actions' });
+    expectSectionTabs();
+    expect(screen.queryByRole('tabpanel', { name: 'Exports & Actions', hidden: true })).not.toBeInTheDocument();
 
-    expect(within(panel).queryByRole('button', { name: 'Export flight data', hidden: true })).not.toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: 'Complete Flight', hidden: true })).not.toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: 'Print guardian list', hidden: true })).not.toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: 'Flight packet', hidden: true })).not.toBeInTheDocument();
-
+    expectSingleGlobalAction('Print guardian list');
+    expectSingleGlobalAction('Flight packet');
+    expectSingleGlobalAction('Export flight data');
     const complete = expectSingleGlobalAction('Complete Flight');
     expect(complete).toBeEnabled();
     await user.click(complete);
