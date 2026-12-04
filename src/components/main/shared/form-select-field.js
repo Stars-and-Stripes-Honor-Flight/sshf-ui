@@ -8,28 +8,33 @@ import InputLabel from '@mui/material/InputLabel';
 import Select from '@mui/material/Select';
 import Grid from '@mui/material/Grid2';
 import { Option } from '@/components/core/option';
+import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
 
-export function FormSelectField({ 
-  control, 
-  name, 
-  label, 
-  error, 
-  required = false, 
+export function FormSelectField({
+  control,
+  name,
+  label,
+  error,
+  required = false,
   fullWidth = true,
   options = [],
   gridProps = {},
   disabled = false,
-  ...other 
+  size = 'small',
+  ...other
 }) {
+  const gridSizeProps = normalizeGridProps(gridProps);
+  const sizeClassName = size === 'medium' ? 'MuiInputBase-sizeMedium' : undefined;
+
   return (
-    <Grid {...gridProps}>
+    <Grid {...gridSizeProps}>
       <Controller
         control={control}
         name={name}
         render={({ field }) => (
           <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
             <InputLabel required={required}>{label}</InputLabel>
-            <Select {...field} {...other}>
+            <Select {...field} size={size} className={sizeClassName} {...other}>
               {options.map((option) => (
                 <Option key={option.value} value={option.value}>
                   {option.label}
@@ -43,4 +48,3 @@ export function FormSelectField({
     </Grid>
   );
 }
-

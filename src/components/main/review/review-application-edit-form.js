@@ -161,7 +161,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
   return (
     <form onSubmit={onSave}>
       <Stack spacing={3}>
-        <Card>
+        <Card variant="outlined">
           <CardContent>
             <Stack spacing={2}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
@@ -201,19 +201,19 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
           </CardContent>
         </Card>
 
-        <Card>
+        <Card variant="outlined">
           <CardContent>
             <Stack spacing={3}>
               <Typography variant="h6">Applicant</Typography>
               <Grid container spacing={2}>
-                <Grid xs={12} md={3}>
+                <Grid size={{ xs: 12, md: 5 }}>
                   <Controller
                     control={control}
                     name="name.first"
                     render={({ field }) => (
                       <FormControl error={Boolean(errors.name?.first)} fullWidth>
                         <InputLabel required>First name</InputLabel>
-                        <OutlinedInput {...field} label="First name" />
+                        <OutlinedInput {...field} label="First name" size="small" />
                         {errors.name?.first ? (
                           <FormHelperText>{errors.name.first.message}</FormHelperText>
                         ) : null}
@@ -347,14 +347,14 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                     )}
                   />
                 </Grid>
-                <Grid xs={12} md={2}>
+                <Grid size={{ xs: 12, md: 2 }}>
                   <Controller
                     control={control}
                     name="address.state"
                     render={({ field }) => (
                       <FormControl fullWidth>
                         <InputLabel>State</InputLabel>
-                        <OutlinedInput {...field} label="State" inputProps={{ maxLength: 2 }} />
+                        <OutlinedInput {...field} label="State" size="small" inputProps={{ maxLength: 2 }} />
                       </FormControl>
                     )}
                   />

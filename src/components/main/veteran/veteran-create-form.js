@@ -1,40 +1,55 @@
 'use client';
 
 import * as React from 'react';
-import RouterLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
-import { Option } from '@/components/core/option';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
 import { veteranCreateSchema } from '@/schemas/veteran';
 import { AddressInformationCard } from '@/components/main/shared/address-information-card';
+import { CreateFormActions } from '@/components/main/shared/create-form-actions';
+import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { FormTextField } from '@/components/main/shared/form-text-field';
+import { NameFields } from '@/components/main/shared/name-fields';
 import { formatBirthDateLabelWithAge } from '@/lib/birth-date-age';
+
+const branchOptions = [
+  { value: '', label: 'Select a branch' },
+  { value: 'Army', label: 'Army' },
+  { value: 'Air Force', label: 'Air Force' },
+  { value: 'Navy', label: 'Navy' },
+  { value: 'Marines', label: 'Marines' },
+  { value: 'Coast Guard', label: 'Coast Guard' },
+];
+
+const warEraOptions = [
+  { value: '', label: 'Select war era' },
+  { value: 'WWII', label: 'WWII' },
+  { value: 'Korea', label: 'Korea' },
+  { value: 'Vietnam', label: 'Vietnam' },
+  { value: 'Cold War', label: 'Cold War' },
+  { value: 'Gulf War', label: 'Gulf War' },
+  { value: 'Afghanistan', label: 'Afghanistan' },
+  { value: 'Iraq', label: 'Iraq' },
+  { value: 'Other', label: 'Other' },
+];
 
 const defaultValues = {
   name: {
     first: '',
     middle: '',
     last: '',
-    nickname: ''
+    nickname: '',
   },
   address: {
     street: '',
@@ -45,14 +60,14 @@ const defaultValues = {
     phone_day: '',
     phone_eve: '',
     phone_mbl: '',
-    email: ''
+    email: '',
   },
   service: {
-    branch: ''
+    branch: '',
   },
   birth_date: '',
   gender: 'M',
-  vet_type: ''
+  vet_type: '',
 };
 
 export function VeteranCreateForm() {
@@ -61,7 +76,7 @@ export function VeteranCreateForm() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({ defaultValues, resolver: zodResolver(veteranCreateSchema) });
 
   const birthDate = useWatch({ control, name: 'birth_date' });
@@ -88,118 +103,47 @@ export function VeteranCreateForm() {
           <Stack divider={<Divider />} spacing={4}>
             <Stack spacing={3}>
               <Typography variant="h6">Basic Information</Typography>
-              <Grid container spacing={3}>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.first"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.first)} fullWidth>
-                        <InputLabel required>First Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.first ? <FormHelperText>{errors.name.first.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.middle"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.middle)} fullWidth>
-                        <InputLabel>Middle Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.middle ? <FormHelperText>{errors.name.middle.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.last"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.last)} fullWidth>
-                        <InputLabel required>Last Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.last ? <FormHelperText>{errors.name.last.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={6}>
-                  <Controller
-                    control={control}
-                    name="birth_date"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.birth_date)} fullWidth>
-                        <InputLabel required>{birthDateLabel}</InputLabel>
-                        <OutlinedInput {...field} type="date" />
-                        {errors.birth_date ? <FormHelperText>{errors.birth_date.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={6}>
-                  <Controller
-                    control={control}
-                    name="gender"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.gender)} fullWidth>
-                        <InputLabel required>Gender</InputLabel>
-                        <Select {...field}>
-                          <Option value="M">Male</Option>
-                          <Option value="F">Female</Option>
-                        </Select>
-                        {errors.gender ? <FormHelperText>{errors.gender.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="service.branch"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.service?.branch)} fullWidth>
-                        <InputLabel required>Branch</InputLabel>
-                        <Select {...field}>
-                          <Option value="">Select a branch</Option>
-                          <Option value="Army">Army</Option>
-                          <Option value="Air Force">Air Force</Option>
-                          <Option value="Navy">Navy</Option>
-                          <Option value="Marines">Marines</Option>
-                          <Option value="Coast Guard">Coast Guard</Option>
-                        </Select>
-                        {errors.service?.branch ? <FormHelperText>{errors.service.branch.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="vet_type"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.vet_type)} fullWidth>
-                        <InputLabel required>War Era</InputLabel>
-                        <Select {...field}>
-                          <Option value="">Select war era</Option>
-                          <Option value="WWII">WWII</Option>
-                          <Option value="Korea">Korea</Option>
-                          <Option value="Vietnam">Vietnam</Option>
-                          <Option value="Cold War">Cold War</Option>
-                          <Option value="Gulf War">Gulf War</Option>
-                          <Option value="Afghanistan">Afghanistan</Option>
-                          <Option value="Iraq">Iraq</Option>
-                          <Option value="Other">Other</Option>
-                        </Select>
-                        {errors.vet_type ? <FormHelperText>{errors.vet_type.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
+              <Grid container spacing={2}>
+                <NameFields control={control} errors={errors} showNickname={false} />
+                <FormTextField
+                  control={control}
+                  name="birth_date"
+                  label={birthDateLabel}
+                  error={errors.birth_date}
+                  required
+                  type="date"
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
+                <FormSelectField
+                  control={control}
+                  name="gender"
+                  label="Gender"
+                  error={errors.gender}
+                  required
+                  options={[
+                    { value: 'M', label: 'Male' },
+                    { value: 'F', label: 'Female' },
+                  ]}
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
+                <FormSelectField
+                  control={control}
+                  name="service.branch"
+                  label="Branch"
+                  error={errors.service?.branch}
+                  required
+                  options={branchOptions}
+                  gridProps={{ size: { xs: 12, md: 3 } }}
+                />
+                <FormSelectField
+                  control={control}
+                  name="vet_type"
+                  label="War Era"
+                  error={errors.vet_type}
+                  required
+                  options={warEraOptions}
+                  gridProps={{ size: { xs: 12, md: 3 } }}
+                />
               </Grid>
             </Stack>
 
@@ -207,18 +151,15 @@ export function VeteranCreateForm() {
               <Typography variant="h6">Contact Information</Typography>
               <AddressInformationCard control={control} errors={errors} />
             </Stack>
-
           </Stack>
         </CardContent>
-        <CardActions sx={{ justifyContent: 'flex-end' }}>
-          <Button color="secondary" component={RouterLink} href={paths.main.veterans.list}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained">
-            Create Veteran
-          </Button>
-        </CardActions>
+        <CreateFormActions
+          cancelHref={paths.main.veterans.list}
+          submitLabel="Create Veteran"
+          isDirty={isDirty}
+          entityType="veteran"
+        />
       </Card>
     </form>
   );
-} 
+}

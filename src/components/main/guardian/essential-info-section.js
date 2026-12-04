@@ -63,19 +63,19 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       <PersonalInformationCard 
         control={control} 
         errors={errors}
-        nicknameGridProps={{ xs: 12, md: 6 }}
+        nicknameGridProps={{ size: { xs: 12, md: 6 } }}
         shirtSizeOptions={shirtSizeOptions}
         disabled={disabled}
       />
 
       {/* Medical Information Card */}
-      <Card id="medical-section" elevation={2}>
+      <Card id="medical-section" variant="outlined">
         <CardContent>
           <FormSectionHeader 
             icon={FirstAid} 
             title="Medical Information" 
           />
-          <Grid container spacing={3}>
+          <Grid container spacing={2}>
             <Grid xs={12} md={6}>
               <Controller
                 control={control}
@@ -217,16 +217,6 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               <Stack direction="row" spacing={2}>
                 <Controller
                   control={control}
-                  name="medical.release"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Medical Release Signed"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
                   name="medical.form"
                   render={({ field }) => (
                     <FormControlLabel
@@ -242,7 +232,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Call Center Information Card */}
-      <Card elevation={2}>
+      <Card variant="outlined">
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -255,7 +245,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               onOpenHistory={onOpenHistory}
             />
           </Stack>
-          <Grid container spacing={3}>
+          <Grid container spacing={2}>
             <Grid xs={12} md={6}>
               <Controller
                 control={control}
@@ -370,7 +360,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Flight Status Card */}
-      <Card id="flight-section" elevation={2}>
+      <Card id="flight-section" variant="outlined">
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -383,7 +373,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               onOpenHistory={onOpenHistory}
             />
           </Stack>
-          <Grid container spacing={3}>
+          <Grid container spacing={2}>
             <Grid xs={12} md={6}>
               <Controller
                 control={control}
@@ -583,17 +573,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                   render={({ field }) => (
                     <FormControlLabel
                       control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Training See Doc"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.mediaWaiver"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Media Waiver"
+                      label="Training See Medical"
                     />
                   )}
                 />
