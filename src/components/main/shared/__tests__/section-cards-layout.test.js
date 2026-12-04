@@ -49,8 +49,8 @@ describe('Shared record cards (#338)', () => {
     const gender = field(container, 'gender');
     const shirt = field(container, 'shirt.size');
 
-    expect(inputRoot(first)).toHaveClass('MuiInputBase-sizeSmall');
-    expect(inputRoot(gender)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(first)).not.toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(gender)).not.toHaveClass('MuiInputBase-sizeSmall');
     expectStackedFullWidth(first);
     expectDesktopSpan(first, { min: 4, max: 6 });
     expectStackedFullWidth(gender);
@@ -72,6 +72,6 @@ describe('Shared record cards (#338)', () => {
     expectDesktopSpan(state, { min: 2, max: 3 });
     expectStackedFullWidth(zip);
     expectDesktopSpan(zip, { min: 2, max: 3 });
-    expect(inputRoot(street)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(street)).not.toHaveClass('MuiInputBase-sizeSmall');
   });
 });

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
+import { field } from '@/components/main/shared/__tests__/grid-size';
 import { EssentialInfoSection } from '../essential-info-section';
 
 describe('Guardian essential section layout (#338)', () => {
@@ -48,6 +49,29 @@ describe('Guardian essential section layout (#338)', () => {
     expect(screen.queryByText(/See Doc/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Media Waiver/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Medical Waiver Received/i)).not.toBeInTheDocument();
+  });
+
+  test('lays out Medical, Call, and Flight cards as structured fields, a well, then notes', () => {
+    const { container } = renderSection();
+
+    const food = field(container, 'medical.food_restriction');
+    const medicalWell = screen.getByTestId('medical-toggle-well');
+    const limitations = field(container, 'medical.limitations');
+    expect(food.compareDocumentPosition(medicalWell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(medicalWell.compareDocumentPosition(limitations) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(medicalWell).toHaveStyle({ backgroundColor: '#f9fafb' });
+
+    const assigned = field(container, 'call.assigned_to');
+    const callWell = screen.getByTestId('call-toggle-well');
+    const callNotes = field(container, 'call.notes');
+    expect(assigned.compareDocumentPosition(callWell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(callWell.compareDocumentPosition(callNotes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const status = field(container, 'flight.status');
+    const flightWell = screen.getByTestId('flight-toggle-well');
+    const trainingNotes = field(container, 'flight.training_notes');
+    expect(status.compareDocumentPosition(flightWell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(flightWell.compareDocumentPosition(trainingNotes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('uses flat outlined cards instead of nested elevation', () => {

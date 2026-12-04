@@ -12,7 +12,7 @@ function Harness({ fieldProps }) {
 }
 
 describe('FormTextField shared wrapper (#335, #338)', () => {
-  test('defaults to size="small" and forwards size plus other props to the input', () => {
+  test('defaults to the theme height and still honors an explicit size="small"', () => {
     const { container, rerender } = render(
       <Harness
         fieldProps={{
@@ -24,8 +24,8 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
     );
 
     const notes = field(container, 'notes');
-    // Callers must not set the height. The wrapper owns the 40px / size="small" default.
-    expect(inputRoot(notes)).toHaveClass('MuiInputBase-sizeSmall');
+    // This theme's default input is 40px. size="small" is 32px, so the wrapper must not force it.
+    expect(inputRoot(notes)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(notes).toHaveAttribute('placeholder', 'Add medical notes…');
     expect(screen.getByText('Medical Notes')).toBeInTheDocument();
 
@@ -34,20 +34,34 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
         fieldProps={{
           name: 'notes',
           label: 'Medical Notes',
-          size: 'medium',
+          size: 'small',
           placeholder: 'Add medical notes…',
         }}
       />
     );
 
-    const medium = field(container, 'notes');
-    // An explicit size must win, which only happens when `...other` is passed through.
-    expect(inputRoot(medium)).toHaveClass('MuiInputBase-sizeMedium');
-    expect(inputRoot(medium)).not.toHaveClass('MuiInputBase-sizeSmall');
-    expect(medium).toHaveAttribute('placeholder', 'Add medical notes…');
+    const small = field(container, 'notes');
+    expect(inputRoot(small)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(small).toHaveAttribute('placeholder', 'Add medical notes…');
   });
 
-  test('forwards size and placeholder on the phone input path as well', () => {
+  test('merges a caller className onto the input instead of replacing its classes', () => {
+    const { container } = render(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Medical Notes',
+          className: 'caller-notes',
+        }}
+      />
+    );
+
+    const root = inputRoot(field(container, 'notes'));
+    expect(root).toHaveClass('caller-notes');
+    expect(root).toHaveClass('MuiInputBase-root');
+  });
+
+  test('forwards placeholder on the phone input and leaves the default height', () => {
     const { container } = render(
       <Harness
         fieldProps={{
@@ -60,7 +74,7 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
     );
 
     const phone = field(container, 'phone');
-    expect(inputRoot(phone)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(phone)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(phone).toHaveAttribute('placeholder', '608-555-0100');
   });
 });

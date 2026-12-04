@@ -17,13 +17,13 @@ function Harness({ fieldProps }) {
 }
 
 describe('FormSelectField shared wrapper (#335, #338)', () => {
-  test('defaults to size="small" and still forwards an explicit size and other props', () => {
+  test('defaults to the theme height and still honors an explicit size="small"', () => {
     const { container, rerender } = render(
       <Harness fieldProps={{ name: 'branch', label: 'Branch', inputProps: { 'data-branch-input': 'yes' } }} />
     );
 
     const branch = field(container, 'branch');
-    expect(inputRoot(branch)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(branch)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(branch).toHaveAttribute('data-branch-input', 'yes');
     expect(screen.getByText('Branch')).toBeInTheDocument();
 
@@ -32,15 +32,24 @@ describe('FormSelectField shared wrapper (#335, #338)', () => {
         fieldProps={{
           name: 'branch',
           label: 'Branch',
-          size: 'medium',
+          size: 'small',
           inputProps: { 'data-branch-input': 'yes' },
         }}
       />
     );
 
-    const medium = field(container, 'branch');
-    expect(inputRoot(medium)).toHaveClass('MuiInputBase-sizeMedium');
-    expect(inputRoot(medium)).not.toHaveClass('MuiInputBase-sizeSmall');
-    expect(medium).toHaveAttribute('data-branch-input', 'yes');
+    const small = field(container, 'branch');
+    expect(inputRoot(small)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(small).toHaveAttribute('data-branch-input', 'yes');
+  });
+
+  test('merges a caller className onto the select instead of replacing its classes', () => {
+    const { container } = render(
+      <Harness fieldProps={{ name: 'branch', label: 'Branch', className: 'caller-branch' }} />
+    );
+
+    const root = inputRoot(field(container, 'branch'));
+    expect(root).toHaveClass('caller-branch');
+    expect(root).toHaveClass('MuiInputBase-root');
   });
 });

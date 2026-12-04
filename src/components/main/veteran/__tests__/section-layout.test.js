@@ -68,8 +68,8 @@ describe('Veteran essential section layout (#338)', () => {
     const rank = field(container, 'service.rank');
     const notes = field(container, 'service.activity');
 
-    expect(inputRoot(branch)).toHaveClass('MuiInputBase-sizeSmall');
-    expect(inputRoot(rank)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(branch)).not.toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(rank)).not.toHaveClass('MuiInputBase-sizeSmall');
 
     expectStackedFullWidth(branch);
     expectDesktopSpan(branch, { min: 2, max: 3 });
@@ -110,19 +110,17 @@ describe('Veteran essential section layout (#338)', () => {
     expect(screen.getByText('Medical Exam Required')).toBeInTheDocument();
     expect(screen.getByText('Medical Form Received')).toBeInTheDocument();
 
-    const well = equipment.closest('div');
-    const styles = [...document.querySelectorAll('style')].map((node) => node.textContent).join('\n');
-    const wellClass = [...well.classList].find((name) => styles.includes(`.${name}`));
-    expect(wellClass).toBeTruthy();
-    expect(styles).toMatch(/#f9fafb|249,\s*250,\s*251/i);
+    const well = screen.getByTestId('medical-toggle-well');
+    expect(well).toContainElement(equipment);
+    expect(well).toHaveStyle({ backgroundColor: '#f9fafb' });
 
     expect(notes.tagName).toBe('TEXTAREA');
     expect(notes.rows).toBeGreaterThanOrEqual(3);
     expect(notes).toHaveStyle({ resize: 'vertical' });
     expect(notes).toHaveAttribute('placeholder', expect.stringMatching(/medical notes/i));
     expectStackedFullWidth(notes);
-    expect(inputRoot(level)).toHaveClass('MuiInputBase-sizeSmall');
-    expect(inputRoot(field(container, 'medical.food_restriction'))).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(level)).not.toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(field(container, 'medical.food_restriction'))).not.toHaveClass('MuiInputBase-sizeSmall');
     expectDesktopSpan(field(container, 'medical.food_restriction'), { min: 2, max: 3 });
   });
 });

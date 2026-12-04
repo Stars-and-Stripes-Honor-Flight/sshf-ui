@@ -45,7 +45,7 @@ describe('NameFields and AddressFields column widths (#338)', () => {
     const { container } = render(<NameHarness />);
 
     const first = field(container, 'name.first');
-    expect(inputRoot(first)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(first)).not.toHaveClass('MuiInputBase-sizeSmall');
     expectStackedFullWidth(first);
     expectDesktopSpan(first, { min: 4, max: 6 });
     expect(screen.getByText('First Name')).toBeInTheDocument();
@@ -70,6 +70,6 @@ describe('NameFields and AddressFields column widths (#338)', () => {
     expectStackedFullWidth(zip);
     expectDesktopSpan(zip, { min: 2, max: 3 });
 
-    expect(inputRoot(state)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(state)).not.toHaveClass('MuiInputBase-sizeSmall');
   });
 });

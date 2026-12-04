@@ -68,7 +68,7 @@ describe('Application review form layout (#338)', () => {
 
     const first = field(container, 'name.first');
     const state = field(container, 'address.state');
-    expect(inputRoot(first)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(inputRoot(first)).not.toHaveClass('MuiInputBase-sizeSmall');
     expectStackedFullWidth(first);
     expectDesktopSpan(first, { min: 4, max: 6 });
     expectStackedFullWidth(state);

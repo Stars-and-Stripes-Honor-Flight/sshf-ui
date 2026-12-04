@@ -48,10 +48,10 @@ jest.mock('@/components/main/shared/form-select-field', () => {
   };
 });
 
-function expectSmallInput(name) {
+function expectDefaultHeight(name) {
   const control = document.querySelector(`[name="${name}"]`);
   expect(control).not.toBeNull();
-  expect(control.closest('.MuiInputBase-root')).toHaveClass('MuiInputBase-sizeSmall');
+  expect(control.closest('.MuiInputBase-root')).not.toHaveClass('MuiInputBase-sizeSmall');
 }
 
 function names(calls) {
@@ -67,29 +67,20 @@ function expectSizeApi(props, { min, max }) {
   expect(props.gridProps?.md).toBeUndefined();
 }
 
-/**
- * jsdom does not apply media queries. A sticky mobile Save/Cancel bar is the
- * element that contains both actions and whose generated CSS sets
- * position:sticky or position:fixed (including inside a max-width query).
- */
 function expectStickyActionBar(submitName) {
-  const submit = screen.getByRole('button', { name: submitName });
-  const css = [...document.querySelectorAll('style')].map((node) => node.textContent).join('\n');
-  let node = submit.parentElement;
-  let sticky = null;
-  while (node && node !== document.body) {
-    const positioned = [...node.classList].some((cls) =>
-      new RegExp(`\\.${cls}(?:[^{]|\\n)*\\{[^}]*position:\\s*(sticky|fixed)`).test(css)
-    );
-    if (positioned) {
-      sticky = node;
-      break;
-    }
-    node = node.parentElement;
+  const bar = screen.getByTestId('create-form-actions');
+  expect(bar).toHaveStyle({ position: 'sticky' });
+  expect(bar.closest('.MuiCard-root')).toBeNull();
+  const form = bar.closest('form');
+  expect(form).not.toBeNull();
+  expect(bar).toHaveTextContent('Cancel');
+  expect(bar).toHaveTextContent(submitName);
+
+  const controls = bar.querySelectorAll('button, a');
+  expect(controls.length).toBeGreaterThanOrEqual(2);
+  for (const control of controls) {
+    expect(control).toHaveStyle({ minHeight: '44px' });
   }
-  expect(sticky).not.toBeNull();
-  expect(sticky).toHaveTextContent('Cancel');
-  expect(sticky).toHaveTextContent(submitName);
 }
 
 beforeEach(() => {
@@ -117,7 +108,7 @@ describe('Create forms use shared fields (#335)', () => {
     // 40px height stays in the wrapper; this call site does not pass size.
     expect(first.size).toBeUndefined();
     expect(branch.size).toBeUndefined();
-    expectSmallInput('name.first');
+    expectDefaultHeight('name.first');
     expect(screen.getByRole('button', { name: 'Create Veteran' })).toBeInTheDocument();
   });
 
@@ -129,7 +120,7 @@ describe('Create forms use shared fields (#335)', () => {
     const first = textFieldCalls.find((props) => props.name === 'name.first');
     expectSizeApi(first, { min: 4, max: 6 });
     expect(first.size).toBeUndefined();
-    expectSmallInput('name.first');
+    expectDefaultHeight('name.first');
     expect(screen.getByRole('button', { name: 'Create Guardian' })).toBeInTheDocument();
   });
 
@@ -140,7 +131,7 @@ describe('Create forms use shared fields (#335)', () => {
     const name = textFieldCalls.find((props) => props.name === 'name');
     expectSizeApi(name, { min: 4, max: 12 });
     expect(name.size).toBeUndefined();
-    expectSmallInput('name');
+    expectDefaultHeight('name');
     expect(screen.getByRole('button', { name: 'Create Flight' })).toBeInTheDocument();
   });
 });
