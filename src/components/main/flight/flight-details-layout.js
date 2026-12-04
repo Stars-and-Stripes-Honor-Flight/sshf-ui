@@ -210,35 +210,36 @@ export function FlightDetailsLayout({
   const hasBusMismatch = pairs.some((pair) => pair.busMismatch);
   const assignmentsActive = section === SECTION_ASSIGNMENTS;
 
-  const rosterToolbar = (
-    <Stack spacing={1.5}>
-      <RosterToolbar
-        activityPreset={activityPreset}
-        onActivityPresetChange={setActivityPreset}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        nameFilter={nameFilter}
-        onNameFilterChange={setNameFilter}
-        busFilter={busFilter}
-        onBusFilterChange={setBusFilter}
-        busOptions={allBuses}
-        filtersOpen={filtersOpen}
-        onOpenFilters={() => setFiltersOpen(true)}
-        activeSecondaryFilterCount={secondaryFilterCount}
-      />
-      <RosterResultStrip
-        filteredCount={filteredPairs.length}
-        onClear={onResetRosterFilters}
-        noGuardianOnly={noGuardianOnly}
-        onNoGuardianToggle={() => setNoGuardianOnly((current) => !current)}
-        busFilter={busFilter}
-        onBusFilterClear={() => setBusFilter('all')}
-        crewFilter={crewFilter}
-        onCrewFilterClear={() => setCrewFilter('all')}
-        assignedCallerFilter={assignedCallerFilter}
-        onCallerFilterClear={() => setAssignedCallerFilter('all')}
-      />
-    </Stack>
+  const rosterFilterToolbar = (
+    <RosterToolbar
+      activityPreset={activityPreset}
+      onActivityPresetChange={setActivityPreset}
+      statusFilter={statusFilter}
+      onStatusFilterChange={setStatusFilter}
+      nameFilter={nameFilter}
+      onNameFilterChange={setNameFilter}
+      busFilter={busFilter}
+      onBusFilterChange={setBusFilter}
+      busOptions={allBuses}
+      filtersOpen={filtersOpen}
+      onOpenFilters={() => setFiltersOpen(true)}
+      activeSecondaryFilterCount={secondaryFilterCount}
+    />
+  );
+
+  const rosterResultStrip = (
+    <RosterResultStrip
+      filteredCount={filteredPairs.length}
+      onClear={onResetRosterFilters}
+      noGuardianOnly={noGuardianOnly}
+      onNoGuardianToggle={() => setNoGuardianOnly((current) => !current)}
+      busFilter={busFilter}
+      onBusFilterClear={() => setBusFilter('all')}
+      crewFilter={crewFilter}
+      onCrewFilterClear={() => setCrewFilter('all')}
+      assignedCallerFilter={assignedCallerFilter}
+      onCallerFilterClear={() => setAssignedCallerFilter('all')}
+    />
   );
 
   return (
@@ -252,6 +253,15 @@ export function FlightDetailsLayout({
           onSaved={onStopsSaved}
           onDirtyChange={onStopsDirtyChange}
         />
+      ) : null}
+
+      {section === SECTION_ROSTER ? (
+        <Stack spacing={1.5} sx={{ pt: 2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            Participants ({pairs.length})
+          </Typography>
+          {rosterResultStrip}
+        </Stack>
       ) : null}
 
       <Box
@@ -287,14 +297,7 @@ export function FlightDetailsLayout({
           />
         </Tabs>
 
-        {section === SECTION_ROSTER ? (
-          <Stack spacing={2} sx={{ pt: 2, pb: 1 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Participants ({pairs.length})
-            </Typography>
-            {rosterToolbar}
-          </Stack>
-        ) : null}
+        {section === SECTION_ROSTER ? <Box sx={{ py: 0.5 }}>{rosterFilterToolbar}</Box> : null}
       </Box>
 
       <Box
@@ -302,7 +305,7 @@ export function FlightDetailsLayout({
         role="tabpanel"
         aria-labelledby={TAB_ID_ROSTER}
         {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
-        sx={{ pt: 2 }}
+        sx={{ pt: 1 }}
       >
         <Box hidden={section !== SECTION_ROSTER}>
           {detailsLoading ? (
