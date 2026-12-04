@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
@@ -196,15 +196,14 @@ describe('Veteran details mobile layout (#344)', () => {
   });
 
   test('keeps the Save bar visible when saving fails', async () => {
-    const user = userEvent.setup();
     api.updateVeteran.mockRejectedValue(new Error('Network error'));
     const { container } = renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
     const street = container.querySelector('input[name="address.street"]');
-    await user.type(street, ' Apt 4');
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => {
       expect(api.updateVeteran).toHaveBeenCalled();
