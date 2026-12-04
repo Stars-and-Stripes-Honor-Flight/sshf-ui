@@ -10,6 +10,7 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Link from '@mui/material/Link';
+import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -17,8 +18,6 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
 
 import { UserContext } from '@/contexts/auth/domain/user-context';
@@ -53,9 +52,34 @@ function FormatBadges({ formats }) {
   );
 }
 
+const selectFieldSx = {
+  '& .MuiInputBase-root': {
+    '--Input-minHeight': '40px',
+    '@media (max-width: 899.95px)': {
+      '--Input-minHeight': '44px',
+    },
+  },
+};
+
+const exportButtonSx = {
+  '--Button-minHeight': '40px',
+  width: { md: 'auto' },
+  '@media (max-width: 899.95px)': {
+    '--Button-minHeight': '44px',
+  },
+};
+
+const toggleButtonSx = {
+  textTransform: 'none',
+  typography: 'body2',
+  '&:focus-visible': {
+    outline: '2px solid',
+    outlineColor: 'var(--mui-palette-primary-main)',
+    outlineOffset: 2,
+  },
+};
+
 function ReportsPage() {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const searchParams = useSearchParams();
   const userContext = React.useContext(UserContext);
   const canViewExports = hasPermission(
@@ -74,7 +98,7 @@ function ReportsPage() {
   const [selectedFlightId, setSelectedFlightId] = React.useState('');
   const [rosterFilter, setRosterFilter] = React.useState('All');
   const [isLoadingFlights, setIsLoadingFlights] = React.useState(false);
-  const [isRunning, setIsRunning] = React.useState(false);
+  const [activeExport, setActiveExport] = React.useState(null);
   const [loadError, setLoadError] = React.useState('');
   const [runError, setRunError] = React.useState('');
   const [infoMessage, setInfoMessage] = React.useState('');
@@ -88,6 +112,11 @@ function ReportsPage() {
   const showsRosterInclude = selectedReportId === 'flight-roster';
   const showsPdfExport = selectedReportId === 'flight-packet' && hasFlightSelected;
   const showsCsvExport = Boolean(selectedReportId) && hasFlightSelected;
+  const isExporting = activeExport !== null;
+  const flightsUnavailable =
+    !isLoadingFlights &&
+    Boolean(selectedReportId) &&
+    (flights.length === 0 || !defaultUpcomingFlightId(flights));
 
   React.useLayoutEffect(() => {
     if (!canViewExports) {
@@ -171,13 +200,13 @@ function ReportsPage() {
   }, []);
 
   const handleExportPdf = async () => {
-    if (!selectedFlightId || isRunning) {
+    if (!selectedFlightId || isExporting) {
       return;
     }
     resetRunState();
     const targetWindow = window.open('', '_blank');
     const flightId = selectedFlightId;
-    setIsRunning(true);
+    setActiveExport('pdf');
 
     try {
       const result = await api.runReport('flight-packet', { flightId });
@@ -193,15 +222,20 @@ function ReportsPage() {
     } catch (err) {
       finishExportError(err, targetWindow);
     } finally {
-      setIsRunning(false);
+      setActiveExport(null);
     }
   };
 
   const handleExportCsv = () => {
-    if (!selectedReportId || !selectedFlightId || isRunning) {
+    if (!selectedReportId || !selectedFlightId || isExporting) {
       return;
     }
     resetRunState();
+    setActiveExport('csv');
+
+    const finishCsvRun = () => {
+      setActiveExport(null);
+    };
 
     if (selectedReportId === 'flight-packet') {
       api
@@ -215,11 +249,10 @@ function ReportsPage() {
         })
         .catch((err) => {
           finishExportError(err, null);
-        });
+        })
+        .finally(finishCsvRun);
       return;
     }
-
-    setIsRunning(true);
 
     let exportPromise;
 
@@ -233,7 +266,7 @@ function ReportsPage() {
     } else if (selectedReportId === 'call-center-follow-up') {
       exportPromise = downloadCallCenterFollowupCSV({ flightName: selectedFlightName });
     } else {
-      setIsRunning(false);
+      finishCsvRun();
       return;
     }
 
@@ -241,12 +274,8 @@ function ReportsPage() {
       .catch((err) => {
         finishExportError(err, null);
       })
-      .finally(() => {
-        setIsRunning(false);
-      });
+      .finally(finishCsvRun);
   };
-
-  const exportButtonSx = isMobile ? { '--Button-minHeight': '44px' } : undefined;
 
   if (!canViewExports) {
     return null;
@@ -278,6 +307,7 @@ function ReportsPage() {
                   value={selectedReportId}
                   onChange={handleReportChange}
                   fullWidth
+                  sx={selectFieldSx}
                   SelectProps={{
                     displayEmpty: true,
                     renderValue: (value) => {
@@ -302,20 +332,13 @@ function ReportsPage() {
                     Select a report
                   </MenuItem>
                   {REPORT_GROUPS.flatMap((group) => [
-                    <MenuItem
+                    <ListSubheader
                       key={`group-${group.group}`}
-                      disabled
-                      value={`__group-${group.group}`}
-                      sx={{ opacity: '1 !important' }}
+                      disableSticky
+                      sx={{ fontWeight: 600, lineHeight: '36px', typography: 'body2' }}
                     >
-                      <Typography
-                        component="span"
-                        variant="overline"
-                        sx={{ fontWeight: 600, letterSpacing: '0.08em' }}
-                      >
-                        {group.group}
-                      </Typography>
-                    </MenuItem>,
+                      {group.group}
+                    </ListSubheader>,
                     ...group.reports.map((report) => (
                       <MenuItem key={report.id} value={report.id}>
                         <Stack
@@ -339,6 +362,10 @@ function ReportsPage() {
                       {description}
                     </Typography>
 
+                    {flightsUnavailable ? (
+                      <Alert severity="info">No flights available</Alert>
+                    ) : null}
+
                     <TextField
                       select
                       label="Flight"
@@ -348,8 +375,13 @@ function ReportsPage() {
                         resetRunState();
                       }}
                       fullWidth
-                      disabled={isLoadingFlights || isRunning}
-                      helperText="Defaults to the next upcoming flight when one is available."
+                      sx={selectFieldSx}
+                      disabled={isLoadingFlights || isExporting}
+                      helperText={
+                        flightsUnavailable
+                          ? 'No flights available'
+                          : 'Defaults to the next upcoming flight when one is available.'
+                      }
                     >
                       {flights.map((flight) => (
                         <MenuItem key={flight._id} value={flight._id}>
@@ -371,24 +403,36 @@ function ReportsPage() {
                               setRosterFilter(value);
                             }
                           }}
-                          disabled={isRunning}
-                          fullWidth={isMobile}
+                          disabled={isExporting}
+                          sx={{ width: { xs: '100%', md: 'auto' } }}
                         >
-                          <ToggleButton value="All">All</ToggleButton>
-                          <ToggleButton value="Veterans">Veterans</ToggleButton>
-                          <ToggleButton value="Guardians">Guardians</ToggleButton>
+                          <ToggleButton value="All" sx={toggleButtonSx}>
+                            All
+                          </ToggleButton>
+                          <ToggleButton value="Veterans" sx={toggleButtonSx}>
+                            Veterans
+                          </ToggleButton>
+                          <ToggleButton value="Guardians" sx={toggleButtonSx}>
+                            Guardians
+                          </ToggleButton>
                         </ToggleButtonGroup>
                       </Box>
                     ) : null}
 
-                    <Stack spacing={1.5}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
                       {showsPdfExport ? (
                         <Button
                           variant="contained"
-                          startIcon={isRunning ? <CircularProgress size={20} color="inherit" /> : <DownloadIcon />}
+                          startIcon={
+                            activeExport === 'pdf' ? (
+                              <CircularProgress size={20} color="inherit" />
+                            ) : (
+                              <DownloadIcon />
+                            )
+                          }
                           onClick={handleExportPdf}
-                          disabled={isRunning}
-                          fullWidth={isMobile}
+                          disabled={isExporting}
+                          fullWidth
                           sx={exportButtonSx}
                         >
                           Export PDF
@@ -396,11 +440,17 @@ function ReportsPage() {
                       ) : null}
                       {showsCsvExport ? (
                         <Button
-                          variant="contained"
-                          startIcon={isRunning ? <CircularProgress size={20} color="inherit" /> : <DownloadIcon />}
+                          variant="outlined"
+                          startIcon={
+                            activeExport === 'csv' ? (
+                              <CircularProgress size={20} color="inherit" />
+                            ) : (
+                              <DownloadIcon />
+                            )
+                          }
                           onClick={handleExportCsv}
-                          disabled={isRunning}
-                          fullWidth={isMobile}
+                          disabled={isExporting}
+                          fullWidth
                           sx={exportButtonSx}
                         >
                           Export CSV
