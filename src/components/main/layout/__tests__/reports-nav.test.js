@@ -25,8 +25,12 @@ jest.mock('@/lib/api', () => ({
   },
 }));
 
-function generalItems() {
-  return layoutConfig.navItems[0].items;
+function allNodes(nodes = layoutConfig.navItems, acc = []) {
+  for (const node of nodes ?? []) {
+    acc.push(node);
+    allNodes(node.items, acc);
+  }
+  return acc;
 }
 
 function canOnly(...allowed) {
@@ -34,25 +38,17 @@ function canOnly(...allowed) {
 }
 
 describe('Reports navigation', () => {
-  test('places a Reports group immediately after Exports', () => {
-    const titles = generalItems().map((item) => item.title);
-    const exportsIndex = titles.indexOf('Exports');
+  test('has one Reports destination at /reports and no Exports group', () => {
+    const reports = allNodes().filter((node) => node.title === 'Reports');
 
-    expect(titles[exportsIndex + 1]).toBe('Reports');
     expect(paths.main.reports).toBe('/reports');
-  });
-
-  test('uses one Reports leaf at /reports with the file icon, gated by exports:read', () => {
-    const group = generalItems().find((item) => item.title === 'Reports');
-
-    expect(group.icon).toBe('file');
-    expect(group.items).toEqual([
+    expect(reports).toEqual([
       expect.objectContaining({
-        key: 'reports',
         title: 'Reports',
         href: '/reports',
       }),
     ]);
+    expect(allNodes().some((node) => node.title === 'Exports' || node.href?.startsWith('/exports'))).toBe(false);
     expect(NAV_LEAF_PERMISSION.reports).toBe(PERMISSIONS.EXPORTS_READ);
   });
 
@@ -63,14 +59,16 @@ describe('Reports navigation', () => {
     );
 
     const { unmount } = render(<SideNav items={items} />);
-    expect(screen.getByText('Reports')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
+    expect(screen.queryByRole('link', { name: 'Exports' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
     unmount();
 
     render(<MobileNav items={items} open onClose={() => {}} />);
     expect(await screen.findByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
   });
 
-  test('hides Reports from a REVIEW-only user and still shows Settings', () => {
+  test('hides Reports and Settings from a REVIEW-only user', () => {
     const items = getVisibleNavItems(
       layoutConfig.navItems,
       canOnly(PERMISSIONS.APPLICATIONS_REVIEW)
@@ -78,8 +76,9 @@ describe('Reports navigation', () => {
 
     render(<SideNav items={items} />);
 
-    expect(screen.queryByText('Reports')).not.toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Application Review' })).toHaveAttribute('href', '/review/applications');
   });
 
   test('hides Reports from a MEDICAL-only user', () => {
@@ -91,5 +90,6 @@ describe('Reports navigation', () => {
     render(<MobileNav items={items} open onClose={() => {}} />);
 
     expect(screen.queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 });

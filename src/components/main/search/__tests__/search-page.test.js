@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -40,6 +40,7 @@ jest.mock('@/components/core/table/api-table', () => ({
 }));
 
 import Page from '@/app/(main)/search/page';
+import { renderWithUser } from '@/test/render-with-user';
 
 describe('Search page', () => {
   beforeEach(() => {
@@ -49,7 +50,7 @@ describe('Search page', () => {
   });
 
   test('renders Phone filter in filter bar alongside Status', async () => {
-    render(<Page />);
+    renderWithUser(<Page />);
 
     expect(await screen.findByText('Phone')).toBeInTheDocument();
     expect(screen.getByText('Status')).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('Search page', () => {
   test('renders Phone filter after Flight when flights are loaded', async () => {
     mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-Test02' }]);
 
-    render(<Page />);
+    renderWithUser(<Page />);
 
     await screen.findByText('Flight');
 
@@ -74,7 +75,7 @@ describe('Search page', () => {
     });
 
     const user = userEvent.setup();
-    render(<Page />);
+    renderWithUser(<Page />);
 
     const lastNameInput = screen.getByPlaceholderText('Quick search by last name...');
     await user.type(lastNameInput, 'S');
@@ -92,7 +93,7 @@ describe('Search page', () => {
     });
 
     const user = userEvent.setup();
-    render(<Page />);
+    renderWithUser(<Page />);
 
     const lastNameInput = screen.getByPlaceholderText('Quick search by last name...');
     await user.type(lastNameInput, 'Smi');

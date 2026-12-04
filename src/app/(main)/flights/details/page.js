@@ -71,6 +71,7 @@ import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-
 import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
@@ -591,7 +592,13 @@ function FlightDetailsPage() {
             <>
               {/* Flight Header */}
               <div>
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
+                <DetailBreadcrumb
+                  segments={[
+                    { label: 'Flights', href: paths.main.search.flights },
+                    { label: formatFlightNameForDisplay(flight.name) },
+                  ]}
+                />
+                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
                   <AirplaneTiltIcon size={32} weight="fill" />
                   <Box sx={{ flex: 1 }}>
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
