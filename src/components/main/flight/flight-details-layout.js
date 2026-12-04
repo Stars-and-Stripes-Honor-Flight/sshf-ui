@@ -29,14 +29,11 @@ import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
-const SECTION_EXPORTS = 'exports';
 
 const TAB_ID_ROSTER = 'flight-details-tab-roster';
 const TAB_ID_ASSIGNMENTS = 'flight-details-tab-assignments';
-const TAB_ID_EXPORTS = 'flight-details-tab-exports';
 const PANEL_ID_ROSTER = 'flight-details-panel-roster';
 const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
-const PANEL_ID_EXPORTS = 'flight-details-panel-exports';
 
 const HIDDEN_PANEL_STACK_SX = {
   pt: 2,
@@ -227,7 +224,6 @@ export function FlightDetailsLayout({
           label="Assignments & Bus Check"
           value={SECTION_ASSIGNMENTS}
         />
-        <Tab id={TAB_ID_EXPORTS} aria-controls={PANEL_ID_EXPORTS} label="Exports & Actions" value={SECTION_EXPORTS} />
       </Tabs>
 
       <Box
@@ -324,19 +320,6 @@ export function FlightDetailsLayout({
           ) : null}
 
           <FlightStatsSection stats={stats} flightId={flightId} />
-        </Stack>
-      </Box>
-
-      <Box
-        id={PANEL_ID_EXPORTS}
-        role="tabpanel"
-        aria-labelledby={TAB_ID_EXPORTS}
-        {...(section !== SECTION_EXPORTS ? { inert: '' } : {})}
-      >
-        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={section !== SECTION_EXPORTS}>
-          <Typography variant="body2" color="text.secondary">
-            Use the flight actions above the tabs for print, export, and complete flight.
-          </Typography>
         </Stack>
       </Box>
 
