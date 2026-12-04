@@ -225,29 +225,6 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     };
   }, [open, isDirty, onDirtyChange]);
 
-  // Keep roster links reachable for the page-level unsaved-changes guard while the sheet is open.
-  React.useEffect(() => {
-    if (!open || typeof document === 'undefined') {
-      return undefined;
-    }
-    const revealMainContent = () => {
-      for (const node of document.querySelectorAll('[aria-hidden="true"]')) {
-        if (node.getAttribute('role') === 'dialog') {
-          continue;
-        }
-        if (node.closest('[role="dialog"][aria-modal="true"]') && !node.getAttribute('role')) {
-          continue;
-        }
-        node.removeAttribute('aria-hidden');
-      }
-    };
-    revealMainContent();
-    const frame = window.requestAnimationFrame(revealMainContent);
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [open, isDirty, saving, unsavedDialogOpen]);
-
   const busesMatch =
     form?.hasGuardian && normalizeBus(form.guardianBus) === normalizeBus(form.veteranBus);
   const busMismatch = form?.hasGuardian && !busesMatch;
