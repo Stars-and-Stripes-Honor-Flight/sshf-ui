@@ -252,6 +252,7 @@ export function FlightsListView() {
             },
             gap: 3,
             px: 2,
+            pt: '4px',
             pb: 2,
           }}
         >

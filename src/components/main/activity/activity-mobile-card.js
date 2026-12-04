@@ -77,23 +77,23 @@ export function ActivityMobileCard({ activity }) {
               <Box
                 sx={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'baseline',
                   gap: 0.5,
                   color: 'text.secondary',
                   typography: 'body2',
                   minWidth: 0,
-                  whiteSpace: 'nowrap',
                 }}
               >
+                <Typography component="span" variant="inherit" color="inherit">
+                  {activity.recby}
+                </Typography>
                 <Typography
                   component="span"
                   variant="inherit"
                   color="inherit"
-                  sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
-                  {activity.recby}
-                </Typography>
-                <Typography component="span" variant="inherit" color="inherit" sx={{ flexShrink: 0 }}>
                   {' · '}
                   {formattedDate}
                 </Typography>
