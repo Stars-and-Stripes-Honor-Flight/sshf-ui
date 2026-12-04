@@ -406,13 +406,23 @@ const PairRowStacked = React.memo(function PairRowStacked({
   headerZIndex = 3,
   headerBackground,
 }) {
+  const theme = useTheme();
   const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
 
-  // Calculate pair background color (alternates for entire pair group)
-  const pairBg = index % 2 === 0 ? 'rgba(0, 0, 0, 0.02)' : 'transparent';
+  const rowSurface = index % 2 === 0 ? theme.palette.background.default : theme.palette.background.paper;
+  const rowHoverSurface = theme.palette.action.hover;
+  const pairRowSx = {
+    backgroundColor: rowSurface,
+    '&:hover': {
+      backgroundColor: rowHoverSurface,
+    },
+    '&:hover .roster-pinned-cell': {
+      backgroundColor: rowHoverSurface,
+    },
+  };
 
   // Display the local value if being edited, otherwise show the saved value
   const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(guardian);
@@ -674,20 +684,20 @@ const PairRowStacked = React.memo(function PairRowStacked({
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
   const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
 
-  const pinnedBodyBackground = pairBg === 'transparent' ? headerBackground : pairBg;
   const pinnedBodySx = (left) =>
     stickyEnabled
       ? {
           position: 'sticky',
           left,
           zIndex: PINNED_BODY_Z_INDEX,
-          backgroundColor: pinnedBodyBackground,
+          backgroundColor: rowSurface,
         }
       : {};
 
   const renderLeadingCells = (isPrimary) => (
     <>
       <TableCell
+        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
         sx={{
           borderBottom: 'none',
           ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
@@ -701,6 +711,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         ) : null}
       </TableCell>
       <TableCell
+        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
         sx={{
           textAlign: 'center',
           borderBottom: 'none',
@@ -721,16 +732,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
     <>
       {/* Veteran Row */}
       {showVeteranRow && (
-        <TableRow sx={{ backgroundColor: pairBg }} aria-label={veteranRowLabel}>
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
           {renderLeadingCells(true)}
           <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
                 left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
-                backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
+                backgroundColor: rowSurface,
               }),
             }}
           >
@@ -744,6 +756,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 width: column.width,
                 minWidth: column.minWidth ?? column.width,
                 textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
               {renderActivityCell(column.id, veteran, pair, 'Veteran', handlers, localAssignedTo, hasCallMismatch)}
@@ -754,16 +767,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
       {/* Guardian Row (if guardian exists) - same background as veteran */}
       {guardian && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
+        <TableRow sx={pairRowSx}>
           {renderLeadingCells(!showVeteranRow)}
           <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
                 left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
-                backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
+                backgroundColor: rowSurface,
               }),
             }}
           >
@@ -777,6 +791,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 width: column.width,
                 minWidth: column.minWidth ?? column.width,
                 textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
               {renderActivityCell(column.id, guardian, pair, 'Guardian', handlers, localAssignedTo, hasCallMismatch)}
@@ -787,7 +802,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
       {/* Add Guardian button row if no guardian */}
       {!guardian && !readOnly && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
+        <TableRow sx={pairRowSx}>
           <TableCell colSpan={1} sx={{ borderBottom: 'none' }} />
           <TableCell sx={{ borderBottom: 'none' }} />
           <TableCell sx={{ borderBottom: 'none' }}>
@@ -928,9 +943,9 @@ const PairRowStacked = React.memo(function PairRowStacked({
   );
 });
 
-const HEADER_Z_INDEX = 2;
-const PINNED_HEADER_Z_INDEX = 3;
-const PINNED_BODY_Z_INDEX = 1;
+const HEADER_Z_INDEX = 3;
+const PINNED_HEADER_Z_INDEX = 4;
+const PINNED_BODY_Z_INDEX = 3;
 /** Includes cell padding; used for horizontal sticky offsets. */
 const EXPAND_COL_WIDTH_PX = 64;
 const INDEX_COL_WIDTH_PX = 48;

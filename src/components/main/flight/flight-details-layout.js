@@ -107,16 +107,6 @@ export function FlightDetailsLayout({
     effectivePlaneFilter,
   } = rosterControls;
 
-  const handlePlaneFilterChange = React.useCallback(
-    (value) => {
-      setPlaneFilter(value);
-      if (typeof window !== 'undefined' && window.innerWidth > 899) {
-        setFiltersOpen(false);
-      }
-    },
-    [setPlaneFilter]
-  );
-
   const allBuses = React.useMemo(
     () =>
       Array.from(
@@ -203,24 +193,36 @@ export function FlightDetailsLayout({
   );
 
   return (
-    <>
-      <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        flex: { md: 1 },
+        minHeight: { md: 0 },
+        minWidth: 0,
+      }}
+    >
+      <Box sx={{ flexShrink: 0 }}>
+        <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
+      </Box>
 
       {canManageFlights && flightDocument ? (
-        <FlightStopsCard
-          flight={flightDocument}
-          disabled={isCompleted}
-          onSaved={onStopsSaved}
-          onDirtyChange={onStopsDirtyChange}
-        />
+        <Box sx={{ flexShrink: 0 }}>
+          <FlightStopsCard
+            flight={flightDocument}
+            disabled={isCompleted}
+            onSaved={onStopsSaved}
+            onDirtyChange={onStopsDirtyChange}
+          />
+        </Box>
       ) : null}
 
       <Box
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: { xs: 'auto', md: 'calc(100dvh - 280px)' },
-          minHeight: { md: 320 },
+          flex: { xs: '0 0 auto', md: 1 },
+          minHeight: { md: 0 },
         }}
       >
         <Tabs
@@ -372,7 +374,7 @@ export function FlightDetailsLayout({
         callers={callers}
         showPlaneFilter={showPlaneFilter}
         planeFilter={planeFilter}
-        onPlaneFilterChange={handlePlaneFilterChange}
+        onPlaneFilterChange={setPlaneFilter}
         activityPreset={activityPreset}
         trainingTypeFilter={trainingTypeFilter}
         onTrainingTypeFilterChange={setTrainingTypeFilter}
@@ -382,6 +384,6 @@ export function FlightDetailsLayout({
         missingMailOnly={missingMailOnly}
         onMissingMailOnlyChange={setMissingMailOnly}
       />
-    </>
+    </Box>
   );
 }
