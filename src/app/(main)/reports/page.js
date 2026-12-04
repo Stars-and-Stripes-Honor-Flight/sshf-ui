@@ -380,7 +380,7 @@ function ReportsPage() {
                       {group.group}
                     </ListSubheader>,
                     ...group.reports.map((report) => (
-                      <MenuItem key={report.id} value={report.id}>
+                      <MenuItem key={report.id} value={report.id} sx={{ pl: 4 }}>
                         <Stack
                           direction="row"
                           alignItems="center"

@@ -288,6 +288,19 @@ describe('Reports page (#341)', () => {
     expect(calls).toHaveTextContent('CSV');
     expect(calls).not.toHaveTextContent('PDF');
 
+    const packetClassNames = packet.className.split(' ');
+    const packetStyle = [...document.styleSheets]
+      .flatMap((sheet) => {
+        try {
+          return [...sheet.cssRules].map((rule) => rule.cssText);
+        } catch {
+          return [];
+        }
+      })
+      .find((rule) => packetClassNames.some((className) => rule.startsWith(`.${className} {`)));
+    expect(Number.parseFloat(window.getComputedStyle(flightDay).paddingLeft)).toBe(16);
+    expect(packetStyle).toContain('padding-left: calc(4 * var(--mui-spacing))');
+
     expect(screen.queryByRole('option', { name: /meal needs/i })).not.toBeInTheDocument();
     expect(api.listReports).not.toHaveBeenCalled();
   });
