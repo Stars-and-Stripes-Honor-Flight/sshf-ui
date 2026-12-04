@@ -83,7 +83,7 @@ describe('column-configs', () => {
       expect(apparelColumns[2].id).toBe('notes');
     });
 
-    test('training preset lists middle, mobile, dob, training, notes, waivers, and see doc', () => {
+    test('training preset lists middle, mobile, dob, training, notes, waivers, and see medical', () => {
       const trainingColumns = COLUMN_CONFIGS[ACTIVITY_PRESETS.TRAINING];
       expect(trainingColumns.map((column) => column.id)).toEqual([
         'name_middle',
@@ -101,7 +101,7 @@ describe('column-configs', () => {
         'Training',
         'Training notes',
         'Waivers',
-        'See Doc',
+        'See Medical',
       ]);
       expect(trainingColumns.map((column) => column.id)).not.toContain('gender');
       expect(trainingColumns.map((column) => column.id)).not.toContain('bus');

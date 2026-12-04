@@ -93,10 +93,10 @@ describe('Flight Details sections (#330)', () => {
     await renderLoaded(1280);
 
     const summary = screen.getByRole('region', { name: 'Flight summary' });
-    expect(within(summary).getByRole('group', { name: 'Veterans' })).toHaveTextContent('3');
+    expect(within(summary).getByRole('group', { name: 'Veterans' })).toHaveTextContent('4');
     expect(within(summary).getByRole('group', { name: 'Guardians' })).toHaveTextContent('2');
-    expect(within(summary).getByRole('group', { name: 'Bus mismatches' })).toHaveTextContent('1');
-    expect(within(summary).getByRole('group', { name: 'Unpaired' })).toHaveTextContent('1');
+    expect(within(summary).getByRole('group', { name: 'Bus mismatches' })).toHaveTextContent('2');
+    expect(within(summary).getByRole('group', { name: 'Unpaired' })).toHaveTextContent('2');
 
     await user.click(screen.getByRole('tab', { name: 'Exports & Actions' }));
 
@@ -117,9 +117,15 @@ describe('Flight Details sections (#330)', () => {
 
     const uma = within(roster).getByRole('row', { name: /Uma Unpaired/ });
     expect(within(uma).getByText('Needs guardian')).toBeVisible();
+    expect(within(uma).queryByText('+1')).not.toBeInTheDocument();
 
     const ned = within(roster).getByRole('row', { name: /Ned District/ });
     expect(within(ned).getByText('Bus mismatch')).toBeVisible();
+
+    const ida = within(roster).getByRole('row', { name: /Ida Issue/ });
+    expect(within(ida).getByText('Needs guardian')).toBeVisible();
+    expect(within(ida).getByText('+1')).toBeVisible();
+    expect(within(ida).queryByText('Bus mismatch')).not.toBeInTheDocument();
   });
 
   test('keeps assignment and bus-mismatch actions working on their own tab', async () => {
@@ -155,10 +161,20 @@ describe('Flight Details sections (#330)', () => {
 
     const roster = screen.getByRole('tabpanel', { name: 'Roster' });
     const cards = within(roster).getByRole('list', { name: 'Roster' });
-    expect(within(cards).getByRole('article', { name: /Ada Example/ })).toBeInTheDocument();
-    expect(within(cards).getByText('Ready')).toBeVisible();
+    const adaCard = within(cards).getByRole('article', { name: /Ada Example/ });
+    expect(within(adaCard).getByText('Ready')).toBeVisible();
     expect(within(roster).queryByRole('table')).not.toBeInTheDocument();
-    expect(within(cards).getByText('Alpha Green')).toBeVisible();
+    expect(within(adaCard).getByText('Alpha Green')).toBeVisible();
+    within(adaCard).getAllByRole('link').forEach((control) => {
+      expect(control).toHaveAttribute('data-tap-target', '44');
+    });
+    const idaCard = within(cards).getByRole('article', { name: /Ida Issue/ });
+    expect(within(idaCard).getByText('Needs guardian')).toBeVisible();
+    expect(within(idaCard).getByText('+1')).toBeVisible();
+
+    const summary = screen.getByRole('region', { name: 'Flight summary' });
+    expect(['row', '2x2']).toContain(summary.getAttribute('data-layout'));
+    expect(summary.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     cleanup();
     mockViewport(1280);
