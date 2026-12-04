@@ -19,8 +19,12 @@ export function ReviewApplicationStatusDialog({
   applicantName,
   applicationType,
   statusNote = '',
+  statusNoteFieldId,
+  rejectReasonErrorId = 'review-reject-reason-error',
   possibleMatches = [],
   acceptedAsRev,
+  isDirty = false,
+  missingFollowUpFields = [],
   onClose,
   onConfirm,
   confirmDisabled = false,
@@ -74,6 +78,19 @@ export function ReviewApplicationStatusDialog({
             </Typography>
           ) : null}
 
+          {(variant === 'accept' || variant === 'resync') && isDirty ? (
+            <Typography variant="body2" color="warning.main">
+              Unsaved corrections will be saved to the application before accepting into logistics.
+            </Typography>
+          ) : null}
+
+          {(variant === 'accept' || variant === 'resync') && missingFollowUpFields.length > 0 ? (
+            <Typography variant="body2" color="warning.main">
+              Missing follow-up fields: {missingFollowUpFields.join(', ')}. Logistics will still be updated,
+              but you may want to collect this information first.
+            </Typography>
+          ) : null}
+
           {statusNote ? (
             <Typography variant="body2">
               Status note: <em>{statusNote}</em>
@@ -81,7 +98,7 @@ export function ReviewApplicationStatusDialog({
           ) : null}
 
           {variant === 'reject' && rejectNoteMissing ? (
-            <Typography variant="body2" color="error">
+            <Typography id={rejectReasonErrorId} role="alert" variant="body2" color="error">
               A reason is required. Enter a status note before rejecting.
             </Typography>
           ) : null}
