@@ -1,0 +1,328 @@
+# SSHF UI/UX Standards
+
+This document is the reference for how new and changed screens in the SSHF UI should look and behave. It collects the patterns that the UX issues [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323) through [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) settle screen by screen, so new screens and agents working on them don't drift.
+
+- **Cursor rule:** [`.cursor/rules/ui-ux-standards.mdc`](../.cursor/rules/ui-ux-standards.mdc) is the short, imperative version. It applies automatically when you edit `src/app/**` or `src/components/**`. This document holds the rationale, examples, component names, and the per-screen checklist.
+- **Tracking issue:** [#343](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/343).
+- **Status:** Most of the source issues are still open. Where the current code doesn't yet meet a standard, this document says so (see [Known gaps in current code](#known-gaps-in-current-code)). Update this document as those issues land.
+
+Stack, auth, API access, and test conventions are covered elsewhere ([`.cursor/index.mdc`](../.cursor/index.mdc), [`.cursor/rules/`](../.cursor/rules/), [`AGENTS.md`](../AGENTS.md)) and are not repeated here.
+
+---
+
+## Ground rules
+
+1. **Two viewports, every time.** Every UI change must work at **desktop 1280×800** and **mobile 390px** wide. Staff use the app heavily on phones, at the airport, on the bus, and at events, so mobile is not a secondary target.
+2. **Reuse before you build.** Extend the shared components listed below instead of writing a one-off table, toolbar, filter, or form field. One-off variants are the main source of drift.
+3. **MUI 6 `Grid2` only.** Use `size={{ xs, md }}`. Legacy v5 props (`xs={12} md={6}`) are silently ignored by `Grid2` and cause the column bug in [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338).
+4. **Fictional data only.** Mockups, screenshots, fixtures, and PR comments must use made-up people. Never post real veteran or guardian personal information to GitHub, and never collect, display, or log SSNs.
+5. **Domain display rules apply everywhere.** Bus colors are 1 Red, 2 White, 3 Blue, 4 Green, 5 Gold, so `Alpha4` displays as **Alpha Green**. "Medical Team" is a guardian crew position, not a separate person type. See [`AGENTS.md`](../AGENTS.md#domain-facts-display-and-copy).
+
+---
+
+## Shared components to reuse
+
+Extend these rather than creating new variants. Paths are relative to the repository root.
+
+| Component | Path | Use it for |
+| --- | --- | --- |
+| `DataTable` | [`src/components/core/data-table.js`](../src/components/core/data-table.js) | The base table: columns, row click, selection. Search renders it through `ApiTable` ([`src/components/core/table/api-table.js`](../src/components/core/table/api-table.js)). |
+| `FilterButton`, `FilterPopover` | [`src/components/core/filter-button.js`](../src/components/core/filter-button.js) | Filter controls that show their current value (`Status: Active`). Text and combo variants live in `src/components/core/table/text-filter.js` and `combo-filter.js`. |
+| `HistoryDialog` | [`src/components/core/history-dialog.js`](../src/components/core/history-dialog.js) | Record change history. Opened from `HistoryButton` (`src/components/main/shared/history-button.js`). |
+| `StickyHeader` | [`src/components/main/shared/sticky-header.js`](../src/components/main/shared/sticky-header.js) | The fixed name/status bar that slides in when you scroll a Veteran or Guardian edit form. |
+| `stickyHeaderBarSurfaceSx` | [`src/components/main/shared/sticky-header-surface.js`](../src/components/main/shared/sticky-header-surface.js) | Background styling for sticky header surfaces. Use it for any new sticky surface so they stay consistent. |
+| `FormTextField` | [`src/components/main/shared/form-text-field.js`](../src/components/main/shared/form-text-field.js) | Labeled text, multiline, and phone inputs wired to react-hook-form. |
+| `FormSelectField` | [`src/components/main/shared/form-select-field.js`](../src/components/main/shared/form-select-field.js) | Labeled selects wired to react-hook-form. |
+| `FormCheckboxField` | [`src/components/main/shared/form-checkbox-field.js`](../src/components/main/shared/form-checkbox-field.js) | Labeled checkboxes wired to react-hook-form. |
+| `FormSectionHeader` | [`src/components/main/shared/form-section-header.js`](../src/components/main/shared/form-section-header.js) | The icon-and-title header at the top of each form section card. |
+| `ListPageLayout` | [`src/components/main/layout/list-page-layout.js`](../src/components/main/layout/list-page-layout.js) | The outer shell for list pages: title, description, and `headerActions` for create buttons. |
+| `StatusChip` | [`src/components/main/shared/status-chip.js`](../src/components/main/shared/status-chip.js) | Status display that pairs color with a text label. |
+
+The form wrappers each render their own `Grid2` item and pass `gridProps` through to it, so `gridProps` must use the `size` API too: `gridProps={{ size: { xs: 12, md: 6 } }}`, not `gridProps={{ xs: 12, md: 6 }}`.
+
+There is no shared **sticky-header, bounded-scroll table** wrapper yet. [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) introduces one. Until it lands, build on `DataTable` and follow §3 below. Once it exists, add it to this table and use it everywhere.
+
+---
+
+## 1. Navigation and page chrome
+
+Source issues: [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323), [#331](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/331), [#341](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/341). Sidebar config: [`src/components/main/layout/config.js`](../src/components/main/layout/config.js).
+
+**Standards**
+
+- Keep the sidebar **flat and single-level**. Avoid:
+  - groups that have only one child,
+  - dead-end "Details" items (detail pages are reached from their list),
+  - a **Settings** item.
+- Call the people area **"Veterans & Guardians"**, never "People". Volunteers think of these as two distinct roles.
+- Keep **Reports** (one item, at `/reports`) and **Ad-hoc Query** (under Tools) in the sidebar. `/exports/*` redirects to `/reports`.
+- Put profile/account and **Sign out** in the **top-right avatar menu** (`src/components/main/layout/user-popover/user-popover.js`).
+- Give detail pages **lightweight breadcrumbs**, for example `Flights / Spring 2027 / Roster`. Take route targets from `@/paths`, never string literals.
+- Put **create actions** such as `+ New Veteran` in the list page header (`ListPageLayout`'s `headerActions`), not in the sidebar.
+
+**Why.** A "Details" nav item with no record selected leads nowhere. One-child groups add a click and hide the destination. Account settings are a per-user concern, so they belong with the user's avatar. Breadcrumbs give a way back to the list without relying on browser history.
+
+**Example sidebar**
+
+```text
+Veterans & Guardians
+Flights
+Waitlist
+Application Review
+Recent Activity
+Reports
+Tools ▸ Ad-hoc Query
+```
+
+---
+
+## 2. List screens, search, and toolbars
+
+Source issues: [#329](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/329), [#332](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/332), [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340), [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342).
+
+**Standards**
+
+- Use a **single-row toolbar inside the list card**. Don't stack separate search and filter bands.
+- **Search input:**
+  - `fullWidth` or flex-grow. Never the browser's default width of about 20 characters, which is why the Search placeholder is clipped today.
+  - A short, clear placeholder, such as `Search by last name or phone`.
+  - An `×` clear button.
+- **Left side:** a segmented **View/Type switcher** when the screen has modes (for example the roster's `Ops | Caller | Medical | …`). These are view modes, not filters.
+- **Right side:** inline dropdowns for high-frequency filters that show their current value (`Status: Active ▾`), or one **`Filters (n)`** popover with labeled controls.
+  - Apply simple picks instantly. Don't require an extra "Apply" click.
+  - **No layout shift** when async options (such as the flight list) load. Reserve the space.
+  - Don't change filter values silently. If one filter changes another (picking a Flight resets Status), show a hint.
+- **Below the toolbar:** removable active-filter chips (`Bus: Alpha Green ×`) and a result count.
+
+**Why.** Two stacked bands push results below the fold on a phone. A filter that shows its value tells you what you are looking at without opening it. Silent resets make a user think the data is wrong.
+
+**Example layout**
+
+```text
+Toolbar:  [Ops|Caller|Medical]  [ Search by last name or phone   × ]  [Status: Active ▾]  [Filters (2)]
+Chips:    Bus: Alpha Green ×   Flight: Spring 2027 ×                                   142 results
+Body:     table (desktop) / stacked cards (mobile)
+```
+
+---
+
+## 3. Tables and sticky-header scrolling grids
+
+Source issue: [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340).
+
+**Standards**
+
+- Use **one shared sticky-header, bounded-scroll table pattern**, built on `sticky-header-surface.js` and `core/data-table.js`. Don't write a new one per screen.
+  - The header surface is **solid and opaque**, never semi-transparent, with a subtle bottom shadow.
+  - On wide tables, **pin the primary identifier column** (for example `Veteran / Guardian`).
+  - Set z-index so inline row menus and popovers render **above** the sticky header and pinned column.
+  - **No nested double-scroll traps:**
+    - If the table is the page's main content, use one viewport-height scroll container.
+    - If the table sits inside a tall scrolling page, pin the header to the page scroll just below the 56px top bar.
+- Apply the pattern the same way to:
+  - Flight Details roster (`src/components/main/flight/flight-details-grid.js`)
+  - Search (`DataTable` via `ApiTable`)
+  - Waitlist (`src/components/main/waitlist/waitlist-view.js`)
+  - Activity Log (`src/components/main/activity/activity-list.js`)
+  - Application Review (`src/components/main/review/review-applications-view.js`)
+  - History dialog (`src/components/core/history-dialog.js`)
+
+**Why.** Without a sticky header, users lose track of which column is which partway down a 100-row roster. A translucent header lets row text show through and become unreadable. A table that scrolls inside a page that also scrolls traps the scroll wheel and thumb, which is especially bad on a phone.
+
+---
+
+## 4. Detail forms and section cards (Veteran, Guardian, Review)
+
+Source issues: [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/327), [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335), [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338), [#339](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/339).
+
+**Standards**
+
+- Always use MUI 6 **`Grid2` with `size={{ xs, md }}`**. Never the legacy `xs` / `md` props.
+- **Uniform 40px single-line inputs** (`size="small"`) across TextField, Select, Autocomplete, and date pickers.
+- **Flat, single-border section cards.** No `elevation={2}` cards nested inside cards.
+- **3-band section anatomy**, in this order:
+  1. **Top band:** structured fields in a proportional 12-column grid.
+     - Short picks and codes (Branch, Gender, Shirt Size, State, ZIP): 2–3 columns.
+     - Medium fields (Name, Rank, Email, Phone, Dates): 4–6 columns.
+  2. **Middle band** (only if the section has one): grouped toggles and checklists in a soft `#f9fafb` well, clustered by meaning (for example *Mobility Equipment* and *Forms & Clearances*).
+  3. **Bottom band:** full-width (12-column) Notes fields, `multiline`, 3–4 rows by default, vertically resizable, with a gentle placeholder. A subtle divider separates it from the bands above.
+- On long forms, add **sticky section jump links** and **scroll-to-first-error** on submit.
+- Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, and `FormSectionHeader` for **both create and edit flows**. No one-off inline fields.
+- For discrete scales, use **stepped segmented selectors** (Medical/Mobility Level, [#339](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/339)) instead of cryptic short-code text inputs.
+
+**Why.** Mixed input heights make a form look broken and hard to scan. Nested elevated cards add visual noise without adding grouping. Putting fields in a predictable order (structured, then toggles, then notes) lets volunteers who edit dozens of records a day find fields by position.
+
+**Example**
+
+```jsx
+import Grid from '@mui/material/Grid2';
+
+<Grid container spacing={2}>
+  <FormTextField control={control} name="name.first" label="First Name"
+    gridProps={{ size: { xs: 12, md: 5 } }} />
+  <FormTextField control={control} name="name.last" label="Last Name"
+    gridProps={{ size: { xs: 12, md: 5 } }} />
+  <FormSelectField control={control} name="shirt.size" label="Shirt Size"
+    options={SHIRT_SIZES} gridProps={{ size: { xs: 6, md: 2 } }} />
+</Grid>
+```
+
+The 40px input height belongs in the shared wrappers, not at each call site. Today `FormSelectField` forwards extra props such as `size` to its `Select`, but `FormTextField` drops them (see [Known gaps](#known-gaps-in-current-code)). Fix the wrapper rather than working around it.
+
+Don't do this. `Grid2` ignores the `xs` / `md` props, so every item collapses to its content width:
+
+```jsx
+<Grid xs={12} md={6}>…</Grid>
+<FormTextField gridProps={{ xs: 12, md: 6 }} … />
+```
+
+---
+
+## 5. Reports and exports
+
+Source issues: [#334](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/334), [#341](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/341). Background: [`docs/REPORTS_PAGE_PLAN.md`](REPORTS_PAGE_PLAN.md).
+
+**Standards**
+
+- All flight and operational reports live under the unified **`/reports`** area. Flight Details gets a single **`Reports for this flight ▾`** menu.
+- Each report shows:
+  - a **preview** (using the sticky-header table from §3),
+  - any **warnings** (for example, "3 veterans have no guardian assigned"),
+  - **Export CSV / Export PDF / Print** actions, showing only the formats that report actually supports.
+- Actions stay **disabled until required parameters are selected** (for example a Flight), with helper copy that explains why. Never send a request that will return 400.
+- **Ad-hoc Query** stays a separate tool under Tools, with a link from Reports.
+
+**Why.** Downloading a CSV blind and finding it empty, or the wrong flight, wastes time on event day. A preview and record count catch that before the download.
+
+---
+
+## 6. Mobile-first and responsive (390px target)
+
+**Standards**
+
+Every new or updated screen must work cleanly at **390px** wide:
+
+- full-width, stacked inputs
+- a **sticky bottom Save/Cancel bar** on long forms
+- **bottom-sheet Filters** on list and roster screens
+- **stacked cards** for dense tables (optionally with a `Cards / Table` toggle)
+- tap targets of **at least 44px**
+- **no horizontal page overflow**
+
+UX mockups for new features include both **desktop (1280×800)** and **mobile (390×844)** views, using fictional data only.
+
+**Why.** Many staff only have a phone during flights and events. A popover sized for desktop, or a table that scrolls sideways, is effectively unusable there.
+
+---
+
+## 7. States, copy, and accessibility
+
+Source issues: [#324](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/324), [#326](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/326), [#336](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/336).
+
+**Standards**
+
+- Use consistent **loading skeletons**, **empty states** that offer a next action, and **error banners** across screens. Error copy is plain and safe; never show raw backend errors or stack traces.
+- A **disabled button always comes with plain helper copy** explaining what's required. A hover-only tooltip doesn't count, because touch devices can't show it.
+- Use accessible labels:
+  - `aria-label` on icon-only buttons
+  - `<InputLabel>` or `label` on every input (no unlabeled dropdowns)
+  - full keyboard navigation and a visible focus ring
+  - status is **never shown by color alone**; pair color with text or an icon
+- Domain display rules from `AGENTS.md` still apply: bus colors (Alpha4 → Alpha **Green**), and never display SSNs.
+
+**Examples**
+
+- Empty state: "No veterans match these filters." with a **Clear filters** button, not just "No VeteransAndGuardians Found".
+- Disabled action: an **Export CSV** button that's disabled, with "Select a flight to export." shown beneath it.
+
+---
+
+## Per-screen checklist
+
+Run this before you finish any UI change and say in the PR which items you checked. It matches the checklist in the Cursor rule.
+
+- [ ] Sidebar and page chrome follow §1, and breadcrumbs are present on detail pages
+- [ ] Toolbar is a single row, search is full width, filters show their values, and the layout doesn't shift
+- [ ] Tables use the shared sticky-header wrapper with no double scroll
+- [ ] `Grid2 size={{…}}` only; 40px inputs; flat cards; 3-band sections
+- [ ] Reports actions are disabled with helper copy until params are set
+- [ ] Works at 390px: no horizontal overflow, bottom-sheet filters, sticky save bar
+- [ ] Loading, empty, and error states, plus accessible labels
+
+Also confirm:
+
+- [ ] Checked at both 1280×800 and 390px
+- [ ] Shared components reused, with no new one-off variant
+- [ ] Only fictional data in screenshots, mockups, and fixtures
+- [ ] Bus colors and other `AGENTS.md` domain rules applied to every label
+
+---
+
+## Known gaps in current code
+
+This list is from a code read in December 2026 of the Search and Veteran detail screens. Each gap is tracked by the issue shown; fix it there, not ad hoc.
+
+| Gap | Where | Tracked in |
+| --- | --- | --- |
+| Sidebar still has one-child groups, "Veteran Details" / "Guardian Details" / "Flight Details" items, create items, a separate Exports group, and a Settings item | `src/components/main/layout/config.js` | [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323), [#331](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/331), [#341](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/341) |
+| No breadcrumbs on detail pages | app-wide | [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323) |
+| Search input is capped at 500px with a separate filter band below it, and has no clear button | `src/components/main/search/search-page-view.js` | [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) |
+| Picking a Flight silently resets Status to "All" | `src/components/main/search/search-page-view.js` | [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) |
+| No shared sticky-header table; `DataTable` has no sticky header | `src/components/core/data-table.js` | [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) |
+| `stickyHeaderBarSurfaceSx` goes semi-transparent (42% plus blur) when the environment banner shows | `src/components/main/shared/sticky-header-surface.js` | [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) |
+| Legacy `xs` / `md` props on `Grid2` (about 156 uses in 10 files), including `gridProps={{ xs, md }}` on shared form fields | Veteran, Guardian, and Flight create/edit forms; shared cards | [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) |
+| Shared form wrappers don't apply a uniform 40px `size="small"`; `FormTextField` accepts but ignores extra props | `src/components/main/shared/form-text-field.js`, `form-select-field.js` | [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338), [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) |
+| Nested `elevation={2}` section cards | `src/components/main/veteran/*-section.js`, `src/components/main/guardian/*-section.js` | [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) |
+| No section jump links or scroll-to-first-error | Veteran and Guardian edit forms | [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/327) |
+| Generic "No … Found" empty state with no next action; spinner instead of skeleton on detail pages | `src/components/core/table/api-table.js`, `src/app/(main)/veterans/details/page.js` | [#336](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/336) |
+
+---
+
+## Source issues
+
+| Issue | Topic | Sections |
+| --- | --- | --- |
+| [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323) | Simplify sidebar navigation, remove dead-end Details pages | §1 |
+| [#324](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/324) | Accessibility gaps in shared form fields, nav, sign-in | §7 |
+| [#326](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/326) | Sign-in layout, dark-mode color, error page copy | §7 |
+| [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/327) | Section jump links and scroll-to-first-error | §4 |
+| [#329](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/329) | Group and filter the Flights list | §2 |
+| [#330](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/330) | Break up Flight Details into sections/tabs | §2, §3 |
+| [#331](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/331) | Remove Settings from sidebar; profile in avatar menu | §1 |
+| [#332](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/332) | Waitlist readability, Activate helper copy, pagination | §2, §7 |
+| [#334](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/334) | Record count or preview before CSV download | §5 |
+| [#335](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/335) | Standardize create forms on shared form fields | §4 |
+| [#336](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/336) | Standardize error and empty states | §7 |
+| [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) | Grid2 column bug; unify form sections | §4 |
+| [#339](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/339) | Stepped mobility selector | §4 |
+| [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) | Roster toolbar; reusable sticky-header grid | §2, §3 |
+| [#341](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/341) | Unified Reports area with preview and multi-format export | §1, §5 |
+| [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) | Search placeholder and unified filter toolbar | §2 |
+
+---
+
+## Mockups
+
+Mockups live on the [`docs/ux-mockups` branch](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/tree/docs/ux-mockups/docs/ux-mockups), under `docs/ux-mockups/`. Each one has a desktop (`-after.png`) and a mobile (`-after-mobile.png`) view, and all use fictional data. Issues [#346](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/346), [#347](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/347), [#349](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/349), [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350), and [#215](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/215) embed theirs in the issue body.
+
+| Issue | Desktop | Mobile |
+| --- | --- | --- |
+| [#323](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/323) Sidebar navigation | [323-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/323-after.png) | [323-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/323-after-mobile.png) |
+| [#326](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/326) Sign-in and error pages | [326-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/326-after.png) | [326-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/326-after-mobile.png) |
+| [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/327) Jump links | [327-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/327-after.png) | [327-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/327-after-mobile.png) |
+| [#329](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/329) Flights list | [329-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/329-after.png) | [329-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/329-after-mobile.png) |
+| [#330](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/330) Flight Details sections | [330-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/330-after.png) | [330-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/330-after-mobile.png) |
+| [#332](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/332) Waitlist | [332-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/332-after.png) | [332-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/332-after-mobile.png) |
+| [#334](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/334) Export preview | [334-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/334-after.png) | [334-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/334-after-mobile.png) |
+| [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) Form sections | [338-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/338-after.png) | [338-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/338-after-mobile.png) |
+| [#339](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/339) Mobility selector | [339-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/339-after.png) | [339-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/339-after-mobile.png) |
+| [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340) Roster toolbar and sticky grid | [340-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/340-after.png) | [340-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/340-after-mobile.png) |
+| [#341](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/341) Unified Reports | [341-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/341-after.png) | [341-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/341-after-mobile.png) |
+| [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) Search toolbar | [342-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/342-after.png) | [342-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/342-after-mobile.png) |
+| [#346](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/346) Ad-hoc Query builder | [346-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/346-after.png) | [346-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/346-after-mobile.png) |
+| [#347](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/347) Application Review queue | [347-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/347-after.png) | [347-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/347-after-mobile.png) |
+| [#349](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/349) Quick Jump palette | [349-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/349-after.png) | [349-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/349-after-mobile.png) |
+| [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350) Training Check-In Mode | [350-after.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/350-after.png) | [350-after-mobile.png](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/350-after-mobile.png) |
+| [#215](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/215) Roster status chips | [early](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-early-after.png), [filtered](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-filtered-after.png), [late](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-late-after.png) | [early](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-early-after-mobile.png), [filtered](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-filtered-after-mobile.png), [late](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/blob/docs/ux-mockups/docs/ux-mockups/215-late-after-mobile.png) |
+
+When you add a mockup, put desktop and mobile PNGs on the `docs/ux-mockups` branch using the same naming scheme, and use fictional data only.
