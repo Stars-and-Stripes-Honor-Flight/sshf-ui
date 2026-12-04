@@ -91,6 +91,37 @@ function expectSingleGlobalAction(name) {
   return matches[0];
 }
 
+function concealedFromAssistiveTech(node) {
+  return Boolean(node.closest('[hidden], [inert]'));
+}
+
+function expectTabPanelContract() {
+  const tablist = screen.getByRole('tablist', { name: 'Flight details sections' });
+  const names = ['Roster', 'Assignments & Bus Check', 'Exports & Actions'];
+  const selected = names.filter((name) => (
+    within(tablist).getByRole('tab', { name }).getAttribute('aria-selected') === 'true'
+  ));
+  expect(selected).toHaveLength(1);
+
+  names.forEach((name) => {
+    const tab = within(tablist).getByRole('tab', { name });
+    expect(tab.id).toBeTruthy();
+    const panelId = tab.getAttribute('aria-controls');
+    expect(panelId).toBeTruthy();
+    const panel = document.getElementById(panelId);
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveAttribute('role', 'tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    if (name === selected[0]) {
+      expect(panel).toBeVisible();
+      expect(panel).not.toHaveAttribute('hidden');
+      expect(panel.closest('[inert]')).toBeNull();
+    } else {
+      expect(concealedFromAssistiveTech(panel)).toBe(true);
+    }
+  });
+}
+
 describe('Flight Details sections (#330)', () => {
   test('splits the page into Roster, Assignments & Bus Check, and Exports & Actions', async () => {
     await renderLoaded(1280);
@@ -109,6 +140,10 @@ describe('Flight Details sections (#330)', () => {
     expectSingleGlobalAction('Flight packet');
     expectSingleGlobalAction('Export flight data');
     expectSingleGlobalAction('Complete Flight');
+    expect(screen.queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
+    const addVeteran = screen.getByRole('button', { name: 'Add Veterans from Waitlist', hidden: true });
+    expect(concealedFromAssistiveTech(addVeteran)).toBe(true);
+    expectTabPanelContract();
   });
 
   test('keeps veteran, guardian, mismatch, and unpaired counts visible on every tab', async () => {
@@ -162,7 +197,12 @@ describe('Flight Details sections (#330)', () => {
     await renderLoaded(1280);
 
     await user.click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
+    expectTabPanelContract();
     const panel = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
+    expect(panel).toBeVisible();
+    const rosterWhileAssignments = screen.getByRole('tabpanel', { name: 'Roster', hidden: true });
+    expect(concealedFromAssistiveTech(rosterWhileAssignments)).toBe(true);
+    expect(within(rosterWhileAssignments).getByRole('link', { name: 'Ada Example', hidden: true })).toBeInTheDocument();
 
     const addButtons = screen.getAllByRole('button', { name: 'Add Veterans from Waitlist', hidden: true });
     expect(addButtons).toHaveLength(1);
