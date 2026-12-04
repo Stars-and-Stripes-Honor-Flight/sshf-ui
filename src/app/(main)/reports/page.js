@@ -68,16 +68,6 @@ const narrowViewportExportButtonSx = {
   },
 };
 
-const toggleButtonSx = {
-  textTransform: 'none',
-  typography: 'body2',
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'var(--mui-palette-primary-main)',
-    outlineOffset: 2,
-  },
-};
-
 function ReportsPage() {
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { defaultMatches: true });
@@ -103,6 +93,23 @@ function ReportsPage() {
     }),
     [isPhone]
   );
+
+  const toggleButtonSx = React.useMemo(
+    () => ({
+      textTransform: 'none',
+      typography: 'body2',
+      minWidth: 64,
+      minHeight: { xs: 44, md: 40 },
+      flex: isPhone ? 1 : undefined,
+      '&:focus-visible': {
+        outline: '2px solid',
+        outlineColor: 'var(--mui-palette-primary-main)',
+        outlineOffset: 2,
+      },
+    }),
+    [isPhone]
+  );
+
   const canViewExports = hasPermission(
     userContext?.user?.permissions ?? [],
     PERMISSIONS.EXPORTS_READ
@@ -118,7 +125,7 @@ function ReportsPage() {
   const [reportTouched, setReportTouched] = React.useState(false);
   const [selectedFlightId, setSelectedFlightId] = React.useState('');
   const [rosterFilter, setRosterFilter] = React.useState('All');
-  const [isLoadingFlights, setIsLoadingFlights] = React.useState(false);
+  const [isLoadingFlights, setIsLoadingFlights] = React.useState(true);
   const [activeExport, setActiveExport] = React.useState(null);
   const [loadError, setLoadError] = React.useState('');
   const [runError, setRunError] = React.useState('');
@@ -134,10 +141,21 @@ function ReportsPage() {
   const showsPdfExport = selectedReportId === 'flight-packet' && hasFlightSelected;
   const showsCsvExport = Boolean(selectedReportId) && hasFlightSelected;
   const isExporting = activeExport !== null;
-  const flightsUnavailable =
-    !isLoadingFlights &&
-    Boolean(selectedReportId) &&
-    (flights.length === 0 || !defaultUpcomingFlightId(flights));
+  const flightsLoaded = !isLoadingFlights;
+  const flightFieldHelperText = React.useMemo(() => {
+    if (!flightsLoaded) {
+      return 'Defaults to the next upcoming flight when one is available.';
+    }
+    if (flights.length === 0) {
+      return 'No flights available';
+    }
+    if (!defaultUpcomingFlightId(flights)) {
+      return hasFlightSelected
+        ? undefined
+        : 'No upcoming flights. Pick a past flight to export.';
+    }
+    return 'Defaults to the next upcoming flight when one is available.';
+  }, [flights, flightsLoaded, hasFlightSelected]);
 
   React.useLayoutEffect(() => {
     if (!canViewExports) {
@@ -355,6 +373,7 @@ function ReportsPage() {
                   {REPORT_GROUPS.flatMap((group) => [
                     <ListSubheader
                       key={`group-${group.group}`}
+                      role="presentation"
                       disableSticky
                       sx={{ fontWeight: 600, lineHeight: '36px', typography: 'body2' }}
                     >
@@ -383,10 +402,6 @@ function ReportsPage() {
                       {description}
                     </Typography>
 
-                    {flightsUnavailable ? (
-                      <Alert severity="info">No flights available</Alert>
-                    ) : null}
-
                     <TextField
                       select
                       label="Flight"
@@ -398,11 +413,7 @@ function ReportsPage() {
                       fullWidth
                       sx={selectFieldSx}
                       disabled={isLoadingFlights || isExporting}
-                      helperText={
-                        flightsUnavailable
-                          ? 'No flights available'
-                          : 'Defaults to the next upcoming flight when one is available.'
-                      }
+                      helperText={flightFieldHelperText}
                     >
                       {flights.map((flight) => (
                         <MenuItem key={flight._id} value={flight._id}>
@@ -418,6 +429,7 @@ function ReportsPage() {
                         </Typography>
                         <ToggleButtonGroup
                           exclusive
+                          fullWidth={isPhone}
                           value={rosterFilter}
                           onChange={(_event, value) => {
                             if (value) {
@@ -425,7 +437,6 @@ function ReportsPage() {
                             }
                           }}
                           disabled={isExporting}
-                          sx={{ width: isPhone ? '100%' : { md: 'auto' } }}
                         >
                           <ToggleButton value="All" sx={toggleButtonSx}>
                             All
