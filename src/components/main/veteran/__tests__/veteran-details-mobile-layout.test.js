@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
@@ -9,8 +9,9 @@ import { ContactInfoSection } from '../contact-info-section';
 import { VeteranEditForm } from '../veteran-edit-form';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { expectStackedFullWidth, field } from '@/components/main/shared/__tests__/grid-size';
+import { api } from '@/lib/api';
 import { renderWithUser } from '@/test/render-with-user';
-import { cssToken } from '@/test/theme-render';
+import { responsiveToken } from '@/test/theme-render';
 import { ThemeProvider } from '@mui/material/styles';
 import { createTheme } from '@/styles/theme/create-theme';
 
@@ -187,7 +188,38 @@ describe('Veteran details mobile layout (#344)', () => {
     await user.type(street, ' Apt 4');
 
     const save = screen.getByRole('button', { name: 'Save Changes' });
-    const minHeight = cssToken(save, '--Button-minHeight') || getComputedStyle(save).minHeight;
-    expect(minHeight).toBe('44px');
+    expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
+  });
+
+  test('keeps the Save bar visible when saving fails', async () => {
+    const user = userEvent.setup();
+    api.updateVeteran.mockRejectedValue(new Error('Network error'));
+    const { container } = renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
+      permissions: [PERMISSIONS.RECORDS_WRITE],
+    });
+
+    const street = container.querySelector('input[name="address.street"]');
+    await user.type(street, ' Apt 4');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => {
+      expect(api.updateVeteran).toHaveBeenCalled();
+    });
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(street.value).toContain('Apt 4');
+  });
+
+  test('shows the Save bar after the flight status changes', async () => {
+    const user = userEvent.setup();
+    renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
+      permissions: [PERMISSIONS.RECORDS_WRITE],
+    });
+
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Status/ }));
+    await user.click(await screen.findByRole('option', { name: 'Removed' }));
+
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
   });
 });
