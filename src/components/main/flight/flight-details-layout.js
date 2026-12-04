@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -28,6 +29,7 @@ import {
 } from '@/components/main/flight/roster-helpers';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import { registerClientNavigate } from '@/lib/client-navigation';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -83,6 +85,14 @@ export function FlightDetailsLayout({
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const stickyChromeRef = React.useRef(null);
   const [stickyChromeHeight, setStickyChromeHeight] = React.useState(0);
+  const router = useRouter();
+
+  React.useEffect(() => {
+    registerClientNavigate((href) => {
+      router.push(href);
+    });
+    return () => registerClientNavigate(null);
+  }, [router]);
   const {
     nameFilter,
     setNameFilter,

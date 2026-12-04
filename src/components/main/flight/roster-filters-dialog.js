@@ -231,7 +231,6 @@ export function RosterFiltersDialog({
         anchor="bottom"
         open={open}
         onClose={onClose}
-        transitionDuration={0}
         slotProps={{
           paper: {
             sx: {
@@ -264,10 +263,7 @@ export function RosterFiltersDialog({
       maxWidth="xs"
       fullWidth
       transitionDuration={0}
-      TransitionProps={{ appear: false, timeout: 0 }}
       slotProps={{
-        root: { closeAfterTransition: false },
-        backdrop: { transitionDuration: 0 },
         paper: {
           role: 'dialog',
           'aria-label': 'Filters',

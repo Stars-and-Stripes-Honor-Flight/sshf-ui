@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { APPAREL_JACKET_SIZE_VALUES, APPAREL_SHIRT_SIZE_VALUES } from '@/constants/apparel-size-options';
+import { clientNavigateTo } from '@/lib/client-navigation';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -91,6 +91,10 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   const detailUrl =
     type === 'Veteran' ? paths.main.veterans.details(person.id) : paths.main.guardians.details(person.id);
 
+  const openDetail = (event) => {
+    clientNavigateTo(detailUrl, event);
+  };
+
   const crewPosition =
     type === 'Guardian' && typeof person.crew?.crew_position === 'string' ? person.crew.crew_position : '';
   const showCrewHeadset = crewPosition.trim() !== '';
@@ -111,8 +115,8 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
         </Tooltip>
       )}
       <MuiLink
-        component={Link}
         href={detailUrl}
+        onClick={openDetail}
         {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
         sx={{
           color: 'primary.main',
