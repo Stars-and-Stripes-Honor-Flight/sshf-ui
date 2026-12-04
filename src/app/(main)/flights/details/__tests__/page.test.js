@@ -182,7 +182,7 @@ async function chooseColumns(user, label) {
 
 async function chooseIssues(user) {
   const scope = screen.getByRole('group', { name: 'Roster scope' });
-  await user.click(within(scope).getByRole('button', { name: 'Issues' }));
+  await user.click(within(scope).getByRole('button', { name: /^Issues/ }));
 }
 
 function rosterSearch() {
@@ -245,7 +245,10 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
 
     expect(screen.getByRole('group', { name: 'Unpaired' })).toHaveTextContent('1');
 
-    await clickControl(user, 'No guardian');
+    const noGuardianChip = screen.queryByRole('button', { name: /^No Guardian \(1\)/ });
+    expect(noGuardianChip).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No guardian' })).not.toBeInTheDocument();
+    await user.click(noGuardianChip);
 
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Pat Paired' })).not.toBeInTheDocument();
@@ -255,7 +258,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
 
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.noGuardianOnly).toBe(true);
+      expect(saved.issueTypeFilter).toBe('No Guardian');
     });
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -263,7 +266,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.noGuardianOnly).toBe(false);
+      expect(saved.issueTypeFilter).toBe('');
     });
   });
 
@@ -314,9 +317,11 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     }
 
     const settled = await waitUntilRenderIdle();
-    await clickControl(user, 'No guardian');
+    const noGuardianChip = screen.queryByRole('button', { name: /^No Guardian \(1\)/ });
+    expect(noGuardianChip).toBeInTheDocument();
+    await user.click(noGuardianChip);
     expect(screen.queryByRole('link', { name: 'Pat Paired' })).not.toBeInTheDocument();
-    await clickControl(user, 'No guardian');
+    await user.click(screen.getByRole('button', { name: /^No Guardian \(1\)/ }));
     expect(screen.getByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
 
     const afterToggle = await waitUntilRenderIdle();

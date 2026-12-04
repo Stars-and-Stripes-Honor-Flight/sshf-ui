@@ -109,8 +109,8 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(within(view).getByRole('button', { name: 'Ops' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(bar).queryByRole('combobox', { name: 'Columns' })).not.toBeInTheDocument();
 
-    const issues = within(scope).getByRole('button', { name: 'Issues' });
-    const all = within(scope).getByRole('button', { name: 'All' });
+    const issues = within(scope).getByRole('button', { name: /^Issues/ });
+    const all = within(scope).getByRole('button', { name: /^All/ });
     expect(issues).toHaveAttribute('aria-pressed', 'false');
     expect(all).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('option', { name: 'Issues Only' })).not.toBeInTheDocument();
@@ -160,19 +160,19 @@ describe('Flight Details roster toolbar (#340)', () => {
     await renderLoaded();
 
     const bar = toolbar();
-    await user.click(within(bar).getByRole('button', { name: 'Issues' }));
+    await user.click(within(bar).getByRole('button', { name: /^Issues/ }));
 
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ned District' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Issues' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(bar).getByRole('button', { name: /^Issues/ })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(within(bar).getByRole('combobox', { name: 'Bus' }));
     await user.click(await screen.findByRole('option', { name: 'Alpha Green' }));
 
-    expect(within(toolbar()).getByRole('button', { name: 'Issues' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(toolbar()).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(toolbar()).getByRole('button', { name: /^Issues/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(toolbar()).getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'false');
     expect(within(toolbar()).getByRole('combobox', { name: 'Bus' })).toHaveTextContent('Alpha Green');
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
@@ -252,18 +252,18 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
-  test('No guardian is a status chip outside the filters sheet, applies immediately, and clears with the result strip', async () => {
+  test('No Guardian is an issue-type chip outside the filters sheet, applies immediately, and clears with the result strip', async () => {
     const user = userEvent.setup();
     await renderLoaded();
 
-    const roles = ['checkbox', 'switch', 'button'];
-    const control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
-    expect(control).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No guardian' })).not.toBeInTheDocument();
+    const control = screen.queryByRole('button', { name: /^No Guardian \(2\)/ });
+    expect(control).toBeInTheDocument();
 
     await user.click(control);
 
-    expect(screen.getByText(/Showing 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 2 veterans with No Guardian/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
@@ -271,7 +271,8 @@ describe('Flight Details roster toolbar (#340)', () => {
 
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
-      expect(saved.noGuardianOnly).toBe(true);
+      expect(saved.issueTypeFilter).toBe('No Guardian');
+      expect(saved).not.toHaveProperty('noGuardianOnly');
     });
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -279,7 +280,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
-      expect(saved.noGuardianOnly).toBe(false);
+      expect(saved.issueTypeFilter).toBe('');
     });
   });
 
@@ -292,14 +293,14 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByText('In current view')).not.toBeInTheDocument();
     expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
 
-    await user.click(within(toolbar()).getByRole('button', { name: 'Issues' }));
+    await user.click(within(toolbar()).getByRole('button', { name: /^Issues/ }));
     expect(screen.getByText(/Showing 3/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
-    expect(within(toolbar()).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(toolbar()).getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('names the training column See Medical', () => {

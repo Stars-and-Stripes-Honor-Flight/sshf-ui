@@ -695,7 +695,7 @@ describe('roster-helpers', () => {
       expect(ok.map((pair) => pair.pairId)).toEqual(['1']);
     });
 
-    test('noGuardianOnly shows only veterans without a guardian', () => {
+    test('issueTypeFilter No Guardian shows only veterans without a guardian', () => {
       const pairs = [
         ...testPairs,
         {
@@ -718,16 +718,73 @@ describe('roster-helpers', () => {
         },
       ];
 
-      const result = filterPairs(pairs, { noGuardianOnly: true });
+      const result = filterPairs(pairs, { issueTypeFilter: 'No Guardian' });
       expect(result.map((pair) => pair.pairId)).toEqual(['3']);
     });
 
-    test('noGuardianOnly combines with the name filter', () => {
+    test('issueTypeFilter combines with the name filter', () => {
       const result = filterPairs(testPairs, {
         nameFilter: 'doe',
-        noGuardianOnly: true,
+        issueTypeFilter: 'No Guardian',
       });
       expect(result).toHaveLength(0);
+    });
+
+    test('issueTypeFilter keeps pairs that have that getPairStatusIssues label', () => {
+      const result = filterPairs(testPairs, { issueTypeFilter: 'Bus Mismatch' });
+      expect(result.map((pair) => pair.pairId)).toEqual(['2']);
+    });
+
+    test('issues filter matches pairs that getPairStatusIssues flags, including no-bus veterans and excluding bus-less non-roster people', () => {
+      const ready = testPairs[0];
+      const stray = {
+        pairId: 'stray',
+        busMismatch: false,
+        missingPairedPerson: false,
+        people: [
+          {
+            type: 'Volunteer',
+            name_first: 'Sam',
+            name_last: 'Stray',
+            bus: 'None',
+          },
+        ],
+      };
+      const noBusVet = {
+        pairId: 'nobus',
+        busMismatch: false,
+        missingPairedPerson: false,
+        people: [
+          {
+            type: 'Veteran',
+            name_first: 'Nora',
+            name_last: 'Nobus',
+            bus: 'None',
+            confirmed: true,
+            medical_form: true,
+            medical_level: 'Level 1',
+            nofly: false,
+            mail_call_received: true,
+          },
+          {
+            type: 'Guardian',
+            name_first: 'Glen',
+            name_last: 'Nobus',
+            bus: 'Alpha1',
+            confirmed: true,
+            medical_form: true,
+            training_complete: true,
+            training: 'Complete',
+            nofly: false,
+          },
+        ],
+      };
+
+      expect(getPairStatusIssues(stray)).toEqual([]);
+      expect(getPairStatusIssues(noBusVet).map((issue) => issue.label)).toEqual(['Vet No Bus']);
+      expect(filterPairs([ready, stray, noBusVet], { statusFilter: 'issues' }).map((pair) => pair.pairId)).toEqual([
+        'nobus',
+      ]);
     });
 
     test('training type filter keeps guardians whose training matches the selection', () => {
