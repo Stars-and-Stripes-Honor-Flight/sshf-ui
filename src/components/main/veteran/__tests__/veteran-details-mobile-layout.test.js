@@ -191,7 +191,7 @@ describe('Veteran details mobile layout (#344)', () => {
     const street = container.querySelector('input[name="address.street"]');
     await user.type(street, ' Apt 4');
 
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(save).toBeEnabled();
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
   });
 
@@ -220,7 +220,6 @@ describe('Veteran details mobile layout (#344)', () => {
     });
 
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
-
     fireEvent.mouseDown(
       screen.getAllByRole('combobox').find(
         (element) => element.getAttribute('data-form-field-name') === 'flight.status'
