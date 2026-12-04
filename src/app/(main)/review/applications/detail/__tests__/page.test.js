@@ -168,4 +168,41 @@ describe('Review application detail page', () => {
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
   });
+
+  test('leaves a clean review form without an unsaved-changes dialog', async () => {
+    api.getReviewApplication.mockResolvedValue(application('review-app-1', 'John'));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await screen.findByDisplayValue('John');
+    await user.click(screen.getByRole('button', { name: /back to queue/i }));
+
+    expect(screen.queryByRole('dialog', { name: /unsaved changes/i })).not.toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalled();
+  });
+
+  test('does not prompt after corrections are saved', async () => {
+    api.getReviewApplication.mockResolvedValue(application('review-app-1', 'John'));
+    api.updateReviewApplication.mockResolvedValue({
+      ...application('review-app-1', 'Jonathan'),
+      _rev: '2-def',
+    });
+    const user = userEvent.setup();
+    render(<Page />);
+
+    const firstName = await screen.findByDisplayValue('John');
+    await user.clear(firstName);
+    await user.type(firstName, 'Jonathan');
+    await user.click(screen.getByRole('button', { name: /save corrections/i }));
+
+    await waitFor(() => {
+      expect(api.updateReviewApplication).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /back to queue/i }));
+
+    expect(screen.queryByRole('dialog', { name: /unsaved changes/i })).not.toBeInTheDocument();
+    expect(mockPush).toHaveBeenCalled();
+  });
 });

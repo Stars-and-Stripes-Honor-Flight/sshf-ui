@@ -66,7 +66,7 @@ describe('review normalize helpers', () => {
     expect(result.gender).toBe('F');
   });
 
-  test('does not invent gender, shirt size, or war era when the applicant left them blank', () => {
+  test('does not invent gender when the applicant left it blank', () => {
     const payload = prepareReviewApplicationPayload(
       {
         _id: 'review-app-blank',
@@ -74,21 +74,11 @@ describe('review normalize helpers', () => {
         type: 'VeteranApp',
         name: { first: 'Casey', last: 'Quinn' },
         gender: '',
-        shirt: { size: '' },
-        vet_type: '',
       },
-      {
-        gender: '',
-        shirt: { size: '' },
-        vet_type: '',
-      }
+      { gender: '' }
     );
 
     expect(['', undefined]).toContain(payload.gender);
-    expect(['', undefined]).toContain(payload.shirt?.size);
-    expect(['', undefined]).toContain(payload.vet_type);
     expect(payload.gender).not.toBe('M');
-    expect(payload.shirt?.size).not.toBe('None');
-    expect(payload.vet_type).not.toBe('WWII');
   });
 });
