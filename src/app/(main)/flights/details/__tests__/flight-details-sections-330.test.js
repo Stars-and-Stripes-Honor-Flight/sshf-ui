@@ -71,11 +71,19 @@ async function renderLoaded(width) {
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
 }
 
+function expectSectionTabs() {
+  const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+  expect(within(tabs).getByRole('tab', { name: 'Roster' })).toBeInTheDocument();
+  expect(within(tabs).getByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
+  expect(within(tabs).getByRole('tab', { name: 'Exports & Actions' })).toBeInTheDocument();
+  return tabs;
+}
+
 describe('Flight Details sections (#330)', () => {
   test('splits the page into Roster, Assignments & Bus Check, and Exports & Actions', async () => {
     await renderLoaded(1280);
 
-    const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+    const tabs = expectSectionTabs();
     expect(within(tabs).getByRole('tab', { name: 'Roster' })).toHaveAttribute('aria-selected', 'true');
     expect(within(tabs).getByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
     expect(within(tabs).getByRole('tab', { name: 'Exports & Actions' })).toBeInTheDocument();
@@ -159,6 +167,7 @@ describe('Flight Details sections (#330)', () => {
   test('uses stacked roster cards at 390px and a table at 1280px', async () => {
     await renderLoaded(390);
 
+    expectSectionTabs();
     const roster = screen.getByRole('tabpanel', { name: 'Roster' });
     const cards = within(roster).getByRole('list', { name: 'Roster' });
     const adaCard = within(cards).getByRole('article', { name: /Ada Example/ });
@@ -179,6 +188,7 @@ describe('Flight Details sections (#330)', () => {
     cleanup();
     mockViewport(1280);
     render(<Page />);
+    expectSectionTabs();
     const desktopRoster = await screen.findByRole('tabpanel', { name: 'Roster' });
     expect(within(desktopRoster).getByRole('table')).toBeInTheDocument();
     expect(within(desktopRoster).queryByRole('list', { name: 'Roster' })).not.toBeInTheDocument();
