@@ -6,13 +6,14 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 
+import { ListPageUserShell } from '@/components/main/layout/list-page-user-shell';
 import { ListPageLayout } from '@/components/main/layout/list-page-layout';
 import { SearchPageView } from '@/components/main/search/search-page-view';
 import { usePermissions } from '@/hooks/use-permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { paths } from '@/paths';
 
-export default function Page() {
+function SearchPageContent() {
   const { can } = usePermissions();
   const canCreate = can(PERMISSIONS.RECORDS_WRITE);
 
@@ -33,5 +34,13 @@ export default function Page() {
         <SearchPageView />
       </Card>
     </ListPageLayout>
+  );
+}
+
+export default function Page() {
+  return (
+    <ListPageUserShell>
+      <SearchPageContent />
+    </ListPageUserShell>
   );
 }

@@ -4,13 +4,14 @@ import * as React from 'react';
 import RouterLink from 'next/link';
 import Button from '@mui/material/Button';
 
+import { ListPageUserShell } from '@/components/main/layout/list-page-user-shell';
 import { FlightsListView } from '@/components/main/flight/flights-list-view';
 import { ListPageLayout } from '@/components/main/layout/list-page-layout';
 import { usePermissions } from '@/hooks/use-permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { paths } from '@/paths';
 
-export default function Page() {
+function SearchFlightsPageContent() {
   const { can } = usePermissions();
   const canManageFlights = can(PERMISSIONS.FLIGHTS_MANAGE);
 
@@ -28,5 +29,13 @@ export default function Page() {
     >
       <FlightsListView />
     </ListPageLayout>
+  );
+}
+
+export default function Page() {
+  return (
+    <ListPageUserShell>
+      <SearchFlightsPageContent />
+    </ListPageUserShell>
   );
 }

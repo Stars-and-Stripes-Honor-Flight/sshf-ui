@@ -218,6 +218,8 @@ function NavItem({
           display: 'flex',
           flex: '0 0 auto',
           gap: 1,
+          minHeight: 44,
+          minWidth: 44,
           p: '6px 16px',
           position: 'relative',
           textDecoration: 'none',

@@ -70,11 +70,19 @@ export function MobileNav({ items = [], open, onClose }) {
         <Box
           component={RouterLink}
           href={paths.main.search.list}
+          onClick={() => {
+            onClose?.();
+          }}
           sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <Logo color="light" height={48} width={48} />
         </Box>
-        <IconButton aria-label="Close navigation" color="inherit" onClick={onClose}>
+        <IconButton
+          aria-label="Close navigation"
+          color="inherit"
+          onClick={onClose}
+          sx={{ minHeight: 44, minWidth: 44 }}
+        >
           <XIcon />
         </IconButton>
       </Stack>
@@ -235,6 +243,8 @@ function NavItem({
           display: 'flex',
           flex: '0 0 auto',
           gap: 1,
+          minHeight: 44,
+          minWidth: 44,
           p: '6px 16px',
           position: 'relative',
           textDecoration: 'none',

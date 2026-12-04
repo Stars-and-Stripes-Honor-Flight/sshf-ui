@@ -12,6 +12,8 @@ export const layoutConfig = {
         { type: 'equals', href: '/search' },
         { type: 'startsWith', href: '/veterans/details' },
         { type: 'startsWith', href: '/guardians/details' },
+        { type: 'startsWith', href: '/veterans/create' },
+        { type: 'startsWith', href: '/guardians/create' },
       ],
     },
     {
@@ -23,6 +25,7 @@ export const layoutConfig = {
       matchers: [
         { type: 'equals', href: '/search-flights' },
         { type: 'startsWith', href: '/flights/details' },
+        { type: 'startsWith', href: '/flights/create' },
       ],
     },
     {
