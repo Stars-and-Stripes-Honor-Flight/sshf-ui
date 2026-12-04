@@ -24,17 +24,17 @@ export function downloadPdfBlob(blob, { fileName: name, targetWindow } = {}) {
 
   if (targetWindow && !targetWindow.closed) {
     targetWindow.location.href = url;
-  } else if (typeof document !== 'undefined') {
+    return;
+  }
+
+  if (typeof document !== 'undefined') {
     const link = document.createElement('a');
     link.href = url;
     link.download = name;
     document.body.appendChild(link);
     link.click();
     link.remove();
-  }
-
-  if (typeof window !== 'undefined') {
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    URL.revokeObjectURL(url);
   }
 }
 

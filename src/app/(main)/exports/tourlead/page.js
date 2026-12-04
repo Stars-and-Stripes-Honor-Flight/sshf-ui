@@ -1,114 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CircularProgress from '@mui/material/CircularProgress';
-import MenuItem from '@mui/material/MenuItem';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import Alert from '@mui/material/Alert';
-import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
+import { useRouter } from 'next/navigation';
 
-import { getFlightsSorted } from '@/lib/flights';
-import { downloadTourLeadCSV } from '@/lib/exports';
-
-function TourLeadExportPage() {
-  const [flights, setFlights] = React.useState([]);
-  const [selectedFlight, setSelectedFlight] = React.useState('');
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [isExporting, setIsExporting] = React.useState(false);
-  const [error, setError] = React.useState('');
-  const [success, setSuccess] = React.useState('');
+export default function TourLeadExportPage() {
+  const router = useRouter();
 
   React.useEffect(() => {
-    const loadFlights = async () => {
-      try {
-        setIsLoading(true);
-        const data = await getFlightsSorted();
-        setFlights(data);
-      } catch (err) {
-        setError('Failed to load flights');
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    router.replace('/reports?report=tour-lead');
+  }, [router]);
 
-    loadFlights();
-  }, []);
-
-  const handleExport = async () => {
-    setError('');
-    setSuccess('');
-
-    try {
-      setIsExporting(true);
-      await downloadTourLeadCSV({
-        flightName: selectedFlight
-      });
-      setSuccess('Tour lead data exported successfully');
-    } catch (err) {
-      setError('Failed to export tour lead data');
-      console.error(err);
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  return (
-    <Box sx={{ py: 3, px: 2 }}>
-      <Box sx={{ maxWidth: 800, mx: 'auto' }}>
-        <Stack spacing={3}>
-          <Box>
-            <Typography variant="h4" sx={{ mb: 1 }}>
-              Export Tour Lead Data
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Download tour lead information as CSV
-            </Typography>
-          </Box>
-
-          {error && <Alert severity="error">{error}</Alert>}
-          {success && <Alert severity="success">{success}</Alert>}
-
-          <Card>
-            <CardContent>
-              <Stack spacing={3}>
-                <TextField
-                  select
-                  label="Flight"
-                  value={selectedFlight}
-                  onChange={(e) => setSelectedFlight(e.target.value)}
-                  fullWidth
-                  disabled={isLoading || isExporting}
-                >
-                  {flights.map((flight) => (
-                    <MenuItem key={flight._id} value={flight.name}>
-                      {flight.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-
-                <Button
-                  variant="contained"
-                  startIcon={isExporting ? <CircularProgress size={20} /> : <DownloadIcon />}
-                  onClick={handleExport}
-                  disabled={isExporting || isLoading}
-                  fullWidth
-                >
-                  {isExporting ? 'Exporting...' : 'Export CSV'}
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
-        </Stack>
-      </Box>
-    </Box>
-  );
+  return null;
 }
-
-export default TourLeadExportPage;
