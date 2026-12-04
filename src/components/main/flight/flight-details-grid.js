@@ -214,9 +214,7 @@ function EditableField({
       disabled={disabled || isSaving}
       variant="outlined"
       multiline={multiline}
-      minRows={minRows}
-      maxRows={maxRows}
-      rows={multiline && minRows != null ? minRows : undefined}
+      {...(multiline && minRows != null ? { rows: minRows, maxRows } : {})}
       fullWidth={Boolean(minWidth)}
       sx={{
         maxWidth,
