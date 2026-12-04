@@ -2300,7 +2300,7 @@
           },
           "stats": {
             "type": "object",
-            "description": "Statistics for the flight",
+            "description": "Combined person counts (buses, tours, flight) and the same keys split\nby category in byType. Each byType value sums to the matching total.\n",
             "properties": {
               "buses": {
                 "type": "object",
@@ -2368,6 +2368,81 @@
                   },
                   "None": {
                     "type": "integer"
+                  }
+                }
+              },
+              "byType": {
+                "type": "object",
+                "description": "Category counts for the same keys as buses, tours, and flight.\nEvery key is present. Each count object always includes Veteran,\nGuardian, Crew, and Other, using 0 when that category is empty.\nThose four counts sum to the combined total for that key.\nVeteran is type Veteran. Guardian is type Guardian whose\ncrew.crew_position is missing or an empty string. Crew is type\nGuardian whose crew.crew_position is a non-empty string, including\na legacy value outside the crew-position list. Whitespace is not\ntrimmed. Other is any other type. A person id counts once within\na bus, and the first row supplies the category. The same id on\ntwo buses counts on each bus. flight omits nofly people; buses\nand tours still include them. Guardian crew comes from the person\ndocument (flight_pairings is loaded with include_docs). The view\nvalue does not emit crew.\n",
+                "properties": {
+                  "buses": {
+                    "type": "object",
+                    "description": "Category counts per bus. Keys match stats.buses.",
+                    "properties": {
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha1": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha2": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha3": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha4": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha5": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo1": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo2": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo3": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo4": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo5": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
+                  },
+                  "tours": {
+                    "type": "object",
+                    "description": "Category counts per tour. Alpha is Alpha1 through Alpha5,\nBravo is Bravo1 through Bravo5, and None is the None bus.\n",
+                    "properties": {
+                      "Alpha": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
+                  },
+                  "flight": {
+                    "type": "object",
+                    "description": "Category counts per tour for people who are not nofly.\nKeys match stats.flight.\n",
+                    "properties": {
+                      "Alpha": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
                   }
                 }
               }
@@ -2602,6 +2677,39 @@
                 "description": "Push-to-talk username"
               }
             }
+          }
+        }
+      },
+      "FlightDetailTypeCounts": {
+        "type": "object",
+        "description": "Person counts for one bus, tour, or flight key. All four keys are always\npresent and sum to the matching combined total.\n",
+        "additionalProperties": false,
+        "required": [
+          "Veteran",
+          "Guardian",
+          "Crew",
+          "Other"
+        ],
+        "properties": {
+          "Veteran": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Veteran"
+          },
+          "Guardian": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Guardian and whose crew.crew_position is missing\nor an empty string\n"
+          },
+          "Crew": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Guardian and whose crew.crew_position is a\nnon-empty string\n"
+          },
+          "Other": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is neither Veteran nor Guardian"
           }
         }
       },
@@ -5028,7 +5136,7 @@
     "/flights/{id}/detail": {
       "get": {
         "summary": "Retrieve flight detail data with seat and bus assignments",
-        "description": "Retrieves detailed seat and bus assignment data for a specified flight including:\n- Flight metadata (name, capacity, date)\n- Statistics:\n  - Bus counts (None, Alpha1-5, Bravo1-5)\n  - Tour counts (Alpha, Bravo, None)\n  - Flight counts (excludes nofly entries)\n- List of veteran-guardian pairs with seat/bus assignments\n- Per-person call-center fields such as fm_number and assigned_to when present\n- Per-person form fields used by gt-checkin, medical, and other flight forms\n- Guardian training as the training type only. A trailing medical-level\n  suffix (` [A]` through ` [D]`) from the flight_pairings view is removed\n  here. medical_level remains a separate field. The Couch view is unchanged.\n\nEach pair includes mismatch flags:\n- busMismatch: true if people in the pair have different bus assignments\n- missingPairedPerson: true if a paired person is not on this flight\n\nGuardians paired with multiple veterans are deduplicated within each pair.\n",
+        "description": "Retrieves detailed seat and bus assignment data for a specified flight including:\n- Flight metadata (name, capacity, date)\n- Statistics:\n  - Bus counts (None, Alpha1-5, Bravo1-5)\n  - Tour counts (Alpha, Bravo, None)\n  - Flight counts (excludes nofly entries)\n  - byType: the same bus, tour, and flight keys with Veteran, Guardian,\n    Crew, and Other counts per key (each group sums to the matching total)\n- List of veteran-guardian pairs with seat/bus assignments\n- Per-person call-center fields such as fm_number and assigned_to when present\n- Per-person form fields used by gt-checkin, medical, and other flight forms\n- Guardian training as the training type only. A trailing medical-level\n  suffix (` [A]` through ` [D]`) from the flight_pairings view is removed\n  here. medical_level remains a separate field. The Couch view is unchanged.\n\nEach pair includes mismatch flags:\n- busMismatch: true if people in the pair have different bus assignments\n- missingPairedPerson: true if a paired person is not on this flight\n\nGuardians paired with multiple veterans are deduplicated within each pair.\n",
         "tags": [
           "Flight Detail"
         ],

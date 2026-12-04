@@ -7,6 +7,7 @@
  */
 import * as zod from 'zod';
 import { FlightDetailPair } from './flightDetailPair.zod';
+import { FlightDetailTypeCounts } from './flightDetailTypeCounts.zod';
 
 export const FlightDetailResult = zod.object({
   "flight": zod.object({
@@ -38,8 +39,33 @@ export const FlightDetailResult = zod.object({
   "Alpha": zod.number().int().optional(),
   "Bravo": zod.number().int().optional(),
   "None": zod.number().int().optional()
-}).optional().describe('Count of people per tour excluding nofly entries')
-}).optional().describe('Statistics for the flight'),
+}).optional().describe('Count of people per tour excluding nofly entries'),
+  "byType": zod.object({
+  "buses": zod.object({
+  "None": FlightDetailTypeCounts.optional(),
+  "Alpha1": FlightDetailTypeCounts.optional(),
+  "Alpha2": FlightDetailTypeCounts.optional(),
+  "Alpha3": FlightDetailTypeCounts.optional(),
+  "Alpha4": FlightDetailTypeCounts.optional(),
+  "Alpha5": FlightDetailTypeCounts.optional(),
+  "Bravo1": FlightDetailTypeCounts.optional(),
+  "Bravo2": FlightDetailTypeCounts.optional(),
+  "Bravo3": FlightDetailTypeCounts.optional(),
+  "Bravo4": FlightDetailTypeCounts.optional(),
+  "Bravo5": FlightDetailTypeCounts.optional()
+}).optional().describe('Category counts per bus. Keys match stats.buses.'),
+  "tours": zod.object({
+  "Alpha": FlightDetailTypeCounts.optional(),
+  "Bravo": FlightDetailTypeCounts.optional(),
+  "None": FlightDetailTypeCounts.optional()
+}).optional().describe('Category counts per tour. Alpha is Alpha1 through Alpha5,\nBravo is Bravo1 through Bravo5, and None is the None bus.\n'),
+  "flight": zod.object({
+  "Alpha": FlightDetailTypeCounts.optional(),
+  "Bravo": FlightDetailTypeCounts.optional(),
+  "None": FlightDetailTypeCounts.optional()
+}).optional().describe('Category counts per tour for people who are not nofly.\nKeys match stats.flight.\n')
+}).optional().describe('Category counts for the same keys as buses, tours, and flight.\nEvery key is present. Each count object always includes Veteran,\nGuardian, Crew, and Other, using 0 when that category is empty.\nThose four counts sum to the combined total for that key.\nVeteran is type Veteran. Guardian is type Guardian whose\ncrew.crew_position is missing or an empty string. Crew is type\nGuardian whose crew.crew_position is a non-empty string, including\na legacy value outside the crew-position list. Whitespace is not\ntrimmed. Other is any other type. A person id counts once within\na bus, and the first row supplies the category. The same id on\ntwo buses counts on each bus. flight omits nofly people; buses\nand tours still include them. Guardian crew comes from the person\ndocument (flight_pairings is loaded with include_docs). The view\nvalue does not emit crew.\n')
+}).optional().describe('Combined person counts (buses, tours, flight) and the same keys split\nby category in byType. Each byType value sums to the matching total.\n'),
   "pairs": zod.array(FlightDetailPair).optional().describe('List of veteran-guardian pairs with seat/bus assignments')
 }).describe('Flight detail data including flight info, statistics, and seat/bus assignments');
 
