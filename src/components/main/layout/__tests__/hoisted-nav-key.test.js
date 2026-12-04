@@ -22,25 +22,13 @@ jest.mock('@/lib/api', () => ({
   },
 }));
 
-function singleLeafGroup() {
+function reportsLink() {
   return [
     {
-      key: 'general',
-      title: 'General',
-      items: [
-        {
-          key: 'reports',
-          title: 'Reports',
-          icon: 'file',
-          items: [
-            {
-              key: 'reports',
-              title: 'Reports',
-              href: paths.main.reports,
-            },
-          ],
-        },
-      ],
+      key: 'reports',
+      title: 'Reports',
+      icon: 'file',
+      href: paths.main.reports,
     },
   ];
 }
@@ -62,17 +50,19 @@ describe('hoisted single-leaf nav item', () => {
     consoleError.mockRestore();
   });
 
-  test('SideNav renders the hoisted link without spreading its key', () => {
-    render(<SideNav items={singleLeafGroup()} />);
+  test('SideNav renders a flat Reports link without a General group or a key warning', () => {
+    render(<SideNav items={reportsLink()} />);
 
     expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', paths.main.reports);
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
     expect(reactKeyWarnings(consoleError)).toEqual([]);
   });
 
-  test('MobileNav renders the hoisted link without spreading its key', () => {
-    render(<MobileNav items={singleLeafGroup()} open onClose={() => {}} />);
+  test('MobileNav renders a flat Reports link without a General group or a key warning', () => {
+    render(<MobileNav items={reportsLink()} open onClose={() => {}} />);
 
     expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', paths.main.reports);
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
     expect(reactKeyWarnings(consoleError)).toEqual([]);
   });
 });
