@@ -1443,16 +1443,27 @@ describe('Print guardian list (issue #262)', () => {
     expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
   });
 
-  test('opens the print dialog from the participants actions', async () => {
+  test('opens Print guardian list as a modal dialog and returns focus when it closes', async () => {
     const user = userEvent.setup();
     mockCan.mockImplementation(() => true);
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
     render(<Page />);
 
-    await user.click(await screen.findByRole('button', { name: 'Print guardian list' }));
+    const opener = await screen.findByRole('button', { name: 'Print guardian list' });
+    expect(screen.queryByRole('dialog', { name: 'Print guardian list' })).not.toBeInTheDocument();
+    await user.click(opener);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Print guardian list' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(within(dialog).getByText(/Includes every guardian on the flight/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pat Paired', hidden: true })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Print guardian list' })).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
     expectSingleGlobalAction('Print guardian list');
-    expect(await screen.findByRole('dialog', { name: 'Print guardian list' })).toBeInTheDocument();
   });
 });
 
