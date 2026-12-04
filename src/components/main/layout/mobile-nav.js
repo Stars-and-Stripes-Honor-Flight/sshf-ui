@@ -75,7 +75,7 @@ export function MobileNav({ items = [], open, onClose }) {
           }}
           sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          <Logo color="light" height={48} width={48} />
+          <Logo color="light" height={210} width={210} />
         </Box>
         <IconButton
           aria-label="Close navigation"
