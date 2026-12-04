@@ -52,6 +52,7 @@ describe('FlightCreateForm capacity (#370)', () => {
   test.each([
     ['1', 1],
     ['150', 150],
+    ['1000', 1000],
   ])('submits capacity %s as a number with an SSHF- name and completed false', async (typed, capacity) => {
     const { container } = render(<FlightCreateForm />);
     fillNameAndDate(container);
@@ -83,6 +84,7 @@ describe('FlightCreateForm capacity (#370)', () => {
 
   test.each([
     ['0', 'Capacity must be at least 1'],
+    ['-1', 'Capacity must be at least 1'],
     ['1001', 'Capacity cannot exceed 1000'],
     ['1.5', 'Capacity must be a whole number'],
   ])('capacity %s shows "%s" and does not create a flight', async (typed, message) => {
@@ -96,7 +98,7 @@ describe('FlightCreateForm capacity (#370)', () => {
   });
 
   test('never shows the raw zod type error for valid, empty, or out-of-range capacity', async () => {
-    const cases = ['1', '150', '', '0', '1001', '1.5'];
+    const cases = ['1', '150', '', '0', '-1', '1001', '1.5'];
 
     for (const value of cases) {
       const { container, unmount } = render(<FlightCreateForm />);
