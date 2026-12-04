@@ -56,7 +56,7 @@ export const COLUMN_CONFIGS = {
     { id: 'training', label: 'Training', width: 160 },
     { id: 'training_notes', label: 'Training notes', width: 260, minWidth: 200 },
     { id: 'flight_waiver', label: 'Waivers', width: 96, align: 'center' },
-    { id: 'flight_training_see_doc', label: 'See Doc', width: 96, align: 'center' },
+    { id: 'flight_training_see_doc', label: 'See Medical', width: 96, align: 'center' },
   ],
   [ACTIVITY_PRESETS.MAIL_CALL]: [
     { id: 'mail_call_received', label: 'Mail Rcvd', width: 120, align: 'center' },
@@ -73,9 +73,19 @@ export const COLUMN_CONFIGS = {
  * @param {boolean} [guardiansFocus=false] - Keep the guardian-only training labels
  * @returns {Array} Array of column definitions
  */
-export function getColumnConfig(preset, guardiansFocus = false) {
+export function getColumnConfig(preset, guardiansFocus = false, options = {}) {
+  const { compactRoster = false } = options;
+
   if (preset !== ACTIVITY_PRESETS.TRAINING) {
-    return COLUMN_CONFIGS[preset] || COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS];
+    let columns = COLUMN_CONFIGS[preset] || COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS];
+    if (preset === ACTIVITY_PRESETS.OPS && compactRoster) {
+      columns = columns.map((column) =>
+        column.id === 'status'
+          ? { ...column, id: 'readiness', label: 'Readiness' }
+          : column
+      );
+    }
+    return columns;
   }
 
   const columns = COLUMN_CONFIGS[ACTIVITY_PRESETS.TRAINING];

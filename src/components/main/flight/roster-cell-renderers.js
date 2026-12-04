@@ -17,6 +17,9 @@ import { formatLegacyPhoneDisplay } from '@/lib/format-phone-number';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
 
 import { formatRosterBirthDate } from './roster-format';
+import { formatBusDisplay } from '@/lib/bus-display';
+import { ReadinessLabel } from '@/components/main/flight/roster-readiness';
+
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 
 /**
@@ -537,7 +540,7 @@ export function renderSeeDocCell(person, personType, handlers) {
     <EditableCheckbox
       checked={Boolean(person.flight_training_see_doc)}
       onChange={(next) => handleTrainingSeeDocChange(next, person.id)}
-      ariaLabel="See doc"
+      ariaLabel="See medical"
       disabled={readOnly}
     />
   );
@@ -637,6 +640,8 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
       return renderBusCell(person, personType, handlers);
     case 'status':
       return personType === 'Veteran' ? renderStatusCell(pair) : null;
+    case 'readiness':
+      return personType === 'Veteran' ? <ReadinessLabel pair={pair} /> : null;
     case 'group':
       return renderGroupCell(person, personType);
     case 'flt_grp_med_exp':
