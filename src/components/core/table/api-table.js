@@ -551,6 +551,7 @@ export function ApiTable({
             {loadError ? (
                 <>
                     <Box sx={{ p: 2 }}>
+                        {isLoading ? <LinearProgress sx={{ mb: 1 }} /> : null}
                         <ErrorState
                             message="Couldn't load these results."
                             actionLabel="Try again"
