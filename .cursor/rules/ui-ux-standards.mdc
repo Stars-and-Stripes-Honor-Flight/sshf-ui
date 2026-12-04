@@ -18,68 +18,65 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 ## Standards
 
 ### 1. Navigation and page chrome
-- Keep the sidebar flat and single-level. Do not add groups with one child, dead-end "Details" items, or a Settings item.
-- Name the people area "Veterans & Guardians", never "People". Keep Reports (`/reports`) and Ad-hoc Query in the sidebar.
-- Put profile/account and Sign out in the top-right avatar menu.
-- Give detail pages lightweight breadcrumbs (e.g. `Flights / Spring 2027 / Roster`), with route targets from `@/paths`.
-- Put create actions (`+ New Veteran`) in the list page header via `ListPageLayout`'s `headerActions`, not in the sidebar.
+- Keep the sidebar flat and single-level: no one-child groups, no dead-end "Details" items, no Settings item.
+- Call the area "Veterans & Guardians", never "People". Keep Reports (`/reports`) and Ad-hoc Query in the sidebar.
+- Put profile/account and Sign out in the top-right avatar menu. Give detail pages breadcrumbs using `@/paths`.
+- Put create actions (`+ New Veteran`) in the list header via `ListPageLayout`'s `headerActions`.
 
 ### 2. List screens, search, and toolbars
-- Use a single-row toolbar inside the list card. Do not stack separate search and filter bands.
-- Make search inputs `fullWidth` or flex-grow, with a short placeholder (`Search by last name or phone`) and an `×` clear button.
-- Put a segmented View/Type switcher on the left when the screen has view modes. Treat modes as views, not filters.
-- On the right, show filters as dropdowns that display their value (`Status: Active ▾`) or as one `Filters (n)` popover.
-- Apply simple picks instantly. Reserve space for async options so nothing shifts when they load.
-- Never change a filter silently. If one filter resets another, show a hint.
-- Show removable active-filter chips (`Bus: Alpha Green ×`) and a result count below the toolbar.
+- Use one toolbar row inside the list card: view switcher on the left; full-width search with a short placeholder and an `×` clear button; then filters that show their value (`Status: Active ▾`) or one `Filters (n)` popover.
+- Apply simple picks instantly, reserve space for async options, and show a hint when one filter resets another.
+- Below the toolbar, show removable active-filter chips (`Bus: Alpha Green ×`) and a result count.
+- Roster: one row of view switcher, then `Issues | All` (a segmented control, not a dropdown), then search, then Bus.
+- Status-issue chips (#215, #350) are single-select; tapping the active chip clears it. Show only the types present on the flight, each with a count, in plain ops wording, highest count first, with overflow in `+N more`.
+- No Guardian is a chip, not a separate toggle. Save the selection per flight and quietly reset it if that type is gone.
+- While a chip is active, show a strip like `Showing N … · Clear`. Do not style issue chips like removable filter chips.
 
 ### 3. Tables and sticky-header grids
-- Build tables on `src/components/core/data-table.js` and the shared sticky-header pattern. Do not write a new table per screen.
-- Make sticky header surfaces solid and opaque with a subtle bottom shadow. Never semi-transparent.
-- Pin the primary identifier column on wide tables. Set z-index so row menus and popovers render above the header and pinned column.
-- Use exactly one scroll container: a viewport-height scroller when the table is the page, or a header pinned below the 56px top bar when the page scrolls. No nested double scroll.
+- The shared sticky-header, bounded-scroll table lands in #340. Until then, extend `DataTable` and use `stickyHeaderBarSurfaceSx` for any header surface.
+- Make the header solid and opaque, pin the primary identifier column, and use exactly one scroll container.
+- Do not invent a new shared table wrapper or a one-off sticky table. Once #340 lands, use its wrapper on every listed screen.
 
 ### 4. Detail forms and section cards
-- Use MUI 6 `Grid2` with `size={{ xs, md }}` only, including inside `gridProps`. Never pass legacy `xs`/`md` props; `Grid2` silently ignores them.
-- Use uniform 40px single-line inputs (`size="small"`) for TextField, Select, Autocomplete, and date pickers.
-- Use flat, single-border section cards. Do not nest `elevation={2}` cards inside cards.
-- Lay out each section in 3 bands: structured fields on a 12-column grid (short codes 2–3 columns, medium fields 4–6); grouped toggles in a `#f9fafb` well; full-width Notes (3–4 rows, resizable) below a divider.
-- Add sticky section jump links and scroll-to-first-error on long forms.
-- Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, and `FormSectionHeader` for both create and edit flows.
-- Use stepped segmented selectors for discrete scales (e.g. Medical/Mobility Level), not short-code text inputs.
+- Use MUI 6 `Grid2` with `size={{ xs, md }}` only, including inside `gridProps`. `Grid2` silently ignores legacy `xs`/`md` props.
+- Use uniform 40px inputs (`size="small"`) via the shared wrappers. Use flat single-border cards; never nest `elevation={2}` cards.
+- Lay out each section in 3 bands: a 12-column field grid (codes 2–3 columns, medium fields 4–6), a `#f9fafb` toggle well, then full-width Notes (3–4 rows).
+- Add sticky section jump links and scroll-to-first-error on long forms. Use stepped segmented selectors for discrete scales.
+- Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, `FormSectionHeader`, and `PersonalInformationCard` for create and edit.
+- Guard every create and edit form with `useUnsavedChanges` (`@/hooks/use-unsaved-changes`) and `UnsavedChangesDialog` (`@/components/core/unsaved-changes-dialog`).
 
 ### 5. Reports and exports
-- Put flight and operational reports under `/reports`. Give Flight Details one `Reports for this flight ▾` menu.
-- Show a preview (sticky-header table), any warnings, and only the Export CSV / Export PDF / Print actions that report supports.
-- Keep actions disabled, with helper copy, until required parameters are set. Never send a request that will return 400.
-- Keep Ad-hoc Query a separate tool under Tools, linked from Reports.
+- Put reports under `/reports`; Flight Details gets one `Reports for this flight ▾` menu. Keep Ad-hoc Query under Tools.
+- Show a preview, any warnings, and only the CSV / PDF / Print actions that report supports.
+- Disable actions, with helper copy, until required parameters are set. Never send a request that will return 400.
 
 ### 6. Mobile-first and responsive (390px)
 - Stack inputs full width. Add a sticky bottom Save/Cancel bar on long forms.
 - Use bottom-sheet Filters on list and roster screens, and stacked cards for dense tables.
-- Make tap targets at least 44px. Allow no horizontal page overflow.
-- Include desktop (1280×800) and mobile (390×844) views in UX mockups.
+- Make tap targets at least 44px. Allow no horizontal page overflow. Mockups show both 1280×800 and 390×844.
 
 ### 7. States, copy, and accessibility
-- Show consistent loading skeletons, empty states with a next action, and error banners with safe, plain copy.
-- Pair every disabled button with visible helper copy that explains what is required. A tooltip alone is not enough.
-- Give icon-only buttons an `aria-label` and every input a `label`/`<InputLabel>`. Support the keyboard and keep focus visible.
-- Never show status by color alone. Pair color with text or an icon.
-- Apply the `AGENTS.md` domain rules: bus colors (Alpha4 → Alpha Green), Medical Team as a crew position, no SSNs.
+- Show consistent loading skeletons, empty states with a next action, and plain, safe error banners.
+- Pair every disabled button with visible helper copy. A tooltip alone is not enough.
+- Give icon-only buttons an `aria-label` and every input a label. Support the keyboard with visible focus.
+- Text, icons, and focus rings meet accessible contrast (#324). Never show status by color alone.
+- Apply `AGENTS.md` domain rules: bus colors (Alpha4 → Alpha Green), Medical Team as a crew position, no SSNs.
 
 ## Checklist: Before you finish a UI change
 
 - [ ] Sidebar and page chrome follow §1, and breadcrumbs are present on detail pages
 - [ ] Toolbar is a single row, search is full width, filters show their values, and the layout doesn't shift
-- [ ] Tables use the shared sticky-header wrapper with no double scroll
+- [ ] Tables follow §3 (one scroll container, opaque header) and use the #340 wrapper once it exists. Don't add a new sticky-table variant.
 - [ ] `Grid2 size={{…}}` only; 40px inputs; flat cards; 3-band sections
+- [ ] Create and edit forms use `useUnsavedChanges` and `UnsavedChangesDialog`
 - [ ] Reports actions are disabled with helper copy until params are set
 - [ ] Works at 390px: no horizontal overflow, bottom-sheet filters, sticky save bar
-- [ ] Loading, empty, and error states, plus accessible labels
+- [ ] Loading, empty, and error states, plus accessible labels and contrast
 
 ## Guardrails
 
 - Do not add a new table, toolbar, filter, or form-field variant when a shared component covers it. Extend the shared one.
-- Do not ship a screen you have not checked at both 1280×800 and 390px.
-- Do not use real veteran or guardian data in mockups, screenshots, fixtures, or PR comments.
+- Do not ship a screen you have not checked at both 1280×800 and 390px, or use real veteran or guardian data anywhere on GitHub.
 - Do not add a Settings sidebar item or rename "Veterans & Guardians" to "People".
+- Say "See Medical", never "See Doc" (#274). Do not show the legacy Media Waiver or Medical Waiver Received fields (#278).
+- This wording overrides older mockups (#350, #338) that still use those labels.
