@@ -19,9 +19,16 @@ import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { FlightExportMenu } from './flight-export-menu';
 
+const ACTION_BUTTON_SX = {
+  alignSelf: 'flex-start',
+  minHeight: { xs: 44, md: 40 },
+  fontSize: (theme) => theme.typography.button.fontSize,
+};
+
 export function FlightCard({ flight, focusOnMount = false, onFocused }) {
   const router = useRouter();
   const cardRef = React.useRef(null);
+  const titleId = React.useId();
 
   React.useEffect(() => {
     if (focusOnMount && cardRef.current) {
@@ -51,6 +58,8 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
     <Card
       ref={cardRef}
       tabIndex={-1}
+      role="group"
+      aria-labelledby={titleId}
       onClick={handleFlightClick}
       sx={{
         height: '100%',
@@ -100,6 +109,7 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography
+                id={titleId}
                 variant="h6"
                 component="h3"
                 sx={{
@@ -161,9 +171,9 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
 
           <Button
             variant="outlined"
-            size="small"
             onClick={handleOpenRoster}
-            sx={{ alignSelf: 'flex-start' }}
+            aria-describedby={titleId}
+            sx={ACTION_BUTTON_SX}
           >
             Open Roster
           </Button>
