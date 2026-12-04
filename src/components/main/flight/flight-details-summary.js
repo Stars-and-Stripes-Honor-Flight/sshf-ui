@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -52,7 +53,40 @@ function Metric({ label, value }) {
   );
 }
 
-export function FlightDetailsSummary({ pairs }) {
+function BusMismatchesMetric({ value, onSelectAssignmentsTab }) {
+  const label = 'Bus mismatches';
+
+  if (value > 0 && onSelectAssignmentsTab) {
+    return (
+      <Button
+        type="button"
+        variant="text"
+        onClick={onSelectAssignmentsTab}
+        aria-label={label}
+        sx={{
+          minWidth: 0,
+          flex: '1 1 0',
+          display: 'block',
+          textAlign: 'left',
+          textTransform: 'none',
+          p: 0,
+          borderRadius: 1,
+        }}
+      >
+        <Typography variant="caption" color="text.secondary" component="div">
+          {label}
+        </Typography>
+        <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+          {value}
+        </Typography>
+      </Button>
+    );
+  }
+
+  return <Metric label={label} value={value} />;
+}
+
+export function FlightDetailsSummary({ pairs, onSelectAssignmentsTab }) {
   const isNarrow = useMediaQuery('(max-width:599px)');
   const metrics = countFlightSummaryMetrics(pairs);
   const layout = isNarrow ? '2x2' : 'row';
@@ -60,6 +94,7 @@ export function FlightDetailsSummary({ pairs }) {
   return (
     <Box
       component="section"
+      role="region"
       aria-label="Flight summary"
       data-layout={layout}
       sx={{ width: '100%' }}
@@ -78,7 +113,10 @@ export function FlightDetailsSummary({ pairs }) {
       >
         <Metric label="Veterans" value={metrics.veterans} />
         <Metric label="Guardians" value={metrics.guardians} />
-        <Metric label="Bus mismatches" value={metrics.busMismatches} />
+        <BusMismatchesMetric
+          value={metrics.busMismatches}
+          onSelectAssignmentsTab={onSelectAssignmentsTab}
+        />
         <Metric label="Unpaired" value={metrics.unpaired} />
       </Stack>
     </Box>
