@@ -21,7 +21,13 @@ import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/compone
 
 const TOGGLE_GROUP_SX = {
   ...TOUCH_TARGET_SX,
-  '& .MuiToggleButton-root': TOUCH_TARGET_SX,
+  '& .MuiToggleButton-root': {
+    ...TOUCH_TARGET_SX,
+    fontSize: '0.875rem',
+    lineHeight: 1.75,
+    whiteSpace: 'nowrap',
+    px: 1.5,
+  },
 };
 
 export function RosterToolbar({
