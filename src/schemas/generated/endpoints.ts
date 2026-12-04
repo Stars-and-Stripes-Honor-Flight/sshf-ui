@@ -9,6 +9,7 @@ import * as zod from 'zod';
 
 import {
   AddVeteransResult,
+  Dashboard,
   DocDiff,
   DocRevisionList,
   Flight,
@@ -34,6 +35,19 @@ import {
   Veteran,
   WaitlistVeteranGroup
 } from './.';
+
+/**
+ * Returns waitlist veteran counts by stored vet_type and readiness
+ * summaries for every flight that is not marked completed. Waitlist
+ * counts use the existing waitlist_veterans view with include_docs.
+ * Per-flight people counts use flight_pairings with include_docs.
+ * Confirmed and seated read non-empty strings on the person document.
+ * Mail received and training complete read boolean true only.
+ * Responses are cached in process for 60 seconds per Cloud Run instance.
+ * @summary Home page dashboard aggregates
+ */
+export const GetDashboardResponse = Dashboard
+
 
 /**
  * Stores a new CouchDB document whose type is Flight, Guardian, or Veteran.

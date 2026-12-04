@@ -28,11 +28,23 @@ const flightSchema = z.object({
   flight_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Flight date must be in YYYY-MM-DD format' }),
-  capacity: z
-    .number()
-    .int({ message: 'Capacity must be a whole number' })
-    .min(1, { message: 'Capacity must be at least 1' })
-    .max(1000, { message: 'Capacity cannot exceed 1000' }),
+  capacity: z.preprocess(
+    (value) => {
+      if (typeof value !== 'string') {
+        return value;
+      }
+
+      const trimmedValue = value.trim();
+      return trimmedValue === '' ? undefined : Number(trimmedValue);
+    },
+    z
+      .number({
+        error: (issue) => (issue.input === undefined ? 'Capacity is required' : 'Capacity must be a number'),
+      })
+      .int({ message: 'Capacity must be a whole number' })
+      .min(1, { message: 'Capacity must be at least 1' })
+      .max(1000, { message: 'Capacity cannot exceed 1000' })
+  ),
 });
 
 const defaultValues = {
@@ -65,7 +77,7 @@ export function FlightCreateForm() {
           type: 'Flight',
           name: flightName,
           flight_date: data.flight_date,
-          capacity: parseInt(data.capacity, 10),
+          capacity: data.capacity,
           completed: false,
         });
 
