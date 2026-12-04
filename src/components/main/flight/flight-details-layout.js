@@ -5,26 +5,27 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
+import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
 import { FlightDetailsSummary } from '@/components/main/flight/flight-details-summary';
 import { FlightStatsSection } from '@/components/main/flight/flight-stats-section';
 import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
 import { RosterFiltersDialog } from '@/components/main/flight/roster-filters-dialog';
-import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
-import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
-import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import {
   filterPairs,
-  sortPairs,
-  getUniqueAssignedCallers,
   getTrainingTypeOptions,
+  getUniqueAssignedCallers,
+  sortPairs,
 } from '@/components/main/flight/roster-helpers';
+import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
+import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -36,6 +37,11 @@ const TAB_ID_EXPORTS = 'flight-details-tab-exports';
 const PANEL_ID_ROSTER = 'flight-details-panel-roster';
 const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
 const PANEL_ID_EXPORTS = 'flight-details-panel-exports';
+
+const HIDDEN_PANEL_STACK_SX = {
+  pt: 2,
+  '&[hidden]': { display: 'none' },
+};
 
 function countSecondaryFilters({
   crewFilter,
@@ -65,7 +71,6 @@ export function FlightDetailsLayout({
   isCompleted,
   canWriteRecords,
   canManageFlights,
-  stopsDirty,
   onStopsSaved,
   onStopsDirtyChange,
   onOpenAddAssignment,
@@ -77,9 +82,8 @@ export function FlightDetailsLayout({
   detailsLoading,
 }) {
   const [section, setSection] = React.useState(SECTION_ROSTER);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
-  const filtersOpen = Boolean(filtersAnchorEl);
-
   const {
     nameFilter,
     setNameFilter,
@@ -101,7 +105,6 @@ export function FlightDetailsLayout({
     setTrainingGuardiansFocus,
     missingMailOnly,
     setMissingMailOnly,
-    sortBy,
     activityPreset,
     setActivityPreset,
     showPlaneFilter,
@@ -111,9 +114,7 @@ export function FlightDetailsLayout({
   const allBuses = React.useMemo(
     () =>
       Array.from(
-        new Set(
-          pairs.flatMap((pair) => pair.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None')
-        )
+        new Set(pairs.flatMap((pair) => pair.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None'))
       ).sort(),
     [pairs]
   );
@@ -149,7 +150,7 @@ export function FlightDetailsLayout({
     ]
   );
 
-  const sortedPairs = React.useMemo(() => sortPairs(filteredPairs, sortBy), [filteredPairs, sortBy]);
+  const sortedPairs = React.useMemo(() => sortPairs(filteredPairs, 'name'), [filteredPairs]);
 
   const secondaryFilterCount = countSecondaryFilters({
     crewFilter,
@@ -176,7 +177,11 @@ export function FlightDetailsLayout({
         busFilter={busFilter}
         onBusFilterChange={setBusFilter}
         busOptions={allBuses}
-        onOpenFilters={(event) => setFiltersAnchorEl(event.currentTarget)}
+        filtersOpen={filtersOpen}
+        onOpenFilters={(event) => {
+          setFiltersAnchorEl(event.currentTarget);
+          setFiltersOpen(true);
+        }}
         activeSecondaryFilterCount={secondaryFilterCount}
       />
       <RosterResultStrip
@@ -196,10 +201,7 @@ export function FlightDetailsLayout({
 
   return (
     <>
-      <FlightDetailsSummary
-        pairs={pairs}
-        onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)}
-      />
+      <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
 
       {canManageFlights && flightDocument ? (
         <FlightStopsCard
@@ -234,13 +236,16 @@ export function FlightDetailsLayout({
         aria-labelledby={TAB_ID_ROSTER}
         {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }} hidden={section !== SECTION_ROSTER}>
+        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={section !== SECTION_ROSTER}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Participants ({pairs.length})
           </Typography>
           {rosterToolbar}
           {detailsLoading ? (
-            <Typography color="text.secondary">Loading roster…</Typography>
+            <Stack spacing={1} aria-label="Loading roster" aria-busy="true">
+              <Skeleton variant="rounded" height={44} />
+              <Skeleton variant="rounded" height={200} />
+            </Stack>
           ) : (
             <FlightDetailsGrid
               pairs={sortedPairs}
@@ -266,7 +271,7 @@ export function FlightDetailsLayout({
         aria-labelledby={TAB_ID_ASSIGNMENTS}
         {...(!assignmentsActive ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }} hidden={!assignmentsActive}>
+        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={!assignmentsActive}>
           {assignmentData ? (
             <Card>
               <CardContent>
@@ -280,9 +285,9 @@ export function FlightDetailsLayout({
                         <span>
                           <Button
                             variant="contained"
-                            size="small"
                             disabled={isCompleted}
                             onClick={onOpenAddAssignment}
+                            sx={{ minHeight: { xs: 44, md: 36 } }}
                           >
                             Add Veterans from Waitlist
                           </Button>
@@ -328,7 +333,7 @@ export function FlightDetailsLayout({
         aria-labelledby={TAB_ID_EXPORTS}
         {...(section !== SECTION_EXPORTS ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }} hidden={section !== SECTION_EXPORTS}>
+        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={section !== SECTION_EXPORTS}>
           <Typography variant="body2" color="text.secondary">
             Use the flight actions above the tabs for print, export, and complete flight.
           </Typography>
@@ -336,9 +341,12 @@ export function FlightDetailsLayout({
       </Box>
 
       <RosterFiltersDialog
-        anchorEl={filtersAnchorEl}
         open={filtersOpen}
-        onClose={() => setFiltersAnchorEl(null)}
+        anchorEl={filtersAnchorEl}
+        onClose={() => {
+          setFiltersOpen(false);
+          setFiltersAnchorEl(null);
+        }}
         filteredCount={filteredPairs.length}
         crewFilter={crewFilter}
         onCrewFilterChange={setCrewFilter}
@@ -356,59 +364,7 @@ export function FlightDetailsLayout({
         onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
         missingMailOnly={missingMailOnly}
         onMissingMailOnlyChange={setMissingMailOnly}
-        busFilter={busFilter}
-        onBusFilterClear={() => setBusFilter('all')}
-        onCrewFilterClear={() => setCrewFilter('all')}
-        onCallerFilterClear={() => setAssignedCallerFilter('all')}
       />
     </>
-  );
-}
-
-/**
- * Toolbar only, for loading state before roster pairs are available.
- */
-export function FlightDetailsRosterToolbarShell({ rosterControls, pairs, onResetRosterFilters, onOpenFilters }) {
-  const { nameFilter, setNameFilter, statusFilter, setStatusFilter, busFilter, setBusFilter, activityPreset, setActivityPreset } =
-    rosterControls;
-
-  const allBuses = React.useMemo(
-    () =>
-      Array.from(
-        new Set(
-          pairs.flatMap((pair) => pair.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None')
-        )
-      ).sort(),
-    [pairs]
-  );
-
-  return (
-    <Stack spacing={1.5}>
-      <RosterToolbar
-        activityPreset={activityPreset}
-        onActivityPresetChange={setActivityPreset}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        nameFilter={nameFilter}
-        onNameFilterChange={setNameFilter}
-        busFilter={busFilter}
-        onBusFilterChange={setBusFilter}
-        busOptions={allBuses}
-        onOpenFilters={onOpenFilters}
-        activeSecondaryFilterCount={0}
-      />
-      <RosterResultStrip
-        filteredCount={0}
-        onClear={onResetRosterFilters}
-        noGuardianOnly={rosterControls.noGuardianOnly}
-        onNoGuardianToggle={() => rosterControls.setNoGuardianOnly((current) => !current)}
-        busFilter={busFilter}
-        onBusFilterClear={() => setBusFilter('all')}
-        crewFilter={rosterControls.crewFilter}
-        onCrewFilterClear={() => rosterControls.setCrewFilter('all')}
-        assignedCallerFilter={rosterControls.assignedCallerFilter}
-        onCallerFilterClear={() => rosterControls.setAssignedCallerFilter('all')}
-      />
-    </Stack>
   );
 }

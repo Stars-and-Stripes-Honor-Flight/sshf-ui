@@ -1,77 +1,78 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Collapse from '@mui/material/Collapse';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import Link from '@mui/material/Link';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import CircularProgress from '@mui/material/CircularProgress';
-import Alert from '@mui/material/Alert';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import TableContainer from '@mui/material/TableContainer';
-import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
-import MenuItem from '@mui/material/MenuItem';
-import Menu from '@mui/material/Menu';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { ArrowLeft as ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr/ArrowLeft';
+import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
+import { Car as CarIcon } from '@phosphor-icons/react/dist/ssr/Car';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 import { CaretUp as CaretUpIcon } from '@phosphor-icons/react/dist/ssr/CaretUp';
-import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
-import { Car as CarIcon } from '@phosphor-icons/react/dist/ssr/Car';
-import { Users as UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
-import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
-import { Phone as PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
 import { DotsThreeVertical as MoreVertIcon } from '@phosphor-icons/react/dist/ssr/DotsThreeVertical';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
+import { Phone as PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
+import { Users as UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
-import { usePermissions } from '@/hooks/use-permissions';
 import { dayjs } from '@/lib/dayjs';
-import { formatFlightNameForDisplay } from '@/lib/flights';
-import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
+import { formatFlightNameForDisplay } from '@/lib/flights';
+import { useNavigationBack } from '@/hooks/use-navigation-back';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { toast } from '@/components/core/toaster';
+import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
+import { ACTIVITY_PRESETS, loadSavedPreset, savePreset } from '@/components/main/flight/column-configs';
 import { FlightDetailsLayout } from '@/components/main/flight/flight-details-layout';
 import { FlightExportMenu } from '@/components/main/flight/flight-export-menu';
-import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
-import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
-import { ACTIVITY_PRESETS, loadSavedPreset, savePreset } from '@/components/main/flight/column-configs';
-import { flightHasBothPlanes } from '@/components/main/flight/roster-helpers';
-import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
-import { useNavigationBack } from '@/hooks/use-navigation-back';
-import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
-import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import {
-  loadFlightRosterControls,
-  saveFlightRosterControls,
-  resetFlightRosterControls,
   CREW_POSITION_OPTIONS,
   DEFAULT_ROSTER_CONTROLS,
+  loadFlightRosterControls,
+  resetFlightRosterControls,
+  saveFlightRosterControls,
 } from '@/components/main/flight/flight-roster-controls-storage';
+import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
+import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
 import {
   beginRosterControlsHydrate,
   createInitialRosterPersistCoordinatorState,
   evaluateRosterControlsPersist,
 } from '@/components/main/flight/roster-controls-persist-coordinator';
+import { flightHasBothPlanes } from '@/components/main/flight/roster-helpers';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 
 function FlightDetailsPage() {
   const { can } = usePermissions();
@@ -81,7 +82,7 @@ function FlightDetailsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const flightId = searchParams.get('id');
-  
+
   const [flightData, setFlightData] = React.useState(null);
   const [flightDocument, setFlightDocument] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
@@ -107,7 +108,7 @@ function FlightDetailsPage() {
     onNavigate: baseHandleGoBack,
     entityType: 'flight',
   });
-  
+
   // Filter states
   const [nameFilter, setNameFilter] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all'); // all, ok, issues, nofly
@@ -127,7 +128,7 @@ function FlightDetailsPage() {
   const [addingAssignments, setAddingAssignments] = React.useState(false);
   const rosterPersistCoordinatorRef = React.useRef(createInitialRosterPersistCoordinatorState());
   const activityPresetPersistRef = React.useRef(createInitialRosterPersistCoordinatorState());
-  
+
   const [showCompleteFlightDialog, setShowCompleteFlightDialog] = React.useState(false);
   const [completingFlight, setCompletingFlight] = React.useState(false);
 
@@ -135,7 +136,7 @@ function FlightDetailsPage() {
   const [showBusMismatchDialog, setShowBusMismatchDialog] = React.useState(false);
   const [busMismatchFixes, setBusMismatchFixes] = React.useState([]);
   const [fixingBusMismatches, setFixingBusMismatches] = React.useState(false);
-  
+
   // Redirect to search-flights if no ID is provided
   React.useEffect(() => {
     if (!flightId) {
@@ -221,14 +222,14 @@ function FlightDetailsPage() {
   const handlePreviewBusMismatchFixes = () => {
     // Calculate all bus mismatch fixes
     const fixes = (flightData?.pairs || [])
-      .filter(pair => pair.busMismatch)
-      .map(pair => {
-        const veteran = pair.people.find(p => p.type === 'Veteran');
-        const guardian = pair.people.find(p => p.type === 'Guardian');
-        
+      .filter((pair) => pair.busMismatch)
+      .map((pair) => {
+        const veteran = pair.people.find((p) => p.type === 'Veteran');
+        const guardian = pair.people.find((p) => p.type === 'Guardian');
+
         // Fix strategy: assign guardian's bus to veteran (or vice versa if veteran's bus is "None")
         const newBus = veteran?.bus === 'None' ? guardian?.bus : veteran?.bus;
-        
+
         return {
           pairId: pair.pairId,
           veteranId: veteran?.id,
@@ -240,7 +241,7 @@ function FlightDetailsPage() {
           newBus: newBus || 'None',
         };
       });
-    
+
     setBusMismatchFixes(fixes);
     setShowBusMismatchDialog(true);
   };
@@ -283,17 +284,12 @@ function FlightDetailsPage() {
     // Load the saved column layout, then skip the first persist so the default
     // Ops value is not written over localStorage. Strict mode runs this effect
     // twice; the coordinator keeps both passes from saving until state updates.
-    activityPresetPersistRef.current = beginRosterControlsHydrate(
-      activityPresetPersistRef.current
-    );
+    activityPresetPersistRef.current = beginRosterControlsHydrate(activityPresetPersistRef.current);
     setActivityPreset(loadSavedPreset());
   }, []);
 
   React.useEffect(() => {
-    const evaluation = evaluateRosterControlsPersist(
-      activityPresetPersistRef.current,
-      'activity-preset'
-    );
+    const evaluation = evaluateRosterControlsPersist(activityPresetPersistRef.current, 'activity-preset');
     activityPresetPersistRef.current = evaluation.state;
     if (!evaluation.shouldPersist) {
       return;
@@ -307,9 +303,7 @@ function FlightDetailsPage() {
       return;
     }
 
-    rosterPersistCoordinatorRef.current = beginRosterControlsHydrate(
-      rosterPersistCoordinatorRef.current
-    );
+    rosterPersistCoordinatorRef.current = beginRosterControlsHydrate(rosterPersistCoordinatorRef.current);
 
     const savedControls = loadFlightRosterControls(flightId);
     setNameFilter(savedControls.nameFilter);
@@ -322,7 +316,7 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(savedControls.trainingTypeFilter);
     setTrainingGuardiansFocus(savedControls.trainingGuardiansFocus);
     setMissingMailOnly(savedControls.missingMailOnly);
-    setSortBy(savedControls.sortBy);
+    setSortBy('name');
   }, [flightId]);
 
   const persistRosterControls = React.useCallback(
@@ -331,10 +325,7 @@ function FlightDetailsPage() {
         return;
       }
 
-      const evaluation = evaluateRosterControlsPersist(
-        rosterPersistCoordinatorRef.current,
-        flightId
-      );
+      const evaluation = evaluateRosterControlsPersist(rosterPersistCoordinatorRef.current, flightId);
       rosterPersistCoordinatorRef.current = evaluation.state;
 
       if (!evaluation.shouldPersist) {
@@ -348,21 +339,46 @@ function FlightDetailsPage() {
         crewFilter,
         planeFilter,
         assignedCallerFilter,
-        sortBy,
+        sortBy: 'name',
         noGuardianOnly,
         trainingTypeFilter,
         trainingGuardiansFocus,
         missingMailOnly,
       });
     },
-    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly]
+    [
+      flightId,
+      statusFilter,
+      busFilter,
+      crewFilter,
+      planeFilter,
+      assignedCallerFilter,
+      sortBy,
+      noGuardianOnly,
+      trainingTypeFilter,
+      trainingGuardiansFocus,
+      missingMailOnly,
+    ]
   );
 
   // Persist roster controls when values change. The coordinator skips the first persist
   // pass after hydrate so pending setState does not overwrite saved localStorage.
   React.useEffect(() => {
     persistRosterControls(nameFilter);
-  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, persistRosterControls]);
+  }, [
+    flightId,
+    statusFilter,
+    busFilter,
+    crewFilter,
+    planeFilter,
+    assignedCallerFilter,
+    sortBy,
+    noGuardianOnly,
+    trainingTypeFilter,
+    trainingGuardiansFocus,
+    missingMailOnly,
+    persistRosterControls,
+  ]);
 
   // Debounce name filter persistence while typing
   React.useEffect(() => {
@@ -393,89 +409,92 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(defaults.trainingTypeFilter);
     setTrainingGuardiansFocus(defaults.trainingGuardiansFocus);
     setMissingMailOnly(defaults.missingMailOnly);
-    setSortBy(defaults.sortBy);
+    setSortBy('name');
     rosterPersistCoordinatorRef.current = {
       skipNextPersist: false,
       hydratedFlightId: flightId,
     };
   }, [flightId]);
 
-  const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
-    try {
-      // Handle seat updates using dedicated endpoints
-      if (updates.flight?.seat !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranSeat(personId, updates.flight.seat);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianSeat(personId, updates.flight.seat);
-        }
-      } else if (updates.apparel_shirt_size !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelShirtSize(personId, updates.apparel_shirt_size);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelShirtSize(personId, updates.apparel_shirt_size);
-        }
-      } else if (updates.apparel_jacket_size !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelJacketSize(personId, updates.apparel_jacket_size);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelJacketSize(personId, updates.apparel_jacket_size);
-        }
-      } else if (updates.apparel_notes !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelNotes(personId, updates.apparel_notes);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelNotes(personId, updates.apparel_notes);
-        }
-      } else if (updates.flight_waiver !== undefined) {
-        if (personType === 'Guardian') {
-          await api.updateGuardianWaiver(personId, updates.flight_waiver);
-        }
-      } else if (updates.flight_training_see_doc !== undefined) {
-        if (personType === 'Guardian') {
-          await api.updateGuardianTrainingSeeDoc(personId, updates.flight_training_see_doc);
-        }
-      } else if (updates.mail_call_received !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallReceived(personId, updates.mail_call_received);
-        }
-      } else if (updates.mail_call_adopt !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallAdopt(personId, updates.mail_call_adopt);
-        }
-      } else if (updates.mail_call_notes !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallNotes(personId, updates.mail_call_notes);
-        }
-      } else {
-        // Handle other updates (bus, call.assigned_to, etc.) by fetching full person and merging
-        let fullPerson;
-        if (personType === 'Veteran') {
-          fullPerson = await api.getVeteran(personId);
-        } else if (personType === 'Guardian') {
-          fullPerson = await api.getGuardian(personId);
-        }
+  const handleUpdatePerson = React.useCallback(
+    async (personId, personType, updates) => {
+      try {
+        // Handle seat updates using dedicated endpoints
+        if (updates.flight?.seat !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranSeat(personId, updates.flight.seat);
+          } else if (personType === 'Guardian') {
+            await api.updateGuardianSeat(personId, updates.flight.seat);
+          }
+        } else if (updates.apparel_shirt_size !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranApparelShirtSize(personId, updates.apparel_shirt_size);
+          } else if (personType === 'Guardian') {
+            await api.updateGuardianApparelShirtSize(personId, updates.apparel_shirt_size);
+          }
+        } else if (updates.apparel_jacket_size !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranApparelJacketSize(personId, updates.apparel_jacket_size);
+          } else if (personType === 'Guardian') {
+            await api.updateGuardianApparelJacketSize(personId, updates.apparel_jacket_size);
+          }
+        } else if (updates.apparel_notes !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranApparelNotes(personId, updates.apparel_notes);
+          } else if (personType === 'Guardian') {
+            await api.updateGuardianApparelNotes(personId, updates.apparel_notes);
+          }
+        } else if (updates.flight_waiver !== undefined) {
+          if (personType === 'Guardian') {
+            await api.updateGuardianWaiver(personId, updates.flight_waiver);
+          }
+        } else if (updates.flight_training_see_doc !== undefined) {
+          if (personType === 'Guardian') {
+            await api.updateGuardianTrainingSeeDoc(personId, updates.flight_training_see_doc);
+          }
+        } else if (updates.mail_call_received !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranMailCallReceived(personId, updates.mail_call_received);
+          }
+        } else if (updates.mail_call_adopt !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranMailCallAdopt(personId, updates.mail_call_adopt);
+          }
+        } else if (updates.mail_call_notes !== undefined) {
+          if (personType === 'Veteran') {
+            await api.updateVeteranMailCallNotes(personId, updates.mail_call_notes);
+          }
+        } else {
+          // Handle other updates (bus, call.assigned_to, etc.) by fetching full person and merging
+          let fullPerson;
+          if (personType === 'Veteran') {
+            fullPerson = await api.getVeteran(personId);
+          } else if (personType === 'Guardian') {
+            fullPerson = await api.getGuardian(personId);
+          }
 
-        const payload = buildPersonUpdatePayload(fullPerson, updates, personType);
+          const payload = buildPersonUpdatePayload(fullPerson, updates, personType);
 
-        if (personType === 'Veteran') {
-          await api.updateVeteran(personId, payload);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardian(personId, payload);
+          if (personType === 'Veteran') {
+            await api.updateVeteran(personId, payload);
+          } else if (personType === 'Guardian') {
+            await api.updateGuardian(personId, payload);
+          }
         }
+        // Refresh data after update
+        const [detailsData, newAssignmentData] = await Promise.all([
+          api.getFlightDetails(flightId),
+          api.getFlightAssignments(flightId),
+        ]);
+        setFlightData(detailsData);
+        setAssignmentData(newAssignmentData);
+      } catch (error) {
+        console.error('Failed to update person:', error);
+        throw error;
       }
-      // Refresh data after update
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
-    } catch (error) {
-      console.error('Failed to update person:', error);
-      throw error;
-    }
-  }, [flightId]);
+    },
+    [flightId]
+  );
 
   const handlePairingComplete = React.useCallback(async () => {
     try {
@@ -542,11 +561,9 @@ function FlightDetailsPage() {
   const showPlaneFilter = flightHasBothPlanes(pairs);
   const effectivePlaneFilter = showPlaneFilter ? planeFilter : 'all';
   // Same boolean the flight list reads from the flight document.
-  const isCompleted =
-    flightDocument?.completed === true || flightDocument?.completed === 'true';
+  const isCompleted = flightDocument?.completed === true || flightDocument?.completed === 'true';
 
-  const flightDateForComplete =
-    flightDocument?.flight_date ?? flight?.flight_date ?? flightData?.flight?.flight_date;
+  const flightDateForComplete = flightDocument?.flight_date ?? flight?.flight_date ?? flightData?.flight?.flight_date;
   const completeFlightDateHelpId = 'complete-flight-date-help';
   let completeFlightEnabled = false;
   let completeFlightDateHelp = '';
@@ -568,7 +585,7 @@ function FlightDetailsPage() {
       component="main"
       sx={{
         flexGrow: 1,
-        py: 1
+        py: 1,
       }}
     >
       <Box
@@ -581,19 +598,18 @@ function FlightDetailsPage() {
         }}
       >
         <Stack spacing={4}>
-
           {loading && (
             <Box display="flex" justifyContent="center" my={4}>
               <CircularProgress />
             </Box>
           )}
-          
+
           {error && (
             <Alert severity="error" sx={{ mt: 2 }}>
               {error}
             </Alert>
           )}
-          
+
           {!error && flightId && (
             <>
               {/* Flight Header */}
@@ -602,9 +618,7 @@ function FlightDetailsPage() {
                   <AirplaneTiltIcon size={32} weight="fill" />
                   <Box sx={{ flex: 1 }}>
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
-                      <Typography variant="h4">
-                        {formatFlightNameForDisplay(displayFlight.name)}
-                      </Typography>
+                      <Typography variant="h4">{formatFlightNameForDisplay(displayFlight.name)}</Typography>
                       <Chip
                         label={isCompleted ? 'Completed' : 'Active'}
                         color={isCompleted ? 'info' : 'success'}
@@ -622,54 +636,65 @@ function FlightDetailsPage() {
               </div>
 
               {/* Seats Available Card */}
-              {flight ? (() => {
-                // Count total participants (each pair can have 1 or 2 people)
-                const totalParticipants = pairs.reduce((sum, pair) => sum + pair.people.length, 0);
-                const seatsAvailable = flight.capacity - totalParticipants;
-                const occupancyPercentage = Math.round((totalParticipants / flight.capacity) * 100);
-                
-                return (
-                  <Card>
-                    <CardContent>
-                      <Stack spacing={2}>
-                        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                          <Box>
-                            <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
-                              Seat Availability
-                            </Typography>
-                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                              {seatsAvailable} / {flight.capacity} seats available
-                            </Typography>
-                          </Box>
-                          <Box sx={{ textAlign: 'right' }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {occupancyPercentage}% Full
-                            </Typography>
-                          </Box>
-                        </Stack>
-                        <Box
-                          sx={{
-                            width: '100%',
-                            height: 8,
-                            borderRadius: 1,
-                            backgroundColor: 'var(--mui-palette-background-level1)',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              height: '100%',
-                              width: `${occupancyPercentage}%`,
-                              backgroundColor: occupancyPercentage < 50 ? 'var(--mui-palette-error-main)' : occupancyPercentage < 85 ? 'var(--mui-palette-warning-main)' : 'var(--mui-palette-success-main)',
-                              transition: 'width 0.3s ease',
-                            }}
-                          />
-                        </Box>
-                      </Stack>
-                    </CardContent>
-                  </Card>
-                );
-              })() : null}
+              {flight
+                ? (() => {
+                    // Count total participants (each pair can have 1 or 2 people)
+                    const totalParticipants = pairs.reduce((sum, pair) => sum + pair.people.length, 0);
+                    const seatsAvailable = flight.capacity - totalParticipants;
+                    const occupancyPercentage = Math.round((totalParticipants / flight.capacity) * 100);
+
+                    return (
+                      <Card>
+                        <CardContent>
+                          <Stack spacing={2}>
+                            <Stack
+                              direction="row"
+                              spacing={2}
+                              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+                            >
+                              <Box>
+                                <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
+                                  Seat Availability
+                                </Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                  {seatsAvailable} / {flight.capacity} seats available
+                                </Typography>
+                              </Box>
+                              <Box sx={{ textAlign: 'right' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                  {occupancyPercentage}% Full
+                                </Typography>
+                              </Box>
+                            </Stack>
+                            <Box
+                              sx={{
+                                width: '100%',
+                                height: 8,
+                                borderRadius: 1,
+                                backgroundColor: 'var(--mui-palette-background-level1)',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <Box
+                                sx={{
+                                  height: '100%',
+                                  width: `${occupancyPercentage}%`,
+                                  backgroundColor:
+                                    occupancyPercentage < 50
+                                      ? 'var(--mui-palette-error-main)'
+                                      : occupancyPercentage < 85
+                                        ? 'var(--mui-palette-warning-main)'
+                                        : 'var(--mui-palette-success-main)',
+                                  transition: 'width 0.3s ease',
+                                }}
+                              />
+                            </Box>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    );
+                  })()
+                : null}
 
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
                 <GuardianListPrintButton
@@ -700,10 +725,10 @@ function FlightDetailsPage() {
                       <span>
                         <Button
                           variant="outlined"
-                          size="small"
                           disabled={!completeFlightEnabled || stopsDirty}
                           aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
                           onClick={() => setShowCompleteFlightDialog(true)}
+                          sx={TOUCH_TARGET_SX}
                         >
                           Complete Flight
                         </Button>
@@ -723,7 +748,6 @@ function FlightDetailsPage() {
                 isCompleted={isCompleted}
                 canWriteRecords={canWriteRecords}
                 canManageFlights={canManageFlights}
-                stopsDirty={stopsDirty}
                 onStopsSaved={setFlightDocument}
                 onStopsDirtyChange={setStopsDirty}
                 onOpenAddAssignment={() => setShowAddAssignmentDialog(true)}
@@ -749,7 +773,7 @@ function FlightDetailsPage() {
                   setTrainingGuardiansFocus,
                   missingMailOnly,
                   setMissingMailOnly,
-                  sortBy,
+                  sortBy: 'name',
                   activityPreset,
                   setActivityPreset,
                   showPlaneFilter,
@@ -770,20 +794,15 @@ function FlightDetailsPage() {
                 <DialogTitle>Complete Flight</DialogTitle>
                 <DialogContent>
                   <Typography variant="body2" sx={{ pt: 1 }}>
-                    Mark <strong>{formatFlightNameForDisplay(displayFlight.name)}</strong> as completed?
-                    All people with Active status on this flight will become Flown, and the flight
-                    will be marked completed.
+                    Mark <strong>{formatFlightNameForDisplay(displayFlight.name)}</strong> as completed? All people with
+                    Active status on this flight will become Flown, and the flight will be marked completed.
                   </Typography>
                 </DialogContent>
                 <DialogActions>
                   <Button onClick={() => setShowCompleteFlightDialog(false)} disabled={completingFlight}>
                     Cancel
                   </Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleConfirmCompleteFlight}
-                    disabled={completingFlight}
-                  >
+                  <Button variant="contained" onClick={handleConfirmCompleteFlight} disabled={completingFlight}>
                     {completingFlight ? 'Completing…' : 'Complete Flight'}
                   </Button>
                 </DialogActions>
@@ -816,11 +835,7 @@ function FlightDetailsPage() {
                   <Button onClick={() => setShowAddAssignmentDialog(false)} disabled={addingAssignments}>
                     Cancel
                   </Button>
-                  <Button
-                    onClick={handleAddAssignments}
-                    variant="contained"
-                    disabled={addingAssignments}
-                  >
+                  <Button onClick={handleAddAssignments} variant="contained" disabled={addingAssignments}>
                     {addingAssignments ? 'Adding...' : 'Add'}
                   </Button>
                 </DialogActions>
@@ -840,15 +855,31 @@ function FlightDetailsPage() {
                   {busMismatchFixes.length > 0 ? (
                     <Stack spacing={2}>
                       <Alert severity="info">
-                        This will reassign {busMismatchFixes.length} pair{busMismatchFixes.length !== 1 ? 's' : ''} to match bus assignments.
+                        This will reassign {busMismatchFixes.length} pair{busMismatchFixes.length !== 1 ? 's' : ''} to
+                        match bus assignments.
                       </Alert>
                       <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                         Changes to be made:
                       </Typography>
-                      <Box sx={{ maxHeight: 300, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1, p: 2 }}>
+                      <Box
+                        sx={{
+                          maxHeight: 300,
+                          overflow: 'auto',
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          borderRadius: 1,
+                          p: 2,
+                        }}
+                      >
                         <Stack spacing={2}>
                           {busMismatchFixes.map((fix, index) => (
-                            <Box key={fix.pairId} sx={{ pb: 1.5, '&:not(:last-child)': { borderBottom: '1px solid', borderColor: 'divider' } }}>
+                            <Box
+                              key={fix.pairId}
+                              sx={{
+                                pb: 1.5,
+                                '&:not(:last-child)': { borderBottom: '1px solid', borderColor: 'divider' },
+                              }}
+                            >
                               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                                 Pair {index + 1}: {fix.veteranName} & {fix.guardianName}
                               </Typography>
@@ -897,7 +928,6 @@ function FlightDetailsPage() {
                   )}
                 </DialogActions>
               </Dialog>
-
             </>
           )}
           <UnsavedChangesDialog
@@ -914,7 +944,13 @@ function FlightDetailsPage() {
 
 export default function Page() {
   return (
-    <React.Suspense fallback={<Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}><CircularProgress /></Box>}>
+    <React.Suspense
+      fallback={
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      }
+    >
       <FlightDetailsPage />
     </React.Suspense>
   );

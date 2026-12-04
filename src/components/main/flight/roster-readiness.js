@@ -1,6 +1,6 @@
 import * as React from 'react';
-import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
 import { getPairStatusIssues, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 
@@ -9,27 +9,40 @@ import { getPairStatusIssues, veteranHasNoGuardian } from '@/components/main/fli
  * @returns {{ primary: string, extraCount: number }}
  */
 export function getRosterReadiness(pair) {
-  const tagged = [];
+  const labels = [];
+  const usedIds = new Set();
 
   if (veteranHasNoGuardian(pair)) {
-    tagged.push('Needs guardian');
+    labels.push('Needs guardian');
+    usedIds.add('noGuardian');
   }
   if (pair.busMismatch) {
-    tagged.push('Bus mismatch');
+    labels.push('Bus mismatch');
+    usedIds.add('busMismatch');
   }
 
-  const mailIssue = getPairStatusIssues(pair).find((issue) => issue.id === 'veteranMissingMail');
+  const allIssues = getPairStatusIssues(pair);
+  const mailIssue = allIssues.find((issue) => issue.id === 'veteranMissingMail');
   if (mailIssue) {
-    tagged.push(mailIssue.label);
+    labels.push(mailIssue.label);
+    usedIds.add(mailIssue.id);
   }
 
-  if (tagged.length === 0) {
+  for (const issue of allIssues) {
+    if (usedIds.has(issue.id)) {
+      continue;
+    }
+    labels.push(issue.label);
+    usedIds.add(issue.id);
+  }
+
+  if (labels.length === 0) {
     return { primary: 'Ready', extraCount: 0 };
   }
 
   return {
-    primary: tagged[0],
-    extraCount: Math.max(0, tagged.length - 1),
+    primary: labels[0],
+    extraCount: Math.max(0, labels.length - 1),
   };
 }
 
