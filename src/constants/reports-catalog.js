@@ -15,7 +15,7 @@ export const REPORT_GROUPS = [
   {
     group: 'Flight Day',
     reports: [
-      { id: 'flight-packet', title: 'Flight Packet', formats: ['pdf', 'csv'] },
+      { id: 'flight-packet', title: 'Flight Packet', formats: ['pdf'] },
       { id: 'tour-lead', title: 'Tour Lead', formats: ['csv'] },
     ],
   },

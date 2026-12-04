@@ -1,13 +1,14 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
-import { field } from '@/components/main/shared/__tests__/grid-size';
+import { field, generatedCssFor } from '@/components/main/shared/__tests__/grid-size';
 import { EssentialInfoSection } from '../essential-info-section';
 
 describe('Guardian essential section layout (#338)', () => {
-  function renderSection() {
+  function renderSection(mode = 'light') {
     function Harness() {
       const { control } = useForm({
         defaultValues: {
@@ -34,7 +35,11 @@ describe('Guardian essential section layout (#338)', () => {
         />
       );
     }
-    return render(<Harness />);
+    return render(
+      <ThemeProvider theme={createTheme({ palette: { mode } })}>
+        <Harness />
+      </ThemeProvider>
+    );
   }
 
   test('labels the training checkbox Training See Medical', () => {
@@ -72,6 +77,38 @@ describe('Guardian essential section layout (#338)', () => {
     const trainingNotes = field(container, 'flight.training_notes');
     expect(status.compareDocumentPosition(flightWell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(flightWell.compareDocumentPosition(trainingNotes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('uses dark-theme colors for checkbox wells', () => {
+    renderSection('dark');
+    const well = screen.getByTestId('medical-toggle-well');
+    expect(getComputedStyle(well).backgroundColor).not.toBe('rgb(249, 250, 251)');
+  });
+
+  test('wraps physical-capability checkbox rows', () => {
+    renderSection();
+    const row = screen.getByText('Can Push Wheelchair').closest('.MuiStack-root');
+    expect(row).toHaveStyle({ flexWrap: 'wrap' });
+  });
+
+  test('uses responsive checkbox tap targets', () => {
+    renderSection();
+    const checkbox = screen.getByRole('checkbox', { name: 'Can Push Wheelchair' });
+    const css = generatedCssFor(checkbox.closest('.MuiCheckbox-root'));
+    expect(css).toMatch(/min-height:\s*44px/);
+    expect(css).toMatch(/min-width:\s*44px/);
+    expect(css).toMatch(/min-height:\s*40px/);
+    expect(css).toMatch(/min-width:\s*40px/);
+  });
+
+  test('gives section jump targets responsive scroll margins', () => {
+    const { container } = renderSection();
+
+    for (const id of ['medical-section', 'flight-section']) {
+      const css = generatedCssFor(container.querySelector(`#${id}`));
+      expect(css).toMatch(/scroll-margin-top:\s*136px/);
+      expect(css).toMatch(/scroll-margin-top:\s*132px/);
+    }
   });
 
   test('uses flat outlined cards instead of nested elevation', () => {

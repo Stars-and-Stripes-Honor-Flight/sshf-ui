@@ -83,7 +83,11 @@ export function ContactInfoSection({
       />
 
       {/* Emergency Contact Card */}
-      <Card id="emergency-contact-section" elevation={2}>
+      <Card
+        id="emergency-contact-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
@@ -373,6 +377,7 @@ export function ContactInfoSection({
           errors={errors}
           cardId="guardian-pairing"
           cardRef={guardianPairingRef}
+          sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
           title="Guardian Pairing Information"
           icon={Users}
           pairingType="guardian"

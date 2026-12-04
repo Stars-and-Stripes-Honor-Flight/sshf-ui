@@ -40,7 +40,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 ### 4. Detail forms and section cards
 - Use MUI 6 `Grid2` with `size={{ xs, md }}` only, including inside `gridProps`. `Grid2` silently ignores legacy `xs`/`md` props.
 - Use uniform 40px inputs (`size="small"`) via the shared wrappers. Use flat single-border cards; never nest `elevation={2}` cards.
-- Lay out each section in 3 bands: a 12-column field grid (codes 2–3 columns, medium fields 4–6), a `#f9fafb` toggle well, then full-width Notes (3–4 rows).
+- Lay out each section in 3 bands: a 12-column field grid (codes 2–3 columns, medium fields 4–6), a theme-aware soft toggle well (`#f9fafb` in light mode), then full-width Notes (3–4 rows).
 - Add sticky section jump links and scroll-to-first-error on long forms. Use stepped segmented selectors for discrete scales.
 - Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, `FormSectionHeader`, and `PersonalInformationCard` for create and edit.
 - Guard every create and edit form with `useUnsavedChanges` (`@/hooks/use-unsaved-changes`) and `UnsavedChangesDialog` (`@/components/core/unsaved-changes-dialog`).
@@ -53,7 +53,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 ### 6. Mobile-first and responsive (390px)
 - Stack inputs full width. Add a sticky bottom Save/Cancel bar on long forms.
 - Use bottom-sheet Filters on list and roster screens, and stacked cards for dense tables.
-- Make tap targets at least 44px. Allow no horizontal page overflow. Mockups show both 1280×800 and 390×844.
+- Make tap targets at least 44px on mobile (desktop checkbox targets may be 40px). Allow no horizontal page overflow. Mockups show both 1280×800 and 390×844.
 
 ### 7. States, copy, and accessibility
 - Show consistent loading skeletons, empty states with a next action, and plain, safe error banners.

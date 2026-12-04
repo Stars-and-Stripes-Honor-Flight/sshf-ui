@@ -1,12 +1,19 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
 import { EssentialInfoSection } from '../essential-info-section';
-import { expectDesktopSpan, expectStackedFullWidth, field, inputRoot } from '@/components/main/shared/__tests__/grid-size';
+import {
+  expectDesktopSpan,
+  expectStackedFullWidth,
+  field,
+  generatedCssFor,
+  inputRoot,
+} from '@/components/main/shared/__tests__/grid-size';
 
-function renderSection() {
+function renderSection(mode = 'light') {
   function Harness() {
     const { control } = useForm({
       defaultValues: {
@@ -41,7 +48,11 @@ function renderSection() {
     );
   }
 
-  return render(<Harness />);
+  return render(
+    <ThemeProvider theme={createTheme({ palette: { mode } })}>
+      <Harness />
+    </ThemeProvider>
+  );
 }
 
 describe('Veteran essential section layout (#338)', () => {
@@ -122,5 +133,27 @@ describe('Veteran essential section layout (#338)', () => {
     expect(inputRoot(level)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(inputRoot(field(container, 'medical.food_restriction'))).not.toHaveClass('MuiInputBase-sizeSmall');
     expectDesktopSpan(field(container, 'medical.food_restriction'), { min: 2, max: 3 });
+  });
+
+  test('uses dark-theme colors for checkbox wells', () => {
+    renderSection('dark');
+    const well = screen.getByTestId('medical-toggle-well');
+    expect(getComputedStyle(well).backgroundColor).not.toBe('rgb(249, 250, 251)');
+  });
+
+  test('uses responsive checkbox tap targets and section jump margins', () => {
+    const { container } = renderSection();
+    const checkbox = screen.getByRole('checkbox', { name: 'Cane' });
+    const checkboxCss = generatedCssFor(checkbox.closest('.MuiCheckbox-root'));
+    expect(checkboxCss).toMatch(/min-height:\s*44px/);
+    expect(checkboxCss).toMatch(/min-width:\s*44px/);
+    expect(checkboxCss).toMatch(/min-height:\s*40px/);
+    expect(checkboxCss).toMatch(/min-width:\s*40px/);
+
+    for (const id of ['medical-section', 'flight-section']) {
+      const css = generatedCssFor(container.querySelector(`#${id}`));
+      expect(css).toMatch(/scroll-margin-top:\s*136px/);
+      expect(css).toMatch(/scroll-margin-top:\s*132px/);
+    }
   });
 });

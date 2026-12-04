@@ -58,7 +58,11 @@ export function ContactInfoSection({
       <AddressInformationCard control={control} errors={errors} emailGridProps={{ xs: 12 }} disabled={disabled} />
 
       {/* Emergency Contact Card */}
-      <Card id="emergency-contact-section" elevation={2}>
+      <Card
+        id="emergency-contact-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
@@ -130,6 +134,7 @@ export function ContactInfoSection({
         errors={errors}
         cardId="veteran-pairings"
         cardRef={veteranPairingsRef}
+        sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
         title="Veteran Pairing Information"
         icon={Users}
         pairingType="veteran"

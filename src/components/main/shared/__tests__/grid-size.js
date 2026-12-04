@@ -45,3 +45,25 @@ export function expectDesktopSpan(element, { min, max }) {
   expect(columns).toBeLessThanOrEqual(max);
   return item;
 }
+
+export function generatedCssFor(element) {
+  const selectors = Array.from(element.classList, (className) => `.${className}`);
+  const matchingRules = [];
+
+  function collectRules(rules) {
+    for (const rule of rules) {
+      if (rule.selectorText && selectors.some((selector) => rule.selectorText.includes(selector))) {
+        matchingRules.push(rule.cssText);
+      }
+      if (rule.cssRules) {
+        collectRules(rule.cssRules);
+      }
+    }
+  }
+
+  for (const styleSheet of document.styleSheets) {
+    collectRules(styleSheet.cssRules);
+  }
+
+  return matchingRules.join('\n');
+}

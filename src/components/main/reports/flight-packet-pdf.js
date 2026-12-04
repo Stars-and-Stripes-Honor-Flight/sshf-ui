@@ -23,6 +23,7 @@ export function downloadPdfBlob(blob, { fileName: name, targetWindow } = {}) {
   const url = URL.createObjectURL(blob);
 
   if (targetWindow && !targetWindow.closed) {
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
     targetWindow.location.href = url;
     return;
   }

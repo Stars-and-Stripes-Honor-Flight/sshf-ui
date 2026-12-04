@@ -16,7 +16,10 @@ export function defaultUpcomingFlightId(flights, now = new Date()) {
     if (!flight?.flight_date) {
       continue;
     }
-    const time = new Date(flight.flight_date).getTime();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(flight.flight_date);
+    const time = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])).getTime()
+      : new Date(flight.flight_date).getTime();
     if (Number.isNaN(time) || time < cutoff) {
       continue;
     }

@@ -259,7 +259,7 @@ describe('Reports page (#341)', () => {
     expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
   });
 
-  test('lists the four reports in groups with PDF and CSV badges', async () => {
+  test('shows a PDF badge for Flight Packet and CSV badges for the other reports', async () => {
     const user = setupUser();
     renderPage();
 
@@ -273,8 +273,8 @@ describe('Reports page (#341)', () => {
 
     const packet = screen.getByRole('option', { name: /flight packet/i });
     expect(packet).toHaveTextContent('PDF');
-    expect(packet).toHaveTextContent('CSV');
     expect(within(packet).queryByText(/^PDF$/)).toBeInTheDocument();
+    expect(within(packet).queryByText(/^CSV$/)).not.toBeInTheDocument();
 
     const tour = screen.getByRole('option', { name: /tour lead/i });
     expect(tour).toHaveTextContent('CSV');
@@ -314,23 +314,20 @@ describe('Reports page (#341)', () => {
     expectDesktopInput(screen.getByRole('combobox', { name: 'Flight' }));
   });
 
-  test('uses full-width 44px export buttons on a phone', async () => {
+  test('uses a full-width 44px PDF export button on a phone for Flight Packet', async () => {
     setViewport(true);
     const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
 
-    for (const button of [
-      screen.getByRole('button', { name: /export pdf/i }),
-      screen.getByRole('button', { name: /export csv/i }),
-    ]) {
-      expect(button).toHaveClass('MuiButton-fullWidth');
-      expect(button).not.toHaveClass('MuiButton-sizeSmall');
-      expect(window.getComputedStyle(button).getPropertyValue('--Button-minHeight').trim()).toBe('44px');
-    }
+    const button = screen.getByRole('button', { name: /export pdf/i });
+    expect(button).toHaveClass('MuiButton-fullWidth');
+    expect(button).not.toHaveClass('MuiButton-sizeSmall');
+    expect(window.getComputedStyle(button).getPropertyValue('--Button-minHeight').trim()).toBe('44px');
+    expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument();
   });
 
-  test('after Flight Packet, shows its description, the next upcoming flight, and PDF plus CSV', async () => {
+  test('after Flight Packet, shows its description, the next upcoming flight, and PDF only', async () => {
     const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
@@ -339,7 +336,7 @@ describe('Reports page (#341)', () => {
     expect(screen.getByText(/defaults to the next upcoming flight/i)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Flight' })).toHaveTextContent(/May 2027/);
     expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^All$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /print/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -407,7 +404,7 @@ describe('Reports page (#341)', () => {
     expect(screen.queryByRole('link', { name: /ad-hoc query/i })).not.toBeInTheDocument();
   });
 
-  test.each(['Flight Packet', 'Tour Lead', 'Flight Roster', 'Call Center Follow-up'])(
+  test.each(['Tour Lead', 'Flight Roster', 'Call Center Follow-up'])(
     '%s hides Export CSV until a flight is selected',
     async (reportTitle) => {
       getFlightsSorted.mockResolvedValue([
@@ -467,50 +464,18 @@ describe('Reports page (#341)', () => {
     expect(api.exportFlightRoster).not.toHaveBeenCalled();
   });
 
-  test('Flight Packet CSV flattens nested sections into rows and does not call the roster export', async () => {
+  test('Flight Packet does not offer CSV after selecting a flight', async () => {
     const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
+    await chooseFlight(user, 'May 2026');
 
-    const browser = preparePacketBrowser();
-    try {
-      await user.click(screen.getByRole('button', { name: /export csv/i }));
-
-      await waitFor(() => {
-        expect(api.runReport).toHaveBeenCalledWith('flight-packet', { flightId: 'flight-may-2027' });
-      });
-      await waitFor(() => expect(browser.blobs.length).toBeGreaterThan(0));
-
-      const csv = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(reader.error);
-        reader.readAsText(browser.blobs[0]);
-      });
-      const lines = csv.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-      const rosterHeader = lines.find((line) => line.includes('Veteran Last') && line.includes('Guardian First'));
-      const cellHeader = lines.find((line) => line.includes('Cell number'));
-      const rosterRow = lines.find((line) => line.includes('Rivera') && line.includes('Alex'));
-      const cellRow = lines.find((line) => line.includes('555-0100'));
-
-      expect(rosterHeader).toEqual(expect.any(String));
-      expect(cellHeader).toEqual(expect.any(String));
-      expect(lines.indexOf(rosterHeader)).toBeLessThan(lines.indexOf(cellHeader));
-      expect(rosterRow).toEqual(expect.stringContaining('Nguyen'));
-      expect(rosterRow).toEqual(expect.stringContaining('Blair'));
-      expect(rosterRow).not.toMatch(/[{[]/);
-      expect(cellRow).toEqual(expect.stringContaining('Nguyen'));
-      expect(csv).toEqual(expect.stringContaining('Medical Team'));
-      expect(csv).toEqual(expect.stringContaining('Stone'));
-      expect(csv).toEqual(expect.stringContaining('555-0101'));
-      expect(csv).not.toContain('"sections"');
-      expect(browser.downloads.map((entry) => entry.download).join(' ')).toMatch(/flight-packet.*\.csv$/i);
-      expect(downloadFlightRosterCSV).not.toHaveBeenCalled();
-      expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    } finally {
-      browser.restore();
-    }
+    expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /export pdf/i })).toBeInTheDocument();
+    expect(api.runReport).not.toHaveBeenCalled();
+    expect(downloadFlightRosterCSV).not.toHaveBeenCalled();
+    expect(downloadTourLeadCSV).not.toHaveBeenCalled();
+    expect(downloadCallCenterFollowupCSV).not.toHaveBeenCalled();
   });
 
   test('downloads the flight packet PDF for the selected flight id and does not call exports', async () => {

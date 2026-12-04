@@ -417,7 +417,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
   return (
     <form 
       onSubmit={handleSubmit(onSubmit)}
-      style={{ paddingBottom: '80px' }}
+      style={{ paddingBottom: '128px' }}
     >
       <StickyHeader
         name={fullName}

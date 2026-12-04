@@ -23,6 +23,7 @@ import { FormSectionHeader } from '@/components/main/shared/form-section-header'
 import { HistoryButton } from '@/components/main/shared/history-button';
 import { PersonalInformationCard } from '@/components/main/shared/personal-information-card';
 import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { checkboxTouchTargetSx } from '@/components/main/shared/form-checkbox-field';
 import { howHeardAboutOptions } from '@/schemas/call';
 
 const crewPositionOptions = [
@@ -101,7 +102,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </PersonalInformationCard>
 
       {/* Medical Information Card */}
-      <Card id="medical-section" variant="outlined">
+      <Card id="medical-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <FormSectionHeader 
             icon={FirstAid} 
@@ -163,18 +164,22 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Box
                 data-testid="medical-toggle-well"
-                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+                sx={{
+                  backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
+                  borderRadius: 1,
+                  p: 2,
+                }}
               >
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
                   Physical Capabilities
                 </Typography>
-                <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+                <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
                   <Controller
                     control={control}
                     name="medical.can_push"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Can Push Wheelchair"
                       />
                     )}
@@ -184,7 +189,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="medical.can_lift"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Can Lift"
                       />
                     )}
@@ -212,7 +217,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="medical.form"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Medical Form Completed"
                       />
                     )}
@@ -359,14 +364,18 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Box
                 data-testid="call-toggle-well"
-                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+                sx={{
+                  backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
+                  borderRadius: 1,
+                  p: 2,
+                }}
               >
                 <Controller
                   control={control}
                   name="call.email_sent"
                   render={({ field }) => (
                     <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                      control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                       label="Email Sent"
                     />
                   )}
@@ -394,7 +403,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Flight Status Card */}
-      <Card id="flight-section" variant="outlined">
+      <Card id="flight-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -498,7 +507,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 name="flight.waiver"
                 render={({ field }) => (
                   <FormControlLabel
-                    control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                    control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                     label="Waiver Received"
                   />
                 )}
@@ -510,7 +519,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 name="flight.vaccinated"
                 render={({ field }) => (
                   <FormControlLabel
-                    control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                    control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                     label="Vaccinated"
                   />
                 )}
@@ -522,7 +531,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 name="flight.paid"
                 render={({ field }) => (
                   <FormControlLabel
-                    control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                    control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                     label="Paid"
                   />
                 )}
@@ -576,7 +585,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Box
                 data-testid="flight-toggle-well"
-                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+                sx={{
+                  backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
+                  borderRadius: 1,
+                  p: 2,
+                }}
               >
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
                   Training &amp; Status
@@ -587,7 +600,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="flight.training_complete"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Training Complete"
                       />
                     )}
@@ -597,7 +610,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="flight.training_see_doc"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Training See Medical"
                       />
                     )}
@@ -620,7 +633,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="flight.infection_test"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Infection Test"
                       />
                     )}
@@ -630,7 +643,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="flight.nofly"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Not Flying"
                       />
                     )}
@@ -640,7 +653,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     name="flight.exempt"
                     render={({ field }) => (
                       <FormControlLabel
-                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} sx={checkboxTouchTargetSx} />}
                         label="Exempt"
                       />
                     )}
