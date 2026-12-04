@@ -309,19 +309,22 @@ export function FlightsListView() {
   const clearFiltersButton = (
     <Button
       onClick={handleClearFilters}
-      aria-hidden={!showToolbarClear}
-      tabIndex={showToolbarClear ? 0 : -1}
       sx={{
         ...SECONDARY_ACTION_BUTTON_SX,
         flexShrink: 0,
         ml: isPhoneToolbar ? 0 : { md: 'auto' },
         visibility: showToolbarClear ? 'visible' : 'hidden',
-        pointerEvents: showToolbarClear ? 'auto' : 'none',
       }}
     >
       Clear filters
     </Button>
   );
+
+  const controlHeightSx = {
+    height: TOUCH_TARGET_HEIGHT,
+    minHeight: TOUCH_TARGET_HEIGHT,
+    boxSizing: 'border-box',
+  };
 
   const scopeToggleSx = {
     ...(isPhoneToolbar
@@ -329,16 +332,35 @@ export function FlightsListView() {
       : { width: 'auto', flex: 'none', alignSelf: 'flex-start' }),
     maxWidth: '100%',
     minWidth: 0,
+    p: 0,
+    gap: 0,
+    boxSizing: 'border-box',
+    height: TOUCH_TARGET_HEIGHT,
+    minHeight: TOUCH_TARGET_HEIGHT,
+    maxHeight: TOUCH_TARGET_HEIGHT,
+    overflow: 'hidden',
     '& .MuiToggleButton-root': {
       flex: { xs: '1 1 auto', md: 'none' },
       minWidth: { xs: 0, md: 'auto' },
       textTransform: 'none',
       whiteSpace: 'nowrap',
-      height: TOUCH_TARGET_HEIGHT,
+      height: '100%',
+      minHeight: 0,
+      maxHeight: 'none',
       fontSize: theme.typography.button.fontSize,
       lineHeight: 1.25,
       px: { xs: '6px', md: 1.5 },
+      py: 0,
+      border: 0,
+      borderRadius: 0,
+      '&.Mui-selected': {
+        border: 0,
+      },
     },
+    '& .MuiToggleButtonGroup-grouped.Mui-selected + .MuiToggleButtonGroup-grouped.Mui-selected':
+      {
+        borderLeft: 0,
+      },
   };
 
   return (
@@ -348,7 +370,7 @@ export function FlightsListView() {
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             spacing={2}
-            sx={{ alignItems: { sm: 'center' } }}
+            sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
           >
             <OutlinedInput
               inputRef={searchInputRef}
@@ -365,6 +387,12 @@ export function FlightsListView() {
                 flex: 1,
                 maxWidth: { sm: '500px' },
                 boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                ...controlHeightSx,
+                alignItems: 'center',
+                '& .MuiOutlinedInput-input': {
+                  py: 0,
+                  boxSizing: 'border-box',
+                },
               }}
             />
             <Button
@@ -374,7 +402,7 @@ export function FlightsListView() {
               disabled={isRefreshing}
               sx={{
                 flexShrink: 0,
-                minHeight: TOUCH_TARGET_HEIGHT,
+                ...controlHeightSx,
                 fontSize: theme.typography.button.fontSize,
               }}
             >
@@ -383,18 +411,18 @@ export function FlightsListView() {
           </Stack>
 
           <Stack
-            direction={{ xs: 'column', md: 'row' }}
+            direction={{ xs: 'column', sm: 'row' }}
             spacing={2}
             sx={{
-              alignItems: { xs: 'stretch', md: 'center' },
+              alignItems: { xs: 'stretch', sm: 'flex-end' },
               width: '100%',
               minWidth: 0,
             }}
           >
             <FormControl
               sx={{
-                minWidth: { md: 120 },
-                width: { xs: '100%', md: 'auto' },
+                minWidth: { sm: 120 },
+                width: { xs: '100%', sm: 'auto' },
                 flexShrink: 0,
               }}
             >
@@ -406,13 +434,15 @@ export function FlightsListView() {
                 onChange={handleYearChange}
                 inputProps={{ 'aria-label': 'Year' }}
                 sx={{
-                  height: TOUCH_TARGET_HEIGHT,
+                  ...controlHeightSx,
                   fontSize: theme.typography.button.fontSize,
                   '& .MuiSelect-select': {
                     display: 'flex',
                     alignItems: 'center',
                     minHeight: 'unset',
                     py: 0,
+                    height: '100%',
+                    boxSizing: 'border-box',
                   },
                 }}
               >
@@ -467,9 +497,9 @@ export function FlightsListView() {
                 direction="row"
                 spacing={1}
                 sx={{
-                  width: '100%',
+                  width: { sm: 'auto' },
                   minWidth: 0,
-                  flex: { md: 1 },
+                  flex: { sm: 1 },
                   alignItems: 'center',
                 }}
               >
@@ -503,35 +533,44 @@ export function FlightsListView() {
             )}
           </Stack>
 
-          <Stack
-            direction="row"
-            spacing={2}
-            sx={{ alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}
-          >
-            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+          <Stack spacing={0.5}>
+            <Typography
+              id="flights-status-label"
+              variant="body2"
+              color="text.secondary"
+              component="span"
+            >
               Status:
             </Typography>
-            <Chip
-              label="All"
-              onClick={() => handleStatusFilterChange('all')}
-              color={statusFilter === 'all' ? 'primary' : 'default'}
-              variant={statusFilter === 'all' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer', flexShrink: 0 }}
-            />
-            <Chip
-              label="Active"
-              onClick={() => handleStatusFilterChange('active')}
-              color={statusFilter === 'active' ? 'success' : 'default'}
-              variant={statusFilter === 'active' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer', flexShrink: 0 }}
-            />
-            <Chip
-              label="Completed"
-              onClick={() => handleStatusFilterChange('completed')}
-              color={statusFilter === 'completed' ? 'info' : 'default'}
-              variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer', flexShrink: 0 }}
-            />
+            <Stack
+              direction="row"
+              spacing={1}
+              role="group"
+              aria-labelledby="flights-status-label"
+              sx={{ alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}
+            >
+              <Chip
+                label="All"
+                onClick={() => handleStatusFilterChange('all')}
+                color={statusFilter === 'all' ? 'primary' : 'default'}
+                variant={statusFilter === 'all' ? 'filled' : 'outlined'}
+                sx={{ cursor: 'pointer', flexShrink: 0 }}
+              />
+              <Chip
+                label="Active"
+                onClick={() => handleStatusFilterChange('active')}
+                color={statusFilter === 'active' ? 'success' : 'default'}
+                variant={statusFilter === 'active' ? 'filled' : 'outlined'}
+                sx={{ cursor: 'pointer', flexShrink: 0 }}
+              />
+              <Chip
+                label="Completed"
+                onClick={() => handleStatusFilterChange('completed')}
+                color={statusFilter === 'completed' ? 'info' : 'default'}
+                variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
+                sx={{ cursor: 'pointer', flexShrink: 0 }}
+              />
+            </Stack>
           </Stack>
         </Stack>
       </Box>
