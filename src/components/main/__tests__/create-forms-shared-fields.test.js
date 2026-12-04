@@ -48,6 +48,12 @@ jest.mock('@/components/main/shared/form-select-field', () => {
   };
 });
 
+function expectSmallInput(name) {
+  const control = document.querySelector(`[name="${name}"]`);
+  expect(control).not.toBeNull();
+  expect(control.closest('.MuiInputBase-root')).toHaveClass('MuiInputBase-sizeSmall');
+}
+
 function names(calls) {
   return calls.map((props) => props.name);
 }
@@ -111,6 +117,7 @@ describe('Create forms use shared fields (#335)', () => {
     // 40px height stays in the wrapper; this call site does not pass size.
     expect(first.size).toBeUndefined();
     expect(branch.size).toBeUndefined();
+    expectSmallInput('name.first');
     expect(screen.getByRole('button', { name: 'Create Veteran' })).toBeInTheDocument();
   });
 
@@ -122,6 +129,7 @@ describe('Create forms use shared fields (#335)', () => {
     const first = textFieldCalls.find((props) => props.name === 'name.first');
     expectSizeApi(first, { min: 4, max: 6 });
     expect(first.size).toBeUndefined();
+    expectSmallInput('name.first');
     expect(screen.getByRole('button', { name: 'Create Guardian' })).toBeInTheDocument();
   });
 
@@ -132,6 +140,7 @@ describe('Create forms use shared fields (#335)', () => {
     const name = textFieldCalls.find((props) => props.name === 'name');
     expectSizeApi(name, { min: 4, max: 12 });
     expect(name.size).toBeUndefined();
+    expectSmallInput('name');
     expect(screen.getByRole('button', { name: 'Create Flight' })).toBeInTheDocument();
   });
 });

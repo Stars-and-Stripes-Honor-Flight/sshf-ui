@@ -36,14 +36,15 @@ describe('Guardian essential section layout (#338)', () => {
     return render(<Harness />);
   }
 
-  test('labels the training checkbox See Medical', () => {
+  test('labels the training checkbox Training See Medical', () => {
     renderSection();
-    expect(screen.getByRole('checkbox', { name: 'See Medical' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Training See Medical' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Training Complete' })).toBeInTheDocument();
   });
 
-  test('does not render See Doc, Media Waiver, or Medical Waiver Received', () => {
+  test('does not render See Doc, Media Waiver, or the legacy medical waiver labels', () => {
     renderSection();
+    expect(screen.queryByText(/Medical Release Signed/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/See Doc/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Media Waiver/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Medical Waiver Received/i)).not.toBeInTheDocument();
