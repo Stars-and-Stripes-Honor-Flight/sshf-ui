@@ -316,9 +316,8 @@ export function FlightsListView() {
       height: TOUCH_TARGET_HEIGHT,
       fontSize: theme.typography.button.fontSize,
       lineHeight: 1.25,
-      px: { xs: 0.75, sm: 1.5 },
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
+      px: { xs: 0.5, sm: 1.5 },
+      minWidth: 0,
     },
   };
 
