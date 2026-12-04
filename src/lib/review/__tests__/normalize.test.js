@@ -31,7 +31,9 @@ describe('review normalize helpers', () => {
   test('normalizeGender uses first letter like legacy accept', () => {
     expect(normalizeGender('Female')).toBe('F');
     expect(normalizeGender('male')).toBe('M');
-    expect(normalizeGender('')).toBe('M');
+    // Blank input must stay blank. Issue #345: do not invent "M".
+    expect(['', undefined]).toContain(normalizeGender(''));
+    expect(['', undefined]).toContain(normalizeGender(undefined));
   });
 
   test('normalizeState uppercases state codes', () => {
@@ -62,5 +64,31 @@ describe('review normalize helpers', () => {
   test('normalizeReviewApplicationFields normalizes gender', () => {
     const result = normalizeReviewApplicationFields({ gender: 'Female' });
     expect(result.gender).toBe('F');
+  });
+
+  test('does not invent gender, shirt size, or war era when the applicant left them blank', () => {
+    const payload = prepareReviewApplicationPayload(
+      {
+        _id: 'review-app-blank',
+        _rev: '1-blank',
+        type: 'VeteranApp',
+        name: { first: 'Casey', last: 'Quinn' },
+        gender: '',
+        shirt: { size: '' },
+        vet_type: '',
+      },
+      {
+        gender: '',
+        shirt: { size: '' },
+        vet_type: '',
+      }
+    );
+
+    expect(['', undefined]).toContain(payload.gender);
+    expect(['', undefined]).toContain(payload.shirt?.size);
+    expect(['', undefined]).toContain(payload.vet_type);
+    expect(payload.gender).not.toBe('M');
+    expect(payload.shirt?.size).not.toBe('None');
+    expect(payload.vet_type).not.toBe('WWII');
   });
 });

@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
@@ -7,12 +8,13 @@ import { api } from '@/lib/api';
 import Page from '../page';
 
 const mockSearch = { id: 'review-app-1' };
+const mockPush = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => ({
     get: (key) => (key === 'id' ? mockSearch.id : null),
   }),
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
 }));
 
 jest.mock('next/link', () => ({
@@ -117,5 +119,53 @@ describe('Review application detail page', () => {
     });
 
     expect(await screen.findByDisplayValue('Jane')).toBeInTheDocument();
+  });
+
+  test('asks before leaving via Back to queue when the review form is dirty', async () => {
+    api.getReviewApplication.mockResolvedValue(application('review-app-1', 'John'));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    const firstName = await screen.findByDisplayValue('John');
+    await user.clear(firstName);
+    await user.type(firstName, 'Jonathan');
+
+    await user.click(screen.getByRole('button', { name: /back to queue/i }));
+
+    expect(mockPush).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: /unsaved changes/i });
+    expect(dialog).toHaveTextContent(/unsaved changes to this application/i);
+
+    await user.click(screen.getByRole('button', { name: /discard changes/i }));
+    expect(mockPush).toHaveBeenCalled();
+  });
+
+  test('blocks in-app navigation and tab close while review corrections are unsaved', async () => {
+    api.getReviewApplication.mockResolvedValue(application('review-app-1', 'John'));
+    const user = userEvent.setup();
+    render(
+      <>
+        <a href="/search">Search</a>
+        <Page />
+      </>
+    );
+
+    const firstName = await screen.findByDisplayValue('John');
+    await user.clear(firstName);
+    await user.type(firstName, 'Jonathan');
+
+    const search = screen.getByRole('link', { name: 'Search' });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    search.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(await screen.findByRole('dialog', { name: /unsaved changes/i })).toHaveTextContent(
+      /unsaved changes to this application/i
+    );
+
+    const unload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
   });
 });
