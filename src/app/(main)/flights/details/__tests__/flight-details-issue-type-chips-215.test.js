@@ -226,7 +226,7 @@ describe('Flight Details issue-type chips (#215)', () => {
     await user.click(chip(/^No Guardian \(2\)/));
     expect(screen.getByText(/Showing 2 veterans with No Guardian/)).toBeInTheDocument();
 
-    await user.click(within(issueTypeGroup()).getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
 
     expect(screen.queryByText(/veterans with No Guardian/)).not.toBeInTheDocument();
     expect(chip(/^No Guardian \(2\)/)).toHaveAttribute('aria-pressed', 'false');
