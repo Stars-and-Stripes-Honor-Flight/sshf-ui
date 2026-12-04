@@ -180,6 +180,16 @@ function elementCss(el) {
   return `${inline}\n${fromClasses}`;
 }
 
+function classCss(el) {
+  return [...el.classList].map((className) => rulesForClass(className)).join('\n');
+}
+
+/** 44px from theme or sx, not from a data attribute or an inline style. */
+function hasFortyFourMinHeight(el) {
+  const css = classCss(el);
+  return /--Button-minHeight:\s*44px/.test(css) || /min-height:\s*44px/.test(css);
+}
+
 function declares(el, snippet) {
   let node = el;
   while (node && node !== document.body) {
@@ -191,6 +201,11 @@ function declares(el, snippet) {
   return false;
 }
 
+function subtreeHasRule(root, pattern) {
+  const nodes = [root, ...root.querySelectorAll('*')];
+  return nodes.some((node) => pattern.test(classCss(node)));
+}
+
 describe('Flight Details mobile roster editing (#362)', () => {
   beforeEach(() => {
     mockRoster.write = true;
@@ -198,7 +213,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     mockRoster.details = buildDetails();
   });
 
-  test('shows read-only cards, bus colors, and a readiness chip at 899px', async () => {
+  test('shows read-only cards, bus colors, and readiness text at 899px', async () => {
     const roster = await renderRoster(899);
 
     expect(within(roster).queryByRole('table')).not.toBeInTheDocument();
@@ -215,8 +230,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(guardianLink).toHaveAttribute('data-tap-target', '44');
     expect(veteranLink).toHaveAttribute('href', expect.stringContaining('vet-ada'));
 
-    expect(within(ada).getByText('Ready').closest('.MuiChip-root')).toBeTruthy();
-    expect(within(ada).getAllByText('Alpha Green')).toHaveLength(2);
+    expect(within(ada).getByText('Ready')).toBeVisible();
+    expect(within(ada).getByText('Alpha Green')).toBeVisible();
 
     const mismatch = within(list).getByRole('article', { name: /Ned District/ });
     expect(within(mismatch).getByText('Alpha Red')).toBeInTheDocument();
@@ -224,13 +239,23 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(mismatch).getByRole('link', { name: 'Dana District' })).toHaveAttribute('data-tap-target', '44');
   });
 
+  test('does not open the sheet when the card body is tapped', async () => {
+    const user = userEvent.setup();
+    const roster = await renderRoster(390);
+    const ada = rosterCard(roster, 'Ada Example');
+
+    await user.click(within(ada).getByText('Ready'));
+    await user.click(within(ada).getByText('Alpha Green'));
+
+    expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
   test('offers a 44px Edit button named for the veteran when the user can write', async () => {
     const roster = await renderRoster(390);
     const ada = rosterCard(roster, 'Ada Example');
     const edit = within(ada).getByRole('button', { name: 'Edit Ada Example' });
-    expect(edit.classList.contains('MuiButton-root') || edit.getAttribute('data-tap-target') === '44').toBe(true);
-    const css = elementCss(edit);
-    expect(css.includes('44px') || edit.getAttribute('data-tap-target') === '44').toBe(true);
+    expect(hasFortyFourMinHeight(edit)).toBe(true);
 
     expect(within(rosterCard(roster, 'Uma Unpaired')).getByRole('button', { name: 'Edit Uma Unpaired' })).toBeInTheDocument();
   });
@@ -257,8 +282,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const sheet = await openSheet(user, roster, 'Ada Example');
 
     expect(sheet).toHaveAttribute('aria-modal', 'true');
-    const drawer = sheet.closest('.MuiDrawer-root') ?? sheet;
-    expect(drawer).toHaveClass('MuiDrawer-anchorBottom');
+    expect(subtreeHasRule(sheet, /top:\s*auto[\s\S]{0,120}bottom:\s*0|bottom:\s*0[\s\S]{0,120}top:\s*auto/)).toBe(true);
 
     await user.tab();
     expect(sheet.contains(document.activeElement)).toBe(true);
@@ -326,7 +350,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
     expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
-    expect(view.queryByRole('alert', { name: /Bus mismatch/ })).not.toBeInTheDocument();
+    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
 
     await user.click(view.getByRole('combobox', { name: 'Guardian Bus' }));
     await user.click(screen.getByRole('option', { name: 'Alpha White' }));
@@ -337,6 +361,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
+    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
+    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
     expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(screen.getByRole('heading', { name: 'Edit Ada Example' })).toBeInTheDocument();
   });
@@ -353,6 +379,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(alert).toHaveTextContent('Bus mismatch');
     await user.click(within(alert).getByRole('button', { name: "Use veteran's bus" }));
     expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
+    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
+    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
     expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
@@ -365,9 +393,10 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     expect(cancel).toHaveClass('MuiButton-fullWidth');
     expect(save).toHaveClass('MuiButton-fullWidth');
-    expect(elementCss(cancel)).toContain('--Button-minHeight');
-    expect(elementCss(save)).toContain('--Button-minHeight');
+    expect(classCss(cancel)).toMatch(/--Button-minHeight:\s*44px/);
+    expect(classCss(save)).toMatch(/--Button-minHeight:\s*44px/);
     expect(cancel).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
+    expect(save).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
     expect(declares(cancel, 'safe-area-inset-bottom')).toBe(true);
     expect(declares(cancel, 'sticky')).toBe(true);
   });
@@ -511,7 +540,10 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(await within(sheet).findByText('Saving…')).toBeInTheDocument();
     expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toBeDisabled();
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveAttribute('aria-disabled', 'true');
+    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
+    expect(view.getByRole('checkbox', { name: 'See Medical' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(view.getByRole('button', { name: 'Close' })).toBeDisabled();
 
     release();
     await waitFor(() => {
@@ -560,7 +592,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(api.updateVeteranSeat).not.toHaveBeenCalled();
 
     sheet = await editSeat();
-    const backdrop = document.querySelector('.MuiBackdrop-root');
+    const backdrop = [...sheet.querySelectorAll('[aria-hidden="true"]')].find((node) => node.parentElement === sheet);
     expect(backdrop).toBeTruthy();
     await user.click(backdrop);
     dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
