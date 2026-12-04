@@ -8,15 +8,179 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { Users as UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 
+const TYPE_COUNT_KEYS = ['Veteran', 'Guardian', 'Crew', 'Other'];
+const NONE_HIGHLIGHT_BACKGROUND = 'rgba(211, 47, 47, 0.08)';
+const NONE_HIGHLIGHT_COLOR = 'var(--mui-palette-error-main)';
+const TABLE_HEADER_BACKGROUND = 'rgba(0, 0, 0, 0.04)';
+
+function isCompleteTypeCounts(entry) {
+  if (!entry || typeof entry !== 'object') {
+    return false;
+  }
+  return TYPE_COUNT_KEYS.every((key) => key in entry && entry[key] !== undefined && entry[key] !== null);
+}
+
+function TotalsOnlyRow({ label, total }) {
+  const highlightNone = label === 'None' && total > 0;
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        ...(highlightNone && {
+          backgroundColor: NONE_HIGHLIGHT_BACKGROUND,
+          p: 1,
+          borderRadius: 0.5,
+        }),
+      }}
+    >
+      <Typography variant="body2">{label}</Typography>
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: 600,
+          ...(highlightNone && { color: NONE_HIGHLIGHT_COLOR }),
+        }}
+      >
+        {total}
+      </Typography>
+    </Box>
+  );
+}
+
+function BreakdownByTypeTable({ title, entries, byTypeSection }) {
+  const tableRows = [];
+  const fallbackRows = [];
+
+  for (const [key, total] of Object.entries(entries)) {
+    if (isCompleteTypeCounts(byTypeSection?.[key])) {
+      tableRows.push({ key, total, typeCounts: byTypeSection[key] });
+    } else {
+      fallbackRows.push({ key, total });
+    }
+  }
+
+  const showOtherColumn = tableRows.some((row) => row.typeCounts.Other > 0);
+
+  return (
+    <>
+      {tableRows.length > 0 ? (
+        <Table size="small" className="MuiTable-sizeSmall" aria-label={title}>
+          <TableHead>
+            <TableRow sx={{ backgroundColor: TABLE_HEADER_BACKGROUND }}>
+              <TableCell component="th" scope="col" />
+              <TableCell component="th" scope="col" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                Vets
+              </TableCell>
+              <TableCell component="th" scope="col" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                Guardians
+              </TableCell>
+              <TableCell component="th" scope="col" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                Crew
+              </TableCell>
+              {showOtherColumn ? (
+                <TableCell component="th" scope="col" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                  Other
+                </TableCell>
+              ) : null}
+              <TableCell component="th" scope="col" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                Total
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {tableRows.map(({ key, total, typeCounts }) => {
+              const highlightNone = key === 'None' && total > 0;
+              return (
+                <TableRow
+                  key={key}
+                  sx={{
+                    ...(highlightNone && { backgroundColor: NONE_HIGHLIGHT_BACKGROUND }),
+                  }}
+                >
+                  <TableCell
+                    component="th"
+                    scope="row"
+                    sx={{
+                      ...(highlightNone && { color: NONE_HIGHLIGHT_COLOR }),
+                    }}
+                  >
+                    {key}
+                  </TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{typeCounts.Veteran}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{typeCounts.Guardian}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{typeCounts.Crew}</TableCell>
+                  {showOtherColumn ? (
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      {typeCounts.Other > 0 ? typeCounts.Other : ''}
+                    </TableCell>
+                  ) : null}
+                  <TableCell
+                    sx={{
+                      textAlign: 'right',
+                      fontWeight: 600,
+                      ...(highlightNone && { color: NONE_HIGHLIGHT_COLOR }),
+                    }}
+                  >
+                    {total}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      ) : null}
+      {fallbackRows.length > 0 ? (
+        <Stack spacing={1} sx={{ mt: tableRows.length > 0 ? 1 : 0 }}>
+          {fallbackRows.map(({ key, total }) => (
+            <TotalsOnlyRow key={key} label={key} total={total} />
+          ))}
+        </Stack>
+      ) : null}
+    </>
+  );
+}
+
+function BreakdownSection({ title, icon: Icon, entries, byTypeSection }) {
+  const sectionByType =
+    byTypeSection && typeof byTypeSection === 'object' ? byTypeSection : null;
+  const useTable = sectionByType !== null && Object.keys(sectionByType).length > 0;
+
+  return (
+    <Box component="section" aria-label={title}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+        <Icon size={20} />
+        <Typography color="text.secondary" variant="caption">
+          {title}
+        </Typography>
+      </Stack>
+      {useTable ? (
+        <BreakdownByTypeTable title={title} entries={entries} byTypeSection={sectionByType} />
+      ) : (
+        <Stack spacing={1}>
+          {Object.entries(entries).map(([key, total]) => (
+            <TotalsOnlyRow key={key} label={key} total={total} />
+          ))}
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
 /**
  * FlightStatsSection - Collapsible accordion wrapper for flight statistics.
- * 
+ *
  * @param {Object} props
  * @param {Object} props.stats - Flight statistics object with flight, tours, and buses breakdowns
  * @param {string} props.flightId - Flight ID for sessionStorage key
@@ -24,7 +188,7 @@ import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
  */
 export function FlightStatsSection({ stats, flightId }) {
   const storageKey = `flight-stats-expanded-${flightId}`;
-  
+
   // Initialize expanded state from sessionStorage, default to collapsed (false)
   const [expanded, setExpanded] = React.useState(() => {
     if (typeof window === 'undefined') return false;
@@ -49,9 +213,11 @@ export function FlightStatsSection({ stats, flightId }) {
     return null;
   }
 
+  const byType = stats.byType && typeof stats.byType === 'object' ? stats.byType : null;
+
   return (
-    <Accordion 
-      expanded={expanded} 
+    <Accordion
+      expanded={expanded}
       onChange={handleChange}
       sx={{
         '&:before': { display: 'none' }, // Remove default MUI divider
@@ -59,7 +225,7 @@ export function FlightStatsSection({ stats, flightId }) {
         borderRadius: 1,
         '&.Mui-expanded': {
           margin: 0, // Override MUI's default expanded margin
-        }
+        },
       }}
     >
       <AccordionSummary
@@ -69,7 +235,7 @@ export function FlightStatsSection({ stats, flightId }) {
         sx={{
           '& .MuiAccordionSummary-content': {
             my: 1.5,
-          }
+          },
         }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
@@ -83,86 +249,21 @@ export function FlightStatsSection({ stats, flightId }) {
             <Card sx={{ flex: '1 1 auto', minWidth: 250 }}>
               <CardContent>
                 <Stack spacing={2.5}>
-                  {/* Flight Stats */}
-                  <Box>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-                      <AirplaneTiltIcon size={20} />
-                      <Typography color="text.secondary" variant="caption">
-                        Flight Breakdown
-                      </Typography>
-                    </Stack>
-                    <Stack spacing={1}>
-                      {Object.entries(stats.flight).map(([key, value]) => (
-                        <Box 
-                          key={key} 
-                          sx={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            ...(key === 'None' && value > 0 && { 
-                              backgroundColor: 'rgba(211, 47, 47, 0.08)', 
-                              p: 1, 
-                              borderRadius: 0.5 
-                            }) 
-                          }}
-                        >
-                          <Typography variant="body2">{key}</Typography>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              fontWeight: 600, 
-                              ...(key === 'None' && value > 0 && { 
-                                color: 'var(--mui-palette-error-main)' 
-                              }) 
-                            }}
-                          >
-                            {value}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Stack>
-                  </Box>
+                  <BreakdownSection
+                    title="Flight Breakdown"
+                    icon={AirplaneTiltIcon}
+                    entries={stats.flight}
+                    byTypeSection={byType?.flight}
+                  />
 
-                  {/* Divider */}
                   <Box sx={{ borderTop: 1, borderColor: 'divider' }} />
 
-                  {/* Tour Stats */}
-                  <Box>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-                      <UsersIcon size={20} />
-                      <Typography color="text.secondary" variant="caption">
-                        Tour Breakdown
-                      </Typography>
-                    </Stack>
-                    <Stack spacing={1}>
-                      {Object.entries(stats.tours).map(([key, value]) => (
-                        <Box 
-                          key={key} 
-                          sx={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            ...(key === 'None' && value > 0 && { 
-                              backgroundColor: 'rgba(211, 47, 47, 0.08)', 
-                              p: 1, 
-                              borderRadius: 0.5 
-                            }) 
-                          }}
-                        >
-                          <Typography variant="body2">{key}</Typography>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              fontWeight: 600, 
-                              ...(key === 'None' && value > 0 && { 
-                                color: 'var(--mui-palette-error-main)' 
-                              }) 
-                            }}
-                          >
-                            {value}
-                          </Typography>
-                        </Box>
-                      ))}
-                    </Stack>
-                  </Box>
+                  <BreakdownSection
+                    title="Tour Breakdown"
+                    icon={UsersIcon}
+                    entries={stats.tours}
+                    byTypeSection={byType?.tours}
+                  />
                 </Stack>
               </CardContent>
             </Card>
@@ -170,41 +271,12 @@ export function FlightStatsSection({ stats, flightId }) {
             {/* Bus Capacity */}
             <Card sx={{ flex: '1 1 auto', minWidth: 250, display: 'flex', flexDirection: 'column' }}>
               <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
-                  <BusIcon size={20} />
-                  <Typography color="text.secondary" variant="caption">
-                    Bus Breakdown
-                  </Typography>
-                </Stack>
-                <Stack spacing={1.5} sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
-                  {Object.entries(stats.buses).map(([bus, count]) => (
-                    <Box 
-                      key={bus} 
-                      sx={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        ...(bus === 'None' && count > 0 && { 
-                          backgroundColor: 'rgba(211, 47, 47, 0.08)', 
-                          p: 1, 
-                          borderRadius: 0.5 
-                        }) 
-                      }}
-                    >
-                      <Typography variant="body2">{bus}</Typography>
-                      <Typography 
-                        variant="body2" 
-                        sx={{ 
-                          fontWeight: 600, 
-                          ...(bus === 'None' && count > 0 && { 
-                            color: 'var(--mui-palette-error-main)' 
-                          }) 
-                        }}
-                      >
-                        {count}
-                      </Typography>
-                    </Box>
-                  ))}
-                </Stack>
+                <BreakdownSection
+                  title="Bus Breakdown"
+                  icon={BusIcon}
+                  entries={stats.buses}
+                  byTypeSection={byType?.buses}
+                />
               </CardContent>
             </Card>
           </Stack>
