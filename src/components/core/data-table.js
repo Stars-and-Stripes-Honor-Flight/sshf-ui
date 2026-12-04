@@ -1,12 +1,17 @@
 'use client';
 
 import * as React from 'react';
+import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+
+const HEADER_Z_INDEX = 1100;
 
 export function DataTable({
   columns,
@@ -21,14 +26,29 @@ export function DataTable({
   selectable,
   selected,
   uniqueRowId,
+  boundedScroll = false,
+  pinFirstColumn = false,
   ...props
 }) {
+  const theme = useTheme();
+  const mqMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isMobile =
+    mqMobile || (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 899);
   const selectedSome = (selected?.size ?? 0) > 0 && (selected?.size ?? 0) < rows.length;
   const selectedAll = rows.length > 0 && selected?.size === rows.length;
 
-  return (
-    <Table {...props}>
-      <TableHead sx={{ ...(hideHead && { visibility: 'collapse', '--TableCell-borderWidth': 0 }) }}>
+  const stickyEnabled = boundedScroll && !isMobile;
+  const headerBackground = theme.palette.background.paper;
+
+  const table = (
+    <Table {...props} stickyHeader={stickyEnabled}>
+      <TableHead
+        sx={{ ...(hideHead && { visibility: 'collapse', '--TableCell-borderWidth': 0 }) }}
+        data-header-surface={boundedScroll ? 'opaque' : undefined}
+        data-header-background={boundedScroll ? headerBackground : undefined}
+        data-header-shadow={boundedScroll ? 'true' : undefined}
+        data-z-index={boundedScroll ? String(HEADER_Z_INDEX) : undefined}
+      >
         <TableRow>
           {selectable ? (
             <TableCell padding="checkbox" sx={{ width: '40px', minWidth: '40px', maxWidth: '40px' }}>
@@ -45,19 +65,38 @@ export function DataTable({
               />
             </TableCell>
           ) : null}
-          {columns.map((column) => (
-            <TableCell
-              key={column.name}
-              sx={{
-                width: column.width,
-                minWidth: column.width,
-                maxWidth: column.width,
-                ...(column.align && { textAlign: column.align }),
-              }}
-            >
-              {column.hideName ? null : column.name}
-            </TableCell>
-          ))}
+          {columns.map((column, columnIndex) => {
+            const isPinned = pinFirstColumn && stickyEnabled && columnIndex === 0;
+            return (
+              <TableCell
+                key={column.name}
+                component="th"
+                scope="col"
+                role="columnheader"
+                data-pinned={isPinned ? 'true' : undefined}
+                data-sticky={boundedScroll ? (stickyEnabled ? 'true' : 'false') : undefined}
+                sx={{
+                  width: column.width,
+                  minWidth: column.width,
+                  maxWidth: column.width,
+                  ...(column.align && { textAlign: column.align }),
+                  ...(stickyEnabled && {
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: HEADER_Z_INDEX,
+                    backgroundColor: headerBackground,
+                  }),
+                  ...(isPinned &&
+                    stickyEnabled && {
+                      left: 0,
+                      zIndex: HEADER_Z_INDEX + 1,
+                    }),
+                }}
+              >
+                {column.hideName ? null : column.name}
+              </TableCell>
+            );
+          })}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -75,8 +114,8 @@ export function DataTable({
                   onClick(event, row);
                 },
               })}
-              sx={{ 
-                ...(onClick && { 
+              sx={{
+                ...(onClick && {
                   cursor: 'pointer',
                   '&:hover': {
                     backgroundColor: 'var(--mui-palette-action-hover)',
@@ -85,7 +124,7 @@ export function DataTable({
                     backgroundColor: 'var(--mui-palette-action-selected)',
                   },
                   transition: 'background-color 0.15s ease-in-out',
-                }) 
+                }),
               }}
             >
               {selectable ? (
@@ -117,5 +156,22 @@ export function DataTable({
         })}
       </TableBody>
     </Table>
+  );
+
+  if (!boundedScroll) {
+    return table;
+  }
+
+  return (
+    <Box
+      data-scroll-container="true"
+      sx={{
+        maxHeight: 'calc(100vh - 280px)',
+        overflow: 'auto',
+        width: '100%',
+      }}
+    >
+      {table}
+    </Box>
   );
 }

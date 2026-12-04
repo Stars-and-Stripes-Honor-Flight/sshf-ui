@@ -43,8 +43,13 @@ import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
 import { api } from '@/lib/api';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+
 import { getColumnConfig, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { ReadinessLabel } from '@/components/main/flight/roster-readiness';
 import { getAssignedTo } from '@/components/main/flight/roster-helpers';
+import { formatBusDisplay } from '@/lib/bus-display';
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import {
   APPAREL_JACKET_SIZE_VALUES,
@@ -68,7 +73,7 @@ const ROSTER_INPUT_KEYFRAMES = {
 };
 
 // Helper component to render person name with status icons
-function PersonDisplay({ person, type = 'Veteran' }) {
+function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   if (!person) {
     return <Typography variant="body2" color="text.secondary">N/A</Typography>;
   }
@@ -101,12 +106,19 @@ function PersonDisplay({ person, type = 'Veteran' }) {
       <MuiLink
         component={Link}
         href={detailUrl}
+        {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
         sx={{
           color: 'primary.main',
           textDecoration: 'none',
           cursor: 'pointer',
           fontSize: 'inherit',
           fontWeight: 'inherit',
+          ...(tapTarget44 && {
+            minHeight: 44,
+            minWidth: 44,
+            display: 'inline-flex',
+            alignItems: 'center',
+          }),
           '&:hover': {
             textDecoration: 'underline'
           }
@@ -293,7 +305,7 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
           ) : (
             <>
               <BusIcon size={14} weight="fill" />
-              <span>{selected}</span>
+              <span>{formatBusDisplay(selected)}</span>
             </>
           )}
         </Stack>
@@ -382,7 +394,22 @@ const ApparelJacketSizeSelect = React.memo(function ApparelJacketSizeSelect(prop
 
 // Memoized so a parent render (new callback, filter state that does not change
 // this pair) does not re-render every visible row's Select/TextField.
-const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdate, nameFilter, statusFilter, busFilter, onOpenPairingDialog, activityPreset = ACTIVITY_PRESETS.OPS, guardiansFocus = false, readOnly = false }) {
+const PairRowStacked = React.memo(function PairRowStacked({
+  pair,
+  index,
+  onUpdate,
+  nameFilter,
+  statusFilter,
+  busFilter,
+  onOpenPairingDialog,
+  activityPreset = ACTIVITY_PRESETS.OPS,
+  guardiansFocus = false,
+  readOnly = false,
+  compactRoster = false,
+  stickyEnabled = false,
+  headerZIndex = 1100,
+  headerBackground,
+}) {
   const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find(p => p.type === 'Veteran');
@@ -399,7 +426,8 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
   const hasCallMismatch = guardian && veteranAssignedTo && displayAssignedTo && veteranAssignedTo !== displayAssignedTo;
   
   // Get column configuration for the current activity preset
-  const columns = getColumnConfig(activityPreset, guardiansFocus);
+  const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
+  const veteranRowLabel = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : undefined;
 
   const handleSyncCallAssignment = async () => {
     // Sync guardian to veteran's call assignment
@@ -677,7 +705,7 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
     <>
       {/* Veteran Row */}
       {showVeteranRow && (
-      <TableRow sx={{ backgroundColor: pairBg }}>
+      <TableRow sx={{ backgroundColor: pairBg }} aria-label={veteranRowLabel}>
         {renderLeadingCells(true)}
         <TableCell sx={{ borderBottom: 'none' }}>
           <PersonDisplay person={veteran} type="Veteran" />
@@ -837,9 +865,66 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
   );
 });
 
+const HEADER_Z_INDEX = 1100;
+
+function RosterMobileCardList({ pairs }) {
+  return (
+    <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {pairs.map((pair) => {
+        const veteran = pair.people.find((person) => person.type === 'Veteran');
+        const guardian = pair.people.find((person) => person.type === 'Guardian');
+        const label = veteran
+          ? `${veteran.name_first} ${veteran.name_last}`.trim()
+          : 'Roster entry';
+
+        return (
+          <Box
+            component="li"
+            key={pair.pairId}
+            sx={{ mb: 1.5 }}
+          >
+            <Card
+              component="article"
+              aria-label={label}
+              variant="outlined"
+              sx={{ p: 2 }}
+            >
+              <Stack spacing={1}>
+                <PersonDisplay person={veteran} type="Veteran" tapTarget44 />
+                {guardian ? <PersonDisplay person={guardian} type="Guardian" tapTarget44 /> : null}
+                <ReadinessLabel pair={pair} />
+                {veteran?.bus ? (
+                  <Typography variant="body2">{formatBusDisplay(veteran.bus)}</Typography>
+                ) : null}
+              </Stack>
+            </Card>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 // Main FlightDetailsGrid component
-export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, busFilter, onPairingComplete, flightId, flightName, activityPreset = ACTIVITY_PRESETS.OPS, guardiansFocus = false, readOnly = false }) {
-  const columns = getColumnConfig(activityPreset, guardiansFocus);
+export function FlightDetailsGrid({
+  pairs,
+  onUpdate,
+  nameFilter,
+  statusFilter,
+  busFilter,
+  onPairingComplete,
+  flightId,
+  flightName,
+  activityPreset = ACTIVITY_PRESETS.OPS,
+  guardiansFocus = false,
+  readOnly = false,
+  compactRoster = false,
+}) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery('(max-width:899px)');
+  const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
+  const headerBackground = theme.palette.background.paper;
+  const stickyEnabled = !isMobile;
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
   const handleOpenPairingDialog = React.useCallback((veteran) => {
@@ -857,51 +942,101 @@ export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, b
     );
   }
 
-
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <TableContainer component={Card}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: 'rgba(0, 0, 0, 0.04)' }}>
-              <TableCell width={40} />
-              <TableCell width={40} />
-              <TableCell sx={{ fontWeight: 600 }}>Veteran/Guardian</TableCell>
-              {columns.map((column) => (
-                <TableCell 
-                  key={column.id} 
-                  sx={{ 
-                    fontWeight: 600,
-                    width: column.width,
-                    minWidth: column.minWidth ?? column.width,
-                    textAlign: column.align || 'left',
-                  }}
-                >
-                  {column.label}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pairs.map((pair, index) => (
-              <PairRowStacked
-                key={pair.pairId}
-                pair={pair}
-                index={index}
-                onUpdate={onUpdate}
-                nameFilter={nameFilter}
-                statusFilter={statusFilter}
-                busFilter={busFilter}
-                activityPreset={activityPreset}
-                guardiansFocus={guardiansFocus}
-                onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
-                readOnly={readOnly}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Box component="section" aria-label="Roster grid" sx={{ width: '100%' }}>
+        {isMobile ? (
+          <RosterMobileCardList pairs={pairs} />
+        ) : (
+          <Box
+            data-scroll-container="true"
+            component={TableContainer}
+            sx={{
+              maxHeight: 'calc(100vh - 280px)',
+              overflow: 'auto',
+              width: '100%',
+            }}
+          >
+            <Table stickyHeader>
+              <TableHead
+                data-header-surface="opaque"
+                data-header-background={headerBackground}
+                data-header-shadow="true"
+                data-z-index={String(HEADER_Z_INDEX)}
+              >
+                <TableRow>
+                  <TableCell width={40} />
+                  <TableCell width={40} />
+                  <TableCell
+                    component="th"
+                    scope="col"
+                    role="columnheader"
+                    data-pinned={stickyEnabled ? 'true' : undefined}
+                    data-sticky={stickyEnabled ? 'true' : 'false'}
+                    sx={{
+                      fontWeight: 600,
+                      ...(stickyEnabled && {
+                        position: 'sticky',
+                        top: 0,
+                        zIndex: HEADER_Z_INDEX + 1,
+                        left: 0,
+                        backgroundColor: headerBackground,
+                      }),
+                    }}
+                  >
+                    Veteran/Guardian
+                  </TableCell>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.id}
+                      component="th"
+                      scope="col"
+                      role="columnheader"
+                      data-sticky={stickyEnabled ? 'true' : 'false'}
+                      sx={{
+                        fontWeight: 600,
+                        width: column.width,
+                        minWidth: column.minWidth ?? column.width,
+                        textAlign: column.align || 'left',
+                        ...(stickyEnabled && {
+                          position: 'sticky',
+                          top: 0,
+                          zIndex: HEADER_Z_INDEX,
+                          backgroundColor: headerBackground,
+                        }),
+                      }}
+                    >
+                      {column.label}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pairs.map((pair, index) => (
+                  <PairRowStacked
+                    key={pair.pairId}
+                    pair={pair}
+                    index={index}
+                    onUpdate={onUpdate}
+                    nameFilter={nameFilter}
+                    statusFilter={statusFilter}
+                    busFilter={busFilter}
+                    activityPreset={activityPreset}
+                    guardiansFocus={guardiansFocus}
+                    onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
+                    readOnly={readOnly}
+                    compactRoster={compactRoster}
+                    stickyEnabled={stickyEnabled}
+                    headerZIndex={HEADER_Z_INDEX}
+                    headerBackground={headerBackground}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
+        )}
+      </Box>
       
       {/* Veteran Guardian Search Dialog */}
       <VeteranGuardianSearchDialog
