@@ -330,6 +330,7 @@ export function FlightDetailsLayout({
               readOnly={!canWriteRecords || isCompleted}
               compactRoster
               stickyChromeHeight={isDesktopRoster ? stickyChromeHeight : 0}
+              stickyChromeRef={isDesktopRoster ? stickyChromeRef : null}
             />
           )}
         </Box>
