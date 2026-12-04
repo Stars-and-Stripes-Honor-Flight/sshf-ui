@@ -76,7 +76,7 @@ function BreakdownByTypeTable({ title, entries, byTypeSection }) {
   return (
     <>
       {tableRows.length > 0 ? (
-        <Table size="small" className="MuiTable-sizeSmall" aria-label={title}>
+        <Table size="small" aria-label={title}>
           <TableHead>
             <TableRow sx={{ backgroundColor: TABLE_HEADER_BACKGROUND }}>
               <TableCell component="th" scope="col" />

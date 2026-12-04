@@ -335,7 +335,9 @@ describe('FlightStatsSection byType counts', () => {
 
     for (const name of ['Flight Breakdown', 'Tour Breakdown', 'Bus Breakdown']) {
       const table = breakdownTable(name);
-      expect(table).toHaveClass('MuiTable-sizeSmall');
+      expect(within(table).getByRole('columnheader', { name: 'Vets' })).toHaveClass(
+        'MuiTableCell-sizeSmall'
+      );
       expect(columnNames(table)).toEqual(['', 'Vets', 'Guardians', 'Crew', 'Total']);
       expect(within(table).queryByRole('columnheader', { name: 'Veterans' })).not.toBeInTheDocument();
       expect(within(table).queryByRole('columnheader', { name: 'Other' })).not.toBeInTheDocument();
