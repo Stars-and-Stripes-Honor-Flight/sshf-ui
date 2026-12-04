@@ -86,7 +86,6 @@ export function WaitlistView() {
   const loadWaitlist = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      setError(null);
 
       const response = await api.getWaitlist(waitlistRequest);
 
@@ -94,6 +93,7 @@ export function WaitlistView() {
 
       const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
       const pageEntries = allResults.slice(0, DEFAULT_PAGE_SIZE);
+      setError(null);
       setEntries(pageEntries);
 
       if (!Array.isArray(response) && response.total_rows != null) {
@@ -138,6 +138,7 @@ export function WaitlistView() {
             message="Couldn't load the waitlist."
             actionLabel="Try again"
             onAction={error.status !== 403 && error.status !== 404 ? loadWaitlist : undefined}
+            actionDisabled={isLoading}
           />
         </Box>
       ) : null}
@@ -200,18 +201,20 @@ export function WaitlistView() {
         </>
       )}
 
-      <Box sx={{ p: isMobile ? 1 : 0 }}>
-        <TablePagination
-          component="div"
-          count={totalRows}
-          onPageChange={handlePageChange}
-          onRowsPerPageChange={handleRowsPerPageChange}
-          page={currentPage}
-          rowsPerPage={DEFAULT_PAGE_SIZE}
-          rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
-          labelDisplayedRows={({ from, to }) => `${from}–${to}`}
-        />
-      </Box>
+      {!isLoading && !error && (entries.length > 0 || currentPage > 0) ? (
+        <Box sx={{ p: isMobile ? 1 : 0 }}>
+          <TablePagination
+            component="div"
+            count={totalRows}
+            onPageChange={handlePageChange}
+            onRowsPerPageChange={handleRowsPerPageChange}
+            page={currentPage}
+            rowsPerPage={DEFAULT_PAGE_SIZE}
+            rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
+            labelDisplayedRows={({ from, to }) => `${from}–${to}`}
+          />
+        </Box>
+      ) : null}
     </Stack>
   );
 }

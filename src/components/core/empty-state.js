@@ -24,6 +24,10 @@ export function EmptyState({ message, actionLabel, onAction }) {
             size="small"
             variant="text"
             onClick={onAction}
+            sx={{
+              minHeight: { xs: '44px', md: '40px' },
+              minWidth: { xs: '44px', md: '40px' },
+            }}
             onKeyDown={(event) => {
               if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Space') {
                 event.preventDefault();

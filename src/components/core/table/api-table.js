@@ -296,7 +296,6 @@ export function ApiTable({
 
     const fetchEntity = async () => {
         showLoading();
-        setLoadError(null);
         try {    
             let filterParams = {};
             
@@ -376,6 +375,7 @@ export function ApiTable({
                 let tempPageData = { ...tablePageData };
                 tempPageData.count = response.total_rows;
                 setTablePageData(tempPageData);
+                setLoadError(null);
                 setRows(mappedData);
             } else {
                 setLoadError({ status: null, message: "Couldn't load these results." });
@@ -555,6 +555,7 @@ export function ApiTable({
                             message="Couldn't load these results."
                             actionLabel="Try again"
                             onAction={canRetry ? fetchEntity : undefined}
+                            actionDisabled={isLoading}
                         />
                     </Box>
                     {isMobile && mobileCardView ? React.cloneElement(mobileCardView, { rows: [] }) : null}
