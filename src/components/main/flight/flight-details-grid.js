@@ -1075,7 +1075,7 @@ export function FlightDetailsGrid({
               minHeight: { md: 0 },
               overflowX: 'auto',
               overflowY: { xs: 'visible', md: 'visible' },
-              '@media (min-height: 720px)': {
+              '@media (min-width: 900px) and (min-height: 720px)': {
                 overflowY: 'auto',
               },
             }}
