@@ -18,6 +18,8 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
 
 import { UserContext } from '@/contexts/auth/domain/user-context';
@@ -52,18 +54,15 @@ function FormatBadges({ formats }) {
   );
 }
 
-const selectFieldSx = {
+const narrowViewportSelectSx = {
   '& .MuiInputBase-root': {
-    '--Input-minHeight': '40px',
     '@media (max-width: 899.95px)': {
       '--Input-minHeight': '44px',
     },
   },
 };
 
-const exportButtonSx = {
-  '--Button-minHeight': '40px',
-  width: { md: 'auto' },
+const narrowViewportExportButtonSx = {
   '@media (max-width: 899.95px)': {
     '--Button-minHeight': '44px',
   },
@@ -80,8 +79,30 @@ const toggleButtonSx = {
 };
 
 function ReportsPage() {
+  const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { defaultMatches: true });
   const searchParams = useSearchParams();
   const userContext = React.useContext(UserContext);
+
+  const selectFieldSx = React.useMemo(
+    () => ({
+      ...narrowViewportSelectSx,
+      '& .MuiInputBase-root': {
+        ...narrowViewportSelectSx['& .MuiInputBase-root'],
+        '--Input-minHeight': isPhone ? '44px' : '40px',
+      },
+    }),
+    [isPhone]
+  );
+
+  const exportButtonSx = React.useMemo(
+    () => ({
+      ...narrowViewportExportButtonSx,
+      '--Button-minHeight': isPhone ? '44px' : '40px',
+      width: { md: 'auto' },
+    }),
+    [isPhone]
+  );
   const canViewExports = hasPermission(
     userContext?.user?.permissions ?? [],
     PERMISSIONS.EXPORTS_READ
@@ -404,7 +425,7 @@ function ReportsPage() {
                             }
                           }}
                           disabled={isExporting}
-                          sx={{ width: { xs: '100%', md: 'auto' } }}
+                          sx={{ width: isPhone ? '100%' : { md: 'auto' } }}
                         >
                           <ToggleButton value="All" sx={toggleButtonSx}>
                             All
@@ -432,7 +453,7 @@ function ReportsPage() {
                           }
                           onClick={handleExportPdf}
                           disabled={isExporting}
-                          fullWidth
+                          fullWidth={isPhone}
                           sx={exportButtonSx}
                         >
                           Export PDF
@@ -450,7 +471,7 @@ function ReportsPage() {
                           }
                           onClick={handleExportCsv}
                           disabled={isExporting}
-                          fullWidth
+                          fullWidth={isPhone}
                           sx={exportButtonSx}
                         >
                           Export CSV
