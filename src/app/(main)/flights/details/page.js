@@ -50,26 +50,12 @@ import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
+import { FlightDetailsLayout } from '@/components/main/flight/flight-details-layout';
 import { FlightExportMenu } from '@/components/main/flight/flight-export-menu';
-import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
-import { FlightStatsSection } from '@/components/main/flight/flight-stats-section';
-import { 
-  ACTIVITY_PRESETS, 
-  ACTIVITY_PRESET_LABELS, 
-  loadSavedPreset, 
-  savePreset 
-} from '@/components/main/flight/column-configs';
-import { 
-  filterPairs, 
-  sortPairs, 
-  getUniqueAssignedCallers, 
-  getTrainingTypeOptions,
-  pairHasIssues,
-  flightHasBothPlanes,
-} from '@/components/main/flight/roster-helpers';
 import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
 import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
-import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
+import { ACTIVITY_PRESETS, loadSavedPreset, savePreset } from '@/components/main/flight/column-configs';
+import { flightHasBothPlanes } from '@/components/main/flight/roster-helpers';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
@@ -100,6 +86,7 @@ function FlightDetailsPage() {
   const [flightData, setFlightData] = React.useState(null);
   const [flightDocument, setFlightDocument] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
+  const [detailsLoading, setDetailsLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
   const [stopsDirty, setStopsDirty] = React.useState(false);
@@ -163,17 +150,23 @@ function FlightDetailsPage() {
     const fetchFlightData = async () => {
       try {
         setLoading(true);
-        const [detailsData, assignmentData, flightRecord] = await Promise.all([
+        setDetailsLoading(true);
+        const flightRecord = await api.getFlight(flightId);
+        if (ignore) {
+          return;
+        }
+        setFlightDocument(flightRecord);
+        setLoading(false);
+
+        const [detailsData, assignmentResponse] = await Promise.all([
           api.getFlightDetails(flightId),
           api.getFlightAssignments(flightId),
-          api.getFlight(flightId),
         ]);
         if (ignore) {
           return;
         }
         setFlightData(detailsData);
-        setAssignmentData(assignmentData);
-        setFlightDocument(flightRecord);
+        setAssignmentData(assignmentResponse);
       } catch (err) {
         if (ignore) {
           return;
@@ -183,6 +176,7 @@ function FlightDetailsPage() {
         toast.error('Failed to load flight data. Please try again later.');
       } finally {
         if (!ignore) {
+          setDetailsLoading(false);
           setLoading(false);
         }
       }
@@ -530,7 +524,20 @@ function FlightDetailsPage() {
     return null;
   }
 
-  const flight = flightData?.flight;
+  const flight =
+    flightData?.flight ??
+    (flightDocument
+      ? {
+          name: flightDocument.name,
+          flight_date: flightDocument.flight_date,
+          capacity: flightDocument.capacity,
+        }
+      : null);
+  const displayFlight = flight ?? {
+    name: flightDocument?.name ?? 'Flight',
+    flight_date: flightDocument?.flight_date ?? '',
+    capacity: flightDocument?.capacity ?? 0,
+  };
   const stats = flightData?.stats;
   const pairs = flightData?.pairs || [];
   const showPlaneFilter = flightHasBothPlanes(pairs);
@@ -588,7 +595,7 @@ function FlightDetailsPage() {
             </Alert>
           )}
           
-          {!loading && !error && flight && (
+          {!error && flightId && (
             <>
               {/* Flight Header */}
               <div>
@@ -603,7 +610,7 @@ function FlightDetailsPage() {
                   <Box sx={{ flex: 1 }}>
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
                       <Typography variant="h4">
-                        {formatFlightNameForDisplay(flight.name)}
+                        {formatFlightNameForDisplay(displayFlight.name)}
                       </Typography>
                       <Chip
                         label={isCompleted ? 'Completed' : 'Active'}
@@ -611,60 +618,18 @@ function FlightDetailsPage() {
                         size="small"
                         sx={{ fontWeight: 600 }}
                       />
-                      {canManageFlights && !isCompleted ? (
-                        <>
-                          {completeFlightDateHelp ? (
-                            <Typography
-                              id={completeFlightDateHelpId}
-                              variant="caption"
-                              sx={{
-                                position: 'absolute',
-                                width: 1,
-                                height: 1,
-                                overflow: 'hidden',
-                                clip: 'rect(0 0 0 0)',
-                              }}
-                            >
-                              {completeFlightDateHelp}
-                            </Typography>
-                          ) : null}
-                          <Tooltip
-                            title={completeFlightDateHelp}
-                            disableHoverListener={!completeFlightDateHelp}
-                          >
-                            <span>
-                              <Button
-                                variant="outlined"
-                                size="small"
-                                disabled={!completeFlightEnabled || stopsDirty}
-                                aria-describedby={
-                                  completeFlightDateHelp ? completeFlightDateHelpId : undefined
-                                }
-                                onClick={() => setShowCompleteFlightDialog(true)}
-                              >
-                                Complete Flight
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        </>
-                      ) : null}
                     </Stack>
                   </Box>
-                  {canExport ? (
-                    <FlightExportMenu 
-                      flightName={flight?.name}
-                      stopPropagation={false}
-                    />
-                  ) : null}
-                  {/* Menu removed - now handled by FlightExportMenu component */}
                 </Stack>
                 <Typography color="text.secondary" variant="body1">
-                  Flight on {dayjs(flight.flight_date).format('MMMM DD, YYYY')} • Capacity: {flight.capacity}
+                  {displayFlight.flight_date
+                    ? `Flight on ${dayjs(displayFlight.flight_date).format('MMMM DD, YYYY')} • Capacity: ${displayFlight.capacity}`
+                    : null}
                 </Typography>
               </div>
 
               {/* Seats Available Card */}
-              {(() => {
+              {flight ? (() => {
                 // Count total participants (each pair can have 1 or 2 people)
                 const totalParticipants = pairs.reduce((sum, pair) => sum + pair.people.length, 0);
                 const seatsAvailable = flight.capacity - totalParticipants;
@@ -711,95 +676,108 @@ function FlightDetailsPage() {
                     </CardContent>
                   </Card>
                 );
-              })()}
+              })() : null}
 
-              {canManageFlights && flightDocument ? (
-                <FlightStopsCard
-                  flight={flightDocument}
-                  disabled={isCompleted}
-                  onSaved={setFlightDocument}
-                  onDirtyChange={setStopsDirty}
+              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <GuardianListPrintButton
+                  pairs={pairs}
+                  flightName={displayFlight.name}
+                  flightDate={displayFlight.flight_date}
                 />
-              ) : null}
+                {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
+                {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
+                {canManageFlights && !isCompleted ? (
+                  <>
+                    {completeFlightDateHelp ? (
+                      <Typography
+                        id={completeFlightDateHelpId}
+                        variant="caption"
+                        sx={{
+                          position: 'absolute',
+                          width: 1,
+                          height: 1,
+                          overflow: 'hidden',
+                          clip: 'rect(0 0 0 0)',
+                        }}
+                      >
+                        {completeFlightDateHelp}
+                      </Typography>
+                    ) : null}
+                    <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
+                      <span>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          disabled={!completeFlightEnabled || stopsDirty}
+                          aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
+                          onClick={() => setShowCompleteFlightDialog(true)}
+                        >
+                          Complete Flight
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </>
+                ) : null}
+              </Stack>
 
-              {/* Assignments Section */}
-              {assignmentData && (
-                <Card>
-                  <CardContent>
-                    <Stack spacing={2}>
-                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                          Assignments
-                        </Typography>
-                        {canManageFlights ? (
-                          <Tooltip
-                            title={isCompleted ? 'Flight is completed' : ''}
-                            placement="top"
-                          >
-                            <span>
-                              <Button
-                                variant="contained"
-                                size="small"
-                                disabled={isCompleted}
-                                onClick={() => {
-                                  if (!isCompleted) {
-                                    setShowAddAssignmentDialog(true);
-                                  }
-                                }}
-                              >
-                                Add Veterans from Waitlist
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        ) : null}
-                      </Stack>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexWrap: 'wrap' }}>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Veterans Assigned
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {assignmentData.counts.veterans}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Guardians Assigned
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {assignmentData.counts.guardians}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Confirmed
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {assignmentData.counts.veteransConfirmed} vet + {assignmentData.counts.guardiansConfirmed} guard
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">
-                            Remaining Capacity
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600, color: assignmentData.counts.remaining > 0 ? 'var(--mui-palette-success-main)' : 'var(--mui-palette-error-main)' }}>
-                            {assignmentData.counts.remaining}
-                          </Typography>
-                        </Box>
-                      </Stack>
-                    </Stack>
-                  </CardContent>
-                </Card>
-              )}
+              <FlightDetailsLayout
+                flight={displayFlight}
+                flightDocument={flightDocument}
+                stats={stats}
+                pairs={pairs}
+                assignmentData={assignmentData}
+                flightId={flightId}
+                isCompleted={isCompleted}
+                canWriteRecords={canWriteRecords}
+                canManageFlights={canManageFlights}
+                stopsDirty={stopsDirty}
+                onStopsSaved={setFlightDocument}
+                onStopsDirtyChange={setStopsDirty}
+                onOpenAddAssignment={() => setShowAddAssignmentDialog(true)}
+                onPreviewBusMismatchFixes={handlePreviewBusMismatchFixes}
+                rosterControls={{
+                  nameFilter,
+                  setNameFilter,
+                  statusFilter,
+                  setStatusFilter,
+                  busFilter,
+                  setBusFilter,
+                  crewFilter,
+                  setCrewFilter,
+                  planeFilter,
+                  setPlaneFilter,
+                  assignedCallerFilter,
+                  setAssignedCallerFilter,
+                  noGuardianOnly,
+                  setNoGuardianOnly,
+                  trainingTypeFilter,
+                  setTrainingTypeFilter,
+                  trainingGuardiansFocus,
+                  setTrainingGuardiansFocus,
+                  missingMailOnly,
+                  setMissingMailOnly,
+                  sortBy,
+                  activityPreset,
+                  setActivityPreset,
+                  showPlaneFilter,
+                  effectivePlaneFilter,
+                }}
+                onResetRosterFilters={handleResetRosterFilters}
+                onUpdatePerson={handleUpdatePerson}
+                onPairingComplete={handlePairingComplete}
+                detailsLoading={detailsLoading}
+              />
 
               <Dialog
                 open={showCompleteFlightDialog}
                 onClose={() => !completingFlight && setShowCompleteFlightDialog(false)}
+                TransitionProps={{ timeout: 0 }}
+                disableRestoreFocus
               >
                 <DialogTitle>Complete Flight</DialogTitle>
                 <DialogContent>
                   <Typography variant="body2" sx={{ pt: 1 }}>
-                    Mark <strong>{formatFlightNameForDisplay(flight.name)}</strong> as completed?
+                    Mark <strong>{formatFlightNameForDisplay(displayFlight.name)}</strong> as completed?
                     All people with Active status on this flight will become Flown, and the flight
                     will be marked completed.
                   </Typography>
@@ -819,7 +797,12 @@ function FlightDetailsPage() {
               </Dialog>
 
               {/* Dialog for Adding Veterans */}
-              <Dialog open={showAddAssignmentDialog} onClose={() => !addingAssignments && setShowAddAssignmentDialog(false)}>
+              <Dialog
+                open={showAddAssignmentDialog}
+                onClose={() => !addingAssignments && setShowAddAssignmentDialog(false)}
+                TransitionProps={{ timeout: 0 }}
+                disableRestoreFocus
+              >
                 <DialogTitle>Add Veterans from Waitlist</DialogTitle>
                 <DialogContent sx={{ pt: 2 }}>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -851,7 +834,14 @@ function FlightDetailsPage() {
               </Dialog>
 
               {/* Dialog for Fixing Bus Mismatches */}
-              <Dialog open={showBusMismatchDialog} onClose={() => !fixingBusMismatches && setShowBusMismatchDialog(false)} maxWidth="sm" fullWidth>
+              <Dialog
+                open={showBusMismatchDialog}
+                onClose={() => !fixingBusMismatches && setShowBusMismatchDialog(false)}
+                maxWidth="sm"
+                fullWidth
+                TransitionProps={{ timeout: 0 }}
+                disableRestoreFocus
+              >
                 <DialogTitle>Fix Bus Mismatches</DialogTitle>
                 <DialogContent sx={{ pt: 2 }}>
                   {busMismatchFixes.length > 0 ? (
@@ -915,344 +905,6 @@ function FlightDetailsPage() {
                 </DialogActions>
               </Dialog>
 
-              {/* Stats Section */}
-              <FlightStatsSection stats={stats} flightId={flightId} />
-
-              {/* Pairs Table */}
-              <Stack spacing={2}>
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography variant="h5">
-                    Participants ({pairs.length})
-                  </Typography>
-                  <Stack direction="row" spacing={1}>
-                    <GuardianListPrintButton pairs={pairs} flightName={flight.name} flightDate={flight.flight_date} />
-                    {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
-                    {canWriteRecords && pairs.some(p => p.busMismatch) && (
-                      <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={handlePreviewBusMismatchFixes}
-                        color="warning"
-                      >
-                        Fix Bus Mismatches
-                      </Button>
-                    )}
-                  </Stack>
-                </Stack>
-
-                {/* Status Snapshot */}
-                {(() => {
-                  const filteredPairsForDisplay = filterPairs(pairs, {
-                    nameFilter,
-                    statusFilter,
-                    busFilter,
-                    crewFilter,
-                    planeFilter: effectivePlaneFilter,
-                    assignedCallerFilter,
-                    noGuardianOnly,
-                    trainingTypeFilter: activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingTypeFilter : [],
-                    missingMailOnly: activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly,
-                  });
-                  
-                  const statusCounts = {
-                    totalPairs: pairs.length,
-                    ok: pairs.filter(p => !pairHasIssues(p)).length,
-                    issues: pairs.filter(p => pairHasIssues(p)).length,
-                    filtered: filteredPairsForDisplay.length,
-                  };
-                  
-                  return (
-                    <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
-                      <Card sx={{ flex: '1 1 auto', minWidth: 130 }}>
-                        <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
-                          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                            Pairs on flight
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {statusCounts.totalPairs}
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                      <Card sx={{ flex: '1 1 auto', minWidth: 130 }}>
-                        <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
-                          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                            OK
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600, color: 'var(--mui-palette-success-main)' }}>
-                            {statusCounts.ok}
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                      <Card sx={{ flex: '1 1 auto', minWidth: 130 }}>
-                        <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
-                          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                            Needs Attention
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600, color: 'var(--mui-palette-error-main)' }}>
-                            {statusCounts.issues}
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                      <Card sx={{ flex: '1 1 auto', minWidth: 130 }}>
-                        <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
-                          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                            In current view
-                          </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            {statusCounts.filtered}
-                          </Typography>
-                        </CardContent>
-                      </Card>
-                    </Stack>
-                  );
-                })()}
-
-                {/* Roster Controls */}
-                {(() => {
-                  const allBuses = Array.from(new Set(
-                    pairs.flatMap(p => p.people.map(person => person.bus)).filter(bus => bus && bus !== 'None')
-                  )).sort();
-                  
-                  const allCallers = getUniqueAssignedCallers(pairs);
-                  const trainingTypeOptions = getTrainingTypeOptions(pairs);
-                  
-                  return (
-                    <Stack spacing={2}>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-                        <Typography variant="h6" sx={{ fontWeight: 600, minWidth: 'fit-content' }}>
-                          Roster controls
-                        </Typography>
-                        <TextField
-                          select
-                          size="small"
-                          label="Columns"
-                          value={activityPreset}
-                          onChange={(e) => setActivityPreset(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                        >
-                          {Object.values(ACTIVITY_PRESETS).map((preset) => (
-                            <MenuItem key={preset} value={preset}>
-                              {ACTIVITY_PRESET_LABELS[preset]}
-                            </MenuItem>
-                          ))}
-                        </TextField>
-                        <TextField
-                          select
-                          size="small"
-                          label="Sort by"
-                          value={sortBy}
-                          onChange={(e) => setSortBy(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                        >
-                          <MenuItem value="name">Veteran name A–Z</MenuItem>
-                          <MenuItem value="guardianName">Guardian last name A–Z</MenuItem>
-                          <MenuItem value="bus">Bus</MenuItem>
-                          <MenuItem value="assignment">Assignment</MenuItem>
-                          <MenuItem value="group">Flight group</MenuItem>
-                          <MenuItem value="medExprnc">Med Exp.</MenuItem>
-                          <MenuItem value="status">Status</MenuItem>
-                          <MenuItem value="seat">Seat</MenuItem>
-                        </TextField>
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          onClick={handleResetRosterFilters}
-                          sx={{
-                            alignSelf: { xs: 'stretch', sm: 'center' },
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Reset filters
-                        </Button>
-                      </Stack>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                        {activityPreset === ACTIVITY_PRESETS.TRAINING && (
-                          <>
-                            <Chip
-                              label="Guardians focus"
-                              clickable
-                              color={trainingGuardiansFocus ? 'primary' : 'default'}
-                              variant={trainingGuardiansFocus ? 'filled' : 'outlined'}
-                              aria-pressed={trainingGuardiansFocus}
-                              onClick={() => setTrainingGuardiansFocus((current) => !current)}
-                              sx={{ alignSelf: 'center' }}
-                            />
-                            <TextField
-                              select
-                              size="small"
-                              label="Training type"
-                              value={trainingTypeFilter}
-                              onChange={(event) => {
-                                const value = event.target.value;
-                                setTrainingTypeFilter(typeof value === 'string' ? value.split(',') : value);
-                              }}
-                              SelectProps={{
-                                multiple: true,
-                                displayEmpty: true,
-                                renderValue: (selected) => (
-                                  selected.length === 0 ? 'All types' : selected.join(', ')
-                                ),
-                              }}
-                              sx={{ minWidth: 180 }}
-                            >
-                              {trainingTypeOptions.map((type) => (
-                                <MenuItem key={type} value={type}>
-                                  {type}
-                                </MenuItem>
-                              ))}
-                            </TextField>
-                          </>
-                        )}
-                        {activityPreset === ACTIVITY_PRESETS.MAIL_CALL && (
-                          <Chip
-                            label="Missing mail only"
-                            clickable
-                            color={missingMailOnly ? 'primary' : 'default'}
-                            variant={missingMailOnly ? 'filled' : 'outlined'}
-                            aria-pressed={missingMailOnly}
-                            onClick={() => setMissingMailOnly((current) => !current)}
-                            sx={{ alignSelf: 'center' }}
-                          />
-                        )}
-                        <TextField
-                          placeholder="Search by name, phone, or city..."
-                          size="small"
-                          value={nameFilter}
-                          onChange={(e) => setNameFilter(e.target.value)}
-                          sx={{ flex: 1, minWidth: 200 }}
-                          InputProps={{
-                            endAdornment: nameFilter ? (
-                              <InputAdornment position="end">
-                                <IconButton
-                                  size="small"
-                                  aria-label="Clear search"
-                                  onClick={() => setNameFilter('')}
-                                  edge="end"
-                                >
-                                  <XIcon size={16} />
-                                </IconButton>
-                              </InputAdornment>
-                            ) : null,
-                          }}
-                        />
-                        <TextField
-                          select
-                          size="small"
-                          value={statusFilter}
-                          onChange={(e) => setStatusFilter(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                        >
-                          <MenuItem value="all">All Statuses</MenuItem>
-                          <MenuItem value="ok">OK Only</MenuItem>
-                          <MenuItem value="issues">Issues Only</MenuItem>
-                          <MenuItem value="nofly">No Fly</MenuItem>
-                        </TextField>
-                        <Chip
-                          label="No guardian"
-                          clickable
-                          color={noGuardianOnly ? 'primary' : 'default'}
-                          variant={noGuardianOnly ? 'filled' : 'outlined'}
-                          aria-pressed={noGuardianOnly}
-                          onClick={() => setNoGuardianOnly((current) => !current)}
-                          sx={{ alignSelf: 'center' }}
-                        />
-                        <TextField
-                          select
-                          size="small"
-                          value={busFilter}
-                          onChange={(e) => setBusFilter(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                        >
-                          <MenuItem value="all">All Buses</MenuItem>
-                          {allBuses.map(bus => (
-                            <MenuItem key={bus} value={bus}>{bus}</MenuItem>
-                          ))}
-                        </TextField>
-                        <TextField
-                          select
-                          size="small"
-                          value={crewFilter}
-                          onChange={(e) => setCrewFilter(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                          inputProps={{
-                            'aria-label': 'Crew',
-                          }}
-                        >
-                          <MenuItem value="all">All Passengers</MenuItem>
-                          <MenuItem value="any">Any crew</MenuItem>
-                          {CREW_POSITION_OPTIONS.map((position) => (
-                            <MenuItem key={position} value={position}>
-                              {position}
-                            </MenuItem>
-                          ))}
-                        </TextField>
-                        {showPlaneFilter && (
-                          <TextField
-                            select
-                            size="small"
-                            value={planeFilter}
-                            onChange={(e) => setPlaneFilter(e.target.value)}
-                            sx={{ minWidth: 140 }}
-                            inputProps={{
-                              'aria-label': 'Plane',
-                            }}
-                          >
-                            <MenuItem value="all">All Planes</MenuItem>
-                            <MenuItem value="Alpha">Alpha</MenuItem>
-                            <MenuItem value="Bravo">Bravo</MenuItem>
-                            <MenuItem value="None">None</MenuItem>
-                          </TextField>
-                        )}
-                        <TextField
-                          select
-                          size="small"
-                          value={assignedCallerFilter}
-                          onChange={(e) => setAssignedCallerFilter(e.target.value)}
-                          sx={{ minWidth: 140 }}
-                        >
-                          <MenuItem value="all">All callers</MenuItem>
-                          {allCallers.map(caller => (
-                            <MenuItem key={caller} value={caller}>{caller}</MenuItem>
-                          ))}
-                        </TextField>
-                      </Stack>
-                    </Stack>
-                  );
-                })()}
-                
-                {/* Participants Grid */}
-                {(() => {
-                  // Apply filtering and sorting
-                  const filteredPairs = filterPairs(pairs, {
-                    nameFilter,
-                    statusFilter,
-                    busFilter,
-                    crewFilter,
-                    planeFilter: effectivePlaneFilter,
-                    assignedCallerFilter,
-                    noGuardianOnly,
-                    trainingTypeFilter: activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingTypeFilter : [],
-                    missingMailOnly: activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly,
-                  });
-                  const sortedPairs = sortPairs(filteredPairs, sortBy);
-
-                  return (
-                    <FlightDetailsGrid
-                      pairs={sortedPairs}
-                      onUpdate={handleUpdatePerson}
-                      nameFilter={nameFilter}
-                      statusFilter={statusFilter}
-                      busFilter={busFilter}
-                      onPairingComplete={handlePairingComplete}
-                      flightId={flightId}
-                      flightName={flight.name}
-                      activityPreset={activityPreset}
-                      guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-                      readOnly={!canWriteRecords || isCompleted}
-                    />
-                  );
-                })()}
-              </Stack>
             </>
           )}
           <UnsavedChangesDialog
