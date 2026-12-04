@@ -976,9 +976,7 @@ const PINNED_HEADER_Z_INDEX = 4;
 const PINNED_BODY_Z_INDEX = 3;
 /** Solid hover fill for pinned cells (action.hover is translucent). */
 function opaqueRowHoverSurface(theme, rowSurface) {
-  const hover = theme.palette.action.hover;
-  const mix = (theme.palette.action.hoverOpacity ?? 0.04) * 100;
-  return `color-mix(in srgb, ${hover} ${mix}%, ${rowSurface})`;
+  return `color-mix(in srgb, ${theme.palette.text.primary} 4%, ${rowSurface})`;
 }
 
 /** Includes cell padding; used for horizontal sticky offsets. */
@@ -1035,6 +1033,7 @@ export function FlightDetailsGrid({
   guardiansFocus = false,
   readOnly = false,
   compactRoster = false,
+  stickyChromeHeight = 0,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery('(max-width:899px)');
@@ -1059,11 +1058,7 @@ export function FlightDetailsGrid({
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <Box
-        component="section"
-        aria-label="Roster grid"
-        sx={{ width: '100%', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
-      >
+      <Box component="section" aria-label="Roster grid" sx={{ width: '100%' }}>
         {isMobile ? (
           <RosterMobileCardList pairs={pairs} />
         ) : (
@@ -1071,13 +1066,11 @@ export function FlightDetailsGrid({
             data-scroll-container="true"
             sx={{
               width: '100%',
-              flex: 1,
-              minHeight: { md: 0 },
-              overflowX: 'auto',
-              overflowY: { xs: 'visible', md: 'visible' },
-              '@media (min-width: 900px) and (min-height: 720px)': {
-                overflowY: 'auto',
-              },
+              overflow: 'auto',
+              maxHeight:
+                stickyChromeHeight > 0
+                  ? `calc(100dvh - var(--MainNav-height) - ${stickyChromeHeight}px)`
+                  : 'calc(100dvh - var(--MainNav-height) - var(--FlightDetails-rosterStickyHeight, 12rem))',
             }}
           >
             <Table stickyHeader>
