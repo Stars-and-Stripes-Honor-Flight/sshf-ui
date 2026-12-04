@@ -671,7 +671,7 @@ describe('training roster cells (issue #212)', () => {
     expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'See doc' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'See medical' })).toBeDisabled();
   });
 
   test('keeps guardian training controls when mail call flags are present', () => {
@@ -720,7 +720,7 @@ describe('training roster cells (issue #212)', () => {
     await user.click(waiver);
     expect(trainingHandlers.handleWaiverChange).toHaveBeenCalledWith(false, 'grd-1');
 
-    const seeDoc = screen.getByRole('checkbox', { name: 'See doc' });
+    const seeDoc = screen.getByRole('checkbox', { name: 'See medical' });
     expect(seeDoc).toBeEnabled();
     expect(seeDoc).not.toBeChecked();
     await user.click(seeDoc);

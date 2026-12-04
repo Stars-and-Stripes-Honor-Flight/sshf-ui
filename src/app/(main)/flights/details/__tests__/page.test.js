@@ -532,7 +532,7 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
 
     const gailRow = screen.getByRole('link', { name: 'Gail Main' }).closest('tr');
     await user.click(within(gailRow).getByRole('checkbox', { name: 'Waiver' }));
-    await user.click(within(gailRow).getByRole('checkbox', { name: 'See doc' }));
+    await user.click(within(gailRow).getByRole('checkbox', { name: 'See medical' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-main', true);
@@ -547,7 +547,7 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
     expect(toast.success).toHaveBeenCalledWith('Mail call received updated');
     expect(toast.success).toHaveBeenCalledWith('Mail call adoption updated');
     expect(toast.success).toHaveBeenCalledWith('Waiver updated');
-    expect(toast.success).toHaveBeenCalledWith('See doc updated');
+    expect(toast.success).toHaveBeenCalledWith('See Medical updated');
   });
 });
 
@@ -1689,7 +1689,7 @@ describe('Completed flight roster edits (issue #286)', () => {
     expect(screen.getByRole('checkbox', { name: 'Training complete' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Training notes' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'See doc' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'See medical' })).toBeDisabled();
     expect(within(vicRow()).getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
     expect(within(vicRow()).getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Gina Done' })).toBeInTheDocument();
