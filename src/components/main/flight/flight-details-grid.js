@@ -1079,8 +1079,8 @@ export function FlightDetailsGrid({
             data-scroll-container="true"
             sx={{
               width: '100%',
-              flex: 1,
-              minHeight: 0,
+              flex: '1 1 auto',
+              minHeight: { md: 200 },
               overflow: 'auto',
             }}
           >

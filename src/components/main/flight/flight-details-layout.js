@@ -198,7 +198,7 @@ export function FlightDetailsLayout({
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        flex: { md: 1 },
+        flex: { md: '1 1 auto' },
         minHeight: { md: 0 },
         minWidth: 0,
       }}
@@ -222,8 +222,9 @@ export function FlightDetailsLayout({
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          flex: { xs: '0 0 auto', md: 1 },
+          flex: { xs: '0 0 auto', md: '1 1 auto' },
           minHeight: { md: 0 },
+          overflow: { md: 'visible' },
         }}
       >
         <Tabs
@@ -253,7 +254,7 @@ export function FlightDetailsLayout({
             minHeight: section === SECTION_ROSTER ? 0 : 'auto',
             display: section === SECTION_ROSTER ? 'flex' : 'block',
             flexDirection: 'column',
-            overflow: 'hidden',
+            overflow: { xs: 'hidden', md: 'visible' },
           }}
         >
           <Stack
@@ -262,7 +263,7 @@ export function FlightDetailsLayout({
               ...HIDDEN_PANEL_STACK_SX,
               flex: 1,
               minHeight: 0,
-              overflow: 'hidden',
+              overflow: { xs: 'hidden', md: 'visible' },
             }}
             hidden={section !== SECTION_ROSTER}
           >
@@ -276,7 +277,15 @@ export function FlightDetailsLayout({
                 <Skeleton variant="rounded" height={200} />
               </Stack>
             ) : (
-              <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <Box
+                sx={{
+                  flex: { xs: 1, md: '1 1 240px' },
+                  minHeight: { md: 240 },
+                  minWidth: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
                 <FlightDetailsGrid
                   pairs={sortedPairs}
                   onUpdate={onUpdatePerson}

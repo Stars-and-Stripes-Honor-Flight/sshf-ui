@@ -600,8 +600,6 @@ function FlightDetailsPage() {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          maxHeight: { md: 'calc(100dvh - var(--MainNav-height))' },
-          overflow: { md: 'hidden' },
         }}
       >
         <Stack
@@ -626,7 +624,18 @@ function FlightDetailsPage() {
           )}
 
           {!error && flightId && (
-            <>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                flex: { xs: '0 0 auto', md: '1 1 auto' },
+                minHeight: { md: 0 },
+                maxHeight: {
+                  md: 'calc(100dvh - var(--MainNav-height) - 2 * var(--Content-paddingY) - 16px)',
+                },
+                overflow: { md: 'auto' },
+              }}
+            >
               <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {/* Flight Header */}
                 <div>
@@ -756,7 +765,13 @@ function FlightDetailsPage() {
               </Box>
 
               <Box
-                sx={{ flex: { xs: '0 0 auto', md: 1 }, minHeight: { md: 0 }, display: 'flex', flexDirection: 'column' }}
+                sx={{
+                  flex: { xs: '0 0 auto', md: '1 1 240px' },
+                  minHeight: { md: 240 },
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minWidth: 0,
+                }}
               >
                 <FlightDetailsLayout
                   flight={displayFlight}
@@ -950,7 +965,7 @@ function FlightDetailsPage() {
                   )}
                 </DialogActions>
               </Dialog>
-            </>
+            </Box>
           )}
           <UnsavedChangesDialog
             open={unsavedChangesDialogOpen}
