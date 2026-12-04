@@ -6,6 +6,7 @@ import '@testing-library/jest-dom';
 import { VeteranCreateForm } from '../veteran-create-form';
 import { AddressInformationCard } from '@/components/main/shared/address-information-card';
 import { expectStackedFullWidth, field } from '@/components/main/shared/__tests__/grid-size';
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -49,9 +50,15 @@ describe('Create Veteran mobile layout (#344)', () => {
     expectStackedFullWidth(field(container, 'vet_type'));
   });
 
-  test('gives Cancel and Create Veteran a 44px touch height', () => {
-    render(<VeteranCreateForm />);
-    expect(getComputedStyle(screen.getByRole('link', { name: 'Cancel' })).minHeight).toBe('44px');
-    expect(getComputedStyle(screen.getByRole('button', { name: 'Create Veteran' })).minHeight).toBe('44px');
+  test('gives Cancel and Create Veteran a 44px touch height on a phone and 40px from md up', () => {
+    renderWithTheme(<VeteranCreateForm />);
+    expect(responsiveToken(screen.getByRole('link', { name: 'Cancel' }), '--Button-minHeight')).toMatchObject({
+      xs: '44px',
+      md: '40px',
+    });
+    expect(responsiveToken(screen.getByRole('button', { name: 'Create Veteran' }), '--Button-minHeight')).toMatchObject({
+      xs: '44px',
+      md: '40px',
+    });
   });
 });
