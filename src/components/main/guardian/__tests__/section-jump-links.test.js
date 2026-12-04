@@ -190,6 +190,7 @@ describe('Guardian edit section jump links (#327)', () => {
   const scrolled = [];
   const originalScrollIntoView = Element.prototype.scrollIntoView;
   const originalMatchMedia = window.matchMedia;
+  const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
 
   beforeEach(() => {
     scrolled.length = 0;
@@ -205,7 +206,11 @@ describe('Guardian edit section jump links (#327)', () => {
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
     window.matchMedia = originalMatchMedia;
-    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 });
+    if (originalScrollY) {
+      Object.defineProperty(window, 'scrollY', originalScrollY);
+    } else {
+      delete window.scrollY;
+    }
   });
 
   test('shows a sticky named section nav under the name header, with 44px links', async () => {
@@ -264,9 +269,17 @@ describe('Guardian edit section jump links (#327)', () => {
       expect(sectionHeading(target)).toHaveFocus();
     }
 
+    expect(push).not.toHaveBeenCalled();
+    expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
+  });
+
+  test('uses smooth scrolling when reduced motion is off', async () => {
     installMatchMedia({ width: 390, reducedMotion: false });
-    scrolled.length = 0;
-    await user.click(within(nav).getByRole('link', { name: 'Essential' }));
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole('link', { name: 'Essential' }));
+
     expect(scrolled).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -275,10 +288,15 @@ describe('Guardian edit section jump links (#327)', () => {
         }),
       ])
     );
+  });
 
+  test('uses auto scrolling when reduced motion is requested', async () => {
     installMatchMedia({ width: 390, reducedMotion: true });
-    scrolled.length = 0;
-    await user.click(within(nav).getByRole('link', { name: 'Medical' }));
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole('link', { name: 'Medical' }));
+
     expect(scrolled).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -287,9 +305,6 @@ describe('Guardian edit section jump links (#327)', () => {
         }),
       ])
     );
-
-    expect(push).not.toHaveBeenCalled();
-    expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
   });
 
   test('scrolls to and focuses the first invalid field on save, without saving', async () => {
@@ -332,11 +347,14 @@ describe('Guardian edit section jump links (#327)', () => {
 
   test('hides the Save changes region while the form is clean', () => {
     renderForm();
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
   });
 
   test('hides the Save changes region when the guardian is read-only', () => {
     renderForm({}, []);
+    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
   });
 });
