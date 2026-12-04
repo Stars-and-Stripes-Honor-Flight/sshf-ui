@@ -34,14 +34,24 @@ function isInterceptableLink(anchor) {
     return false;
   }
 
+  // Root-relative app routes stay interceptable even when jsdom leaves anchor.href
+  // unresolved (e.g. document URL about:blank) and new URL(anchor.href) throws.
+  if (href.startsWith('/') && !href.startsWith('//')) {
+    return true;
+  }
+
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
   let url;
   try {
-    url = new URL(anchor.href);
+    url = new URL(anchor.href, window.location.href);
   } catch {
     return false;
   }
 
-  if (typeof window !== 'undefined' && url.origin !== window.location.origin) {
+  if (url.origin !== window.location.origin) {
     return false;
   }
 
@@ -69,10 +79,11 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
   const [pendingNavigation, setPendingNavigation] = React.useState(null);
   const isDiscardingRef = React.useRef(false);
   const isDirtyRef = React.useRef(isDirty);
+  isDirtyRef.current = isDirty;
 
-  React.useEffect(() => {
-    isDirtyRef.current = isDirty;
-  }, [isDirty]);
+  const setDirtyImmediate = React.useCallback((dirty) => {
+    isDirtyRef.current = Boolean(dirty);
+  }, []);
 
   const handleNavigation = React.useCallback(() => {
     if (isDirty) {
@@ -166,5 +177,6 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
     handleDiscardChanges,
     handleCloseDialog,
     entityType,
+    setDirtyImmediate,
   };
 }

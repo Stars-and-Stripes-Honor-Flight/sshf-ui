@@ -37,6 +37,7 @@ export default function Page() {
     handleDiscardChanges,
     handleCloseDialog,
     entityType,
+    setDirtyImmediate,
   } = useUnsavedChanges({
     isDirty,
     onNavigate: baseHandleGoBack,
@@ -44,9 +45,13 @@ export default function Page() {
   });
   
   // Handle form navigation ready callback
-  const handleNavigationReady = React.useCallback(({ isDirty: formIsDirty }) => {
-    setIsDirty(formIsDirty);
-  }, []);
+  const handleNavigationReady = React.useCallback(
+    ({ isDirty: formIsDirty }) => {
+      setDirtyImmediate(formIsDirty);
+      setIsDirty(formIsDirty);
+    },
+    [setDirtyImmediate]
+  );
 
   React.useEffect(() => {
     const fetchGuardian = async () => {
