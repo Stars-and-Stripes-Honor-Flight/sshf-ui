@@ -1,3 +1,4 @@
+import * as rosterHelpers from '../roster-helpers';
 import {
   getAssignedTo,
   getVeteranGroup,
@@ -17,6 +18,18 @@ import {
   compareSeatNumbers,
   normalizeMedExprnc,
 } from '../roster-helpers';
+
+describe('visibleChipLimit', () => {
+  test('shows 2 chips on a phone, 4 on a tablet, and 6 from 1200px up', () => {
+    expect(rosterHelpers.visibleChipLimit?.(390)).toBe(2);
+    expect(rosterHelpers.visibleChipLimit?.(599)).toBe(2);
+    expect(rosterHelpers.visibleChipLimit?.(600)).toBe(4);
+    expect(rosterHelpers.visibleChipLimit?.(768)).toBe(4);
+    expect(rosterHelpers.visibleChipLimit?.(1199)).toBe(4);
+    expect(rosterHelpers.visibleChipLimit?.(1200)).toBe(6);
+    expect(rosterHelpers.visibleChipLimit?.(1280)).toBe(6);
+  });
+});
 
 describe('roster-helpers', () => {
   describe('getAssignedTo', () => {

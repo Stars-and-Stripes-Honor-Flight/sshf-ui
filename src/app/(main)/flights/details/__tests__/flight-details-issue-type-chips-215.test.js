@@ -3,17 +3,19 @@
  *
  * Chips are single-select, built from getPairStatusIssues() labels that are
  * actually on this flight, with counts, highest count first (label A–Z on a tie).
- * No Guardian is one of those chips. Narrow widths collapse the rest into "+N more".
+ * No Guardian is one of those chips. maxVisible collapses the rest into "+N more".
+ * visibleChipLimit(width) is 2 below 600px, 4 from 600px through 1199px, and 6 from 1200px up.
  * The choice is stored per flight as issueTypeFilter. Issues | All counts use the
  * same issue list, so a person with no bus is included only when a chip type matches.
  */
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
 import { api } from '@/lib/api';
+import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 
 import {
   assignmentPayload,
@@ -77,121 +79,14 @@ function trainedGuardian(id, overrides) {
   });
 }
 
-/** Seven issue types, counts 7 down to 1, so desktop keeps six and mobile keeps two. */
-function manyIssuePairs() {
-  const pairs = [];
-
-  for (let index = 1; index <= 7; index += 1) {
-    pairs.push(
-      pair(`unconfirmed-${index}`, [
-        veteran({
-          id: `vet-unconfirmed-${index}`,
-          name_first: 'Unconfirmed',
-          name_last: String(index),
-          confirmed: false,
-          mail_call_received: true,
-        }),
-        trainedGuardian(`grd-unconfirmed-${index}`),
-      ])
-    );
-  }
-
-  for (let index = 1; index <= 6; index += 1) {
-    pairs.push(
-      pair(`training-${index}`, [
-        veteran({
-          id: `vet-training-${index}`,
-          name_first: 'Training',
-          name_last: String(index),
-          mail_call_received: true,
-        }),
-        trainedGuardian(`grd-training-${index}`, {
-          training: '',
-          training_complete: false,
-        }),
-      ])
-    );
-  }
-
-  for (let index = 1; index <= 5; index += 1) {
-    pairs.push(
-      pair(`medical-form-${index}`, [
-        veteran({
-          id: `vet-form-${index}`,
-          name_first: 'Form',
-          name_last: String(index),
-          medical_form: false,
-          mail_call_received: true,
-        }),
-        trainedGuardian(`grd-form-${index}`),
-      ])
-    );
-  }
-
-  for (let index = 1; index <= 4; index += 1) {
-    pairs.push(
-      pair(`grd-confirm-${index}`, [
-        veteran({
-          id: `vet-grd-confirm-${index}`,
-          name_first: 'GuardianConfirm',
-          name_last: String(index),
-          mail_call_received: true,
-        }),
-        trainedGuardian(`grd-confirm-${index}`, { confirmed: false }),
-      ])
-    );
-  }
-
-  for (let index = 1; index <= 3; index += 1) {
-    pairs.push(
-      pair(`no-bus-${index}`, [
-        veteran({
-          id: `vet-no-bus-${index}`,
-          name_first: 'Nobus',
-          name_last: String(index),
-          bus: 'None',
-          mail_call_received: true,
-        }),
-        trainedGuardian(`grd-no-bus-${index}`),
-      ])
-    );
-  }
-
-  for (let index = 1; index <= 2; index += 1) {
-    pairs.push(
-      pair(`no-guardian-${index}`, [
-        veteran({
-          id: `vet-no-guardian-${index}`,
-          name_first: 'Solo',
-          name_last: String(index),
-        }),
-      ])
-    );
-  }
-
-  pairs.push(
-    pair('medical-level-1', [
-      veteran({
-        id: 'vet-level',
-        name_first: 'Level',
-        name_last: 'Missing',
-        medical_level: '',
-        mail_call_received: true,
-      }),
-      trainedGuardian('grd-level'),
-    ])
-  );
-
-  return pairs;
-}
-
-const DESKTOP_CHIP_NAMES = [
-  'Vet Not Confirmed (7)',
-  'Grd Training (6)',
-  'Vet Medical Form (5)',
-  'Grd Not Confirmed (4)',
-  'Vet No Bus (3)',
-  'No Guardian (2)',
+const OVERFLOW_ISSUE_TYPES = [
+  { label: 'Vet Not Confirmed', count: 7 },
+  { label: 'Grd Training', count: 6 },
+  { label: 'Vet Medical Form', count: 5 },
+  { label: 'Grd Not Confirmed', count: 4 },
+  { label: 'Vet No Bus', count: 3 },
+  { label: 'No Guardian', count: 2 },
+  { label: 'Vet Medical Level', count: 1 },
 ];
 
 function primeApi(pairs = rosterPairs) {
@@ -222,8 +117,40 @@ async function renderLoaded(width = 1280, { pairs = rosterPairs, beforeRender } 
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
 }
 
+function issueTypeGroup() {
+  return screen.getByRole('group', { name: 'Issue types' });
+}
+
 function chip(name) {
-  return screen.queryByRole('button', { name });
+  return within(issueTypeGroup()).getByRole('button', { name });
+}
+
+function queryChip(name) {
+  const group = screen.queryByRole('group', { name: 'Issue types' });
+  if (!group) {
+    return null;
+  }
+  return within(group).queryByRole('button', { name });
+}
+
+function renderIssueTypes({ maxVisible, onIssueTypeFilterChange = jest.fn() }) {
+  render(
+    <RosterResultStrip
+      filteredCount={28}
+      onClear={jest.fn()}
+      busFilter="all"
+      onBusFilterClear={jest.fn()}
+      crewFilter="all"
+      onCrewFilterClear={jest.fn()}
+      assignedCallerFilter="all"
+      onCallerFilterClear={jest.fn()}
+      issueTypes={OVERFLOW_ISSUE_TYPES}
+      maxVisible={maxVisible}
+      issueTypeFilter=""
+      onIssueTypeFilterChange={onIssueTypeFilterChange}
+    />
+  );
+  return onIssueTypeFilterChange;
 }
 
 function savedControls() {
@@ -234,11 +161,11 @@ describe('Flight Details issue-type chips (#215)', () => {
   test('shows only issue types on this flight, with counts, highest first', async () => {
     await renderLoaded();
 
-    expect(chip('No guardian')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No guardian' })).not.toBeInTheDocument();
     expect(chip(/^No Guardian \(2\)/)).toBeInTheDocument();
     expect(chip(/^Bus Mismatch \(2\)/)).toBeInTheDocument();
-    expect(chip(/^Grd Training/)).not.toBeInTheDocument();
-    expect(chip(/^\+\d+ more$/)).not.toBeInTheDocument();
+    expect(queryChip(/^Grd Training/)).not.toBeInTheDocument();
+    expect(queryChip(/^\+\d+ more$/)).not.toBeInTheDocument();
 
     const mismatch = chip(/^Bus Mismatch \(2\)/);
     const noGuardian = chip(/^No Guardian \(2\)/);
@@ -256,8 +183,8 @@ describe('Flight Details issue-type chips (#215)', () => {
   test('omits the No Guardian chip when every veteran has a guardian', async () => {
     await renderLoaded(1280, { pairs: rosterPairs.filter((entry) => entry.pairId === 'ready' || entry.pairId === 'mismatch') });
 
-    expect(chip(/^No Guardian/)).not.toBeInTheDocument();
-    expect(chip('No guardian')).not.toBeInTheDocument();
+    expect(queryChip(/^No Guardian/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No guardian' })).not.toBeInTheDocument();
     expect(chip(/^Bus Mismatch \(1\)/)).toBeInTheDocument();
   });
 
@@ -299,7 +226,7 @@ describe('Flight Details issue-type chips (#215)', () => {
     await user.click(chip(/^No Guardian \(2\)/));
     expect(screen.getByText(/Showing 2 veterans with No Guardian/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(within(issueTypeGroup()).getByRole('button', { name: 'Clear' }));
 
     expect(screen.queryByText(/veterans with No Guardian/)).not.toBeInTheDocument();
     expect(chip(/^No Guardian \(2\)/)).toHaveAttribute('aria-pressed', 'false');
@@ -307,7 +234,7 @@ describe('Flight Details issue-type chips (#215)', () => {
     expect(screen.getByRole('link', { name: 'Ned District' })).toBeInTheDocument();
   });
 
-  test('remembers the selected chip per flight and migrates noGuardianOnly', async () => {
+  test('saves the selected chip on this flight only', async () => {
     const user = userEvent.setup();
     await renderLoaded(1280, {
       beforeRender() {
@@ -400,31 +327,85 @@ describe('Flight Details issue-type chips (#215)', () => {
     expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
   });
 
-  test('collapses overflow chips into +N more on a narrow width and reveals them', async () => {
+  test('with maxVisible 6, collapses the rest into +1 more and the revealed chip can be selected', async () => {
     const user = userEvent.setup();
-    const pairs = manyIssuePairs();
-    await renderLoaded(1280, { pairs });
+    const onIssueTypeFilterChange = renderIssueTypes({ maxVisible: 6 });
 
-    DESKTOP_CHIP_NAMES.forEach((name, index) => {
-      expect(chip(name)).toBeInTheDocument();
-      if (index > 0) {
-        expectBefore(chip(DESKTOP_CHIP_NAMES[index - 1]), chip(name));
-      }
-    });
-    expect(chip('Vet Medical Level (1)')).not.toBeInTheDocument();
-    expect(chip('+1 more')).toBeInTheDocument();
+    expect(chip('Vet Not Confirmed (7)')).toBeInTheDocument();
+    expect(chip('No Guardian (2)')).toBeInTheDocument();
+    expect(queryChip('Vet Medical Level (1)')).not.toBeInTheDocument();
 
     await user.click(chip('+1 more'));
-    expect(chip('Vet Medical Level (1)')).toBeInTheDocument();
+
+    await user.click(chip('Vet Medical Level (1)'));
+    expect(onIssueTypeFilterChange).toHaveBeenCalledWith('Vet Medical Level');
   });
 
-  test('shows two chips and +5 more at 390px', async () => {
-    await renderLoaded(390, { pairs: manyIssuePairs() });
+  test('with maxVisible 2, collapses the rest into +5 more and the revealed chip can be selected', async () => {
+    const user = userEvent.setup();
+    const onIssueTypeFilterChange = renderIssueTypes({ maxVisible: 2 });
 
     expect(chip('Vet Not Confirmed (7)')).toBeInTheDocument();
     expect(chip('Grd Training (6)')).toBeInTheDocument();
-    expect(chip('Vet Medical Form (5)')).not.toBeInTheDocument();
-    expect(chip('No Guardian (2)')).not.toBeInTheDocument();
-    expect(chip('+5 more')).toBeInTheDocument();
+    expect(queryChip('Vet Medical Form (5)')).not.toBeInTheDocument();
+    expect(queryChip('No Guardian (2)')).not.toBeInTheDocument();
+
+    await user.click(chip('+5 more'));
+
+    await user.click(chip('No Guardian (2)'));
+    expect(onIssueTypeFilterChange).toHaveBeenCalledWith('No Guardian');
+  });
+
+  test('issue-type chips are at least 44px tall on a phone', async () => {
+    await renderLoaded(390);
+
+    const button = chip(/^No Guardian \(2\)/);
+    expect(button.style.minHeight).toBe('');
+    const styles = window.getComputedStyle(button);
+    const token = Number.parseFloat(styles.getPropertyValue('--Button-minHeight'));
+    const minHeight = Number.parseFloat(styles.minHeight);
+    expect(token >= 44 || minHeight >= 44).toBe(true);
+  });
+
+  test('reselects a saved No Guardian filter when the page is opened again', async () => {
+    await renderLoaded(1280, {
+      beforeRender() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, issueTypeFilter: 'No Guardian' }));
+      },
+    });
+
+    cleanup();
+    render(<Page />);
+    expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
+
+    expect(chip(/^No Guardian \(2\)/)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ned District' })).not.toBeInTheDocument();
+  });
+
+  test('keeps a selected chip when switching between Issues and All', async () => {
+    const user = userEvent.setup();
+    await renderLoaded();
+
+    const scope = within(screen.getByRole('toolbar', { name: 'Roster controls' })).getByRole('group', {
+      name: 'Roster scope',
+    });
+    await user.click(within(scope).getByRole('button', { name: /^Issues/ }));
+    await user.click(chip(/^No Guardian \(2\)/));
+
+    expect(within(scope).getByRole('button', { name: /^Issues/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(chip(/^No Guardian \(2\)/)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ned District' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+
+    await user.click(within(scope).getByRole('button', { name: /^All/ }));
+
+    expect(within(scope).getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(chip(/^No Guardian \(2\)/)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('link', { name: 'Ned District' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
   });
 });
