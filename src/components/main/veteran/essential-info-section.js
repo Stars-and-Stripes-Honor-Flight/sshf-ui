@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Controller } from 'react-hook-form';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
@@ -243,14 +244,19 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.release"
-                label="Medical Waiver Received"
-                disabled={disabled}
-              />
-            </Grid>
+            <Controller
+              control={control}
+              name="medical.release"
+              render={({ field }) => (
+                <Checkbox
+                  {...field}
+                  checked={Boolean(field.value)}
+                  disabled={disabled}
+                  sx={{ display: 'none' }}
+                  tabIndex={-1}
+                />
+              )}
+            />
             <Grid xs={12} md={6}>
               <FormCheckboxField
                 control={control}
@@ -509,11 +515,18 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                   label="Liability Waiver Received"
                   disabled={disabled}
                 />
-                <FormCheckboxField
+                <Controller
                   control={control}
                   name="flight.mediaWaiver"
-                  label="Media Waiver Received"
-                  disabled={disabled}
+                  render={({ field }) => (
+                    <Checkbox
+                      {...field}
+                      checked={Boolean(field.value)}
+                      disabled={disabled}
+                      sx={{ display: 'none' }}
+                      tabIndex={-1}
+                    />
+                  )}
                 />
                 <FormCheckboxField
                   control={control}

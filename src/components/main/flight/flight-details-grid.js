@@ -575,7 +575,7 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
     if (onUpdate) {
       try {
         await onUpdate(personId, 'Guardian', { flight_training_see_doc: nextValue });
-        toast.success('See doc updated');
+        toast.success('See Medical updated');
       } catch (error) {
         toast.error('Failed to update see doc');
         throw error;
