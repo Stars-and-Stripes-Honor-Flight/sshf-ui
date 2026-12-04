@@ -1248,13 +1248,12 @@ describe('Flight details permission gating', () => {
     mockCan.mockImplementation(() => true);
     render(<Page />);
 
-    expect(await screen.findByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'Veteran seat assignment' })).toBeEnabled();
+    expectSingleGlobalAction('Export flight data');
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
     const assignments = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
     expect(screen.getAllByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })).toHaveLength(1);
     expect(within(assignments).getByRole('button', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
-    expectSingleGlobalAction('Export flight data');
-    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeEnabled();
   });
 
   test('hides FULL-only actions and disables roster edits for a READ user', async () => {
@@ -1361,7 +1360,8 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
 
     render(<Page />);
 
-    const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Assignments & Bus Check' }));
+    const button = screen.getByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeDisabled();
     expect(screen.queryByRole('dialog', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
   });
@@ -1371,7 +1371,8 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
 
     render(<Page />);
 
-    const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Assignments & Bus Check' }));
+    const button = screen.getByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeDisabled();
     expect(screen.queryByRole('dialog', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
   });
@@ -1382,7 +1383,8 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
 
     render(<Page />);
 
-    const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
+    await user.click(await screen.findByRole('tab', { name: 'Assignments & Bus Check' }));
+    const button = screen.getByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeEnabled();
     await user.click(button);
     expect(await screen.findByRole('dialog', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
