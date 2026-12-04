@@ -21,6 +21,8 @@ import { WaitlistTypeFilter } from '@/components/main/waitlist/waitlist-type-fil
 import { WaitlistFutureStatusActivate } from '@/components/main/waitlist/waitlist-future-status-activate';
 import { WaitlistItem } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
+import { ErrorState } from '@/components/core/error-state';
+import { EmptyState } from '@/components/core/empty-state';
 
 const DEFAULT_PAGE_SIZE = 100;
 
@@ -84,7 +86,6 @@ export function WaitlistView() {
   const loadWaitlist = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      setError(null);
 
       const response = await api.getWaitlist(waitlistRequest);
 
@@ -92,6 +93,7 @@ export function WaitlistView() {
 
       const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
       const pageEntries = allResults.slice(0, DEFAULT_PAGE_SIZE);
+      setError(null);
       setEntries(pageEntries);
 
       if (!Array.isArray(response) && response.total_rows != null) {
@@ -104,7 +106,10 @@ export function WaitlistView() {
         setTotalRows(offset + pageEntries.length);
       }
     } catch (err) {
-      setError(err.message || 'Failed to fetch waitlist');
+      setError({
+        status: err.status,
+        message: "Couldn't load the waitlist.",
+      });
       setEntries([]);
       setTotalRows(0);
     } finally {
@@ -127,20 +132,23 @@ export function WaitlistView() {
         </Stack>
       </Box>
 
-      {error && (
-        <Box sx={{ p: 2, color: 'error.main' }}>
-          {error}
+      {error ? (
+        <Box sx={{ p: 2 }}>
+          <ErrorState
+            message="Couldn't load the waitlist."
+            actionLabel="Try again"
+            onAction={error.status !== 403 && error.status !== 404 ? loadWaitlist : undefined}
+            actionDisabled={isLoading}
+          />
         </Box>
-      )}
+      ) : null}
 
       {isLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
           <CircularProgress />
         </Box>
-      ) : entries.length === 0 ? (
-        <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
-          No {waitlistType} on waitlist
-        </Box>
+      ) : error ? null : entries.length === 0 ? (
+        <EmptyState message={`No ${waitlistType} on waitlist.`} />
       ) : isMobile ? (
         // Mobile Card View
         <Stack spacing={2} sx={{ p: 2 }}>
@@ -193,18 +201,20 @@ export function WaitlistView() {
         </>
       )}
 
-      <Box sx={{ p: isMobile ? 1 : 0 }}>
-        <TablePagination
-          component="div"
-          count={totalRows}
-          onPageChange={handlePageChange}
-          onRowsPerPageChange={handleRowsPerPageChange}
-          page={currentPage}
-          rowsPerPage={DEFAULT_PAGE_SIZE}
-          rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
-          labelDisplayedRows={({ from, to }) => `${from}–${to}`}
-        />
-      </Box>
+      {!isLoading && !error && (entries.length > 0 || currentPage > 0) ? (
+        <Box sx={{ p: isMobile ? 1 : 0 }}>
+          <TablePagination
+            component="div"
+            count={totalRows}
+            onPageChange={handlePageChange}
+            onRowsPerPageChange={handleRowsPerPageChange}
+            page={currentPage}
+            rowsPerPage={DEFAULT_PAGE_SIZE}
+            rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
+            labelDisplayedRows={({ from, to }) => `${from}–${to}`}
+          />
+        </Box>
+      ) : null}
     </Stack>
   );
 }
