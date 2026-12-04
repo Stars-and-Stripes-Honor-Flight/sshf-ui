@@ -35,6 +35,7 @@ export function ActivityMobileCard({ activity }) {
     ? paths.main.veterans.details(activity.id)
     : paths.main.guardians.details(activity.id);
   const showChange = !isActivityChangeEmpty(activity.change);
+  const typeLabel = activity.type === 'Veteran' ? 'Veteran' : 'Guardian';
 
   return (
     <Card>
@@ -70,12 +71,30 @@ export function ActivityMobileCard({ activity }) {
               >
                 {activity.name}
               </a>
-              <Box sx={{ color: 'text.secondary', typography: 'body2' }}>
-                <Typography component="span" variant="inherit" color="inherit">
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                {typeLabel}
+              </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: 0.5,
+                  color: 'text.secondary',
+                  typography: 'body2',
+                  minWidth: 0,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Typography
+                  component="span"
+                  variant="inherit"
+                  color="inherit"
+                  sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                >
                   {activity.recby}
                 </Typography>
-                {' · '}
-                <Typography component="span" variant="inherit" color="inherit">
+                <Typography component="span" variant="inherit" color="inherit" sx={{ flexShrink: 0 }}>
+                  {' · '}
                   {formattedDate}
                 </Typography>
               </Box>

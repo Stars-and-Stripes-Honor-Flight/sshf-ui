@@ -28,6 +28,7 @@ export function FlightCard({ flight }) {
   const isCompleted = flight.completed;
   const statusColor = isCompleted ? 'info' : 'success';
   const statusLabel = isCompleted ? 'Completed' : 'Active';
+  const displayName = formatFlightNameForDisplay(flight.name);
 
   const handleFlightClick = () => {
     router.push(`/flights/details?id=${flight._id}`);
@@ -54,28 +55,32 @@ export function FlightCard({ flight }) {
         }
       }}>
         <Stack spacing={2}>
-          {/* Header: Icon and Flight Name */}
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Box
-              sx={{
-                bgcolor: 'var(--mui-palette-background-level1)',
-                borderRadius: 1.5,
-                p: '12px',
-                textAlign: 'center',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <AirplaneTiltIcon 
-                size={40} 
-                color={isCompleted ? 'var(--mui-palette-info-main)' : 'var(--mui-palette-success-main)'} 
-                weight="fill" 
-              />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+          {/* Header: icon + export on one row; title and status use full card width */}
+          <Stack spacing={1.5}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <Box
+                sx={{
+                  bgcolor: 'var(--mui-palette-background-level1)',
+                  borderRadius: 1.5,
+                  p: '12px',
+                  textAlign: 'center',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <AirplaneTiltIcon
+                  size={40}
+                  color={isCompleted ? 'var(--mui-palette-info-main)' : 'var(--mui-palette-success-main)'}
+                  weight="fill"
+                />
+              </Box>
+              <FlightExportMenu flightName={flight.name} stopPropagation={true} />
+            </Stack>
+            <Box sx={{ minWidth: 0 }}>
               <Box
                 component="h3"
+                title={displayName}
                 sx={(theme) => ({
                   fontWeight: 600,
                   color: 'text.primary',
@@ -86,9 +91,10 @@ export function FlightCard({ flight }) {
                   WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
+                  overflowWrap: 'anywhere',
                 })}
               >
-                {formatFlightNameForDisplay(flight.name)}
+                {displayName}
               </Box>
               <Chip
                 label={
@@ -110,14 +116,18 @@ export function FlightCard({ flight }) {
                   fontWeight: 'medium',
                   height: '24px',
                   flexShrink: 0,
+                  alignSelf: 'flex-start',
+                  maxWidth: 'none',
+                  width: 'fit-content',
+                  '& .MuiChip-label': {
+                    overflow: 'visible !important',
+                    textOverflow: 'clip !important',
+                    whiteSpace: 'nowrap !important',
+                    maxWidth: 'none',
+                  },
                 }}
               />
             </Box>
-            <FlightExportMenu 
-              flightName={flight.name}
-              stopPropagation={true}
-            />
-            {/* Menu removed - now handled by FlightExportMenu component */}
           </Stack>
 
           {/* Flight Details */}

@@ -44,7 +44,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
             title="Apparel Information" 
           />
           <Grid container spacing={3}>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.item"
@@ -61,7 +61,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.jacket_size"
@@ -85,7 +85,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.shirt_size"
@@ -118,7 +118,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.date"
@@ -131,7 +131,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.delivery"
@@ -148,7 +148,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="apparel.by"
@@ -161,7 +161,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="apparel.notes"

@@ -56,6 +56,38 @@ export function focusFirstInvalidField(errors, setFocus) {
 
 export function FormSectionNavigation({ sections }) {
   const [activeSection, setActiveSection] = React.useState(null);
+  const [stickyTopPx, setStickyTopPx] = React.useState(56);
+
+  React.useEffect(() => {
+    const readFallbackTop = () => {
+      const fromVar = getComputedStyle(document.documentElement)
+        .getPropertyValue('--MainNav-height')
+        .trim();
+      const parsed = parseFloat(fromVar);
+      return Number.isFinite(parsed) ? parsed : 56;
+    };
+
+    const header = document.querySelector('[data-testid="main-nav-header"]');
+    if (!header || typeof ResizeObserver === 'undefined') {
+      setStickyTopPx(readFallbackTop());
+      return undefined;
+    }
+
+    const syncOffset = () => {
+      const height = header.getBoundingClientRect().height;
+      setStickyTopPx(height > 0 ? height : readFallbackTop());
+    };
+
+    syncOffset();
+    const observer = new ResizeObserver(syncOffset);
+    observer.observe(header);
+    window.addEventListener('resize', syncOffset);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', syncOffset);
+    };
+  }, []);
 
   const handleSectionClick = React.useCallback((event, sectionId) => {
     event.preventDefault();
@@ -76,7 +108,7 @@ export function FormSectionNavigation({ sections }) {
       aria-label="Form sections"
       sx={{
         position: 'sticky',
-        top: 64,
+        top: `${stickyTopPx}px`,
         zIndex: 1100,
         display: 'flex',
         flexWrap: 'nowrap',

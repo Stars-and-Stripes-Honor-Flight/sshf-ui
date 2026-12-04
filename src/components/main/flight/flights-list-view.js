@@ -246,8 +246,9 @@ export function FlightsListView() {
             gridTemplateColumns: {
               xs: '1fr',
               sm: 'repeat(2, 1fr)',
-              md: 'repeat(3, 1fr)',
-              lg: 'repeat(4, 1fr)',
+              md: 'repeat(3, minmax(0, 1fr))',
+              lg: 'repeat(3, minmax(0, 1fr))',
+              xl: 'repeat(auto-fill, minmax(280px, 1fr))',
             },
             gap: 3,
             px: 2,

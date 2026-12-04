@@ -70,7 +70,7 @@ export function ContactInfoSection({
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.name"
@@ -83,7 +83,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.relation"
@@ -98,7 +98,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.phone"
@@ -113,7 +113,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.email"
