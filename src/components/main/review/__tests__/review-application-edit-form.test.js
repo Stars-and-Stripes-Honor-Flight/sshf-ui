@@ -410,7 +410,7 @@ describe('Review application data safety (issue #345)', () => {
     expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
 
     const dialog = await screen.findByRole('dialog', { name: /reject/i });
-    expect(dialog).toHaveTextContent('John Public');
+    expect(dialog).toHaveTextContent('Jonathan Public');
     expect(dialog).toHaveTextContent(/veteran/i);
     expect(dialog).toHaveTextContent(/outside the service area/i);
     await user.click(within(dialog).getByRole('button', { name: /reject/i }));
