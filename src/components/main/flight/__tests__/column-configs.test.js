@@ -101,7 +101,7 @@ describe('column-configs', () => {
         'Training',
         'Training notes',
         'Waivers',
-        'See Doc',
+        'See Medical',
       ]);
       expect(trainingColumns.map((column) => column.id)).not.toContain('gender');
       expect(trainingColumns.map((column) => column.id)).not.toContain('bus');

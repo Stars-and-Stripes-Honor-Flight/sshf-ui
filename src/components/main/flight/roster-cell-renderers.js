@@ -537,7 +537,7 @@ export function renderSeeDocCell(person, personType, handlers) {
     <EditableCheckbox
       checked={Boolean(person.flight_training_see_doc)}
       onChange={(next) => handleTrainingSeeDocChange(next, person.id)}
-      ariaLabel="See doc"
+      ariaLabel="See medical"
       disabled={readOnly}
     />
   );

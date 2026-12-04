@@ -1,22 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import RouterLink from 'next/link';
 import { useRouter } from 'next/navigation';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
@@ -25,8 +17,9 @@ import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
 import { refreshFlights } from '@/lib/flights';
+import { CreateFormActions } from '@/components/main/shared/create-form-actions';
+import { FormTextField } from '@/components/main/shared/form-text-field';
 
-// Validation schema for flight creation
 const flightSchema = z.object({
   name: z
     .string()
@@ -55,21 +48,19 @@ export function FlightCreateForm() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
-  } = useForm({ 
-    defaultValues, 
+    formState: { errors, isDirty },
+  } = useForm({
+    defaultValues,
     resolver: zodResolver(flightSchema),
-    mode: 'onChange'
+    mode: 'onChange',
   });
 
   const onSubmit = React.useCallback(
     async (data) => {
       setIsSubmitting(true);
       try {
-        // Prepend SSHF- if not already present
         const flightName = data.name.startsWith('SSHF-') ? data.name : `SSHF-${data.name}`;
 
-        // Create the flight via API
         await api.createFlight({
           type: 'Flight',
           name: flightName,
@@ -79,10 +70,7 @@ export function FlightCreateForm() {
         });
 
         toast.success('Flight created successfully');
-        
-        // Refresh the flights cache in local storage
         await refreshFlights();
-        
         router.push(paths.main.search.flights);
       } catch (err) {
         logger.error(err);
@@ -95,100 +83,60 @@ export function FlightCreateForm() {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
       <Card>
         <CardContent>
           <Stack divider={<Divider />} spacing={4}>
             <Stack spacing={3}>
               <Typography variant="h6">Flight Information</Typography>
-              <Grid container spacing={3}>
-                <Grid xs={12}>
-                  <Controller
-                    control={control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name)} fullWidth>
-                        <InputLabel required>Flight Name</InputLabel>
-                        <OutlinedInput 
-                          {...field} 
-                          placeholder="e.g., SSHF-Nov2024"
-                        />
-                        {errors.name ? (
-                          <FormHelperText>{errors.name.message}</FormHelperText>
-                        ) : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} sm={6}>
-                  <Controller
-                    control={control}
-                    name="flight_date"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.flight_date)} fullWidth>
-                        <InputLabel required>Flight Date</InputLabel>
-                        <OutlinedInput 
-                          {...field}
-                          type="date"
-                          inputProps={{
-                            min: new Date().toISOString().split('T')[0],
-                          }}
-                        />
-                        {errors.flight_date ? (
-                          <FormHelperText>{errors.flight_date.message}</FormHelperText>
-                        ) : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} sm={6}>
-                  <Controller
-                    control={control}
-                    name="capacity"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.capacity)} fullWidth>
-                        <InputLabel required>Capacity</InputLabel>
-                        <OutlinedInput 
-                          {...field}
-                          type="number"
-                          inputProps={{
-                            min: 1,
-                            max: 1000,
-                            step: 1,
-                          }}
-                          onChange={(e) => {
-                            const value = e.target.value === '' ? '' : parseInt(e.target.value, 10);
-                            field.onChange(value);
-                          }}
-                        />
-                        {errors.capacity ? (
-                          <FormHelperText>{errors.capacity.message}</FormHelperText>
-                        ) : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
+              <Grid container spacing={2}>
+                <FormTextField
+                  control={control}
+                  name="name"
+                  label="Flight Name"
+                  error={errors.name}
+                  required
+                  placeholder="e.g., SSHF-Nov2024"
+                  gridProps={{ size: { xs: 12, md: 12 } }}
+                />
+                <FormTextField
+                  control={control}
+                  name="flight_date"
+                  label="Flight Date"
+                  error={errors.flight_date}
+                  required
+                  type="date"
+                  inputProps={{
+                    min: new Date().toISOString().split('T')[0],
+                  }}
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
+                <FormTextField
+                  control={control}
+                  name="capacity"
+                  label="Capacity"
+                  error={errors.capacity}
+                  required
+                  type="number"
+                  inputProps={{
+                    min: 1,
+                    max: 1000,
+                    step: 1,
+                  }}
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
               </Grid>
             </Stack>
           </Stack>
         </CardContent>
-        <CardActions sx={{ justifyContent: 'flex-end' }}>
-          <Button
-            color="secondary"
-            component={RouterLink}
-            href={paths.main.search.flights}
-          >
-            Cancel
-          </Button>
-          <Button 
-            type="submit" 
-            variant="contained"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Creating...' : 'Create Flight'}
-          </Button>
-        </CardActions>
       </Card>
+      <CreateFormActions
+        cancelHref={paths.main.search.flights}
+        submitLabel="Create Flight"
+        isSubmitting={isSubmitting}
+        isDirty={isDirty}
+        entityType="flight"
+      />
     </form>
   );
 }

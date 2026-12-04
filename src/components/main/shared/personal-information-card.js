@@ -11,32 +11,30 @@ import { FormTextField } from './form-text-field';
 import { FormSelectField } from './form-select-field';
 import { NameFields } from './name-fields';
 import { formatBirthDateLabelWithAge } from '@/lib/birth-date-age';
+import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
 
-export function PersonalInformationCard({ 
-  control, 
+export function PersonalInformationCard({
+  control,
   errors,
-  nicknameGridProps, // Optional: pass nicknameGridProps for guardian form
-  shirtSizeOptions, // Optional: renders the application shirt size field when provided
-  disabled = false
+  nicknameGridProps,
+  shirtSizeOptions,
+  disabled = false,
+  children,
 }) {
   const birthDate = useWatch({ control, name: 'birth_date' });
   const birthDateLabel = formatBirthDateLabelWithAge('Birth Date', birthDate);
-
   return (
-    <Card
-      elevation={2}
-    >
+    <Card variant="outlined">
       <CardContent>
-        <FormSectionHeader 
-          icon={User} 
-          title="Personal Information" 
-        />
-        <Grid container spacing={3}>
-          <NameFields 
-            control={control} 
+        <FormSectionHeader icon={User} title="Personal Information" />
+        <Grid container spacing={2}>
+          <NameFields
+            control={control}
             errors={errors}
             disabled={disabled}
-            {...(nicknameGridProps && { nicknameGridProps })}
+            {...(nicknameGridProps
+              ? { nicknameGridProps: normalizeGridProps(nicknameGridProps) }
+              : {})}
           />
           <FormTextField
             control={control}
@@ -46,7 +44,7 @@ export function PersonalInformationCard({
             required
             type="date"
             disabled={disabled}
-            gridProps={{ xs: 12, md: 6 }}
+            gridProps={{ size: { xs: 12, md: 6 } }}
           />
           <FormSelectField
             control={control}
@@ -57,9 +55,9 @@ export function PersonalInformationCard({
             disabled={disabled}
             options={[
               { value: 'M', label: 'Male' },
-              { value: 'F', label: 'Female' }
+              { value: 'F', label: 'Female' },
             ]}
-            gridProps={{ xs: 12, md: 6 }}
+            gridProps={{ size: { xs: 12, md: 3 } }}
           />
           {shirtSizeOptions ? (
             <FormSelectField
@@ -69,12 +67,12 @@ export function PersonalInformationCard({
               error={errors.shirt?.size}
               disabled={disabled}
               options={shirtSizeOptions}
-              gridProps={{ xs: 12, md: 6 }}
+              gridProps={{ size: { xs: 12, md: 3 } }}
             />
           ) : null}
+          {children}
         </Grid>
       </CardContent>
     </Card>
   );
 }
-

@@ -25,6 +25,7 @@ Use the baseline for project-wide foundation and the focused rule files for beha
 - `feature-wiring.mdc` and `naming-conventions.mdc` keep page/component/schema/test organization consistent
 - `auth-and-data-access.mdc` and `backend-access-guardrails.mdc` enforce auth and API access patterns
 - `config-and-script-consistency.mdc` and `security-and-secrets-hygiene.mdc` protect operational consistency and secrets hygiene
+- `ui-ux-standards.mdc` sets layout, form, table, toolbar, report, mobile, state, and accessibility standards for UI code in `src/app/**` and `src/components/**` (area-specific, precedence step 4); rationale and the per-screen checklist live in `docs/UI_STANDARDS.md`
 
 ## Conflict precedence guidance
 
