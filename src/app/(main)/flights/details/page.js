@@ -165,7 +165,6 @@ function FlightDetailsPage() {
     const fetchFlightData = async () => {
       try {
         setLoading(true);
-        setError(null);
         const [detailsData, assignmentData, flightRecord] = await Promise.all([
           api.getFlightDetails(flightId),
           api.getFlightAssignments(flightId),
@@ -174,6 +173,7 @@ function FlightDetailsPage() {
         if (ignore) {
           return;
         }
+        setError(null);
         setFlightData(detailsData);
         setAssignmentData(assignmentData);
         setFlightDocument(flightRecord);
@@ -595,6 +595,7 @@ function FlightDetailsPage() {
               message={error.message}
               actionLabel="Retry"
               onAction={error.status === 403 || error.status === 404 ? undefined : () => setRetryKey((key) => key + 1)}
+              actionDisabled={loading}
               secondaryActionLabel="Back to Flights"
               onSecondaryAction={() => router.push(paths.main.search.flights)}
             />

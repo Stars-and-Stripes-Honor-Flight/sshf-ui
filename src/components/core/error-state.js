@@ -8,13 +8,20 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+const actionButtonSx = {
+  minHeight: { xs: '44px', md: '40px' },
+  minWidth: { xs: '44px', md: '40px' },
+};
+
 export function ErrorState({
   title,
   message,
   actionLabel,
   onAction,
+  actionDisabled = false,
   secondaryActionLabel,
   onSecondaryAction,
+  secondaryActionDisabled = false,
 }) {
   const titleId = React.useId();
   const messageId = React.useId();
@@ -44,8 +51,14 @@ export function ErrorState({
               <Button
                 size="small"
                 variant="text"
+                disabled={actionDisabled}
+                aria-busy={actionDisabled || undefined}
                 onClick={onAction}
+                sx={actionButtonSx}
                 onKeyDown={(event) => {
+                  if (actionDisabled) {
+                    return;
+                  }
                   if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Space') {
                     event.preventDefault();
                     onAction();
@@ -56,7 +69,13 @@ export function ErrorState({
               </Button>
             ) : null}
             {onSecondaryAction && secondaryActionLabel ? (
-              <Button size="small" variant="text" onClick={onSecondaryAction}>
+              <Button
+                size="small"
+                variant="text"
+                disabled={secondaryActionDisabled}
+                onClick={onSecondaryAction}
+                sx={actionButtonSx}
+              >
                 {secondaryActionLabel}
               </Button>
             ) : null}
