@@ -179,14 +179,37 @@ function getChangedUpdates(form, baseline, onUpdate) {
 export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyChange }) {
   const titleId = React.useId();
   const dialogRef = React.useRef(null);
+  const editTriggerRef = React.useRef(null);
+  const pendingEditTriggerRef = React.useRef(null);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [baseline, setBaseline] = React.useState(null);
   const [form, setForm] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) {
+        return;
+      }
+      const label = target.getAttribute('aria-label');
+      if (typeof label === 'string' && label.startsWith('Edit ')) {
+        pendingEditTriggerRef.current = target;
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, []);
+
   React.useLayoutEffect(() => {
     if (pair && open) {
+      if (pendingEditTriggerRef.current) {
+        editTriggerRef.current = pendingEditTriggerRef.current;
+        pendingEditTriggerRef.current = null;
+      }
       const next = buildFormState(pair);
       setBaseline(next);
       setForm(next);
@@ -259,14 +282,30 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
   );
 
   const handleSlideEntered = React.useCallback(() => {
-    dialogRef.current?.focus({ preventScroll: true });
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      dialog.focus({ preventScroll: true });
+    }
   }, []);
 
   const handleSlideExited = React.useCallback(() => {
+    const trigger = editTriggerRef.current;
     setForm(null);
     setBaseline(null);
     setSaving(false);
     setUnsavedDialogOpen(false);
+    editTriggerRef.current = null;
+
+    window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (
+        (active === document.body || active == null) &&
+        trigger instanceof HTMLElement &&
+        document.contains(trigger)
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
+    });
   }, []);
 
   const handleVeteranBusChange = (event) => {
@@ -497,12 +536,8 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                                 ...ALERT_ACTION_SX,
                                 alignSelf: 'flex-start',
                                 whiteSpace: 'nowrap',
-                                color: '#663c00',
-                                borderColor: '#663c00',
-                                '&:hover': {
-                                  borderColor: '#663c00',
-                                  bgcolor: 'rgba(102, 60, 0, 0.08)',
-                                },
+                                borderColor: 'currentColor',
+                                '&:hover': { borderColor: 'currentColor' },
                               }}
                             >
                               Use veteran&apos;s bus
