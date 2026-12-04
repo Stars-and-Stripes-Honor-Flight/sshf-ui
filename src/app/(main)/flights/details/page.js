@@ -72,6 +72,7 @@ import {
 import { flightHasBothPlanes } from '@/components/main/flight/roster-helpers';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 
 function FlightDetailsPage() {
   const { can } = usePermissions();
@@ -604,7 +605,13 @@ function FlightDetailsPage() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 2 } }}>
                 {/* Flight Header */}
                 <div>
-                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
+                  <DetailBreadcrumb
+                    segments={[
+                      { label: 'Flights', href: paths.main.search.flights },
+                      { label: formatFlightNameForDisplay(displayFlight.name) },
+                    ]}
+                  />
+                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
                     <AirplaneTiltIcon size={32} weight="fill" />
                     <Box sx={{ flex: 1 }}>
                       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>

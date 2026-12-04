@@ -1,11 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import RouterLink from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -13,15 +15,30 @@ import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
 
+import { UserContext } from '@/contexts/auth/domain/user-context';
 import { api } from '@/lib/api';
+import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import { getFlightsSorted, formatFlightNameForDisplay } from '@/lib/flights';
 import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
+import { paths } from '@/paths';
+
+const EXPORT_DESTINATIONS = [
+  { title: 'Flight Roster', href: paths.main.exports.flight },
+  { title: 'Call Center Follow-up', href: paths.main.exports.callCenterFollowup },
+  { title: 'Tour Lead', href: paths.main.exports.tourLead },
+];
 
 function requiresNonFlightIdParam(report) {
   return (report?.params ?? []).some((param) => param.required && param.name !== 'flightId');
 }
 
 function ReportsPage() {
+  const userContext = React.useContext(UserContext);
+  const canViewExports = hasPermission(
+    userContext?.user?.permissions ?? [],
+    PERMISSIONS.EXPORTS_READ
+  );
+
   const [catalog, setCatalog] = React.useState([]);
   const [flights, setFlights] = React.useState([]);
   const [selectedReportId, setSelectedReportId] = React.useState('');
@@ -123,6 +140,29 @@ function ReportsPage() {
             </Alert>
           )}
           {infoMessage && <Alert severity="info">{infoMessage}</Alert>}
+
+          {canViewExports ? (
+            <Card>
+              <CardContent>
+                <Typography variant="h6" sx={{ mb: 2 }}>
+                  Exports
+                </Typography>
+                <Stack spacing={1}>
+                  {EXPORT_DESTINATIONS.map((destination) => (
+                    <Link
+                      component={RouterLink}
+                      href={destination.href}
+                      key={destination.href}
+                      underline="hover"
+                      variant="body1"
+                    >
+                      {destination.title}
+                    </Link>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardContent>

@@ -9,6 +9,7 @@
 export * from './addVeteransResult.zod';
 export * from './assignmentPair.zod';
 export * from './assignmentPerson.zod';
+export * from './dashboard.zod';
 export * from './deleteDocsId200.zod';
 export * from './deleteGuardiansId200.zod';
 export * from './deleteGuardiansId503.zod';
@@ -27,6 +28,8 @@ export * from './flightDetailResult.zod';
 export * from './flightStatusBulkResult.zod';
 export * from './futureStatusActivateRequest.zod';
 export * from './genericDocumentWrite.zod';
+export * from './getDashboard500.zod';
+export * from './getDashboard503.zod';
 export * from './getDocsId200.zod';
 export * from './getDocsIdDiff400.zod';
 export * from './getDocsIdDiff404.zod';

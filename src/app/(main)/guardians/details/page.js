@@ -10,7 +10,9 @@ import Alert from '@mui/material/Alert';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { GuardianEditForm } from '@/components/main/guardian/guardian-edit-form';
+import { formatPersonDisplayName } from '@/lib/person-display-name';
 import { api } from '@/lib/api';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -35,6 +37,7 @@ export default function Page() {
     handleDiscardChanges,
     handleCloseDialog,
     entityType,
+    setDirtyImmediate,
   } = useUnsavedChanges({
     isDirty,
     onNavigate: baseHandleGoBack,
@@ -42,9 +45,13 @@ export default function Page() {
   });
   
   // Handle form navigation ready callback
-  const handleNavigationReady = React.useCallback(({ isDirty: formIsDirty }) => {
-    setIsDirty(formIsDirty);
-  }, []);
+  const handleNavigationReady = React.useCallback(
+    ({ isDirty: formIsDirty }) => {
+      setDirtyImmediate(formIsDirty);
+      setIsDirty(formIsDirty);
+    },
+    [setDirtyImmediate]
+  );
 
   React.useEffect(() => {
     const fetchGuardian = async () => {
@@ -87,7 +94,17 @@ export default function Page() {
       >
         <Stack spacing={3}>
           <div>
-            <Typography variant="h4">Guardian Details</Typography>
+            {guardian ? (
+              <DetailBreadcrumb
+                segments={[
+                  { label: 'Veterans & Guardians', href: paths.main.search.list },
+                  { label: formatPersonDisplayName(guardian.name) },
+                ]}
+              />
+            ) : null}
+            <Typography sx={{ mt: guardian ? 1 : 0 }} variant="h4">
+              Guardian Details
+            </Typography>
           </div>
           
           {loading && (

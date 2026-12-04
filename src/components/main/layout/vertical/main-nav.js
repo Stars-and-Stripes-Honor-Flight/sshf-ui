@@ -66,10 +66,11 @@ export function MainNav({ items }) {
               sx={{ width: '100%', minWidth: 0 }}
             >
               <IconButton
+                aria-label="Open navigation"
                 onClick={() => {
                   setOpenNav(true);
                 }}
-                sx={{ display: { lg: 'none' }, flexShrink: 0 }}
+                sx={{ display: { lg: 'none' }, flexShrink: 0, minHeight: 44, minWidth: 44 }}
               >
                 <ListIcon />
               </IconButton>
@@ -84,10 +85,11 @@ export function MainNav({ items }) {
             <>
               <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: '1 1 auto' }}>
                 <IconButton
+                  aria-label="Open navigation"
                   onClick={() => {
                     setOpenNav(true);
                   }}
-                  sx={{ display: { lg: 'none' } }}
+                  sx={{ display: { lg: 'none' }, minHeight: 44, minWidth: 44 }}
                 >
                   <ListIcon />
                 </IconButton>
@@ -144,10 +146,21 @@ function UserButton({ user }) {
   return (
     <React.Fragment>
       <Box
+        aria-label="Account menu"
         component="button"
         onClick={popover.handleOpen}
         ref={popover.anchorRef}
-        sx={{ border: 'none', background: 'transparent', cursor: 'pointer', p: 0 }}
+        sx={{
+          alignItems: 'center',
+          background: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          display: 'inline-flex',
+          justifyContent: 'center',
+          minHeight: 44,
+          minWidth: 44,
+          p: 0,
+        }}
       >
         <Badge
           anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}

@@ -69,7 +69,7 @@ export function UserPopover({ user = {}, anchorEl, onClose, open }) {
           <ListItemIcon>
             <SignOutIcon />
           </ListItemIcon>
-          Log Out
+          Sign out
         </MenuItem>
       </List>
       <Divider />

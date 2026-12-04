@@ -1,6 +1,27 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 
+function findInterceptableAnchor(target) {
+  if (!target?.closest) {
+    return null;
+  }
+
+  const candidates = [
+    target.closest('a[href]'),
+    target.closest('a'),
+    target.closest('[href]'),
+  ].filter(Boolean);
+
+  for (const node of candidates) {
+    const href = node.getAttribute?.('href');
+    if (href && !href.startsWith('#')) {
+      return node;
+    }
+  }
+
+  return null;
+}
+
 function isInterceptableLink(anchor) {
   const href = anchor.getAttribute('href');
   if (!href || href.startsWith('#')) {
@@ -13,14 +34,24 @@ function isInterceptableLink(anchor) {
     return false;
   }
 
+  // Root-relative app routes stay interceptable even when jsdom leaves anchor.href
+  // unresolved (e.g. document URL about:blank) and new URL(anchor.href) throws.
+  if (href.startsWith('/') && !href.startsWith('//')) {
+    return true;
+  }
+
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
   let url;
   try {
-    url = new URL(anchor.href);
+    url = new URL(anchor.href, window.location.href);
   } catch {
     return false;
   }
 
-  if (typeof window !== 'undefined' && url.origin !== window.location.origin) {
+  if (url.origin !== window.location.origin) {
     return false;
   }
 
@@ -28,7 +59,8 @@ function isInterceptableLink(anchor) {
 }
 
 function isPlainPrimaryClick(event) {
-  if (event.button !== 0) {
+  const button = event.button ?? 0;
+  if (button !== 0) {
     return false;
   }
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -46,6 +78,12 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
   const [unsavedChangesDialogOpen, setUnsavedChangesDialogOpen] = React.useState(false);
   const [pendingNavigation, setPendingNavigation] = React.useState(null);
   const isDiscardingRef = React.useRef(false);
+  const isDirtyRef = React.useRef(isDirty);
+  isDirtyRef.current = isDirty;
+
+  const setDirtyImmediate = React.useCallback((dirty) => {
+    isDirtyRef.current = Boolean(dirty);
+  }, []);
 
   const handleNavigation = React.useCallback(() => {
     if (isDirty) {
@@ -98,11 +136,14 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
   }, [isDirty]);
 
   React.useEffect(() => {
-    if (!isDirty || typeof window === 'undefined' || typeof document === 'undefined') {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
       return undefined;
     }
 
     const handleDocumentClick = (event) => {
+      if (!isDirtyRef.current) {
+        return;
+      }
       if (!isPlainPrimaryClick(event)) {
         return;
       }
@@ -110,7 +151,7 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
         return;
       }
 
-      const anchor = event.target?.closest?.('a[href]');
+      const anchor = findInterceptableAnchor(event.target);
       if (!anchor || !isInterceptableLink(anchor)) {
         return;
       }
@@ -128,7 +169,7 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
     return () => {
       document.removeEventListener('click', handleDocumentClick, true);
     };
-  }, [isDirty, router]);
+  }, [router]);
 
   return {
     handleNavigation,
@@ -136,5 +177,6 @@ export function useUnsavedChanges({ isDirty, onNavigate, entityType = 'record' }
     handleDiscardChanges,
     handleCloseDialog,
     entityType,
+    setDirtyImmediate,
   };
 }
