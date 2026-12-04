@@ -9,7 +9,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ReviewApplicationEditForm } from '@/components/main/review/review-application-edit-form';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { api } from '@/lib/api';
 import { paths } from '@/paths';
 
@@ -21,6 +23,32 @@ export default function Page() {
   const [application, setApplication] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
+  const [isDirty, setIsDirty] = React.useState(false);
+
+  const handleGoBack = React.useCallback(() => {
+    router.push(paths.main.review.applications.list);
+  }, [router]);
+
+  const {
+    handleNavigation: handleBackToQueue,
+    unsavedChangesDialogOpen,
+    handleDiscardChanges,
+    handleCloseDialog,
+    entityType,
+    setDirtyImmediate,
+  } = useUnsavedChanges({
+    isDirty,
+    onNavigate: handleGoBack,
+    entityType: 'application',
+  });
+
+  const handleNavigationReady = React.useCallback(
+    ({ isDirty: formIsDirty }) => {
+      setDirtyImmediate(formIsDirty);
+      setIsDirty(formIsDirty);
+    },
+    [setDirtyImmediate]
+  );
 
   React.useEffect(() => {
     document.title = 'Review Application | Stars and Stripes Honor Flight';
@@ -76,7 +104,7 @@ export default function Page() {
       <Stack spacing={3}>
         <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
           <Typography variant="h4">Review application</Typography>
-          <Button variant="text" onClick={() => router.push(paths.main.review.applications.list)}>
+          <Button variant="text" onClick={handleBackToQueue}>
             Back to queue
           </Button>
         </Stack>
@@ -93,8 +121,16 @@ export default function Page() {
           <ReviewApplicationEditForm
             application={application}
             onApplicationUpdated={setApplication}
+            onNavigationReady={handleNavigationReady}
           />
         ) : null}
+
+        <UnsavedChangesDialog
+          open={unsavedChangesDialogOpen}
+          onClose={handleCloseDialog}
+          onDiscard={handleDiscardChanges}
+          entityType={entityType}
+        />
       </Stack>
     </Box>
   );
