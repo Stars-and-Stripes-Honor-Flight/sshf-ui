@@ -687,7 +687,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
   const renderLeadingCells = (isPrimary) => (
     <>
-      <TableCell width={LEADING_COL_WIDTH} sx={{ borderBottom: 'none', ...pinnedBodySx(0) }}>
+      <TableCell
+        sx={{
+          borderBottom: 'none',
+          ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+          ...pinnedBodySx(0),
+        }}
+      >
         {isPrimary ? (
           <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
             {open ? <CaretUpIcon /> : <CaretDownIcon />}
@@ -695,8 +701,12 @@ const PairRowStacked = React.memo(function PairRowStacked({
         ) : null}
       </TableCell>
       <TableCell
-        width={LEADING_COL_WIDTH}
-        sx={{ textAlign: 'center', borderBottom: 'none', ...pinnedBodySx(PINNED_INDEX_LEFT) }}
+        sx={{
+          textAlign: 'center',
+          borderBottom: 'none',
+          ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+          ...pinnedBodySx(PINNED_INDEX_LEFT_PX),
+        }}
       >
         {isPrimary ? (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -718,7 +728,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
-                left: PINNED_NAME_LEFT,
+                left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
                 backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
               }),
@@ -751,7 +761,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
-                left: PINNED_NAME_LEFT,
+                left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
                 backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
               }),
@@ -921,9 +931,20 @@ const PairRowStacked = React.memo(function PairRowStacked({
 const HEADER_Z_INDEX = 2;
 const PINNED_HEADER_Z_INDEX = 3;
 const PINNED_BODY_Z_INDEX = 1;
-const LEADING_COL_WIDTH = 40;
-const PINNED_INDEX_LEFT = LEADING_COL_WIDTH;
-const PINNED_NAME_LEFT = LEADING_COL_WIDTH * 2;
+/** Includes cell padding; used for horizontal sticky offsets. */
+const EXPAND_COL_WIDTH_PX = 64;
+const INDEX_COL_WIDTH_PX = 48;
+const PINNED_INDEX_LEFT_PX = EXPAND_COL_WIDTH_PX;
+const PINNED_NAME_LEFT_PX = EXPAND_COL_WIDTH_PX + INDEX_COL_WIDTH_PX;
+
+function leadingColumnBox(width) {
+  return {
+    width,
+    minWidth: width,
+    maxWidth: width,
+    boxSizing: 'border-box',
+  };
+}
 
 function RosterMobileCardList({ pairs }) {
   return (
@@ -988,7 +1009,11 @@ export function FlightDetailsGrid({
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <Box component="section" aria-label="Roster grid" sx={{ width: '100%' }}>
+      <Box
+        component="section"
+        aria-label="Roster grid"
+        sx={{ width: '100%', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+      >
         {isMobile ? (
           <RosterMobileCardList pairs={pairs} />
         ) : (
@@ -996,7 +1021,8 @@ export function FlightDetailsGrid({
             data-scroll-container="true"
             sx={{
               width: '100%',
-              maxHeight: 'min(70vh, calc(100vh - 280px))',
+              flex: 1,
+              minHeight: 0,
               overflow: 'auto',
             }}
           >
@@ -1010,31 +1036,31 @@ export function FlightDetailsGrid({
               >
                 <TableRow>
                   <TableCell
-                    width={LEADING_COL_WIDTH}
                     sx={
                       stickyEnabled
                         ? {
+                            ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
                             position: 'sticky',
                             top: 0,
                             left: 0,
                             zIndex: PINNED_HEADER_Z_INDEX,
                             backgroundColor: headerBackground,
                           }
-                        : undefined
+                        : leadingColumnBox(EXPAND_COL_WIDTH_PX)
                     }
                   />
                   <TableCell
-                    width={LEADING_COL_WIDTH}
                     sx={
                       stickyEnabled
                         ? {
+                            ...leadingColumnBox(INDEX_COL_WIDTH_PX),
                             position: 'sticky',
                             top: 0,
-                            left: PINNED_INDEX_LEFT,
+                            left: PINNED_INDEX_LEFT_PX,
                             zIndex: PINNED_HEADER_Z_INDEX,
                             backgroundColor: headerBackground,
                           }
-                        : undefined
+                        : leadingColumnBox(INDEX_COL_WIDTH_PX)
                     }
                   />
                   <TableCell
@@ -1049,7 +1075,7 @@ export function FlightDetailsGrid({
                         position: 'sticky',
                         top: 0,
                         zIndex: PINNED_HEADER_Z_INDEX,
-                        left: PINNED_NAME_LEFT,
+                        left: PINNED_NAME_LEFT_PX,
                         backgroundColor: headerBackground,
                       }),
                     }}

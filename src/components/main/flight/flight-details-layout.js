@@ -215,118 +215,150 @@ export function FlightDetailsLayout({
         />
       ) : null}
 
-      <Tabs
-        value={section}
-        onChange={(_event, value) => setSection(value)}
-        aria-label="Flight details sections"
-        variant="scrollable"
-        allowScrollButtonsMobile
-        sx={{ borderBottom: 1, borderColor: 'divider' }}
-      >
-        <Tab id={TAB_ID_ROSTER} aria-controls={PANEL_ID_ROSTER} label="Roster" value={SECTION_ROSTER} />
-        <Tab
-          id={TAB_ID_ASSIGNMENTS}
-          aria-controls={PANEL_ID_ASSIGNMENTS}
-          label="Assignments & Bus Check"
-          value={SECTION_ASSIGNMENTS}
-        />
-      </Tabs>
-
       <Box
-        id={PANEL_ID_ROSTER}
-        role="tabpanel"
-        aria-labelledby={TAB_ID_ROSTER}
-        {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: { xs: 'auto', md: 'calc(100dvh - 280px)' },
+          minHeight: { md: 320 },
+        }}
       >
-        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={section !== SECTION_ROSTER}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Participants ({pairs.length})
-          </Typography>
-          {rosterToolbar}
-          {detailsLoading ? (
-            <Stack spacing={1} aria-label="Loading roster" aria-busy="true">
-              <Skeleton variant="rounded" height={44} />
-              <Skeleton variant="rounded" height={200} />
-            </Stack>
-          ) : (
-            <FlightDetailsGrid
-              pairs={sortedPairs}
-              onUpdate={onUpdatePerson}
-              nameFilter={nameFilter}
-              statusFilter={statusFilter}
-              busFilter={busFilter}
-              onPairingComplete={onPairingComplete}
-              flightId={flightId}
-              flightName={flight.name}
-              activityPreset={activityPreset}
-              guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-              readOnly={!canWriteRecords || isCompleted}
-              compactRoster
-            />
-          )}
-        </Stack>
-      </Box>
+        <Tabs
+          value={section}
+          onChange={(_event, value) => setSection(value)}
+          aria-label="Flight details sections"
+          variant="scrollable"
+          allowScrollButtonsMobile
+          sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}
+        >
+          <Tab id={TAB_ID_ROSTER} aria-controls={PANEL_ID_ROSTER} label="Roster" value={SECTION_ROSTER} />
+          <Tab
+            id={TAB_ID_ASSIGNMENTS}
+            aria-controls={PANEL_ID_ASSIGNMENTS}
+            label="Assignments & Bus Check"
+            value={SECTION_ASSIGNMENTS}
+          />
+        </Tabs>
 
-      <Box
-        id={PANEL_ID_ASSIGNMENTS}
-        role="tabpanel"
-        aria-labelledby={TAB_ID_ASSIGNMENTS}
-        {...(!assignmentsActive ? { inert: '' } : {})}
-      >
-        <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={!assignmentsActive}>
-          {assignmentData ? (
-            <Card>
-              <CardContent>
-                <Stack spacing={2}>
-                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      Assignments
-                    </Typography>
-                    {canManageFlights ? (
-                      <Tooltip title={isCompleted ? 'Flight is completed' : ''} placement="top">
-                        <span>
-                          <Button
-                            variant="contained"
-                            disabled={isCompleted}
-                            onClick={onOpenAddAssignment}
-                            sx={{ minHeight: { xs: 44, md: 36 } }}
-                          >
-                            Add Veterans from Waitlist
-                          </Button>
-                        </span>
-                      </Tooltip>
+        <Box
+          id={PANEL_ID_ROSTER}
+          role="tabpanel"
+          aria-labelledby={TAB_ID_ROSTER}
+          {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
+          sx={{
+            flex: section === SECTION_ROSTER ? 1 : '0 0 auto',
+            minHeight: section === SECTION_ROSTER ? 0 : 'auto',
+            display: section === SECTION_ROSTER ? 'flex' : 'block',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          <Stack
+            spacing={2}
+            sx={{
+              ...HIDDEN_PANEL_STACK_SX,
+              flex: 1,
+              minHeight: 0,
+              overflow: 'hidden',
+            }}
+            hidden={section !== SECTION_ROSTER}
+          >
+            <Typography variant="h6" sx={{ fontWeight: 600, flexShrink: 0 }}>
+              Participants ({pairs.length})
+            </Typography>
+            <Box sx={{ flexShrink: 0 }}>{rosterToolbar}</Box>
+            {detailsLoading ? (
+              <Stack spacing={1} aria-label="Loading roster" aria-busy="true">
+                <Skeleton variant="rounded" height={44} />
+                <Skeleton variant="rounded" height={200} />
+              </Stack>
+            ) : (
+              <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                <FlightDetailsGrid
+                  pairs={sortedPairs}
+                  onUpdate={onUpdatePerson}
+                  nameFilter={nameFilter}
+                  statusFilter={statusFilter}
+                  busFilter={busFilter}
+                  onPairingComplete={onPairingComplete}
+                  flightId={flightId}
+                  flightName={flight.name}
+                  activityPreset={activityPreset}
+                  guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+                  readOnly={!canWriteRecords || isCompleted}
+                  compactRoster
+                />
+              </Box>
+            )}
+          </Stack>
+        </Box>
+
+        <Box
+          id={PANEL_ID_ASSIGNMENTS}
+          role="tabpanel"
+          aria-labelledby={TAB_ID_ASSIGNMENTS}
+          {...(!assignmentsActive ? { inert: '' } : {})}
+          sx={{
+            flex: assignmentsActive ? 1 : '0 0 auto',
+            minHeight: assignmentsActive ? 0 : 'auto',
+            overflow: assignmentsActive ? 'auto' : 'hidden',
+          }}
+        >
+          <Stack spacing={2} sx={HIDDEN_PANEL_STACK_SX} hidden={!assignmentsActive}>
+            {assignmentData ? (
+              <Card>
+                <CardContent>
+                  <Stack spacing={2}>
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                        Assignments
+                      </Typography>
+                      {canManageFlights ? (
+                        <Tooltip title={isCompleted ? 'Flight is completed' : ''} placement="top">
+                          <span>
+                            <Button
+                              variant="contained"
+                              disabled={isCompleted}
+                              onClick={onOpenAddAssignment}
+                              sx={{ minHeight: { xs: 44, md: 36 } }}
+                            >
+                              Add Veterans from Waitlist
+                            </Button>
+                          </span>
+                        </Tooltip>
+                      ) : null}
+                    </Stack>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexWrap: 'wrap' }}>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Veterans Assigned
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          {assignmentData.counts.veterans}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Guardians Assigned
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          {assignmentData.counts.guardians}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                    {assignmentsActive && canWriteRecords && hasBusMismatch ? (
+                      <Button variant="outlined" color="warning" onClick={onPreviewBusMismatchFixes}>
+                        Fix Bus Mismatches
+                      </Button>
                     ) : null}
                   </Stack>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flexWrap: 'wrap' }}>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">
-                        Veterans Assigned
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {assignmentData.counts.veterans}
-                      </Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">
-                        Guardians Assigned
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {assignmentData.counts.guardians}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                  {assignmentsActive && canWriteRecords && hasBusMismatch ? (
-                    <Button variant="outlined" color="warning" onClick={onPreviewBusMismatchFixes}>
-                      Fix Bus Mismatches
-                    </Button>
-                  ) : null}
-                </Stack>
-              </CardContent>
-            </Card>
-          ) : null}
+                </CardContent>
+              </Card>
+            ) : null}
 
-          <FlightStatsSection stats={stats} flightId={flightId} />
-        </Stack>
+            <FlightStatsSection stats={stats} flightId={flightId} />
+          </Stack>
+        </Box>
       </Box>
 
       <RosterFiltersDialog
