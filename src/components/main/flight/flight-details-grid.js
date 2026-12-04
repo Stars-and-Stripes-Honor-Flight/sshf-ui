@@ -413,7 +413,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
   const guardian = pair.people.find((p) => p.type === 'Guardian');
 
   const rowSurface = index % 2 === 0 ? theme.palette.background.default : theme.palette.background.paper;
-  const rowHoverSurface = theme.palette.action.hover;
+  const rowHoverSurface = opaqueRowHoverSurface(theme, rowSurface);
   const pairRowSx = {
     backgroundColor: rowSurface,
     '&:hover': {
@@ -803,14 +803,42 @@ const PairRowStacked = React.memo(function PairRowStacked({
       {/* Add Guardian button row if no guardian */}
       {!guardian && !readOnly && (
         <TableRow sx={pairRowSx}>
-          <TableCell colSpan={1} sx={{ borderBottom: 'none' }} />
-          <TableCell sx={{ borderBottom: 'none' }} />
-          <TableCell sx={{ borderBottom: 'none' }}>
+          <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
+            sx={{
+              borderBottom: 'none',
+              ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+              ...pinnedBodySx(0),
+            }}
+          />
+          <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
+            sx={{
+              borderBottom: 'none',
+              ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+              ...pinnedBodySx(PINNED_INDEX_LEFT_PX),
+            }}
+          />
+          <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
+            sx={{
+              borderBottom: 'none',
+              ...pinnedBodySx(PINNED_NAME_LEFT_PX),
+            }}
+          >
             <Button startIcon={<PlusIcon size={16} />} size="small" variant="outlined" onClick={handleAddGuardian}>
               Add Guardian
             </Button>
           </TableCell>
-          <TableCell colSpan={columns.length} sx={{ borderBottom: 'none' }} />
+          {columns.map((column) => (
+            <TableCell
+              key={column.id}
+              sx={{
+                borderBottom: 'none',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
+              }}
+            />
+          ))}
         </TableRow>
       )}
 
@@ -946,6 +974,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
 const HEADER_Z_INDEX = 3;
 const PINNED_HEADER_Z_INDEX = 4;
 const PINNED_BODY_Z_INDEX = 3;
+/** Solid hover fill for pinned cells (action.hover is translucent). */
+function opaqueRowHoverSurface(theme, rowSurface) {
+  const hover = theme.palette.action.hover;
+  const mix = (theme.palette.action.hoverOpacity ?? 0.04) * 100;
+  return `color-mix(in srgb, ${hover} ${mix}%, ${rowSurface})`;
+}
+
 /** Includes cell padding; used for horizontal sticky offsets. */
 const EXPAND_COL_WIDTH_PX = 64;
 const INDEX_COL_WIDTH_PX = 48;
@@ -1036,9 +1071,13 @@ export function FlightDetailsGrid({
             data-scroll-container="true"
             sx={{
               width: '100%',
-              flex: '1 1 auto',
-              minHeight: { md: 200 },
-              overflow: 'auto',
+              flex: 1,
+              minHeight: { md: 0 },
+              overflowX: 'auto',
+              overflowY: { xs: 'visible', md: 'visible' },
+              '@media (min-height: 720px)': {
+                overflowY: 'auto',
+              },
             }}
           >
             <Table stickyHeader>
