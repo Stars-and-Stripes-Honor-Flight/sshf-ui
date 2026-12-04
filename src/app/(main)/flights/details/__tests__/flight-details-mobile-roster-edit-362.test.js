@@ -318,8 +318,9 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const view = within(sheet);
+    await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
+    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const view = within(title.closest('[aria-modal="true"]'));
 
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
     expect(view.getByRole('checkbox', { name: 'See Medical' })).not.toBeChecked();
@@ -498,19 +499,23 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
-    const sheet = await openSheet(user, roster, 'Ada Example');
+    await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
+    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const sheet = title.closest('[aria-modal="true"]');
     const view = within(sheet);
 
-    const seat = view.getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
     await user.click(view.getByRole('checkbox', { name: 'See Medical' }));
 
-    api.updateVeteranSeat.mockImplementation(async (id, nextSeat) => {
+    api.updateGuardian.mockImplementation(async (id, payload) => {
       const person = mockRoster.details.pairs
         .flatMap((pair) => pair.people)
         .find((entry) => entry.id === id);
-      person.seat = nextSeat;
+      if (payload?.name?.middle !== undefined) {
+        person.name_middle = payload.name.middle;
+      }
     });
     api.updateGuardianTrainingSeeDoc.mockRejectedValue(new Error('nope'));
 
@@ -520,17 +525,19 @@ describe('Flight Details mobile roster editing (#362)', () => {
       expect(toast.error).toHaveBeenCalledWith('Failed to update See Medical');
     });
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/see doc/i));
-    expect(screen.getByRole('heading', { name: 'Edit Ada Example' })).toBeInTheDocument();
-    expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('9Z');
+    expect(screen.getByRole('heading', { name: 'Edit Gus Example' })).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toHaveValue('Lee');
     expect(view.getByRole('checkbox', { name: 'See Medical' })).toBeChecked();
-    expect(api.updateVeteranSeat).toHaveBeenCalledWith('vet-ada', '9Z');
+    expect(api.updateGuardian).toHaveBeenCalledWith(
+      'grd-gus',
+      expect.objectContaining({ name: expect.objectContaining({ middle: 'Lee' }) })
+    );
     expect(api.updateGuardianTrainingSeeDoc).toHaveBeenCalledWith('grd-gus', true);
 
     await user.click(view.getByRole('checkbox', { name: 'See Medical' }));
     expect(view.getByRole('button', { name: 'Save' })).toBeDisabled();
 
-    await user.clear(view.getByRole('textbox', { name: 'Veteran Seat' }));
-    await user.type(view.getByRole('textbox', { name: 'Veteran Seat' }), '1A');
+    await user.clear(view.getByRole('textbox', { name: 'Guardian Middle name' }));
     expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
@@ -538,24 +545,28 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
-    const sheet = await openSheet(user, roster, 'Ada Example');
+    await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
+    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const sheet = title.closest('[aria-modal="true"]');
     const view = within(sheet);
     let release;
-    api.updateVeteranSeat.mockImplementation(
+    api.updateGuardian.mockImplementation(
       () =>
         new Promise((resolve) => {
           release = resolve;
         })
     );
 
-    const seat = view.getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
     await user.click(view.getByRole('button', { name: 'Save' }));
 
     expect(await within(sheet).findByText('Saving…')).toBeInTheDocument();
-    expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toBeDisabled();
-    expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveAttribute('aria-disabled', 'true');
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeDisabled();
+    expect(view.getByRole('textbox', { name: 'Guardian Mobile phone' })).toBeDisabled();
+    expect(view.getByRole('checkbox', { name: 'Training complete' })).toBeDisabled();
+    expect(view.getByRole('textbox', { name: 'Training notes' })).toBeDisabled();
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
     expect(view.getByRole('checkbox', { name: 'See Medical' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Cancel' })).toBeDisabled();
@@ -563,7 +574,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     release();
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Edit Gus Example' })).not.toBeInTheDocument();
     });
   });
 
