@@ -187,7 +187,7 @@ export const Veteran = zod.object({
 }).optional()
 }).optional(),
   "mail_call": zod.object({
-  "received": zod.string().optional().describe('Date mail call was received. Changes are recorded in call.history.'),
+  "received": zod.boolean().optional().describe('Whether mail call was received. Changes are recorded in call.history.'),
   "name": zod.string().regex(veteranMailCallNameRegExp).optional().describe('Mail call contact name'),
   "notes": zod.string().optional().describe('Mail call notes'),
   "adopt": zod.string().optional().describe('Mail call adopt status. Changes are recorded in call.history.'),
