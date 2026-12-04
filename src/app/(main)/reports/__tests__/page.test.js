@@ -151,13 +151,16 @@ function fakeWindow() {
 }
 
 function preparePacketBrowser() {
+  const usingFakeTimers = Object.prototype.hasOwnProperty.call(window.setTimeout, 'clock');
   const originalSetTimeout = window.setTimeout;
-  window.setTimeout = (fn, delay, ...args) => {
-    if (typeof delay === 'number' && delay >= 60000) {
-      return 0;
-    }
-    return originalSetTimeout.call(window, fn, delay, ...args);
-  };
+  if (!usingFakeTimers) {
+    window.setTimeout = (fn, delay, ...args) => {
+      if (typeof delay === 'number' && delay >= 60000) {
+        return 0;
+      }
+      return originalSetTimeout.call(window, fn, delay, ...args);
+    };
+  }
 
   const blobs = [];
   const urlSpies = [];
@@ -197,7 +200,9 @@ function preparePacketBrowser() {
     blobs,
     downloads,
     restore() {
-      window.setTimeout = originalSetTimeout;
+      if (!usingFakeTimers) {
+        window.setTimeout = originalSetTimeout;
+      }
       HTMLAnchorElement.prototype.click = originalClick;
       for (const spy of urlSpies) {
         spy.mockRestore();
@@ -463,7 +468,12 @@ describe('Reports page (#341)', () => {
       });
       await waitFor(() => expect(browser.blobs.length).toBeGreaterThan(0));
 
-      const csv = await browser.blobs[0].text();
+      const csv = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(browser.blobs[0]);
+      });
       const lines = csv.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       const rosterHeader = lines.find((line) => line.includes('Veteran Last') && line.includes('Guardian First'));
       const cellHeader = lines.find((line) => line.includes('Cell number'));
