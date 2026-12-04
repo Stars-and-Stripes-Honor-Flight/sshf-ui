@@ -976,7 +976,26 @@ const PINNED_HEADER_Z_INDEX = 4;
 const PINNED_BODY_Z_INDEX = 3;
 /** Solid hover fill for pinned cells (action.hover is translucent). */
 function opaqueRowHoverSurface(theme, rowSurface) {
-  return `color-mix(in srgb, ${theme.palette.text.primary} 4%, ${rowSurface})`;
+  return `color-mix(in srgb, ${theme.palette.text.primary} 7%, ${rowSurface})`;
+}
+
+function readMainNavHeightPx() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--MainNav-height').trim();
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) ? parsed : 56;
+}
+
+function queryStickyChrome() {
+  return document.querySelector('[data-roster-sticky-chrome="true"]');
+}
+
+function isStickyChromeStuck() {
+  const chrome = queryStickyChrome();
+  if (!chrome) {
+    return true;
+  }
+  const navHeight = readMainNavHeightPx();
+  return chrome.getBoundingClientRect().top <= navHeight + 0.5;
 }
 
 /** Includes cell padding; used for horizontal sticky offsets. */
@@ -1040,8 +1059,92 @@ export function FlightDetailsGrid({
   const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
   const headerBackground = theme.palette.background.paper;
   const stickyEnabled = !isMobile;
+  const scrollerRef = React.useRef(null);
+  const [theadScrollPaddingPx, setTheadScrollPaddingPx] = React.useState(40);
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
+
+  React.useLayoutEffect(() => {
+    if (isMobile) {
+      return undefined;
+    }
+
+    const scroller = scrollerRef.current;
+    if (!scroller) {
+      return undefined;
+    }
+
+    const measureThead = () => {
+      const head = scroller.querySelector('thead');
+      if (head) {
+        setTheadScrollPaddingPx(Math.ceil(head.getBoundingClientRect().height));
+      }
+    };
+
+    measureThead();
+
+    const nudgePageScrollWhileChromeUnset = (deltaY) => {
+      if (deltaY <= 0 || isStickyChromeStuck()) {
+        return false;
+      }
+      const chrome = queryStickyChrome();
+      if (!chrome) {
+        return false;
+      }
+      const gap = chrome.getBoundingClientRect().top - readMainNavHeightPx();
+      if (gap <= 0) {
+        return false;
+      }
+      window.scrollBy(0, Math.min(gap, deltaY));
+      return true;
+    };
+
+    const onWheel = (event) => {
+      if (event.deltaY <= 0) {
+        return;
+      }
+      if (isStickyChromeStuck()) {
+        return;
+      }
+      event.preventDefault();
+      nudgePageScrollWhileChromeUnset(event.deltaY);
+    };
+
+    const onKeyDown = (event) => {
+      if (!scroller.contains(document.activeElement)) {
+        return;
+      }
+      const target = document.activeElement;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return;
+      }
+      const pageKeys = ['PageDown', ' ', 'ArrowDown'];
+      if (!pageKeys.includes(event.key)) {
+        return;
+      }
+      if (isStickyChromeStuck()) {
+        return;
+      }
+      const deltaY = event.key === 'PageDown' ? window.innerHeight * 0.85 : event.key === ' ' ? window.innerHeight * 0.5 : 48;
+      event.preventDefault();
+      nudgePageScrollWhileChromeUnset(deltaY);
+    };
+
+    scroller.addEventListener('wheel', onWheel, { passive: false });
+    scroller.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      scroller.removeEventListener('wheel', onWheel);
+      scroller.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobile, pairs.length, activityPreset, stickyChromeHeight]);
+
+  const gridMaxHeightCss =
+    stickyChromeHeight > 0
+      ? `calc(100dvh - var(--MainNav-height) - ${stickyChromeHeight}px - 1px)`
+      : 'calc(100dvh - var(--MainNav-height) - var(--FlightDetails-rosterStickyHeight, 12rem) - 1px)';
+
   const handleOpenPairingDialog = React.useCallback((veteran) => {
     setSelectedVeteranForPairing(veteran);
     setPairingDialogOpen(true);
@@ -1063,14 +1166,14 @@ export function FlightDetailsGrid({
           <RosterMobileCardList pairs={pairs} />
         ) : (
           <Box
+            ref={scrollerRef}
             data-scroll-container="true"
+            tabIndex={-1}
             sx={{
               width: '100%',
               overflow: 'auto',
-              maxHeight:
-                stickyChromeHeight > 0
-                  ? `calc(100dvh - var(--MainNav-height) - ${stickyChromeHeight}px)`
-                  : 'calc(100dvh - var(--MainNav-height) - var(--FlightDetails-rosterStickyHeight, 12rem))',
+              maxHeight: gridMaxHeightCss,
+              scrollPaddingTop: `${theadScrollPaddingPx}px`,
             }}
           >
             <Table stickyHeader size={compactRoster ? 'small' : 'medium'}>

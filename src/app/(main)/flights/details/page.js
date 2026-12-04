@@ -581,6 +581,7 @@ function FlightDetailsPage() {
           px: { xs: 3, lg: 4 },
           maxWidth: 'var(--Content-maxWidth)',
           m: 'var(--Content-margin)',
+          '--Content-paddingY': { xs: '24px', lg: '32px' },
           p: 'var(--Content-padding)',
           width: 'var(--Content-width)',
         }}

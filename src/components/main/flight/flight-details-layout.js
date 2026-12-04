@@ -244,7 +244,9 @@ export function FlightDetailsLayout({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-      <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
+      <Box sx={{ mb: 2 }}>
+        <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
+      </Box>
 
       {canManageFlights && flightDocument ? (
         <FlightStopsCard
@@ -277,6 +279,7 @@ export function FlightDetailsLayout({
             bgcolor: 'background.paper',
             borderBottom: 1,
             borderColor: 'divider',
+            pb: 1,
           }),
         }}
       >
@@ -305,7 +308,6 @@ export function FlightDetailsLayout({
         role="tabpanel"
         aria-labelledby={TAB_ID_ROSTER}
         {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
-        sx={{ pt: 1 }}
       >
         <Box hidden={section !== SECTION_ROSTER}>
           {detailsLoading ? (
