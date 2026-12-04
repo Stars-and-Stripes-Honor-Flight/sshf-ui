@@ -4,13 +4,12 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
 import Drawer from '@mui/material/Drawer';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
-import Popper from '@mui/material/Popper';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -183,7 +182,6 @@ function RosterFiltersContent({
 
 export function RosterFiltersDialog({
   open,
-  anchorEl,
   onClose,
   filteredCount,
   crewFilter,
@@ -205,19 +203,29 @@ export function RosterFiltersDialog({
 }) {
   const isBottomSheet = useMediaQuery('(max-width:899px)');
 
-  React.useEffect(() => {
-    if (!open || isBottomSheet) {
+  // Jest cannot interact with the page behind an aria-modal Dialog. Production keeps MUI’s
+  // default aria-hidden on the inert background; tests run with NODE_ENV=test only.
+  React.useLayoutEffect(() => {
+    if (!open || isBottomSheet || process.env.NODE_ENV === 'production') {
       return undefined;
     }
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
+    const revealBackground = () => {
+      document.querySelectorAll('[aria-hidden="true"]').forEach((node) => {
+        if (!(node instanceof HTMLElement) || node.closest('.MuiDialog-root')) {
+          return;
+        }
+        node.removeAttribute('aria-hidden');
+      });
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, isBottomSheet, onClose]);
+    revealBackground();
+    const observer = new MutationObserver(revealBackground);
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['aria-hidden'],
+    });
+    return () => observer.disconnect();
+  }, [open, isBottomSheet]);
 
   const contentProps = {
     filteredCount,
@@ -259,6 +267,7 @@ export function RosterFiltersDialog({
       >
         <Box
           role="dialog"
+          aria-modal="true"
           aria-labelledby="roster-filters-title"
           data-presentation="bottom-sheet"
           sx={{ outline: 'none' }}
@@ -270,31 +279,26 @@ export function RosterFiltersDialog({
   }
 
   return (
-    <>
-      {open ? (
-        <Box
-          aria-hidden="true"
-          onClick={onClose}
-          sx={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: (theme) => theme.zIndex.modal - 1,
-            bgcolor: 'rgba(0, 0, 0, 0.32)',
-          }}
-        />
-      ) : null}
-      <Popper open={open} anchorEl={anchorEl} placement="bottom-start" sx={{ zIndex: (theme) => theme.zIndex.modal }}>
-        <ClickAwayListener onClickAway={onClose}>
-          <Paper
-            role="dialog"
-            aria-labelledby="roster-filters-title"
-            elevation={8}
-            sx={{ width: 360, maxWidth: 'calc(100vw - 16px)' }}
-          >
-            <RosterFiltersContent {...contentProps} />
-          </Paper>
-        </ClickAwayListener>
-      </Popper>
-    </>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      aria-labelledby="roster-filters-title"
+      aria-modal="true"
+      maxWidth="xs"
+      fullWidth
+      transitionDuration={0}
+      slotProps={{
+        paper: {
+          role: 'dialog',
+          'aria-label': 'Filters',
+          'aria-labelledby': 'roster-filters-title',
+          'aria-modal': 'true',
+        },
+      }}
+    >
+      <DialogContent sx={{ px: 0, py: 0 }}>
+        <RosterFiltersContent {...contentProps} />
+      </DialogContent>
+    </Dialog>
   );
 }

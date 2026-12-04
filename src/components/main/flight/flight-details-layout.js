@@ -80,7 +80,6 @@ export function FlightDetailsLayout({
 }) {
   const [section, setSection] = React.useState(SECTION_ROSTER);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
-  const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const {
     nameFilter,
     setNameFilter,
@@ -107,6 +106,16 @@ export function FlightDetailsLayout({
     showPlaneFilter,
     effectivePlaneFilter,
   } = rosterControls;
+
+  const handlePlaneFilterChange = React.useCallback(
+    (value) => {
+      setPlaneFilter(value);
+      if (typeof window !== 'undefined' && window.innerWidth > 899) {
+        setFiltersOpen(false);
+      }
+    },
+    [setPlaneFilter]
+  );
 
   const allBuses = React.useMemo(
     () =>
@@ -175,10 +184,7 @@ export function FlightDetailsLayout({
         onBusFilterChange={setBusFilter}
         busOptions={allBuses}
         filtersOpen={filtersOpen}
-        onOpenFilters={(event) => {
-          setFiltersAnchorEl(event.currentTarget);
-          setFiltersOpen(true);
-        }}
+        onOpenFilters={() => setFiltersOpen(true)}
         activeSecondaryFilterCount={secondaryFilterCount}
       />
       <RosterResultStrip
@@ -325,11 +331,7 @@ export function FlightDetailsLayout({
 
       <RosterFiltersDialog
         open={filtersOpen}
-        anchorEl={filtersAnchorEl}
-        onClose={() => {
-          setFiltersOpen(false);
-          setFiltersAnchorEl(null);
-        }}
+        onClose={() => setFiltersOpen(false)}
         filteredCount={filteredPairs.length}
         crewFilter={crewFilter}
         onCrewFilterChange={setCrewFilter}
@@ -338,7 +340,7 @@ export function FlightDetailsLayout({
         callers={callers}
         showPlaneFilter={showPlaneFilter}
         planeFilter={planeFilter}
-        onPlaneFilterChange={setPlaneFilter}
+        onPlaneFilterChange={handlePlaneFilterChange}
         activityPreset={activityPreset}
         trainingTypeFilter={trainingTypeFilter}
         onTrainingTypeFilterChange={setTrainingTypeFilter}

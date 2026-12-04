@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { APPAREL_JACKET_SIZE_VALUES, APPAREL_SHIRT_SIZE_VALUES } from '@/constants/apparel-size-options';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -21,7 +20,6 @@ import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
@@ -676,16 +674,30 @@ const PairRowStacked = React.memo(function PairRowStacked({
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
   const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
 
+  const pinnedBodyBackground = pairBg === 'transparent' ? headerBackground : pairBg;
+  const pinnedBodySx = (left) =>
+    stickyEnabled
+      ? {
+          position: 'sticky',
+          left,
+          zIndex: PINNED_BODY_Z_INDEX,
+          backgroundColor: pinnedBodyBackground,
+        }
+      : {};
+
   const renderLeadingCells = (isPrimary) => (
     <>
-      <TableCell width={40} sx={{ borderBottom: 'none' }}>
+      <TableCell width={LEADING_COL_WIDTH} sx={{ borderBottom: 'none', ...pinnedBodySx(0) }}>
         {isPrimary ? (
           <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
             {open ? <CaretUpIcon /> : <CaretDownIcon />}
           </IconButton>
         ) : null}
       </TableCell>
-      <TableCell width={40} sx={{ textAlign: 'center', borderBottom: 'none' }}>
+      <TableCell
+        width={LEADING_COL_WIDTH}
+        sx={{ textAlign: 'center', borderBottom: 'none', ...pinnedBodySx(PINNED_INDEX_LEFT) }}
+      >
         {isPrimary ? (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {index + 1}
@@ -908,8 +920,10 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
 const HEADER_Z_INDEX = 2;
 const PINNED_HEADER_Z_INDEX = 3;
-const PINNED_NAME_LEFT = 80;
 const PINNED_BODY_Z_INDEX = 1;
+const LEADING_COL_WIDTH = 40;
+const PINNED_INDEX_LEFT = LEADING_COL_WIDTH;
+const PINNED_NAME_LEFT = LEADING_COL_WIDTH * 2;
 
 function RosterMobileCardList({ pairs }) {
   return (
@@ -980,10 +994,10 @@ export function FlightDetailsGrid({
         ) : (
           <Box
             data-scroll-container="true"
-            component={TableContainer}
             sx={{
-              overflowX: 'auto',
               width: '100%',
+              maxHeight: 'min(70vh, calc(100vh - 280px))',
+              overflow: 'auto',
             }}
           >
             <Table stickyHeader>
@@ -995,8 +1009,34 @@ export function FlightDetailsGrid({
                 sx={stickyEnabled ? { boxShadow: '0 1px 0 var(--mui-palette-divider)' } : undefined}
               >
                 <TableRow>
-                  <TableCell width={40} />
-                  <TableCell width={40} />
+                  <TableCell
+                    width={LEADING_COL_WIDTH}
+                    sx={
+                      stickyEnabled
+                        ? {
+                            position: 'sticky',
+                            top: 0,
+                            left: 0,
+                            zIndex: PINNED_HEADER_Z_INDEX,
+                            backgroundColor: headerBackground,
+                          }
+                        : undefined
+                    }
+                  />
+                  <TableCell
+                    width={LEADING_COL_WIDTH}
+                    sx={
+                      stickyEnabled
+                        ? {
+                            position: 'sticky',
+                            top: 0,
+                            left: PINNED_INDEX_LEFT,
+                            zIndex: PINNED_HEADER_Z_INDEX,
+                            backgroundColor: headerBackground,
+                          }
+                        : undefined
+                    }
+                  />
                   <TableCell
                     component="th"
                     scope="col"
