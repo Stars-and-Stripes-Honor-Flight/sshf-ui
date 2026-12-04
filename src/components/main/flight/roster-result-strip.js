@@ -7,16 +7,16 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { formatBusDisplay } from '@/lib/bus-display';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 export function RemovableFilterChip({ label, onRemove }) {
   return (
     <Button
       type="button"
-      size="small"
       variant="outlined"
       onClick={onRemove}
       aria-label={`Remove filter ${label}`}
-      sx={{ textTransform: 'none', borderRadius: 4, py: 0.25 }}
+      sx={{ textTransform: 'none', borderRadius: 4, py: 0.25, ...TOUCH_TARGET_SX }}
     >
       {`${label} ×`}
     </Button>
@@ -92,14 +92,17 @@ export function RosterResultStrip({
         variant={noGuardianOnly ? 'filled' : 'outlined'}
         aria-pressed={noGuardianOnly}
         onClick={onNoGuardianToggle}
-        sx={{ alignSelf: 'flex-start' }}
+        sx={{ alignSelf: 'flex-start', ...TOUCH_TARGET_SX }}
       />
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="body2" component="span">
           {`Showing ${filteredCount}`}
         </Typography>
-        <Button size="small" onClick={onClear}>
+        <Typography variant="body2" component="span" aria-hidden="true">
+          ·
+        </Typography>
+        <Button onClick={onClear} sx={TOUCH_TARGET_SX}>
           Clear
         </Button>
       </Stack>
