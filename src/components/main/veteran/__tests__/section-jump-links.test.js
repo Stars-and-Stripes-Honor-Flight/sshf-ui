@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { renderWithUser } from '@/test/render-with-user';
+import { responsiveToken } from '@/test/theme-render';
 import { createTheme } from '@/styles/theme/create-theme';
 
 /**
@@ -128,9 +129,22 @@ const fictionalVeteran = {
   metadata: {},
 };
 
-function installMobileMatchMedia() {
+function queryMatches(query, width, reducedMotion) {
+  if (query.includes('prefers-reduced-motion')) {
+    return reducedMotion;
+  }
+  const normalized = query.replace(/\s/g, '');
+  const mins = [...normalized.matchAll(/min-width:(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
+  const maxes = [...normalized.matchAll(/max-width:(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
+  if (mins.length === 0 && maxes.length === 0) {
+    return false;
+  }
+  return mins.every((min) => width >= min) && maxes.every((max) => width <= max);
+}
+
+function installMatchMedia({ width = 390, reducedMotion = false } = {}) {
   window.matchMedia = jest.fn().mockImplementation((query) => ({
-    matches: false,
+    matches: queryMatches(query, width, reducedMotion),
     media: query,
     addListener: jest.fn(),
     removeListener: jest.fn(),
@@ -140,12 +154,30 @@ function installMobileMatchMedia() {
   }));
 }
 
-function renderForm(props = {}) {
+function sectionHeading(target) {
+  if (/^H[1-6]$/.test(target.tagName)) {
+    return target;
+  }
+  return target.querySelector('h1, h2, h3, h4, h5, h6');
+}
+
+function isSingleRow(nav) {
+  const nodes = [nav, ...nav.querySelectorAll('ul, ol')];
+  return nodes.some((node) => {
+    const wrap = responsiveToken(node, 'flexWrap').xs;
+    const whiteSpace = responsiveToken(node, 'whiteSpace').xs;
+    const overflowX = responsiveToken(node, 'overflowX').xs;
+    const nowrap = wrap === 'nowrap' || whiteSpace === 'nowrap';
+    return nowrap && overflowX === 'auto';
+  });
+}
+
+function renderForm(props = {}, permissions = [PERMISSIONS.RECORDS_WRITE]) {
   return renderWithUser(
     <ThemeProvider theme={theme}>
       <VeteranEditForm veteran={fictionalVeteran} {...props} />
     </ThemeProvider>,
-    { permissions: [PERMISSIONS.RECORDS_WRITE] }
+    { permissions }
   );
 }
 
@@ -153,16 +185,24 @@ describe('Veteran edit section jump links (#327)', () => {
   jest.setTimeout(20000);
 
   const scrolled = [];
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+  const originalMatchMedia = window.matchMedia;
 
   beforeEach(() => {
     scrolled.length = 0;
-    installMobileMatchMedia();
+    installMatchMedia({ width: 390 });
     Element.prototype.scrollIntoView = function scrollIntoView(options) {
       scrolled.push({ el: this, options });
     };
     api.updateVeteran.mockResolvedValue({ ...fictionalVeteran });
     useRouter.mockReturnValue({ push: jest.fn(), back: jest.fn() });
     useNavigationBack.mockReturnValue(jest.fn());
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    window.matchMedia = originalMatchMedia;
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 });
   });
 
   test('shows a sticky named section nav under the name header, with 44px links', async () => {
@@ -183,12 +223,16 @@ describe('Veteran edit section jump links (#327)', () => {
     expect(parseFloat(getComputedStyle(nav).top)).toBeGreaterThan(0);
 
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(SECTIONS.map(([label]) => label));
+    expect(links).toHaveLength(SECTIONS.length);
+    SECTIONS.forEach(([label], index) => {
+      expect(links[index]).toHaveAccessibleName(label);
+    });
+    expect(isSingleRow(nav)).toBe(true);
 
     for (const [label, id] of SECTIONS) {
       const link = within(nav).getByRole('link', { name: label });
       expect(link).toHaveAttribute('href', `#${id}`);
-      expect(getComputedStyle(link).minHeight).toBe('44px');
+      expect(responsiveToken(link, 'minHeight')).toMatchObject({ xs: '44px', md: '40px' });
     }
   });
 
@@ -208,18 +252,38 @@ describe('Veteran edit section jump links (#327)', () => {
 
     for (const [label, id] of SECTIONS) {
       scrolled.length = 0;
-      await user.click(within(nav).getByRole('link', { name: label }));
+      const link = within(nav).getByRole('link', { name: label });
+      await user.click(link);
       const target = document.getElementById(id);
       expect(target).toEqual(expect.any(HTMLElement));
-      expect(scrolled).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            el: target,
-            options: expect.objectContaining({ behavior: 'smooth' }),
-          }),
-        ])
-      );
+      expect(scrolled.map(({ el }) => el)).toContain(target);
+      expect(link).toHaveAttribute('aria-current', 'location');
+      expect(sectionHeading(target)).toHaveFocus();
     }
+
+    installMatchMedia({ width: 390, reducedMotion: false });
+    scrolled.length = 0;
+    await user.click(within(nav).getByRole('link', { name: 'Essential' }));
+    expect(scrolled).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          el: document.getElementById('essential-section'),
+          options: expect.objectContaining({ behavior: 'smooth' }),
+        }),
+      ])
+    );
+
+    installMatchMedia({ width: 390, reducedMotion: true });
+    scrolled.length = 0;
+    await user.click(within(nav).getByRole('link', { name: 'Medical' }));
+    expect(scrolled).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          el: document.getElementById('medical-section'),
+          options: expect.objectContaining({ behavior: 'auto' }),
+        }),
+      ])
+    );
 
     expect(push).not.toHaveBeenCalled();
     expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
@@ -261,5 +325,15 @@ describe('Veteran edit section jump links (#327)', () => {
     expect(save).toBeEnabled();
     await user.click(within(bar).getByRole('button', { name: 'Cancel' }));
     expect(goBack).toHaveBeenCalled();
+  });
+
+  test('hides the Save changes region while the form is clean', () => {
+    renderForm();
+    expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
+  test('hides the Save changes region when the veteran is read-only', () => {
+    renderForm({}, []);
+    expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
   });
 });
