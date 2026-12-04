@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { paths } from '@/paths';
 
 import { layoutConfig } from '../config';
 import { MobileNav } from '../mobile-nav';
@@ -98,6 +99,7 @@ describe('flattened sidebar (#323)', () => {
 
     expect(logo).toHaveAttribute('height', '210');
     expect(logo).toHaveAttribute('width', '210');
+    expect(logo.closest('a')).toHaveAttribute('href', paths.home);
   });
 
   test('keeps the original 210px logo in the mobile nav drawer', () => {
@@ -107,6 +109,7 @@ describe('flattened sidebar (#323)', () => {
 
     expect(logo).toHaveAttribute('height', '210');
     expect(logo).toHaveAttribute('width', '210');
+    expect(logo.closest('a')).toHaveAttribute('href', paths.home);
   });
 
   test('mobile drawer (390px) shows the same flat links and a labeled close control', async () => {
