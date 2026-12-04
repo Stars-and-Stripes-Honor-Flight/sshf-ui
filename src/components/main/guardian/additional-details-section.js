@@ -33,7 +33,11 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
       </Typography>
 
       {/* Apparel Information Card */}
-      <Card elevation={2}>
+      <Card
+        id="apparel-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <FormSectionHeader 
             icon={TShirt} 

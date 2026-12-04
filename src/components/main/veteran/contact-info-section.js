@@ -64,11 +64,14 @@ export function ContactInfoSection({
     <Stack spacing={3}>
       <Typography
         variant="h5"
+        id="contact-section"
+        tabIndex={-1}
         sx={{
           fontWeight: 'bold',
           color: 'primary.main',
           px: 2,
           pt: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Contact Information
@@ -368,45 +371,51 @@ export function ContactInfoSection({
 
       {/* Guardian Information Card */}
       <Box>
-        <PairingInformationCard
-          control={control}
-          errors={errors}
-          cardId="guardian-pairing"
-          cardRef={guardianPairingRef}
-          title="Guardian Pairing Information"
-          icon={Users}
-          pairingType="guardian"
-          preferenceNotesFieldName="guardian.pref_notes"
-          preferenceNotesPlaceholder="Guardian Preference Notes"
-          onManagePairing={onManagePairing}
-          onOpenHistory={onOpenHistory}
-          showHiddenFields={true}
-          entity={veteran}
-          watch={watch}
-          disabled={disabled}
-          searchButton={
-            watch && (watch('guardian.pref_notes') || '').trim() ? (
-              <Button
-                startIcon={<MagnifyingGlass size={18} weight="bold" />}
-                variant="outlined"
-                size="small"
-                onClick={handleSearchForGuardian}
-                sx={{
-                  borderRadius: 1,
-                  textTransform: 'none',
-                  fontWeight: 'medium',
-                  ml: 'auto',
-                }}
-              >
-                Search for Guardian
-              </Button>
-            ) : null
-          }
-        />
+        <Box id="pairing-section" sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}>
+          <PairingInformationCard
+            control={control}
+            errors={errors}
+            cardId="guardian-pairing"
+            cardRef={guardianPairingRef}
+            title="Guardian Pairing Information"
+            icon={Users}
+            pairingType="guardian"
+            preferenceNotesFieldName="guardian.pref_notes"
+            preferenceNotesPlaceholder="Guardian Preference Notes"
+            onManagePairing={onManagePairing}
+            onOpenHistory={onOpenHistory}
+            showHiddenFields={true}
+            entity={veteran}
+            watch={watch}
+            disabled={disabled}
+            searchButton={
+              watch && (watch('guardian.pref_notes') || '').trim() ? (
+                <Button
+                  startIcon={<MagnifyingGlass size={18} weight="bold" />}
+                  variant="outlined"
+                  size="small"
+                  onClick={handleSearchForGuardian}
+                  sx={{
+                    borderRadius: 1,
+                    textTransform: 'none',
+                    fontWeight: 'medium',
+                    ml: 'auto',
+                  }}
+                >
+                  Search for Guardian
+                </Button>
+              ) : null
+            }
+          />
+        </Box>
       </Box>
 
       {/* Mail Call Information Card */}
-      <Card elevation={2}>
+      <Card
+        id="mail-apparel-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={EnvelopeSimple} title="Mail Call Information" />
           <Grid container spacing={3}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
@@ -160,20 +160,24 @@ describe('Veteran details mobile layout (#344)', () => {
     expectStackedFullWidth(field(container, 'apparel.delivery'));
   });
 
-  test('hides the sticky Save bar while the form is clean', () => {
+  test('keeps the sticky Save bar available while the form is clean', () => {
     renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Save changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  test('hides the sticky Save bar when the veteran is read-only', () => {
+  test('keeps the sticky Save bar available when the veteran is read-only', () => {
     renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, { permissions: [] });
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Save changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  test('shows a 44px Save control only after the form is dirty', () => {
+  test('keeps a 44px Save control available before and after the form is dirty', async () => {
+    const user = userEvent.setup();
     const { container } = renderWithUser(
       <ThemeProvider theme={theme}>
         <VeteranEditForm veteran={fictionalVeteran} />
@@ -181,24 +185,26 @@ describe('Veteran details mobile layout (#344)', () => {
       { permissions: [PERMISSIONS.RECORDS_WRITE] }
     );
 
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save Changes' });
+    expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
 
     const street = container.querySelector('input[name="address.street"]');
-    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
+    await user.type(street, ' Apt 4');
 
-    const save = screen.getByRole('button', { name: 'Save Changes' });
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
   });
 
   test('keeps the Save bar visible when saving fails', async () => {
+    const user = userEvent.setup();
     api.updateVeteran.mockRejectedValue(new Error('Network error'));
     const { container } = renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
     const street = container.querySelector('input[name="address.street"]');
-    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await user.type(street, ' Apt 4');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => {
       expect(api.updateVeteran).toHaveBeenCalled();
@@ -213,12 +219,14 @@ describe('Veteran details mobile layout (#344)', () => {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
 
-    const flightSection = document.getElementById('flight-section');
-    const [statusSelect] = within(flightSection).getAllByRole('combobox');
-    fireEvent.mouseDown(statusSelect);
-    await user.click(screen.getByRole('option', { name: 'Removed' }));
+    fireEvent.mouseDown(
+      screen.getAllByRole('combobox').find(
+        (element) => element.getAttribute('data-form-field-name') === 'flight.status'
+      )
+    );
+    await user.click(await screen.findByRole('option', { name: 'Removed' }));
 
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
   });
