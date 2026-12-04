@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
@@ -251,5 +254,400 @@ describe('ReviewApplicationEditForm', () => {
     expect(screen.queryByRole('button', { name: /accept into logistics/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save corrections/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^hold$/i })).toBeDisabled();
+  });
+});
+
+function applicationMissingOptionalFields() {
+  return {
+    ...baseApplication,
+    _id: 'review-app-blank',
+    name: { first: 'Casey', middle: '', last: 'Quinn', nickname: '' },
+    address: { ...baseApplication.address, email: 'casey.quinn@example.com' },
+    gender: '',
+    shirt: { size: '' },
+    vet_type: '',
+  };
+}
+
+function field(name) {
+  const input = document.querySelector(`[name="${name}"]`);
+  if (!input) {
+    throw new Error(`Missing field ${name}`);
+  }
+  return input;
+}
+
+function combobox(id) {
+  const input = document.getElementById(id);
+  if (!input) {
+    throw new Error(`Missing combobox ${id}`);
+  }
+  return input;
+}
+
+function alertWithText(pattern) {
+  const alert = screen.getAllByRole('alert').find((node) => pattern.test(node.textContent || ''));
+  if (!alert) {
+    throw new Error(`Missing alert ${pattern}`);
+  }
+  return alert;
+}
+
+async function dirtyFirstName(user, next = 'Jonathan') {
+  const firstName = field('name.first');
+  await user.clear(firstName);
+  await user.type(firstName, next);
+  return firstName;
+}
+
+describe('Review application data safety (issue #345)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCan.mockImplementation(() => true);
+    api.getReviewApplicationPossibleMatches.mockResolvedValue({ threshold: 50, matches: [] });
+    api.updateReviewApplication.mockImplementation(async (_id, payload) => ({
+      ...baseApplication,
+      ...payload,
+      _rev: '2-save',
+    }));
+    api.updateReviewApplicationStatus.mockImplementation(async (_id, body) => ({
+      ...baseApplication,
+      ...body,
+      _rev: '2-status',
+    }));
+    api.acceptReviewApplication.mockResolvedValue({
+      application: { ...baseApplication, app_status: 'Accepted', _rev: '3-accept' },
+    });
+  });
+
+  test('asks to save, discard, or cancel before a status change drops unsaved corrections', async () => {
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={{ ...baseApplication, app_status: 'Hold' }} />);
+    await dirtyFirstName(user);
+
+    await user.click(screen.getByRole('button', { name: /mark new/i }));
+
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+    expect(api.updateReviewApplication).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole('dialog', { name: /unsaved corrections/i });
+    expect(within(dialog).getByRole('button', { name: /save corrections & set status/i })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: /discard corrections/i })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: /^cancel$/i })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('button', { name: /^cancel$/i }));
+    expect(screen.queryByRole('dialog', { name: /unsaved corrections/i })).not.toBeInTheDocument();
+    expect(field('name.first')).toHaveValue('Jonathan');
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+  });
+
+  test.each(['Hold', 'Trash'])(
+    'keeps unsaved corrections off the %s request until the reviewer chooses',
+    async (status) => {
+      const user = userEvent.setup();
+      render(<ReviewApplicationEditForm application={baseApplication} />);
+      await dirtyFirstName(user);
+
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${status}$`, 'i') }));
+
+      expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+      const dialog = await screen.findByRole('dialog', { name: /unsaved corrections/i });
+
+      await user.click(within(dialog).getByRole('button', { name: /discard corrections/i }));
+
+      await waitFor(() => {
+        expect(api.updateReviewApplicationStatus).toHaveBeenCalledWith('review-app-1', {
+          app_status: status,
+          app_status_note: '',
+        });
+      });
+      expect(api.updateReviewApplication).not.toHaveBeenCalled();
+    }
+  );
+
+  test('saves corrections through validation before setting status', async () => {
+    api.updateReviewApplication.mockResolvedValue({
+      ...baseApplication,
+      _rev: '2-def',
+      name: { ...baseApplication.name, first: 'Jonathan' },
+    });
+    api.updateReviewApplicationStatus.mockResolvedValue({
+      ...baseApplication,
+      _rev: '3-ghi',
+      app_status: 'Hold',
+      name: { ...baseApplication.name, first: 'Jonathan' },
+    });
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+    await dirtyFirstName(user);
+    await user.click(screen.getByRole('button', { name: /^hold$/i }));
+
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: /unsaved corrections/i });
+    await user.click(within(dialog).getByRole('button', { name: /save corrections & set status/i }));
+
+    await waitFor(() => {
+      expect(api.updateReviewApplication).toHaveBeenCalled();
+    });
+    const payload = api.updateReviewApplication.mock.calls[0][1];
+    expect(payload.name.first).toBe('Jonathan');
+    await waitFor(() => {
+      expect(api.updateReviewApplicationStatus).toHaveBeenCalledWith('review-app-1', {
+        app_status: 'Hold',
+        app_status_note: '',
+      });
+    });
+  });
+
+  test('does not set status when saving corrections fails validation', async () => {
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+    const firstName = field('name.first');
+    await user.clear(firstName);
+    await user.click(screen.getByRole('button', { name: /^hold$/i }));
+
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: /unsaved corrections/i });
+    await user.click(within(dialog).getByRole('button', { name: /save corrections & set status/i }));
+
+    expect(await screen.findByText(/first name is required/i)).toBeInTheDocument();
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+    expect(api.updateReviewApplication).not.toHaveBeenCalled();
+  });
+
+  test('rejects an accept that fails reviewApplicationFormSchema and focuses the first invalid field', async () => {
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+
+    const firstName = field('name.first');
+    const email = field('address.email');
+    await user.clear(firstName);
+    await user.clear(email);
+    await user.type(email, 'not-an-email');
+
+    await user.click(screen.getByRole('button', { name: /accept into logistics/i }));
+
+    expect(api.updateReviewApplication).not.toHaveBeenCalled();
+    expect(api.acceptReviewApplication).not.toHaveBeenCalled();
+
+    const summary = alertWithText(/first name is required/i);
+    expect(summary).toHaveTextContent(/invalid email/i);
+    expect(document.activeElement).toBe(firstName);
+  });
+
+  test('shows accept failures as an error alert with retry', async () => {
+    const saveError = Object.assign(new Error('Network error'), { status: 500 });
+    api.acceptReviewApplication.mockRejectedValue(saveError);
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+    await user.click(screen.getByRole('button', { name: /accept into logistics/i }));
+
+    const alert = alertWithText(/network error/i);
+    expect(alert.className).toMatch(/MuiAlert-(standard|filled|outlined)?Error|MuiAlert-colorError/);
+    expect(alert.className).not.toMatch(/MuiAlert-colorSuccess|MuiAlert-standardSuccess/);
+
+    await user.click(within(alert).getByRole('button', { name: /retry/i }));
+    await waitFor(() => {
+      expect(api.acceptReviewApplication).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  test('shows missing gender, shirt size, and war era as Not provided and does not save invented values', async () => {
+    api.updateReviewApplication.mockImplementation(async (_id, payload) => ({
+      ...applicationMissingOptionalFields(),
+      ...payload,
+      _rev: '2-saved',
+    }));
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={applicationMissingOptionalFields()} />);
+
+    const gender = combobox('mui-component-select-gender');
+    const shirt = combobox('mui-component-select-shirt.size');
+    const warEra = combobox('mui-component-select-vet_type');
+    expect(gender).toHaveTextContent(/not provided/i);
+    expect(shirt).toHaveTextContent(/not provided/i);
+    expect(warEra).toHaveTextContent(/not provided/i);
+
+    expect(within(gender.closest('.MuiFormControl-root')).getByText(/needs follow-up/i)).toBeInTheDocument();
+    expect(within(shirt.closest('.MuiFormControl-root')).getByText(/needs follow-up/i)).toBeInTheDocument();
+    expect(within(warEra.closest('.MuiFormControl-root')).getByText(/needs follow-up/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /save corrections/i }));
+
+    await waitFor(() => {
+      expect(api.updateReviewApplication).toHaveBeenCalled();
+    });
+    const payload = api.updateReviewApplication.mock.calls[0][1];
+    expect(payload.gender).not.toBe('M');
+    expect(payload.shirt?.size).not.toBe('None');
+    expect(payload.vet_type).not.toBe('WWII');
+    expect(['', undefined]).toContain(payload.gender);
+    expect(['', undefined]).toContain(payload.shirt?.size);
+    expect(['', undefined]).toContain(payload.vet_type);
+  });
+
+  test('confirms accept with the applicant, type, duplicate warning, and status note', async () => {
+    api.getReviewApplicationPossibleMatches.mockResolvedValue({
+      threshold: 50,
+      matches: [
+        {
+          source: 'main',
+          id: 'vet-sample',
+          type: 'Veteran',
+          name: 'Sam Sample',
+          score: 91,
+          reasons: ['Same last name'],
+          crossType: false,
+        },
+      ],
+    });
+    api.acceptReviewApplication.mockResolvedValue({
+      application: { ...baseApplication, app_status: 'Accepted' },
+      record: { _id: 'vet-sample' },
+    });
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+    await user.type(field('app_status_note'), 'Phone number confirmed');
+    expect(await screen.findByRole('link', { name: 'Sam Sample' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /accept into logistics/i }));
+
+    expect(api.acceptReviewApplication).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: /accept into logistics/i });
+    expect(within(dialog).getByText('John Public')).toBeInTheDocument();
+    expect(within(dialog).getByText(/veteran/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Sam Sample/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/possible duplicate/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/phone number confirmed/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /confirm/i }));
+    await waitFor(() => {
+      expect(api.acceptReviewApplication).toHaveBeenCalledWith('review-app-1', {
+        app_status_note: 'Phone number confirmed',
+      });
+    });
+  });
+
+  test('requires a reject reason and shows it in the confirmation', async () => {
+    api.updateReviewApplicationStatus.mockResolvedValue({
+      ...baseApplication,
+      app_status: 'Rejected',
+      app_status_note: 'Outside the service area',
+    });
+
+    const user = userEvent.setup();
+    render(<ReviewApplicationEditForm application={baseApplication} />);
+
+    await user.click(screen.getByRole('button', { name: /^reject$/i }));
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+
+    const blocked = await screen.findByRole('dialog', { name: /reject/i });
+    expect(within(blocked).getByRole('button', { name: /reject/i })).toBeDisabled();
+    expect(within(blocked).getByText(/reason is required/i)).toBeInTheDocument();
+
+    await user.click(within(blocked).getByRole('button', { name: /^cancel$/i }));
+    await user.type(field('app_status_note'), 'Outside the service area');
+    await user.click(screen.getByRole('button', { name: /^reject$/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /reject/i });
+    expect(within(dialog).getByText('John Public')).toBeInTheDocument();
+    expect(within(dialog).getByText(/veteran/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/outside the service area/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /reject/i })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole('button', { name: /reject/i }));
+    await waitFor(() => {
+      expect(api.updateReviewApplicationStatus).toHaveBeenCalledWith('review-app-1', {
+        app_status: 'Rejected',
+        app_status_note: 'Outside the service area',
+      });
+    });
+  });
+
+  test('confirms trash with destructive styling and explains the queue hide', async () => {
+    api.updateReviewApplicationStatus.mockResolvedValue({
+      ...baseApplication,
+      app_status: 'Trash',
+    });
+
+    const user = userEvent.setup();
+    render(
+      <ReviewApplicationEditForm
+        application={{
+          ...baseApplication,
+          type: 'GuardianApp',
+          name: { first: 'Riley', middle: '', last: 'Sample', nickname: '' },
+        }}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /^trash$/i }));
+    expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole('dialog', { name: /trash/i });
+    expect(within(dialog).getByText('Riley Sample')).toBeInTheDocument();
+    expect(within(dialog).getByText(/guardian/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/hides the application from the queue/i)).toBeInTheDocument();
+
+    const confirm = within(dialog).getByRole('button', { name: /trash/i });
+    expect(confirm.className).toMatch(/MuiButton-colorError/);
+
+    await user.click(confirm);
+    await waitFor(() => {
+      expect(api.updateReviewApplicationStatus).toHaveBeenCalledWith('review-app-1', {
+        app_status: 'Trash',
+        app_status_note: '',
+      });
+    });
+  });
+
+  test('labels a second accept as re-sync and warns that logistics will be overwritten', async () => {
+    api.acceptReviewApplication.mockResolvedValue({
+      application: { ...baseApplication, app_status: 'Accepted', accepted_as_rev: '4-logistics' },
+      record: { _id: 'vet-1' },
+    });
+
+    const user = userEvent.setup();
+    render(
+      <ReviewApplicationEditForm
+        application={{ ...baseApplication, app_status: 'Accepted', accepted_as_rev: '3-logistics' }}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /re-sync to logistics/i }));
+    expect(api.acceptReviewApplication).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole('dialog', { name: /re-sync to logistics/i });
+    expect(within(dialog).getByText('John Public')).toBeInTheDocument();
+    expect(within(dialog).getByText(/veteran/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/overwrite/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/3-logistics/)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /re-sync/i }));
+    await waitFor(() => {
+      expect(api.acceptReviewApplication).toHaveBeenCalledWith('review-app-1', {
+        app_status_note: '',
+      });
+    });
+  });
+
+  test('sizes applicant fields with Grid2 size props instead of legacy xs and md props', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../review-application-edit-form.js'),
+      'utf8'
+    );
+    const tags = [...source.matchAll(/<Grid\b([^>]*)>/g)].map((match) => match[1]);
+    const items = tags.filter((attrs) => !/\bcontainer\b/.test(attrs));
+
+    expect(items.length).toBeGreaterThanOrEqual(27);
+    for (const attrs of items) {
+      expect(attrs).not.toMatch(/\bxs=/);
+      expect(attrs).not.toMatch(/\bmd=/);
+      expect(attrs).toMatch(/\bsize=\{\{/);
+    }
   });
 });
