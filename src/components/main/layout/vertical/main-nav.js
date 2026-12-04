@@ -66,6 +66,7 @@ export function MainNav({ items }) {
               sx={{ width: '100%', minWidth: 0 }}
             >
               <IconButton
+                aria-label="Open navigation"
                 onClick={() => {
                   setOpenNav(true);
                 }}
@@ -84,6 +85,7 @@ export function MainNav({ items }) {
             <>
               <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: '1 1 auto' }}>
                 <IconButton
+                  aria-label="Open navigation"
                   onClick={() => {
                     setOpenNav(true);
                   }}
@@ -144,6 +146,7 @@ function UserButton({ user }) {
   return (
     <React.Fragment>
       <Box
+        aria-label="Account menu"
         component="button"
         onClick={popover.handleOpen}
         ref={popover.anchorRef}

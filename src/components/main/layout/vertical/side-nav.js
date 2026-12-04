@@ -56,11 +56,12 @@ export function SideNav({ color = 'evident', items = [] }) {
       <Stack spacing={2} sx={{ p: 2 }}>
         <div>
           <Box component={RouterLink} href={paths.main.search.list} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center'  }}>
-            <Logo color={logoColor} height={210} width={210} />
+            <Logo color={logoColor} height={48} width={48} />
           </Box>
         </div>
       </Stack>
       <Box
+        aria-label="Main"
         component="nav"
         sx={{
           flex: '1 1 auto',
@@ -77,7 +78,22 @@ export function SideNav({ color = 'evident', items = [] }) {
   );
 }
 
+function isFlatNavList(nodes) {
+  return (
+    nodes.length > 0 &&
+    nodes.every((node) => node.href && (!node.items || node.items.length === 0))
+  );
+}
+
 function renderNavGroups({ items, pathname }) {
+  if (isFlatNavList(items)) {
+    return (
+      <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {renderNavItems({ depth: 0, items, pathname })}
+      </Stack>
+    );
+  }
+
   const children = items.reduce((acc, curr) => {
     const singleLeafSameTitle =
       curr.items?.length === 1 &&
@@ -157,11 +173,12 @@ function NavItem({
   itemKey,
   label,
   matcher,
+  matchers,
   pathname,
   title,
 }) {
   const [open, setOpen] = useNavItemsState(itemKey, forceOpen);
-  const active = isNavItemActive({ disabled, external, href, matcher, pathname });
+  const active = isNavItemActive({ disabled, external, href, matcher, matchers, pathname });
   const Icon = icon ? icons[icon] : null;
   const ExpandIcon = open ? CaretDownIcon : CaretRightIcon;
   const isBranch = children && !href;
@@ -189,6 +206,7 @@ function NavItem({
                     href,
                     target: external ? '_blank' : undefined,
                     rel: external ? 'noreferrer' : undefined,
+                    ...(active ? { 'aria-current': 'page' } : {}),
                   }
                 : { role: 'button' }),
             })}

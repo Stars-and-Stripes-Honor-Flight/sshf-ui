@@ -4,8 +4,10 @@ import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { ArrowSquareOut as ArrowSquareOutIcon } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 import { CaretRight as CaretRightIcon } from '@phosphor-icons/react/dist/ssr/CaretRight';
@@ -60,14 +62,27 @@ export function MobileNav({ items = [], open, onClose }) {
       onClose={onClose}
       open={open}
     >
-      <Stack spacing={2} sx={{ p: 2 }}>
-        <div>
-          <Box component={RouterLink} href={paths.main.search.list} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center'  }}>
-            <Logo color="light" height={210} width={210} />
-          </Box>
-        </div>
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ alignItems: 'center', justifyContent: 'space-between', p: 2, pb: 0 }}
+      >
+        <Box
+          component={RouterLink}
+          href={paths.main.search.list}
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Logo color="light" height={48} width={48} />
+        </Box>
+        <IconButton aria-label="Close navigation" color="inherit" onClick={onClose}>
+          <XIcon />
+        </IconButton>
       </Stack>
-      <Box component="nav" sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', p: 2 }}>
+      <Box
+        aria-label="Main"
+        component="nav"
+        sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', p: 2 }}
+      >
         {renderNavGroups({ items, onClose, pathname })}
       </Box>
       <NavVersionLine />
@@ -75,7 +90,22 @@ export function MobileNav({ items = [], open, onClose }) {
   );
 }
 
+function isFlatNavList(nodes) {
+  return (
+    nodes.length > 0 &&
+    nodes.every((node) => node.href && (!node.items || node.items.length === 0))
+  );
+}
+
 function renderNavGroups({ items, onClose, pathname }) {
+  if (isFlatNavList(items)) {
+    return (
+      <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {renderNavItems({ depth: 0, items, onClose, pathname })}
+      </Stack>
+    );
+  }
+
   const children = items.reduce((acc, curr) => {
     const singleLeafSameTitle =
       curr.items?.length === 1 &&
@@ -156,12 +186,13 @@ function NavItem({
   itemKey,
   label,
   matcher,
+  matchers,
   onClose,
   pathname,
   title,
 }) {
   const [open, setOpen] = useNavItemsState(itemKey, forceOpen);
-  const active = isNavItemActive({ disabled, external, href, matcher, pathname });
+  const active = isNavItemActive({ disabled, external, href, matcher, matchers, pathname });
   const Icon = icon ? icons[icon] : null;
   const ExpandIcon = open ? CaretDownIcon : CaretRightIcon;
   const isBranch = children && !href;
@@ -192,6 +223,7 @@ function NavItem({
                     onClick: () => {
                       onClose?.();
                     },
+                    ...(active ? { 'aria-current': 'page' } : {}),
                   }
                 : { role: 'button' }),
             })}

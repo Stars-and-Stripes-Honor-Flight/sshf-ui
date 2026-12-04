@@ -10,7 +10,9 @@ import Alert from '@mui/material/Alert';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { VeteranEditForm } from '@/components/main/veteran/veteran-edit-form';
+import { formatPersonDisplayName } from '@/lib/person-display-name';
 import { api } from '@/lib/api';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
@@ -87,7 +89,17 @@ export default function Page() {
       >
         <Stack spacing={3}>
           <div>
-            <Typography variant="h4">Veteran Details</Typography>
+            {veteran ? (
+              <DetailBreadcrumb
+                segments={[
+                  { label: 'Veterans & Guardians', href: paths.main.search.list },
+                  { label: formatPersonDisplayName(veteran.name) },
+                ]}
+              />
+            ) : null}
+            <Typography sx={{ mt: veteran ? 1 : 0 }} variant="h4">
+              Veteran Details
+            </Typography>
           </div>
           
           {loading && (
