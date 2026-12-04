@@ -147,6 +147,23 @@ async function openFilters(user) {
   return screen.findByRole('dialog', { name: 'Filters' });
 }
 
+async function closeFilters(user) {
+  const dialog = screen.queryByRole('dialog', { name: 'Filters' });
+  if (!dialog) {
+    return;
+  }
+  const close = within(dialog).queryByRole('button', { name: 'Close' })
+    || within(dialog).queryByRole('button', { name: /^Show / });
+  if (close) {
+    await user.click(close);
+  } else {
+    await user.keyboard('{Escape}');
+  }
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
+  });
+}
+
 function findControl(name) {
   for (const role of ['button', 'checkbox', 'switch', 'combobox']) {
     const found = screen.queryByRole(role, { name });
@@ -446,6 +463,7 @@ describe('Flight details roster — training preset (issue #212)', () => {
     expect(localStorage.getItem('sshf-flight-detail-activity-preset')).toBe('training');
 
     expect(await ensureControl(user, 'Guardians focus')).toHaveAttribute('aria-pressed', 'true');
+    await closeFilters(user);
     expect(screen.queryByRole('link', { name: 'Dawn Brust' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gail Main' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wendy Web' })).toBeInTheDocument();
@@ -457,12 +475,14 @@ describe('Flight details roster — training preset (issue #212)', () => {
     expect(screen.queryByRole('option', { name: 'Alt' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('option', { name: 'Web' }));
     await user.keyboard('{Escape}');
+    await closeFilters(user);
 
     expect(screen.queryByRole('link', { name: 'Gail Main' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wendy Web' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
 
     await clickControl(user, 'Guardians focus');
+    await closeFilters(user);
     expect(screen.getByRole('link', { name: 'Wes Webber' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Dawn Brust' })).not.toBeInTheDocument();
   });
@@ -511,6 +531,7 @@ describe('Flight details roster — training preset (issue #212)', () => {
     await openTrainingPreset(user);
 
     expect(await ensureControl(user, 'Guardians focus')).toHaveAttribute('aria-pressed', 'true');
+    await closeFilters(user);
     expect(screen.getByRole('columnheader', { name: 'Training' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Training notes' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Mail Rcvd / Training' })).not.toBeInTheDocument();
@@ -531,8 +552,10 @@ describe('Flight details roster — training preset (issue #212)', () => {
     expect(within(gailRow).queryByRole('checkbox', { name: 'Mail call adoption' })).not.toBeInTheDocument();
 
     await clickControl(user, 'Guardians focus');
+    await closeFilters(user);
 
     expect(await ensureControl(user, 'Guardians focus')).toHaveAttribute('aria-pressed', 'false');
+    await closeFilters(user);
     expect(screen.getByRole('columnheader', { name: 'Mail Rcvd / Training' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Mail Adopt / Training Notes' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Training' })).not.toBeInTheDocument();
@@ -580,6 +603,7 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     await chooseColumns(user, 'Training');
     await clickControl(user, 'Guardians focus');
+    await closeFilters(user);
   }
 
   test('saves waiver, see doc, and mail call flags through dedicated PATCH endpoints', async () => {
@@ -990,6 +1014,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
 
     await user.click(await ensureControl(user, 'Plane'));
     await user.click(await screen.findByRole('option', { name: 'Bravo' }));
+    await closeFilters(user);
 
     expect(screen.queryByRole('link', { name: 'Al Alpha' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
@@ -999,6 +1024,20 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
       expect(saved.planeFilter).toBe('Bravo');
     });
+  });
+
+  test('keeps Filters open on desktop after picking a Plane, same as Crew and Caller', async () => {
+    const user = userEvent.setup();
+    api.getFlightDetails.mockResolvedValue(flightDetails(multiPlanePairs));
+
+    render(<Page />);
+    expect(await screen.findByRole('link', { name: 'Al Alpha' })).toBeInTheDocument();
+
+    await user.click(await ensureControl(user, 'Plane'));
+    await user.click(await screen.findByRole('option', { name: 'Bravo' }));
+
+    const filters = screen.getByRole('dialog', { name: 'Filters' });
+    expect(within(filters).getByRole('combobox', { name: 'Plane' })).toHaveTextContent('Bravo');
   });
 
   test('hides Plane filter when the flight has only one plane', async () => {
@@ -1034,6 +1073,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
 
     await user.click(await ensureControl(user, 'Plane'));
     await user.click(await screen.findByRole('option', { name: 'Alpha' }));
+    await closeFilters(user);
     expect(screen.queryByRole('link', { name: 'Bea Bravo' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -1742,7 +1782,9 @@ describe('Completed flight roster edits (issue #286)', () => {
 
     await chooseColumns(user, 'Training');
     await clickControl(user, 'Guardians focus');
+    await closeFilters(user);
     expect(await ensureControl(user, 'Guardians focus')).toHaveAttribute('aria-pressed', 'false');
+    await closeFilters(user);
     screen.getAllByRole('textbox', { name: 'Middle name' }).forEach((field) => {
       expect(field).toBeDisabled();
     });
@@ -2159,6 +2201,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const toggle = await ensureControl(user, 'Missing mail only');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await user.click(toggle);
+    await closeFilters(user);
 
     expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
@@ -2305,6 +2348,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
 
     await user.click(await ensureControl(user, 'Crew'));
     await user.click(await screen.findByRole('option', { name: 'Any crew' }));
+    await closeFilters(user);
     expect(screen.getByRole('button', { name: 'Remove filter Crew: Any crew' })).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Gina Alpha' })).toBeInTheDocument();
@@ -2320,6 +2364,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
 
     await user.click(await ensureControl(user, 'Crew'));
     await user.click(await screen.findByRole('option', { name: 'Tour Lead' }));
+    await closeFilters(user);
     expect(screen.getByRole('button', { name: 'Remove filter Crew: Tour Lead' })).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Glen Beta' })).toBeInTheDocument();
@@ -2372,6 +2417,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
 
     await user.click(await ensureControl(user, 'Crew'));
     await user.click(await screen.findByRole('option', { name: 'Bus Captain' }));
+    await closeFilters(user);
     expect(screen.queryByRole('link', { name: 'Dana Plain' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
