@@ -64,11 +64,14 @@ export function ContactInfoSection({
     <Stack spacing={3}>
       <Typography
         variant="h5"
+        id="contact-section"
+        tabIndex={-1}
         sx={{
           fontWeight: 'bold',
           color: 'primary.main',
           px: 2,
           pt: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Contact Information
@@ -91,7 +94,7 @@ export function ContactInfoSection({
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.name"
@@ -104,7 +107,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.relation"
@@ -119,7 +122,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="emerg_contact.address.street"
@@ -134,7 +137,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.city"
@@ -149,7 +152,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.state"
@@ -164,7 +167,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.zip"
@@ -179,7 +182,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.phone"
@@ -194,7 +197,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.phone_mbl"
@@ -209,7 +212,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.email"
@@ -233,7 +236,7 @@ export function ContactInfoSection({
         <CardContent>
           <FormSectionHeader icon={Phone} title="Alternate Contact" />
           <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.name"
@@ -246,7 +249,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.relation"
@@ -261,7 +264,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="alt_contact.address.street"
@@ -276,7 +279,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.city"
@@ -291,7 +294,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.state"
@@ -306,7 +309,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.zip"
@@ -321,7 +324,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.phone"
@@ -336,7 +339,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.phone_mbl"
@@ -351,7 +354,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="alt_contact.address.email"
@@ -372,6 +375,7 @@ export function ContactInfoSection({
 
       {/* Guardian Information Card */}
       <Box>
+        <Box id="pairing-section" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <PairingInformationCard
           control={control}
           errors={errors}
@@ -408,14 +412,19 @@ export function ContactInfoSection({
             ) : null
           }
         />
+        </Box>
       </Box>
 
       {/* Mail Call Information Card */}
-      <Card elevation={2}>
+      <Card
+        id="mail-apparel-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={EnvelopeSimple} title="Mail Call Information" />
           <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="mail_call.name"
@@ -428,7 +437,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="mail_call.relation"
@@ -441,7 +450,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="mail_call.notes"
@@ -454,7 +463,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="mail_call.address.phone"
@@ -469,7 +478,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="mail_call.address.email"
@@ -484,7 +493,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="mail_call.received"
@@ -492,7 +501,7 @@ export function ContactInfoSection({
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="mail_call.adopt"

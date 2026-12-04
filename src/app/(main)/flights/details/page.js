@@ -75,6 +75,7 @@ import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
+import { ErrorState } from '@/components/core/error-state';
 import {
   loadFlightRosterControls,
   saveFlightRosterControls,
@@ -101,6 +102,7 @@ function FlightDetailsPage() {
   const [flightDocument, setFlightDocument] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
+  const [retryKey, setRetryKey] = React.useState(0);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
   const [stopsDirty, setStopsDirty] = React.useState(false);
 
@@ -171,6 +173,7 @@ function FlightDetailsPage() {
         if (ignore) {
           return;
         }
+        setError(null);
         setFlightData(detailsData);
         setAssignmentData(assignmentData);
         setFlightDocument(flightRecord);
@@ -179,8 +182,12 @@ function FlightDetailsPage() {
           return;
         }
         console.error('Failed to fetch flight data:', err);
-        setError('Failed to load flight data. Please try again later.');
-        toast.error('Failed to load flight data. Please try again later.');
+        setError({
+          status: err.status,
+          message: err.status === 404
+            ? 'This flight is not in the system.'
+            : 'Something went wrong while loading this flight.',
+        });
       } finally {
         if (!ignore) {
           setLoading(false);
@@ -195,7 +202,7 @@ function FlightDetailsPage() {
     return () => {
       ignore = true;
     };
-  }, [flightId]);
+  }, [flightId, retryKey]);
 
   const handleAddAssignments = async () => {
     const count = parseInt(assignmentCount, 10);
@@ -583,9 +590,15 @@ function FlightDetailsPage() {
           )}
           
           {error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
-            </Alert>
+            <ErrorState
+              title={error.status === 404 ? 'Flight not found' : "Couldn't load this flight"}
+              message={error.message}
+              actionLabel="Retry"
+              onAction={error.status === 403 || error.status === 404 ? undefined : () => setRetryKey((key) => key + 1)}
+              actionDisabled={loading}
+              secondaryActionLabel="Back to Flights"
+              onSecondaryAction={() => router.push(paths.main.search.flights)}
+            />
           )}
           
           {!loading && !error && flight && (

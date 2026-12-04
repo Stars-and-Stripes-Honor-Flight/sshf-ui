@@ -59,6 +59,12 @@ export function AddressFields({
         label="ZIP Code"
         error={errors[prefix]?.zip}
         required
+        rules={{
+          pattern: {
+            value: /^\d{5}(-\d{4})?$/,
+            message: 'Enter a valid ZIP Code.',
+          },
+        }}
         disabled={disabled}
         gridProps={{ size: { xs: 12, md: 3 } }}
       />

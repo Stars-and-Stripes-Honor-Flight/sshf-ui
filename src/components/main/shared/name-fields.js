@@ -17,6 +17,7 @@ export function NameFields({
         name="name.first"
         label="First Name"
         error={errors.name?.first}
+        rules={{ required: 'First name is required' }}
         required
         disabled={disabled}
         gridProps={{ size: { xs: 12, md: 4 } }}
@@ -34,6 +35,7 @@ export function NameFields({
         name="name.last"
         label="Last Name"
         error={errors.name?.last}
+        rules={{ required: 'Last name is required' }}
         required
         disabled={disabled}
         gridProps={{ size: { xs: 12, md: 4 } }}

@@ -47,11 +47,22 @@ export function CreateFormActions({
           color="secondary"
           component={RouterLink}
           href={cancelHref}
-          sx={{ minHeight: 44 }}
+          sx={{
+            '--Button-minHeight': { xs: '44px', md: '40px' },
+            minHeight: '44px',
+          }}
         >
           Cancel
         </Button>
-        <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ minHeight: 44 }}>
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={isSubmitting}
+          sx={{
+            '--Button-minHeight': { xs: '44px', md: '40px' },
+            minHeight: '44px',
+          }}
+        >
           {isSubmitting ? 'Creating...' : submitLabel}
         </Button>
       </Box>

@@ -18,6 +18,7 @@ export function FormTextField({
   error,
   required = false,
   fullWidth = true,
+  rules,
   type = 'text',
   multiline = false,
   rows = 1,
@@ -46,12 +47,14 @@ export function FormTextField({
     ? { ...resolvedInputProps, ...InputProps }
     : resolvedInputProps;
   const sizeProps = size !== undefined ? { size } : {};
+  const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
 
   return (
     <Grid {...gridSizeProps}>
       <Controller
         control={control}
         name={name}
+        rules={resolvedRules}
         render={({ field }) => {
           const { ref, ...fieldProps } = field;
           return (

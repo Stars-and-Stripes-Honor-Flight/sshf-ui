@@ -40,6 +40,17 @@ import { AdditionalDetailsSection } from './additional-details-section';
 import { GuardianPairingDialog } from './guardian-pairing-dialog';
 import { buildCopiedGuardianPayload } from './copy-guardian';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
+import { focusFirstInvalidField, focusFormField, FormSectionNavigation } from '@/components/main/shared/form-section-navigation';
+
+const FORM_SECTIONS = [
+  { id: 'essential-section', label: 'Essential' },
+  { id: 'medical-section', label: 'Medical' },
+  { id: 'call-center-section', label: 'Call Center' },
+  { id: 'flight-section', label: 'Flight' },
+  { id: 'contact-section', label: 'Contact' },
+  { id: 'pairing-section', label: 'Pairing' },
+  { id: 'apparel-section', label: 'Apparel' },
+];
 
 const getStatusColor = (status) => {
   const colors = {
@@ -268,8 +279,10 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
     setValue,
     setError,
     reset,
+    setFocus,
   } = useForm({
     defaultValues,
+    shouldFocusError: false,
     // Removed zodResolver for simplicity
   });
 
@@ -281,6 +294,10 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
       });
     }
   }, [isDirty, onNavigationReady]);
+
+  const handleInvalidSubmit = React.useCallback((formErrors) => {
+    focusFirstInvalidField(formErrors, setFocus);
+  }, [setFocus]);
 
   // Handle session storage veteranId for auto-opening dialog
   const hasAutoOpenedRef = React.useRef(false);
@@ -319,6 +336,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
           type: 'manual',
           message: 'Comms username is required when a crew position is set',
         });
+        focusFormField('crew.comms_username', setFocus);
         return;
       }
 
@@ -365,7 +383,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         setSaving(false);
       }
     },
-    [guardianRev, reset, setError]
+    [guardianRev, reset, setError, setFocus]
   );
 
   const handleCopy = React.useCallback(async () => {
@@ -416,7 +434,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
 
   return (
     <form 
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, handleInvalidSubmit)}
       style={{ paddingBottom: '128px' }}
     >
       <StickyHeader
@@ -428,6 +446,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         additionalInfo={additionalInfo}
         type="guardian"
       />
+      <FormSectionNavigation sections={FORM_SECTIONS} />
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 2 }, width: '100%', alignItems: 'stretch' }}>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, display: 'flex' }}>
           <Card 
@@ -646,6 +665,8 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         </Grid>
       </Grid>
       <Box
+        role="region"
+        aria-label="Save changes"
         sx={{
           position: 'fixed',
           bottom: 0,
@@ -676,7 +697,8 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                   disabled={isDirty || saving || copying}
                   sx={{
                     borderRadius: 2,
-                    fontWeight: 'medium'
+                    fontWeight: 'medium',
+                    '--Button-minHeight': { xs: '44px', md: '40px' },
                   }}
                 >
                   {copying ? 'Copying...' : 'Copy to New Guardian'}
@@ -716,8 +738,8 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
           </Box>
         )}
         <Stack direction="row" spacing={2}>
-          <Button 
-            color="inherit" 
+          <Button
+            color="inherit"
             onClick={handleGoBack}
             sx={{
               borderRadius: 2,
@@ -726,7 +748,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
           >
             Cancel
           </Button>
-          <Tooltip 
+          <Tooltip
             title={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
             placement="top"
           >
@@ -738,7 +760,8 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                 sx={{
                   borderRadius: 2,
                   fontWeight: 'medium',
-                  boxShadow: (theme) => theme.shadows[4]
+                  boxShadow: (theme) => theme.shadows[4],
+                  '--Button-minHeight': { xs: '44px', md: '40px' },
                 }}
               >
                 {saving ? 'Saving...' : 'Save Changes'}

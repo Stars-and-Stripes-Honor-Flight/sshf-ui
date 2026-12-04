@@ -55,13 +55,7 @@ export function SearchCardView({ rows }) {
   }, []);
 
   if (!rows || rows.length === 0) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Typography color="text.secondary" sx={{ textAlign: 'center' }} variant="body2">
-          No results found
-        </Typography>
-      </Box>
-    );
+    return null;
   }
 
   return (
