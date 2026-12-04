@@ -56,7 +56,7 @@ export const COLUMN_CONFIGS = {
     { id: 'training', label: 'Training', width: 160 },
     { id: 'training_notes', label: 'Training notes', width: 260, minWidth: 200 },
     { id: 'flight_waiver', label: 'Waivers', width: 96, align: 'center' },
-    { id: 'flight_training_see_doc', label: 'See Doc', width: 96, align: 'center' },
+    { id: 'flight_training_see_doc', label: 'See Medical', width: 96, align: 'center' },
   ],
   [ACTIVITY_PRESETS.MAIL_CALL]: [
     { id: 'mail_call_received', label: 'Mail Rcvd', width: 120, align: 'center' },

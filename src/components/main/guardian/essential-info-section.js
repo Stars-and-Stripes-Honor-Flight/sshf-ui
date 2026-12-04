@@ -66,7 +66,37 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
         nicknameGridProps={{ size: { xs: 12, md: 6 } }}
         shirtSizeOptions={shirtSizeOptions}
         disabled={disabled}
-      />
+      >
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Controller
+            control={control}
+            name="notes.service"
+            render={({ field }) => (
+              <FormControl error={Boolean(errors.notes?.service)} fullWidth disabled={disabled}>
+                <InputLabel>Are you a veteran?</InputLabel>
+                <Select {...field}>
+                  <Option value="N">No</Option>
+                  <Option value="Y">Yes</Option>
+                </Select>
+                {errors.notes?.service ? <FormHelperText>{errors.notes.service.message}</FormHelperText> : null}
+              </FormControl>
+            )}
+          />
+        </Grid>
+        <Grid size={{ xs: 12 }}>
+          <Controller
+            control={control}
+            name="notes.other"
+            render={({ field }) => (
+              <FormControl error={Boolean(errors.notes?.other)} fullWidth disabled={disabled}>
+                <InputLabel>Service Details</InputLabel>
+                <OutlinedInput {...field} multiline rows={3} />
+                {errors.notes?.other ? <FormHelperText>{errors.notes.other.message}</FormHelperText> : null}
+              </FormControl>
+            )}
+          />
+        </Grid>
+      </PersonalInformationCard>
 
       {/* Medical Information Card */}
       <Card id="medical-section" variant="outlined">
@@ -85,22 +115,6 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     <InputLabel>Occupation</InputLabel>
                     <OutlinedInput {...field} />
                     {errors.occupation ? <FormHelperText>{errors.occupation.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <Controller
-                control={control}
-                name="notes.service"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.notes?.service)} fullWidth disabled={disabled}>
-                    <InputLabel>Are you a veteran?</InputLabel>
-                    <Select {...field}>
-                      <Option value="N">No</Option>
-                      <Option value="Y">Yes</Option>
-                    </Select>
-                    {errors.notes?.service ? <FormHelperText>{errors.notes.service.message}</FormHelperText> : null}
                   </FormControl>
                 )}
               />
@@ -140,19 +154,6 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                       <Option value="Other">Other</Option>
                     </Select>
                     {errors.medical?.food_restriction ? <FormHelperText>{errors.medical.food_restriction.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="notes.other"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.notes?.other)} fullWidth disabled={disabled}>
-                    <InputLabel>Service Details</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.notes?.other ? <FormHelperText>{errors.notes.other.message}</FormHelperText> : null}
                   </FormControl>
                 )}
               />
@@ -215,6 +216,19 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 Medical Forms
               </Typography>
               <Stack direction="row" spacing={2}>
+                <Controller
+                  control={control}
+                  name="medical.release"
+                  render={({ field }) => (
+                    <Checkbox
+                      {...field}
+                      checked={Boolean(field.value)}
+                      disabled={disabled}
+                      sx={{ display: 'none' }}
+                      tabIndex={-1}
+                    />
+                  )}
+                />
                 <Controller
                   control={control}
                   name="medical.form"
@@ -574,6 +588,19 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     <FormControlLabel
                       control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
                       label="Training See Medical"
+                    />
+                  )}
+                />
+                <Controller
+                  control={control}
+                  name="flight.mediaWaiver"
+                  render={({ field }) => (
+                    <Checkbox
+                      {...field}
+                      checked={Boolean(field.value)}
+                      disabled={disabled}
+                      sx={{ display: 'none' }}
+                      tabIndex={-1}
                     />
                   )}
                 />

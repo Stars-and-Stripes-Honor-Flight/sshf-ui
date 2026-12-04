@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Controller } from 'react-hook-form';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
@@ -225,6 +226,19 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                     label="Medical Exam Required"
                     disabled={disabled}
                   />
+                  <Controller
+                    control={control}
+                    name="medical.release"
+                    render={({ field }) => (
+                      <Checkbox
+                        {...field}
+                        checked={Boolean(field.value)}
+                        disabled={disabled}
+                        sx={{ display: 'none' }}
+                        tabIndex={-1}
+                      />
+                    )}
+                  />
                   <FormCheckboxField
                     control={control}
                     name="medical.form"
@@ -234,11 +248,6 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 </Stack>
               </Box>
             </Grid>
-            <Controller
-              control={control}
-              name="medical.release"
-              render={({ field }) => <input type="hidden" {...field} />}
-            />
             <Grid size={12}>
               <Divider />
             </Grid>
@@ -490,7 +499,15 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 <Controller
                   control={control}
                   name="flight.mediaWaiver"
-                  render={({ field }) => <input type="hidden" {...field} />}
+                  render={({ field }) => (
+                    <Checkbox
+                      {...field}
+                      checked={Boolean(field.value)}
+                      disabled={disabled}
+                      sx={{ display: 'none' }}
+                      tabIndex={-1}
+                    />
+                  )}
                 />
                 <FormCheckboxField
                   control={control}
