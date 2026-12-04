@@ -1,0 +1,61 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
+import '@testing-library/jest-dom';
+
+import { EssentialInfoSection } from '../essential-info-section';
+
+describe('Guardian essential section layout (#338)', () => {
+  function renderSection() {
+    function Harness() {
+      const { control } = useForm({
+        defaultValues: {
+          name: { first: 'Jordan', last: 'Example' },
+          birth_date: '1980-02-02',
+          gender: 'M',
+          medical: { level: '' },
+          call: { how_heard_about: 'Unknown' },
+          flight: {
+            status: 'Active',
+            training_see_doc: false,
+            mediaWaiver: false,
+            training_complete: false,
+          },
+        },
+      });
+      return (
+        <EssentialInfoSection
+          control={control}
+          errors={{}}
+          guardian={{ call: { history: [] }, flight: { history: [] } }}
+          onOpenHistory={() => {}}
+          flightOptions={[{ value: 'flight-sample', label: 'Spring 2027', disabled: false }]}
+        />
+      );
+    }
+    return render(<Harness />);
+  }
+
+  test('labels the training checkbox See Medical', () => {
+    renderSection();
+    expect(screen.getByRole('checkbox', { name: 'See Medical' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Training Complete' })).toBeInTheDocument();
+  });
+
+  test('does not render See Doc, Media Waiver, or Medical Waiver Received', () => {
+    renderSection();
+    expect(screen.queryByText(/See Doc/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Media Waiver/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Medical Waiver Received/i)).not.toBeInTheDocument();
+  });
+
+  test('uses flat outlined cards instead of nested elevation', () => {
+    const { container } = renderSection();
+    const cards = container.querySelectorAll('.MuiCard-root');
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card).toHaveClass('MuiPaper-outlined');
+      expect(card.className).not.toMatch(/MuiPaper-elevation/);
+    }
+  });
+});
