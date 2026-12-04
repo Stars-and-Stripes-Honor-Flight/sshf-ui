@@ -30,22 +30,12 @@ const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
 const SECTION_EXPORTS = 'exports';
 
-function inactiveTabPanelSx(active) {
-  if (active) {
-    return undefined;
-  }
-  return {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    padding: 0,
-    margin: -1,
-    overflow: 'hidden',
-    clip: 'rect(0, 0, 0, 0)',
-    whiteSpace: 'nowrap',
-    border: 0,
-  };
-}
+const TAB_ID_ROSTER = 'flight-details-tab-roster';
+const TAB_ID_ASSIGNMENTS = 'flight-details-tab-assignments';
+const TAB_ID_EXPORTS = 'flight-details-tab-exports';
+const PANEL_ID_ROSTER = 'flight-details-panel-roster';
+const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
+const PANEL_ID_EXPORTS = 'flight-details-panel-exports';
 
 function countSecondaryFilters({
   crewFilter,
@@ -228,18 +218,23 @@ export function FlightDetailsLayout({
         allowScrollButtonsMobile
         sx={{ borderBottom: 1, borderColor: 'divider' }}
       >
-        <Tab label="Roster" value={SECTION_ROSTER} />
-        <Tab label="Assignments & Bus Check" value={SECTION_ASSIGNMENTS} />
-        <Tab label="Exports & Actions" value={SECTION_EXPORTS} />
+        <Tab id={TAB_ID_ROSTER} aria-controls={PANEL_ID_ROSTER} label="Roster" value={SECTION_ROSTER} />
+        <Tab
+          id={TAB_ID_ASSIGNMENTS}
+          aria-controls={PANEL_ID_ASSIGNMENTS}
+          label="Assignments & Bus Check"
+          value={SECTION_ASSIGNMENTS}
+        />
+        <Tab id={TAB_ID_EXPORTS} aria-controls={PANEL_ID_EXPORTS} label="Exports & Actions" value={SECTION_EXPORTS} />
       </Tabs>
 
-      <Box sx={{ position: 'relative' }}>
       <Box
+        id={PANEL_ID_ROSTER}
         role="tabpanel"
-        aria-label="Roster"
-        sx={inactiveTabPanelSx(section === SECTION_ROSTER)}
+        aria-labelledby={TAB_ID_ROSTER}
+        {...(section !== SECTION_ROSTER ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }}>
+        <Stack spacing={2} sx={{ pt: 2 }} hidden={section !== SECTION_ROSTER}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Participants ({pairs.length})
           </Typography>
@@ -266,11 +261,12 @@ export function FlightDetailsLayout({
       </Box>
 
       <Box
+        id={PANEL_ID_ASSIGNMENTS}
         role="tabpanel"
-        aria-label="Assignments & Bus Check"
-        sx={inactiveTabPanelSx(assignmentsActive)}
+        aria-labelledby={TAB_ID_ASSIGNMENTS}
+        {...(!assignmentsActive ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }}>
+        <Stack spacing={2} sx={{ pt: 2 }} hidden={!assignmentsActive}>
           {assignmentData ? (
             <Card>
               <CardContent>
@@ -327,16 +323,16 @@ export function FlightDetailsLayout({
       </Box>
 
       <Box
+        id={PANEL_ID_EXPORTS}
         role="tabpanel"
-        aria-label="Exports & Actions"
-        sx={inactiveTabPanelSx(section === SECTION_EXPORTS)}
+        aria-labelledby={TAB_ID_EXPORTS}
+        {...(section !== SECTION_EXPORTS ? { inert: '' } : {})}
       >
-        <Stack spacing={2} sx={{ pt: 2 }}>
+        <Stack spacing={2} sx={{ pt: 2 }} hidden={section !== SECTION_EXPORTS}>
           <Typography variant="body2" color="text.secondary">
             Use the flight actions above the tabs for print, export, and complete flight.
           </Typography>
         </Stack>
-      </Box>
       </Box>
 
       <RosterFiltersDialog

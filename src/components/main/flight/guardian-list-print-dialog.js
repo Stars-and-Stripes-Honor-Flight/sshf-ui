@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import Button from '@mui/material/Button';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
-import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -14,16 +15,25 @@ import { Printer as PrinterIcon } from '@phosphor-icons/react/dist/ssr/Printer';
 import { toast } from '@/components/core/toaster';
 import { LETTERS, selectGuardiansInLetterRange } from '@/components/main/flight/guardian-list-range';
 
-export function GuardianListPrintDialog({ open, onClose, anchorEl, pairs, flightName, flightDate }) {
+export function GuardianListPrintDialog({ open, onClose, openerRef, pairs, flightName, flightDate }) {
   const [fromLetter, setFromLetter] = React.useState('A');
   const [toLetter, setToLetter] = React.useState('Z');
   const [preparing, setPreparing] = React.useState(false);
+  const cancelRef = React.useRef(null);
 
   React.useEffect(() => {
     if (!open) return;
     setFromLetter('A');
     setToLetter('Z');
     setPreparing(false);
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const focusCancel = () => cancelRef.current?.focus();
+    focusCancel();
+    const id = requestAnimationFrame(focusCancel);
+    return () => cancelAnimationFrame(id);
   }, [open]);
 
   const selection = selectGuardiansInLetterRange(pairs, fromLetter, toLetter);
@@ -59,120 +69,126 @@ export function GuardianListPrintDialog({ open, onClose, anchorEl, pairs, flight
   const countLabel = `${count} ${count === 1 ? 'guardian' : 'guardians'}`;
   const omitted = selection.omittedUnlettered;
 
-  if (!open) {
-    return null;
-  }
+  const handleClose = React.useCallback(() => {
+    if (preparing) return;
+    onClose();
+  }, [onClose, preparing]);
 
-  const resolvedAnchor =
-    anchorEl ?? (typeof document !== 'undefined' ? document.body : null);
 
   return (
-    <Popper
+    <Dialog
       open={open}
-      anchorEl={resolvedAnchor}
-      placement="bottom-start"
-      role="dialog"
-      aria-labelledby="guardian-list-print-title"
-      sx={{ zIndex: (theme) => theme.zIndex.modal }}
+      onClose={(_event, _reason) => handleClose()}
+      disableEscapeKeyDown={preparing}
+      transitionDuration={0}
+      TransitionProps={{
+        onEntered: () => {
+          cancelRef.current?.focus();
+        },
+        onExited: () => {
+          openerRef?.current?.focus?.();
+        },
+      }}
     >
-      <ClickAwayListener onClickAway={() => !preparing && onClose()}>
-        <Paper elevation={8} sx={{ p: 2, width: 360, maxWidth: '95vw' }}>
-          <Typography id="guardian-list-print-title" variant="h6" sx={{ mb: 2 }}>
-            Print guardian list
+      <DialogTitle>Print guardian list</DialogTitle>
+      <DialogContent sx={{ pt: 2 }}>
+        <Stack spacing={2}>
+          <Typography variant="body2" color="text.secondary">
+            Includes every guardian on the flight. Roster filters are ignored.
           </Typography>
-          <Stack spacing={2}>
-            <Typography variant="body2" color="text.secondary">
-              Includes every guardian on the flight. Roster filters are ignored.
-            </Typography>
-            <Stack direction="row" spacing={2}>
-              <TextField
-                select
-                size="small"
-                label="From"
-                value={fromLetter}
-                onChange={(event) => setFromLetter(event.target.value)}
-                fullWidth
-                disabled={preparing}
-              >
-                {LETTERS.map((letter) => (
-                  <MenuItem key={`from-${letter}`} value={letter}>
-                    {letter}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                size="small"
-                label="To"
-                value={toLetter}
-                onChange={(event) => setToLetter(event.target.value)}
-                fullWidth
-                disabled={preparing}
-              >
-                {LETTERS.map((letter) => (
-                  <MenuItem key={`to-${letter}`} value={letter}>
-                    {letter}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Stack>
-            {inverted ? (
-              <Typography variant="body2" color="error">
-                From is after To.
-              </Typography>
-            ) : (
-              <Typography variant="body2">{countLabel}</Typography>
-            )}
-            {!inverted && count === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                No guardians in this range.
-              </Typography>
-            ) : null}
-            {!inverted && omitted > 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                {omitted} {omitted === 1 ? 'guardian has' : 'guardians have'} no A–Z last name and{' '}
-                {omitted === 1 ? 'is' : 'are'} not on this list.
-              </Typography>
-            ) : null}
-            <Stack direction="row" spacing={1} justifyContent="flex-end">
-              <Button onClick={onClose} disabled={preparing}>
-                Cancel
-              </Button>
-              <Button onClick={handlePrint} variant="contained" disabled={!canPrint}>
-                {preparing ? 'Preparing…' : 'Print'}
-              </Button>
-            </Stack>
+          <Stack direction="row" spacing={2}>
+            <TextField
+              select
+              size="small"
+              label="From"
+              value={fromLetter}
+              onChange={(event) => setFromLetter(event.target.value)}
+              fullWidth
+              disabled={preparing}
+            >
+              {LETTERS.map((letter) => (
+                <MenuItem key={`from-${letter}`} value={letter}>
+                  {letter}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              size="small"
+              label="To"
+              value={toLetter}
+              onChange={(event) => setToLetter(event.target.value)}
+              fullWidth
+              disabled={preparing}
+            >
+              {LETTERS.map((letter) => (
+                <MenuItem key={`to-${letter}`} value={letter}>
+                  {letter}
+                </MenuItem>
+              ))}
+            </TextField>
           </Stack>
-        </Paper>
-      </ClickAwayListener>
-    </Popper>
+          {inverted ? (
+            <Typography variant="body2" color="error">
+              From is after To.
+            </Typography>
+          ) : (
+            <Typography variant="body2">{countLabel}</Typography>
+          )}
+          {!inverted && count === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              No guardians in this range.
+            </Typography>
+          ) : null}
+          {!inverted && omitted > 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              {omitted} {omitted === 1 ? 'guardian has' : 'guardians have'} no A–Z last name and{' '}
+              {omitted === 1 ? 'is' : 'are'} not on this list.
+            </Typography>
+          ) : null}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button
+          ref={cancelRef}
+          onClick={handleClose}
+          disabled={preparing}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              handleClose();
+            }
+          }}
+        >
+          Cancel
+        </Button>
+        <Button onClick={handlePrint} variant="contained" disabled={!canPrint}>
+          {preparing ? 'Preparing…' : 'Print'}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 
 export function GuardianListPrintButton({ pairs, flightName, flightDate }) {
   const [open, setOpen] = React.useState(false);
-  const [anchorEl, setAnchorEl] = React.useState(null);
+  const openerRef = React.useRef(null);
 
   return (
     <>
       <Button
+        ref={openerRef}
         variant="outlined"
         size="small"
-        onClick={(event) => {
-          setAnchorEl(event.currentTarget);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
         startIcon={<PrinterIcon size={16} />}
       >
         Print guardian list
       </Button>
       <GuardianListPrintDialog
         open={open}
-        onClose={() => {
-          setOpen(false);
-          setAnchorEl(null);
-        }}
-        anchorEl={anchorEl}
+        onClose={() => setOpen(false)}
+        openerRef={openerRef}
         pairs={pairs}
         flightName={flightName}
         flightDate={flightDate}
