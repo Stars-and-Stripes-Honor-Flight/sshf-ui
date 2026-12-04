@@ -90,6 +90,7 @@ function FlightDetailsPage() {
   const [error, setError] = React.useState(null);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
   const [stopsDirty, setStopsDirty] = React.useState(false);
+  const [rosterSheetDirty, setRosterSheetDirty] = React.useState(false);
 
   React.useEffect(() => {
     if (!canManageFlights || !flightDocument) {
@@ -97,16 +98,19 @@ function FlightDetailsPage() {
     }
   }, [canManageFlights, flightDocument]);
 
+  const pageDirty = stopsDirty || rosterSheetDirty;
+  const unsavedEntityType = rosterSheetDirty ? 'roster entry' : 'flight';
+
   const baseHandleGoBack = useNavigationBack();
   const {
     unsavedChangesDialogOpen,
     handleDiscardChanges,
     handleCloseDialog,
-    entityType: unsavedEntityType,
+    entityType: hookEntityType,
   } = useUnsavedChanges({
-    isDirty: stopsDirty,
+    isDirty: pageDirty,
     onNavigate: baseHandleGoBack,
-    entityType: 'flight',
+    entityType: unsavedEntityType,
   });
 
   // Filter states
@@ -780,6 +784,7 @@ function FlightDetailsPage() {
                   onResetRosterFilters={handleResetRosterFilters}
                   onUpdatePerson={handleUpdatePerson}
                   onPairingComplete={handlePairingComplete}
+                  onRosterSheetDirtyChange={setRosterSheetDirty}
                   detailsLoading={detailsLoading}
                 />
 
@@ -932,7 +937,7 @@ function FlightDetailsPage() {
             open={unsavedChangesDialogOpen}
             onClose={handleCloseDialog}
             onDiscard={handleDiscardChanges}
-            entityType={unsavedEntityType}
+            entityType={hookEntityType}
           />
         </Stack>
       </Box>
