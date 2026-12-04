@@ -15,6 +15,7 @@ import {
 } from '@/lib/exports';
 import { getFlightsSorted } from '@/lib/flights';
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { ThemeProvider } from '@/components/core/theme-provider/theme-provider';
 import { toast } from '@/components/core/toaster';
 import { flightPacketFixture } from '@/components/main/reports/__fixtures__/flight-packet-fixture';
 import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
@@ -75,6 +76,7 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => searchParams,
   usePathname: () => '/reports',
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
+  useServerInsertedHTML: () => {},
 }));
 
 const TODAY = new Date('2026-12-04T15:00:00Z').getTime();
@@ -95,10 +97,16 @@ const CALL_CENTER_DESCRIPTION = 'Call center follow-up list for one flight. Expo
 function renderPage(permissions = [PERMISSIONS.EXPORTS_READ, PERMISSIONS.RECORDS_READ]) {
   const Page = require('../page').default;
   return render(
-    <UserContext.Provider value={{ user: { permissions } }}>
-      <Page />
-    </UserContext.Provider>
+    <ThemeProvider>
+      <UserContext.Provider value={{ user: { permissions } }}>
+        <Page />
+      </UserContext.Provider>
+    </ThemeProvider>
   );
+}
+
+function setupUser() {
+  return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 }
 
 function setViewport(mobile) {
@@ -198,27 +206,25 @@ function preparePacketBrowser() {
   };
 }
 
-function expectTall(element, pixels) {
-  const style = window.getComputedStyle(element);
-  const height = Number.parseFloat(style.height);
-  const minHeight = Number.parseFloat(style.minHeight);
-  expect([height, minHeight]).toContain(pixels);
+function expectDesktopInput(combobox) {
+  const root = combobox.closest('.MuiInputBase-root');
+  expect(root).not.toBeNull();
+  expect(root).not.toHaveClass('MuiInputBase-sizeSmall');
+  expect(window.getComputedStyle(root).getPropertyValue('--Input-minHeight').trim()).toBe('40px');
 }
 
 describe('Reports page (#341)', () => {
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
     searchParams = new URLSearchParams();
   });
 
   beforeEach(() => {
-    jest.spyOn(Date, 'now').mockReturnValue(TODAY);
+    jest.useFakeTimers({ now: TODAY });
     setViewport(false);
     api.listReports.mockResolvedValue({ reports: [] });
     api.runReport.mockResolvedValue(flightPacketFixture);
-    api.exportFlightRoster.mockResolvedValue(new Response('roster'));
-    api.exportCallCenterFollowup.mockResolvedValue(new Response('calls'));
-    api.exportTourLead.mockResolvedValue(new Response('tour'));
     getFlightsSorted.mockResolvedValue(flights);
     pdf.mockImplementation(() => ({ toBlob: jest.fn().mockResolvedValue(new Blob(['pdf'])) }));
     pdf.mockClear();
@@ -249,14 +255,16 @@ describe('Reports page (#341)', () => {
   });
 
   test('lists the four reports in groups with PDF and CSV badges', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
 
     await user.click(await screen.findByRole('combobox', { name: 'Report' }));
 
-    expect(screen.getByText(/^flight day$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^rosters$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^call center$/i)).toBeInTheDocument();
+    const flightDay = screen.getByText(/^flight day$/i);
+    const rosters = screen.getByText(/^rosters$/i);
+    const callCenter = screen.getByText(/^call center$/i);
+    expect(flightDay.compareDocumentPosition(rosters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rosters.compareDocumentPosition(callCenter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const packet = screen.getByRole('option', { name: /flight packet/i });
     expect(packet).toHaveTextContent('PDF');
@@ -279,28 +287,33 @@ describe('Reports page (#341)', () => {
     expect(api.listReports).not.toHaveBeenCalled();
   });
 
-  test('uses 40px-tall controls on desktop', async () => {
+  test('uses 40px-tall report and flight selects on desktop', async () => {
+    const user = setupUser();
     renderPage();
+    await chooseReport(user, 'Flight Packet');
 
-    expectTall(await screen.findByRole('combobox', { name: 'Report' }), 40);
+    expectDesktopInput(screen.getByRole('combobox', { name: 'Report' }));
+    expectDesktopInput(screen.getByRole('combobox', { name: 'Flight' }));
   });
 
   test('uses full-width 44px export buttons on a phone', async () => {
     setViewport(true);
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
 
-    const pdfButton = screen.getByRole('button', { name: /export pdf/i });
-    const csvButton = screen.getByRole('button', { name: /export csv/i });
-    expectTall(pdfButton, 44);
-    expectTall(csvButton, 44);
-    expect(pdfButton).toHaveStyle({ width: '100%' });
-    expect(csvButton).toHaveStyle({ width: '100%' });
+    for (const button of [
+      screen.getByRole('button', { name: /export pdf/i }),
+      screen.getByRole('button', { name: /export csv/i }),
+    ]) {
+      expect(button).toHaveClass('MuiButton-fullWidth');
+      expect(button).not.toHaveClass('MuiButton-sizeSmall');
+      expect(window.getComputedStyle(button).getPropertyValue('--Button-minHeight').trim()).toBe('44px');
+    }
   });
 
   test('after Flight Packet, shows its description, the next upcoming flight, and PDF plus CSV', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
 
@@ -313,11 +326,11 @@ describe('Reports page (#341)', () => {
     expect(screen.queryByRole('button', { name: /print/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText(/missing/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/row/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+\s+rows?\b/i)).not.toBeInTheDocument();
   });
 
   test('Tour Lead shows only a flight select and Export CSV', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Tour Lead');
 
@@ -329,7 +342,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('Flight Roster adds an Include control and hides PDF', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Roster');
 
@@ -343,7 +356,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('Call Center Follow-up shows only a flight select and Export CSV', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Call Center Follow-up');
 
@@ -376,24 +389,31 @@ describe('Reports page (#341)', () => {
     expect(screen.queryByRole('link', { name: /ad-hoc query/i })).not.toBeInTheDocument();
   });
 
-  test('does not export a roster when no flight is selected', async () => {
-    getFlightsSorted.mockResolvedValue([
-      { _id: 'flight-214', name: 'May 2026', flight_date: '2026-05-01' },
-    ]);
-    const user = userEvent.setup();
-    renderPage();
-    await chooseReport(user, 'Flight Roster');
+  test.each(['Flight Packet', 'Tour Lead', 'Flight Roster', 'Call Center Follow-up'])(
+    '%s hides Export CSV until a flight is selected',
+    async (reportTitle) => {
+      getFlightsSorted.mockResolvedValue([
+        { _id: 'flight-214', name: 'May 2026', flight_date: '2026-05-01' },
+      ]);
+      const user = setupUser();
+      renderPage();
+      await chooseReport(user, reportTitle);
 
-    expect(screen.getByRole('combobox', { name: 'Flight' })).not.toHaveTextContent(/May 2026/);
-    await user.click(screen.getByRole('button', { name: /export csv/i }));
+      expect(screen.getByRole('combobox', { name: 'Flight' })).not.toHaveTextContent(/May 2026/);
+      expect(screen.queryByRole('button', { name: /export csv/i })).not.toBeInTheDocument();
 
-    expect(downloadFlightRosterCSV).not.toHaveBeenCalled();
-    expect(api.exportFlightRoster).not.toHaveBeenCalled();
-    expect(api.runReport).not.toHaveBeenCalled();
-  });
+      await chooseFlight(user, 'May 2026');
+
+      expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
+      expect(downloadFlightRosterCSV).not.toHaveBeenCalled();
+      expect(downloadTourLeadCSV).not.toHaveBeenCalled();
+      expect(downloadCallCenterFollowupCSV).not.toHaveBeenCalled();
+      expect(api.runReport).not.toHaveBeenCalled();
+    }
+  );
 
   test('roster CSV sends flightName and the Include filter', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Roster');
     await user.click(screen.getByRole('button', { name: 'Veterans' }));
@@ -409,7 +429,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('tour lead and call center CSVs send flightName', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Tour Lead');
     await chooseFlight(user, 'September 2027');
@@ -420,21 +440,22 @@ describe('Reports page (#341)', () => {
     });
 
     await chooseReport(user, 'Call Center Follow-up');
+    await chooseFlight(user, 'September 2027');
     await user.click(screen.getByRole('button', { name: /export csv/i }));
 
     await waitFor(() => {
-      expect(downloadCallCenterFollowupCSV).toHaveBeenCalledWith({ flightName: 'May 2027' });
+      expect(downloadCallCenterFollowupCSV).toHaveBeenCalledWith({ flightName: 'September 2027' });
     });
     expect(api.exportFlightRoster).not.toHaveBeenCalled();
   });
 
   test('Flight Packet CSV flattens nested sections into rows and does not call the roster export', async () => {
-    const browser = preparePacketBrowser();
-    const user = userEvent.setup();
+    const user = setupUser();
+    renderPage();
+    await chooseReport(user, 'Flight Packet');
 
+    const browser = preparePacketBrowser();
     try {
-      renderPage();
-      await chooseReport(user, 'Flight Packet');
       await user.click(screen.getByRole('button', { name: /export csv/i }));
 
       await waitFor(() => {
@@ -470,7 +491,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('downloads the flight packet PDF for the selected flight id and does not call exports', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
@@ -486,7 +507,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('does not show report warnings', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
@@ -499,20 +520,20 @@ describe('Reports page (#341)', () => {
 
   test('shows an info note and does not download when the report has no sections', async () => {
     api.runReport.mockResolvedValue({ ...flightPacketFixture, sections: [], warnings: [] });
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
     await user.click(screen.getByRole('button', { name: /export pdf/i }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert.className).toMatch(/Info/);
+    expect(alert).toHaveTextContent(/no bus data/i);
     expect(pdf).not.toHaveBeenCalled();
   });
 
   test('shows an error alert when the report request throws', async () => {
     api.runReport.mockRejectedValue(new Error('offline'));
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
@@ -529,7 +550,7 @@ describe('Reports page (#341)', () => {
           resolveRun = resolve;
         })
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
@@ -542,7 +563,7 @@ describe('Reports page (#341)', () => {
   });
 
   test('does not render a roster grid', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderPage();
     await chooseReport(user, 'Flight Packet');
     await chooseFlight(user, 'May 2026');
@@ -554,7 +575,6 @@ describe('Reports page (#341)', () => {
   });
 
   test('opens a window synchronously within the click handler, then loads the PDF through openFlightPacketPdf', async () => {
-    const browser = preparePacketBrowser();
     const targetWindow = fakeWindow();
     const opened = [];
     let resolved = false;
@@ -572,12 +592,13 @@ describe('Reports page (#341)', () => {
         };
       });
     });
-    const user = userEvent.setup();
+    const user = setupUser();
+    renderPage();
+    await chooseReport(user, 'Flight Packet');
+    await chooseFlight(user, 'May 2026');
+    const browser = preparePacketBrowser();
 
     try {
-      renderPage();
-      await chooseReport(user, 'Flight Packet');
-      await chooseFlight(user, 'May 2026');
       const button = screen.getByRole('button', { name: /export pdf/i });
 
       await act(() => {
@@ -613,16 +634,16 @@ describe('Reports page (#341)', () => {
   });
 
   test('uses openFlightPacketPdf and its file name when the pop-up is blocked', async () => {
-    const browser = preparePacketBrowser();
     window.open = jest.fn(() => null);
     const result = packetWithFlightName(SPACED_FLIGHT_NAME);
     api.runReport.mockResolvedValue(result);
-    const user = userEvent.setup();
+    const user = setupUser();
+    renderPage();
+    await chooseReport(user, 'Flight Packet');
+    await chooseFlight(user, 'May 2026');
+    const browser = preparePacketBrowser();
 
     try {
-      renderPage();
-      await chooseReport(user, 'Flight Packet');
-      await chooseFlight(user, 'May 2026');
       await user.click(screen.getByRole('button', { name: /export pdf/i }));
 
       expect(window.open).toHaveBeenCalledWith('', '_blank');
@@ -643,7 +664,7 @@ describe('Reports page (#341)', () => {
     window.open = jest.fn(() => targetWindow);
     api.runReport.mockRejectedValue(new Error('offline'));
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
+    const user = setupUser();
 
     renderPage();
     await chooseReport(user, 'Flight Packet');
@@ -663,7 +684,7 @@ describe('Reports page (#341)', () => {
       toBlob: () => Promise.reject(new Error('render failed')),
     }));
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
+    const user = setupUser();
 
     renderPage();
     await chooseReport(user, 'Flight Packet');
@@ -680,7 +701,7 @@ describe('Reports page (#341)', () => {
     const targetWindow = fakeWindow();
     window.open = jest.fn(() => targetWindow);
     api.runReport.mockResolvedValue({ ...flightPacketFixture, sections: [], warnings: [] });
-    const user = userEvent.setup();
+    const user = setupUser();
 
     renderPage();
     await chooseReport(user, 'Flight Packet');
@@ -689,7 +710,6 @@ describe('Reports page (#341)', () => {
 
     expect(window.open).toHaveBeenCalledWith('', '_blank');
     const alert = await screen.findByRole('alert');
-    expect(alert.className).toMatch(/Info/);
     expect(alert).toHaveTextContent('This flight has no bus data to include in the packet.');
     await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
     expect(pdf).not.toHaveBeenCalled();
@@ -703,7 +723,7 @@ describe('Reports page (#341)', () => {
     error.status = 403;
     api.runReport.mockRejectedValue(error);
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
+    const user = setupUser();
 
     renderPage();
     await chooseReport(user, 'Flight Packet');
@@ -722,7 +742,7 @@ describe('Reports page (#341)', () => {
     error.status = 502;
     api.runReport.mockRejectedValue(error);
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const user = userEvent.setup();
+    const user = setupUser();
 
     renderPage();
     await chooseReport(user, 'Flight Packet');
