@@ -993,7 +993,7 @@ function RosterMobileCardList({
                     variant="outlined"
                     fullWidth
                     aria-label={`Edit ${label}`}
-                    onClick={() => onEditPair(pair)}
+                    onClick={(event) => onEditPair(pair, event.currentTarget)}
                     sx={{ '--Button-minHeight': '44px', ...TOUCH_TARGET_SX }}
                   >
                     Edit
@@ -1043,12 +1043,18 @@ export function FlightDetailsGrid({
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
   const [editingPair, setEditingPair] = React.useState(null);
+  const editReturnFocusRef = React.useRef(null);
   const handleOpenPairingDialog = React.useCallback((veteran) => {
     setSelectedVeteranForPairing(veteran);
     setPairingDialogOpen(true);
   }, []);
+  const handleOpenEditPair = React.useCallback((pair, trigger) => {
+    editReturnFocusRef.current = trigger instanceof HTMLElement ? trigger : null;
+    setEditingPair(pair);
+  }, []);
   const handleCloseEditSheet = React.useCallback(() => {
     setEditingPair(null);
+    editReturnFocusRef.current = null;
   }, []);
 
   if (pairs.length === 0) {
@@ -1071,7 +1077,7 @@ export function FlightDetailsGrid({
           <RosterMobileCardList
             pairs={pairs}
             readOnly={readOnly}
-            onEditPair={setEditingPair}
+            onEditPair={handleOpenEditPair}
             onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
           />
         ) : (
@@ -1191,13 +1197,14 @@ export function FlightDetailsGrid({
         )}
       </Box>
 
-      {isMobile ? (
+      {isMobile || editingPair ? (
         <RosterMobileEditSheet
           pair={editingPair}
           open={Boolean(editingPair)}
           onClose={handleCloseEditSheet}
           onUpdate={onUpdate}
           onDirtyChange={onRosterSheetDirtyChange}
+          returnFocusRef={editReturnFocusRef}
         />
       ) : null}
 

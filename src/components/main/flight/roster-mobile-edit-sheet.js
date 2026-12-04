@@ -58,6 +58,14 @@ const CHECKBOX_ROW_SX = {
   alignItems: 'center',
 };
 
+const SHEET_FIELD_SX = {
+  ...TOUCH_FIELD_SX,
+  '& .MuiInputBase-root': {
+    minHeight: { xs: 44, md: 40 },
+    height: { xs: 44, md: 40 },
+  },
+};
+
 const SHEET_PAPER_SX = {
   width: '100%',
   height: '100dvh',
@@ -176,39 +184,29 @@ function getChangedUpdates(form, baseline, onUpdate) {
   return tasks;
 }
 
-export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyChange }) {
+export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyChange, returnFocusRef }) {
   const titleId = React.useId();
   const dialogRef = React.useRef(null);
   const editTriggerRef = React.useRef(null);
-  const pendingEditTriggerRef = React.useRef(null);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [baseline, setBaseline] = React.useState(null);
   const [form, setForm] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = React.useState(false);
 
-  React.useEffect(() => {
-    const onPointerDown = (event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) {
-        return;
-      }
-      const label = target.getAttribute('aria-label');
-      if (typeof label === 'string' && label.startsWith('Edit ')) {
-        pendingEditTriggerRef.current = target;
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-    };
-  }, []);
-
   React.useLayoutEffect(() => {
     if (pair && open) {
-      if (pendingEditTriggerRef.current) {
-        editTriggerRef.current = pendingEditTriggerRef.current;
-        pendingEditTriggerRef.current = null;
+      const fromGrid = returnFocusRef?.current;
+      if (fromGrid instanceof HTMLElement) {
+        editTriggerRef.current = fromGrid;
+      } else if (typeof document !== 'undefined') {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement) {
+          const label = active.getAttribute('aria-label');
+          if (typeof label === 'string' && label.startsWith('Edit ')) {
+            editTriggerRef.current = active;
+          }
+        }
       }
       const next = buildFormState(pair);
       setBaseline(next);
@@ -216,7 +214,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
       setSaving(false);
       setUnsavedDialogOpen(false);
     }
-  }, [pair, open]);
+  }, [pair, open, returnFocusRef]);
 
   const isDirty = form && baseline ? !formEquals(form, baseline) : false;
 
@@ -461,7 +459,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                       value={form.veteranBus}
                       onChange={handleVeteranBusChange}
                       disabled={saving}
-                      sx={TOUCH_FIELD_SX}
+                      sx={SHEET_FIELD_SX}
                       slotProps={{
                         select: { native: false },
                       }}
@@ -476,7 +474,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                         setForm((current) => (current ? { ...current, veteranSeat: event.target.value } : current))
                       }
                       disabled={saving}
-                      sx={TOUCH_FIELD_SX}
+                      sx={SHEET_FIELD_SX}
                     />
                   </Stack>
 
@@ -494,7 +492,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                           onChange={handleGuardianBusChange}
                           disabled={saving}
                           helperText={busesMatch ? "Matches veteran's bus" : undefined}
-                          sx={TOUCH_FIELD_SX}
+                          sx={SHEET_FIELD_SX}
                           slotProps={{
                             select: { native: false },
                           }}
@@ -511,7 +509,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                             )
                           }
                           disabled={saving}
-                          sx={TOUCH_FIELD_SX}
+                          sx={SHEET_FIELD_SX}
                         />
                       </Stack>
 
@@ -537,7 +535,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                                 alignSelf: 'flex-start',
                                 whiteSpace: 'nowrap',
                                 borderColor: 'currentColor',
-                                '&:hover': { borderColor: 'currentColor' },
+                                '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
                               }}
                             >
                               Use veteran&apos;s bus
