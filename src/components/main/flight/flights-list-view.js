@@ -82,7 +82,9 @@ export function FlightsListView() {
   const [focusFlightId, setFocusFlightId] = React.useState(null);
   const [isInitialized, setIsInitialized] = React.useState(false);
   const searchInputRef = React.useRef(null);
+  const upcomingScopeButtonRef = React.useRef(null);
   const pastScopeButtonRef = React.useRef(null);
+  const shouldFocusUpcomingScopeRef = React.useRef(false);
   const shouldFocusPastScopeRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -140,6 +142,10 @@ export function FlightsListView() {
   }, [statusFilter, isInitialized, router]);
 
   React.useEffect(() => {
+    if (scopeFilter === 'upcoming' && shouldFocusUpcomingScopeRef.current) {
+      shouldFocusUpcomingScopeRef.current = false;
+      upcomingScopeButtonRef.current?.focus();
+    }
     if (scopeFilter === 'past' && shouldFocusPastScopeRef.current) {
       shouldFocusPastScopeRef.current = false;
       pastScopeButtonRef.current?.focus();
@@ -235,13 +241,6 @@ export function FlightsListView() {
   const emptyFilteredResult =
     !hasVisibleFlights && hasFilterControlsActive && !pastHiddenByUpcomingScope;
 
-  const focusSearchInput = React.useCallback(() => {
-    const input = searchInputRef.current;
-    if (input) {
-      input.focus();
-    }
-  }, []);
-
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value);
   };
@@ -273,7 +272,7 @@ export function FlightsListView() {
     setYearFilter('all');
     setScopeFilter('upcoming');
     setMobilePastExpanded(false);
-    queueMicrotask(focusSearchInput);
+    shouldFocusUpcomingScopeRef.current = true;
   };
 
   const handleViewPast = () => {
@@ -309,15 +308,15 @@ export function FlightsListView() {
     width: { xs: '100%', md: 'auto' },
     maxWidth: '100%',
     minWidth: 0,
+    alignSelf: { xs: 'stretch', md: 'flex-start' },
     '& .MuiToggleButton-root': {
-      flex: { xs: 1, md: 'none' },
+      flex: { xs: '1 1 auto', md: 'none' },
       textTransform: 'none',
       whiteSpace: 'nowrap',
       height: TOUCH_TARGET_HEIGHT,
       fontSize: theme.typography.button.fontSize,
       lineHeight: 1.25,
-      px: { xs: 0.5, sm: 1.5 },
-      minWidth: 0,
+      px: { xs: '6px', md: 1.5 },
     },
   };
 
@@ -362,47 +361,48 @@ export function FlightsListView() {
             </Button>
           </Stack>
 
-          <Stack spacing={1.5} sx={{ width: '100%', minWidth: 0 }}>
-            <Stack
-              direction="row"
-              spacing={2}
-              sx={{ alignItems: 'center', flexWrap: 'wrap', width: '100%', minWidth: 0 }}
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={2}
+            sx={{
+              alignItems: { xs: 'stretch', md: 'center' },
+              width: '100%',
+              minWidth: 0,
+            }}
+          >
+            <FormControl
+              sx={{
+                minWidth: { md: 120 },
+                width: { xs: '100%', md: 'auto' },
+                flexShrink: 0,
+              }}
             >
-              <FormControl
+              <InputLabel id="flights-year-label">Year</InputLabel>
+              <Select
+                labelId="flights-year-label"
+                label="Year"
+                value={yearFilter}
+                onChange={handleYearChange}
+                inputProps={{ 'aria-label': 'Year' }}
                 sx={{
-                  minWidth: { md: 120 },
-                  width: { xs: '100%', md: 'auto' },
-                  flexShrink: 0,
+                  height: TOUCH_TARGET_HEIGHT,
+                  fontSize: theme.typography.button.fontSize,
+                  '& .MuiSelect-select': {
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: 'unset',
+                    py: 0,
+                  },
                 }}
               >
-                <InputLabel id="flights-year-label">Year</InputLabel>
-                <Select
-                  labelId="flights-year-label"
-                  label="Year"
-                  value={yearFilter}
-                  onChange={handleYearChange}
-                  inputProps={{ 'aria-label': 'Year' }}
-                  sx={{
-                    height: TOUCH_TARGET_HEIGHT,
-                    fontSize: theme.typography.button.fontSize,
-                    '& .MuiSelect-select': {
-                      display: 'flex',
-                      alignItems: 'center',
-                      minHeight: 'unset',
-                      py: 0,
-                    },
-                  }}
-                >
-                  <MenuItem value="all">All years</MenuItem>
-                  {yearOptions.map((year) => (
-                    <MenuItem key={year} value={year}>
-                      {year}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-            </Stack>
+                <MenuItem value="all">All years</MenuItem>
+                {yearOptions.map((year) => (
+                  <MenuItem key={year} value={year}>
+                    {year}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
             <ToggleButtonGroup
               exclusive
@@ -411,7 +411,11 @@ export function FlightsListView() {
               aria-label="Flight timeline scope"
               sx={scopeToggleSx}
             >
-              <ToggleButton value="upcoming" aria-label={`Upcoming (${scopeCounts.upcoming})`}>
+              <ToggleButton
+                ref={upcomingScopeButtonRef}
+                value="upcoming"
+                aria-label={`Upcoming (${scopeCounts.upcoming})`}
+              >
                 Upcoming ({scopeCounts.upcoming})
               </ToggleButton>
               <ToggleButton
@@ -427,7 +431,15 @@ export function FlightsListView() {
             </ToggleButtonGroup>
 
             {hasFilterControlsActive && hasVisibleFlights && (
-              <Button onClick={handleClearFilters} sx={SECONDARY_ACTION_BUTTON_SX}>
+              <Button
+                onClick={handleClearFilters}
+                sx={{
+                  ...SECONDARY_ACTION_BUTTON_SX,
+                  alignSelf: { xs: 'flex-start', md: 'center' },
+                  ml: { md: 'auto' },
+                  flexShrink: 0,
+                }}
+              >
                 Clear filters
               </Button>
             )}
@@ -482,8 +494,9 @@ export function FlightsListView() {
       ) : pastHiddenByUpcomingScope ? (
         <Box role="status" sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            No upcoming flights match your filters, but {filteredPast.length} past flight
-            {filteredPast.length === 1 ? '' : 's'} do.
+            {filteredPast.length === 1
+              ? 'No upcoming flights match your filters, but 1 past flight does.'
+              : `No upcoming flights match your filters, but ${filteredPast.length} past flights do.`}
           </Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', flexWrap: 'wrap' }}>
             <Button onClick={handleViewPast} sx={SECONDARY_ACTION_BUTTON_SX}>
