@@ -155,6 +155,11 @@ async function openSheet(user, roster, name) {
   return sheetFor(name);
 }
 
+async function chooseView(user, label) {
+  const bar = screen.getByRole('toolbar', { name: 'Roster controls' });
+  await user.click(within(bar).getByRole('button', { name: label }));
+}
+
 function rulesForClass(className) {
   const needle = `.${className}`;
   const chunks = [];
@@ -296,7 +301,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
   });
 
-  test('edits veteran bus and seat, and guardian bus, seat, See Medical, and Waiver', async () => {
+  test('edits veteran bus and seat, and guardian bus and seat', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ada Example');
@@ -306,9 +311,18 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('1A');
     expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Green');
     expect(view.getByRole('textbox', { name: 'Guardian Seat' })).toHaveValue('1B');
+    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
+  });
+
+  test('edits Waiver and See Medical from the Training view', async () => {
+    const user = userEvent.setup();
+    const roster = await renderRoster(390);
+    await chooseView(user, 'Training');
+    const sheet = await openSheet(user, roster, 'Ada Example');
+    const view = within(sheet);
+
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
     expect(view.getByRole('checkbox', { name: 'See Medical' })).not.toBeChecked();
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
   });
 
   test('leaves guardian fields out when the veteran has no guardian', async () => {
@@ -483,6 +497,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
   test('keeps the sheet open and rebases saved fields when one write fails', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
+    await chooseView(user, 'Training');
     const sheet = await openSheet(user, roster, 'Ada Example');
     const view = within(sheet);
 
@@ -522,6 +537,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
   test('shows Saving… and disables the sheet while the write is in progress', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
+    await chooseView(user, 'Training');
     const sheet = await openSheet(user, roster, 'Ada Example');
     const view = within(sheet);
     let release;
