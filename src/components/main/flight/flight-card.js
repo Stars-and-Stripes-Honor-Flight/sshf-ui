@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
@@ -18,8 +19,16 @@ import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { FlightExportMenu } from './flight-export-menu';
 
-export function FlightCard({ flight }) {
+export function FlightCard({ flight, focusOnMount = false, onFocused }) {
   const router = useRouter();
+  const cardRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (focusOnMount && cardRef.current) {
+      cardRef.current.focus();
+      onFocused?.();
+    }
+  }, [focusOnMount, onFocused]);
 
   if (!flight) {
     return null;
@@ -33,28 +42,40 @@ export function FlightCard({ flight }) {
     router.push(`/flights/details?id=${flight._id}`);
   };
 
+  const handleOpenRoster = (event) => {
+    event.stopPropagation();
+    router.push(`/flights/details?id=${flight._id}`);
+  };
+
   return (
-    <Card 
+    <Card
+      ref={cardRef}
+      tabIndex={-1}
       onClick={handleFlightClick}
-      sx={{ 
+      sx={{
         height: '100%',
         cursor: 'pointer',
         transition: 'box-shadow 0.2s',
         '&:hover': {
-          boxShadow: 3
-        }
+          boxShadow: 3,
+        },
+        '&:focus': {
+          outline: '2px solid var(--mui-palette-primary-main)',
+          outlineOffset: 2,
+        },
       }}
     >
-      <CardContent sx={{ 
-        pt: 2, 
-        px: 2, 
-        pb: '16px !important',
-        '&:last-child': { 
-          paddingBottom: '16px !important' 
-        }
-      }}>
+      <CardContent
+        sx={{
+          pt: 2,
+          px: 2,
+          pb: '16px !important',
+          '&:last-child': {
+            paddingBottom: '16px !important',
+          },
+        }}
+      >
         <Stack spacing={2}>
-          {/* Header: Icon and Flight Name */}
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <Box
               sx={{
@@ -64,22 +85,27 @@ export function FlightCard({ flight }) {
                 textAlign: 'center',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
               }}
             >
-              <AirplaneTiltIcon 
-                size={40} 
-                color={isCompleted ? 'var(--mui-palette-info-main)' : 'var(--mui-palette-success-main)'} 
-                weight="fill" 
+              <AirplaneTiltIcon
+                size={40}
+                color={
+                  isCompleted
+                    ? 'var(--mui-palette-info-main)'
+                    : 'var(--mui-palette-success-main)'
+                }
+                weight="fill"
               />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
+              <Typography
+                variant="h6"
+                component="h3"
+                sx={{
+                  fontWeight: 600,
                   color: 'text.primary',
-                  mb: 0.5
+                  mb: 0.5,
                 }}
               >
                 {formatFlightNameForDisplay(flight.name)}
@@ -92,24 +118,22 @@ export function FlightCard({ flight }) {
                 sx={{
                   borderRadius: 1,
                   fontWeight: 'medium',
-                  height: '24px'
+                  height: '24px',
                 }}
               />
             </Box>
-            <FlightExportMenu 
-              flightName={flight.name}
-              stopPropagation={true}
-            />
-            {/* Menu removed - now handled by FlightExportMenu component */}
+            <FlightExportMenu flightName={flight.name} stopPropagation={true} />
           </Stack>
 
-          {/* Flight Details */}
           <Stack spacing={1.5}>
-            {/* Flight Date */}
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Calendar size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
               <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', lineHeight: 1.2 }}
+                >
                   Flight Date
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
@@ -118,11 +142,14 @@ export function FlightCard({ flight }) {
               </Box>
             </Stack>
 
-            {/* Capacity */}
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Users size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
               <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', lineHeight: 1.2 }}
+                >
                   Capacity
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
@@ -131,6 +158,15 @@ export function FlightCard({ flight }) {
               </Box>
             </Stack>
           </Stack>
+
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={handleOpenRoster}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            Open Roster
+          </Button>
         </Stack>
       </CardContent>
     </Card>
