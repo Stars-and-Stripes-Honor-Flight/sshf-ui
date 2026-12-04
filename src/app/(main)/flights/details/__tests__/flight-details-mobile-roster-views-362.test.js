@@ -77,6 +77,7 @@ function buildDetails() {
       person.apparel_jacket_size = 'L';
       person.apparel_notes = '';
       if (person.type === 'Guardian') {
+        person.assigned_to = 'Pat Caller';
         person.flight_waiver = true;
         person.flight_training_see_doc = false;
         person.training_complete = true;
@@ -522,6 +523,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
         expect.objectContaining({ call: expect.objectContaining({ assigned_to: 'Sam Caller' }) })
       );
     });
+    expect(api.updateVeteran.mock.invocationCallOrder[0]).toBeLessThan(api.updateGuardian.mock.invocationCallOrder[0]);
     const mobileVeteran = api.updateVeteran.mock.calls.map((call) => [...call]);
     const mobileGuardian = api.updateGuardian.mock.calls.map((call) => [...call]);
 
