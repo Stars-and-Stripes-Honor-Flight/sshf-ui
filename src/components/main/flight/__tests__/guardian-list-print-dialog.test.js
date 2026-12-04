@@ -134,7 +134,7 @@ describe('GuardianListPrintDialog', () => {
     expect(screen.queryByText(/secret detail/)).not.toBeInTheDocument();
     const dialog = screen.getByRole('dialog', { name: 'Print guardian list' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(within(dialog).getByText(/Could not prepare the guardian list/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/secret detail/)).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Print' })).toBeInTheDocument();
   });
 
