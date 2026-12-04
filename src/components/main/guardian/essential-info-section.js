@@ -2,8 +2,10 @@
 
 import * as React from 'react';
 import { Controller } from 'react-hook-form';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import Divider from '@mui/material/Divider';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
@@ -106,7 +108,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             title="Medical Information" 
           />
           <Grid container spacing={2}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="occupation"
@@ -119,7 +121,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="medical.level"
@@ -138,7 +140,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="medical.food_restriction"
@@ -158,88 +160,98 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12}>
-              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
-                Physical Capabilities
-              </Typography>
-              <Stack direction="row" spacing={2}>
-                <Controller
-                  control={control}
-                  name="medical.can_push"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Can Push Wheelchair"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="medical.can_lift"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Can Lift"
-                    />
-                  )}
-                />
-              </Stack>
+            <Grid size={12}>
+              <Box
+                data-testid="medical-toggle-well"
+                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+              >
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
+                  Physical Capabilities
+                </Typography>
+                <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+                  <Controller
+                    control={control}
+                    name="medical.can_push"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Can Push Wheelchair"
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="medical.can_lift"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Can Lift"
+                      />
+                    )}
+                  />
+                </Stack>
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
+                  Medical Forms
+                </Typography>
+                <Stack direction="row" spacing={2}>
+                  <Controller
+                    control={control}
+                    name="medical.release"
+                    render={({ field }) => (
+                      <Checkbox
+                        {...field}
+                        checked={Boolean(field.value)}
+                        disabled={disabled}
+                        sx={{ display: 'none' }}
+                        tabIndex={-1}
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="medical.form"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Medical Form Completed"
+                      />
+                    )}
+                  />
+                </Stack>
+              </Box>
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
+              <Divider />
+            </Grid>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="medical.limitations"
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.medical?.limitations)} fullWidth disabled={disabled}>
                     <InputLabel>Medical Limitations</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.medical?.limitations ? <FormHelperText>{errors.medical.limitations.message}</FormHelperText> : null}
+                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
+                    {errors.medical?.limitations ? (
+                      <FormHelperText>{errors.medical.limitations.message}</FormHelperText>
+                    ) : null}
                   </FormControl>
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="medical.experience"
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.medical?.experience)} fullWidth disabled={disabled}>
                     <InputLabel>Medical Experience</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.medical?.experience ? <FormHelperText>{errors.medical.experience.message}</FormHelperText> : null}
+                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
+                    {errors.medical?.experience ? (
+                      <FormHelperText>{errors.medical.experience.message}</FormHelperText>
+                    ) : null}
                   </FormControl>
                 )}
               />
-            </Grid>
-            <Grid xs={12}>
-              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
-                Medical Forms
-              </Typography>
-              <Stack direction="row" spacing={2}>
-                <Controller
-                  control={control}
-                  name="medical.release"
-                  render={({ field }) => (
-                    <Checkbox
-                      {...field}
-                      checked={Boolean(field.value)}
-                      disabled={disabled}
-                      sx={{ display: 'none' }}
-                      tabIndex={-1}
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="medical.form"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Medical Form Completed"
-                    />
-                  )}
-                />
-              </Stack>
             </Grid>
           </Grid>
         </CardContent>
@@ -260,7 +272,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             />
           </Stack>
           <Grid container spacing={2}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="call.assigned_to"
@@ -280,22 +292,9 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               error={errors.call?.how_heard_about}
               options={howHeardAboutOptions}
               disabled={disabled}
-              gridProps={{ xs: 12, md: 6 }}
+              gridProps={{ size: { xs: 12, md: 6 } }}
             />
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="call.notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.call?.notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Call Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.call?.notes ? <FormHelperText>{errors.call.notes.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_date"
@@ -308,7 +307,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_by"
@@ -321,19 +320,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="call.email_sent"
-                render={({ field }) => (
-                  <FormControlLabel
-                    control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                    label="Email Sent"
-                  />
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="crew.crew_position"
@@ -354,7 +341,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="crew.comms_username"
@@ -365,6 +352,39 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                     {errors.crew?.comms_username ? (
                       <FormHelperText>{errors.crew.comms_username.message}</FormHelperText>
                     ) : null}
+                  </FormControl>
+                )}
+              />
+            </Grid>
+            <Grid size={12}>
+              <Box
+                data-testid="call-toggle-well"
+                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+              >
+                <Controller
+                  control={control}
+                  name="call.email_sent"
+                  render={({ field }) => (
+                    <FormControlLabel
+                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                      label="Email Sent"
+                    />
+                  )}
+                />
+              </Box>
+            </Grid>
+            <Grid size={12}>
+              <Divider />
+            </Grid>
+            <Grid size={12}>
+              <Controller
+                control={control}
+                name="call.notes"
+                render={({ field }) => (
+                  <FormControl error={Boolean(errors.call?.notes)} fullWidth disabled={disabled}>
+                    <InputLabel>Call Notes</InputLabel>
+                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
+                    {errors.call?.notes ? <FormHelperText>{errors.call.notes.message}</FormHelperText> : null}
                   </FormControl>
                 )}
               />
@@ -388,7 +408,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             />
           </Stack>
           <Grid container spacing={2}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.status"
@@ -410,7 +430,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.id"
@@ -434,7 +454,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.bus"
@@ -459,7 +479,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.seat"
@@ -472,7 +492,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="flight.waiver"
@@ -484,7 +504,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="flight.vaccinated"
@@ -496,7 +516,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Controller
                 control={control}
                 name="flight.paid"
@@ -508,7 +528,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.training"
@@ -527,7 +547,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.booksOrdered"
@@ -540,101 +560,111 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="flight.training_notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.training_notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Training Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.flight?.training_notes ? <FormHelperText>{errors.flight.training_notes.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="flight.status_note"
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.flight?.status_note)} fullWidth disabled={disabled}>
                     <InputLabel>Status Note</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
+                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
                     {errors.flight?.status_note ? <FormHelperText>{errors.flight.status_note.message}</FormHelperText> : null}
                   </FormControl>
                 )}
               />
             </Grid>
-            <Grid xs={12}>
-              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
-                Training & Status
-              </Typography>
-              <Stack direction="row" spacing={2} flexWrap="wrap">
-                <Controller
-                  control={control}
-                  name="flight.training_complete"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Training Complete"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.training_see_doc"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Training See Medical"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.mediaWaiver"
-                  render={({ field }) => (
-                    <Checkbox
-                      {...field}
-                      checked={Boolean(field.value)}
-                      disabled={disabled}
-                      sx={{ display: 'none' }}
-                      tabIndex={-1}
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.infection_test"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Infection Test"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.nofly"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Not Flying"
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="flight.exempt"
-                  render={({ field }) => (
-                    <FormControlLabel
-                      control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
-                      label="Exempt"
-                    />
-                  )}
-                />
-              </Stack>
+            <Grid size={12}>
+              <Box
+                data-testid="flight-toggle-well"
+                sx={{ backgroundColor: '#f9fafb', borderRadius: 1, p: 2 }}
+              >
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'medium' }}>
+                  Training &amp; Status
+                </Typography>
+                <Stack direction="row" spacing={2} flexWrap="wrap">
+                  <Controller
+                    control={control}
+                    name="flight.training_complete"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Training Complete"
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="flight.training_see_doc"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Training See Medical"
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="flight.mediaWaiver"
+                    render={({ field }) => (
+                      <Checkbox
+                        {...field}
+                        checked={Boolean(field.value)}
+                        disabled={disabled}
+                        sx={{ display: 'none' }}
+                        tabIndex={-1}
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="flight.infection_test"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Infection Test"
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="flight.nofly"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Not Flying"
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="flight.exempt"
+                    render={({ field }) => (
+                      <FormControlLabel
+                        control={<Checkbox {...field} checked={field.value} disabled={disabled} />}
+                        label="Exempt"
+                      />
+                    )}
+                  />
+                </Stack>
+              </Box>
+            </Grid>
+            <Grid size={12}>
+              <Divider />
+            </Grid>
+            <Grid size={12}>
+              <Controller
+                control={control}
+                name="flight.training_notes"
+                render={({ field }) => (
+                  <FormControl error={Boolean(errors.flight?.training_notes)} fullWidth disabled={disabled}>
+                    <InputLabel>Training Notes</InputLabel>
+                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
+                    {errors.flight?.training_notes ? (
+                      <FormHelperText>{errors.flight.training_notes.message}</FormHelperText>
+                    ) : null}
+                  </FormControl>
+                )}
+              />
             </Grid>
           </Grid>
         </CardContent>

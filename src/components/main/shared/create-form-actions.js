@@ -15,6 +15,8 @@ export function CreateFormActions({
   isDirty,
   entityType = 'record',
 }) {
+  // Cancel uses RouterLink; useUnsavedChanges listens for dirty in-app link clicks on the document,
+  // so this hook does not need a real onNavigate callback for the create-form Cancel button.
   const { unsavedChangesDialogOpen, handleDiscardChanges, handleCloseDialog } = useUnsavedChanges({
     isDirty,
     onNavigate: () => {},
@@ -23,9 +25,8 @@ export function CreateFormActions({
 
   return (
     <>
-      <style>{`.sshf-create-form-actions{position:sticky;bottom:0;}`}</style>
       <Box
-        className="sshf-create-form-actions"
+        data-testid="create-form-actions"
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -35,16 +36,22 @@ export function CreateFormActions({
           py: 2,
           position: 'sticky',
           bottom: 0,
+          pb: 'calc(16px + env(safe-area-inset-bottom))',
           zIndex: 1,
           bgcolor: 'background.paper',
           borderTop: 1,
           borderColor: 'divider',
         }}
       >
-        <Button color="secondary" component={RouterLink} href={cancelHref}>
+        <Button
+          color="secondary"
+          component={RouterLink}
+          href={cancelHref}
+          sx={{ minHeight: 44 }}
+        >
           Cancel
         </Button>
-        <Button type="submit" variant="contained" disabled={isSubmitting}>
+        <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ minHeight: 44 }}>
           {isSubmitting ? 'Creating...' : submitLabel}
         </Button>
       </Box>

@@ -97,7 +97,7 @@ export function VeteranCreateForm() {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
       <Card>
         <CardContent>
           <Stack divider={<Divider />} spacing={4}>
@@ -153,13 +153,13 @@ export function VeteranCreateForm() {
             </Stack>
           </Stack>
         </CardContent>
-        <CreateFormActions
-          cancelHref={paths.main.veterans.list}
-          submitLabel="Create Veteran"
-          isDirty={isDirty}
-          entityType="veteran"
-        />
       </Card>
+      <CreateFormActions
+        cancelHref={paths.main.veterans.list}
+        submitLabel="Create Veteran"
+        isDirty={isDirty}
+        entityType="veteran"
+      />
     </form>
   );
 }

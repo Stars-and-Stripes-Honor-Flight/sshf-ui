@@ -20,11 +20,12 @@ export function FormSelectField({
   options = [],
   gridProps = {},
   disabled = false,
-  size = 'small',
+  size,
+  className,
   ...other
 }) {
   const gridSizeProps = normalizeGridProps(gridProps);
-  const sizeClassName = size === 'medium' ? 'MuiInputBase-sizeMedium' : undefined;
+  const sizeProps = size !== undefined ? { size } : {};
 
   return (
     <Grid {...gridSizeProps}>
@@ -34,7 +35,7 @@ export function FormSelectField({
         render={({ field }) => (
           <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
             <InputLabel required={required}>{label}</InputLabel>
-            <Select {...field} size={size} className={sizeClassName} {...other}>
+            <Select {...field} className={className} {...sizeProps} {...other}>
               {options.map((option) => (
                 <Option key={option.value} value={option.value}>
                   {option.label}

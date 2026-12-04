@@ -213,7 +213,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                     render={({ field }) => (
                       <FormControl error={Boolean(errors.name?.first)} fullWidth>
                         <InputLabel required>First name</InputLabel>
-                        <OutlinedInput {...field} label="First name" size="small" />
+                        <OutlinedInput {...field} label="First name" />
                         {errors.name?.first ? (
                           <FormHelperText>{errors.name.first.message}</FormHelperText>
                         ) : null}
@@ -354,7 +354,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                     render={({ field }) => (
                       <FormControl fullWidth>
                         <InputLabel>State</InputLabel>
-                        <OutlinedInput {...field} label="State" size="small" inputProps={{ maxLength: 2 }} />
+                        <OutlinedInput {...field} label="State" inputProps={{ maxLength: 2 }} />
                       </FormControl>
                     )}
                   />

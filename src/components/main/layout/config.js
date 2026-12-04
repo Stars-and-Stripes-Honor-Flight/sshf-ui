@@ -39,7 +39,7 @@ export const layoutConfig = {
             },
             { 
               key: 'veteran:create', 
-              title: 'Create Veteran', 
+              title: 'Create veteran profile', 
               href: paths.main.veterans.create,
               matcher: { type: 'startsWith', href: '/veterans/create' }
             }
@@ -58,7 +58,7 @@ export const layoutConfig = {
             },
             { 
               key: 'guardian:create', 
-              title: 'Create Guardian', 
+              title: 'Create guardian profile', 
               href: paths.main.guardians.create,
               matcher: { type: 'startsWith', href: '/guardians/create' }
             }

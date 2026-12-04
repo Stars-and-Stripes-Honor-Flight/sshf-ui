@@ -83,7 +83,7 @@ export function FlightCreateForm() {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
       <Card>
         <CardContent>
           <Stack divider={<Divider />} spacing={4}>
@@ -129,14 +129,14 @@ export function FlightCreateForm() {
             </Stack>
           </Stack>
         </CardContent>
-        <CreateFormActions
-          cancelHref={paths.main.search.flights}
-          submitLabel="Create Flight"
-          isSubmitting={isSubmitting}
-          isDirty={isDirty}
-          entityType="flight"
-        />
       </Card>
+      <CreateFormActions
+        cancelHref={paths.main.search.flights}
+        submitLabel="Create Flight"
+        isSubmitting={isSubmitting}
+        isDirty={isDirty}
+        entityType="flight"
+      />
     </form>
   );
 }

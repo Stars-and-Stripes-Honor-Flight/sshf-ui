@@ -181,11 +181,10 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               gridProps={{ size: { xs: 12, md: 3 } }}
             />
             <Grid size={12}>
-              <style>{`.sshf-medical-toggle-well{background-color:#f9fafb;}`}</style>
               <Box
-                className="sshf-medical-toggle-well"
+                data-testid="medical-toggle-well"
                 sx={{
-                  bgcolor: '#f9fafb',
+                  backgroundColor: '#f9fafb',
                   borderRadius: 1,
                   p: 2,
                 }}
@@ -321,7 +320,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_date"
@@ -334,7 +333,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_by"
@@ -347,7 +346,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="call.mail_sent"
@@ -355,7 +354,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="call.email_sent"
@@ -403,14 +402,14 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FlightGroupField
                 control={control}
                 error={errors.flight?.group}
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.id"
@@ -434,7 +433,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.seat"
@@ -447,7 +446,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.bus"
@@ -472,7 +471,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="flight.status_note"
@@ -485,7 +484,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 'medium' }}>
                 Flight Requirements:
               </Typography>

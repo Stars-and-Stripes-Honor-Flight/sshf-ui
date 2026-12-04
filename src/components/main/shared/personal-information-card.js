@@ -32,7 +32,6 @@ export function PersonalInformationCard({
             control={control}
             errors={errors}
             disabled={disabled}
-            showNickname={Boolean(nicknameGridProps)}
             {...(nicknameGridProps
               ? { nicknameGridProps: normalizeGridProps(nicknameGridProps) }
               : {})}

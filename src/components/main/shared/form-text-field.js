@@ -26,8 +26,9 @@ export function FormTextField({
   gridProps = {},
   disabled = false,
   phone = false,
-  size = 'small',
+  size,
   placeholder,
+  className,
   sx,
   ...other
 }) {
@@ -44,7 +45,7 @@ export function FormTextField({
   const mergedInputPropsForField = InputProps
     ? { ...resolvedInputProps, ...InputProps }
     : resolvedInputProps;
-  const sizeClassName = size === 'medium' ? 'MuiInputBase-sizeMedium' : undefined;
+  const sizeProps = size !== undefined ? { size } : {};
 
   return (
     <Grid {...gridSizeProps}>
@@ -61,8 +62,7 @@ export function FormTextField({
                   value={field.value ?? ''}
                   onChange={() => {}}
                   inputRef={ref}
-                  size={size}
-                  className={sizeClassName}
+                  className={className}
                   placeholder={placeholder}
                   inputComponent={PhoneNumberInput}
                   sx={mergedSx}
@@ -75,6 +75,7 @@ export function FormTextField({
                     placeholder,
                     inputProps: mergedInputPropsForField,
                   }}
+                  {...sizeProps}
                   {...other}
                 />
               ) : (
@@ -84,11 +85,11 @@ export function FormTextField({
                   type={type}
                   multiline={multiline}
                   rows={rows}
-                  size={size}
-                  className={sizeClassName}
+                  className={className}
                   placeholder={placeholder}
                   inputProps={mergedInputPropsForField}
                   sx={mergedSx}
+                  {...sizeProps}
                   {...other}
                 />
               )}
