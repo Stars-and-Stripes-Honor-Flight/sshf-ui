@@ -51,9 +51,9 @@ export function ErrorState({
               <Button
                 size="small"
                 variant="text"
-                disabled={actionDisabled}
+                aria-disabled={actionDisabled || undefined}
                 aria-busy={actionDisabled || undefined}
-                onClick={onAction}
+                onClick={actionDisabled ? undefined : onAction}
                 sx={actionButtonSx}
                 onKeyDown={(event) => {
                   if (actionDisabled) {
@@ -65,16 +65,25 @@ export function ErrorState({
                   }
                 }}
               >
-                {actionLabel}
+                {actionDisabled ? 'Retrying…' : actionLabel}
               </Button>
             ) : null}
             {onSecondaryAction && secondaryActionLabel ? (
               <Button
                 size="small"
                 variant="text"
-                disabled={secondaryActionDisabled}
-                onClick={onSecondaryAction}
+                aria-disabled={secondaryActionDisabled || undefined}
+                onClick={secondaryActionDisabled ? undefined : onSecondaryAction}
                 sx={actionButtonSx}
+                onKeyDown={(event) => {
+                  if (secondaryActionDisabled) {
+                    return;
+                  }
+                  if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Space') {
+                    event.preventDefault();
+                    onSecondaryAction();
+                  }
+                }}
               >
                 {secondaryActionLabel}
               </Button>
