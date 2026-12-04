@@ -8,12 +8,16 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Typography from '@mui/material/Typography';
 
+const DIALOG_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
+
 export function ReviewUnsavedCorrectionsDialog({
   open,
   onClose,
   onSaveAndContinue,
   onDiscard,
   busy = false,
+  disableRestoreFocus = false,
+  onExited,
 }) {
   const titleId = 'review-unsaved-corrections-dialog-title';
 
@@ -23,7 +27,13 @@ export function ReviewUnsavedCorrectionsDialog({
       onClose={onClose}
       maxWidth="sm"
       fullWidth
+      disableRestoreFocus={disableRestoreFocus}
       aria-labelledby={titleId}
+      slotProps={{
+        transition: {
+          onExited,
+        },
+      }}
     >
       <DialogTitle id={titleId}>Unsaved corrections</DialogTitle>
       <DialogContent dividers>
@@ -33,13 +43,13 @@ export function ReviewUnsavedCorrectionsDialog({
         </Typography>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1, p: 2 }}>
-        <Button onClick={onClose} disabled={busy}>
+        <Button onClick={onClose} disabled={busy} sx={DIALOG_BUTTON_SX}>
           Cancel
         </Button>
-        <Button onClick={onDiscard} color="inherit" disabled={busy}>
+        <Button onClick={onDiscard} color="inherit" disabled={busy} sx={DIALOG_BUTTON_SX}>
           Discard corrections
         </Button>
-        <Button onClick={onSaveAndContinue} variant="contained" disabled={busy}>
+        <Button onClick={onSaveAndContinue} variant="contained" disabled={busy} sx={DIALOG_BUTTON_SX}>
           Save corrections &amp; set status
         </Button>
       </DialogActions>

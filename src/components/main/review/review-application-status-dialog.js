@@ -9,6 +9,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+const DIALOG_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
+
 function formatApplicantType(type) {
   return type === 'GuardianApp' ? 'Guardian' : 'Veteran';
 }
@@ -22,6 +24,7 @@ export function ReviewApplicationStatusDialog({
   statusNoteFieldId,
   rejectReasonErrorId = 'review-reject-reason-error',
   possibleMatches = [],
+  possibleMatchesLoading = false,
   acceptedAsRev,
   isDirty = false,
   missingFollowUpFields = [],
@@ -84,6 +87,12 @@ export function ReviewApplicationStatusDialog({
             </Typography>
           ) : null}
 
+          {(variant === 'accept' || variant === 'resync') && possibleMatchesLoading ? (
+            <Typography variant="body2" color="text.secondary">
+              Checking for possible duplicates…
+            </Typography>
+          ) : null}
+
           {(variant === 'accept' || variant === 'resync') && missingFollowUpFields.length > 0 ? (
             <Typography variant="body2" color="warning.main">
               Missing follow-up fields: {missingFollowUpFields.join(', ')}. Logistics will still be updated,
@@ -112,7 +121,7 @@ export function ReviewApplicationStatusDialog({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} disabled={busy}>
+        <Button onClick={onClose} disabled={busy} sx={DIALOG_BUTTON_SX}>
           Cancel
         </Button>
         <Button
@@ -120,6 +129,7 @@ export function ReviewApplicationStatusDialog({
           variant="contained"
           color={variant === 'trash' || variant === 'reject' ? 'error' : variant === 'accept' || variant === 'resync' ? 'success' : 'primary'}
           disabled={busy || confirmDisabled || rejectNoteMissing}
+          sx={DIALOG_BUTTON_SX}
         >
           {confirmLabel}
         </Button>
