@@ -70,6 +70,7 @@ export function FlightsListView() {
   const searchParams = useSearchParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isPhoneToolbar = useMediaQuery(theme.breakpoints.down('sm'));
 
   const [flights, setFlights] = React.useState([]);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -84,7 +85,6 @@ export function FlightsListView() {
   const searchInputRef = React.useRef(null);
   const upcomingScopeButtonRef = React.useRef(null);
   const pastScopeButtonRef = React.useRef(null);
-  const shouldFocusUpcomingScopeRef = React.useRef(false);
   const shouldFocusPastScopeRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -142,13 +142,11 @@ export function FlightsListView() {
   }, [statusFilter, isInitialized, router]);
 
   React.useEffect(() => {
-    if (scopeFilter === 'upcoming' && shouldFocusUpcomingScopeRef.current) {
-      shouldFocusUpcomingScopeRef.current = false;
-      upcomingScopeButtonRef.current?.focus();
-    }
     if (scopeFilter === 'past' && shouldFocusPastScopeRef.current) {
       shouldFocusPastScopeRef.current = false;
-      pastScopeButtonRef.current?.focus();
+      requestAnimationFrame(() => {
+        pastScopeButtonRef.current?.focus();
+      });
     }
   }, [scopeFilter]);
 
@@ -272,7 +270,9 @@ export function FlightsListView() {
     setYearFilter('all');
     setScopeFilter('upcoming');
     setMobilePastExpanded(false);
-    shouldFocusUpcomingScopeRef.current = true;
+    requestAnimationFrame(() => {
+      upcomingScopeButtonRef.current?.focus();
+    });
   };
 
   const handleViewPast = () => {
@@ -304,13 +304,34 @@ export function FlightsListView() {
     }
   };
 
+  const showToolbarClear = hasFilterControlsActive && hasVisibleFlights;
+
+  const clearFiltersButton = (
+    <Button
+      onClick={handleClearFilters}
+      aria-hidden={!showToolbarClear}
+      tabIndex={showToolbarClear ? 0 : -1}
+      sx={{
+        ...SECONDARY_ACTION_BUTTON_SX,
+        flexShrink: 0,
+        ml: isPhoneToolbar ? 0 : { md: 'auto' },
+        visibility: showToolbarClear ? 'visible' : 'hidden',
+        pointerEvents: showToolbarClear ? 'auto' : 'none',
+      }}
+    >
+      Clear filters
+    </Button>
+  );
+
   const scopeToggleSx = {
-    width: { xs: '100%', md: 'auto' },
+    ...(isPhoneToolbar
+      ? { width: '100%', flex: 'none' }
+      : { width: 'auto', flex: 'none', alignSelf: 'flex-start' }),
     maxWidth: '100%',
     minWidth: 0,
-    alignSelf: { xs: 'stretch', md: 'flex-start' },
     '& .MuiToggleButton-root': {
       flex: { xs: '1 1 auto', md: 'none' },
+      minWidth: { xs: 0, md: 'auto' },
       textTransform: 'none',
       whiteSpace: 'nowrap',
       height: TOUCH_TARGET_HEIGHT,
@@ -404,44 +425,81 @@ export function FlightsListView() {
               </Select>
             </FormControl>
 
-            <ToggleButtonGroup
-              exclusive
-              value={scopeFilter}
-              onChange={handleScopeChange}
-              aria-label="Flight timeline scope"
-              sx={scopeToggleSx}
-            >
-              <ToggleButton
-                ref={upcomingScopeButtonRef}
-                value="upcoming"
-                aria-label={`Upcoming (${scopeCounts.upcoming})`}
-              >
-                Upcoming ({scopeCounts.upcoming})
-              </ToggleButton>
-              <ToggleButton
-                ref={pastScopeButtonRef}
-                value="past"
-                aria-label={`Past (${scopeCounts.past})`}
-              >
-                Past ({scopeCounts.past})
-              </ToggleButton>
-              <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
-                All ({scopeCounts.all})
-              </ToggleButton>
-            </ToggleButtonGroup>
-
-            {hasFilterControlsActive && hasVisibleFlights && (
-              <Button
-                onClick={handleClearFilters}
+            {isPhoneToolbar ? (
+              <Stack spacing={1} sx={{ width: '100%', minWidth: 0 }}>
+                <ToggleButtonGroup
+                  exclusive
+                  value={scopeFilter}
+                  onChange={handleScopeChange}
+                  aria-label="Flight timeline scope"
+                  sx={scopeToggleSx}
+                >
+                  <ToggleButton
+                    ref={upcomingScopeButtonRef}
+                    value="upcoming"
+                    aria-label={`Upcoming (${scopeCounts.upcoming})`}
+                  >
+                    Upcoming ({scopeCounts.upcoming})
+                  </ToggleButton>
+                  <ToggleButton
+                    ref={pastScopeButtonRef}
+                    value="past"
+                    aria-label={`Past (${scopeCounts.past})`}
+                  >
+                    Past ({scopeCounts.past})
+                  </ToggleButton>
+                  <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
+                    All ({scopeCounts.all})
+                  </ToggleButton>
+                </ToggleButtonGroup>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    minHeight: TOUCH_TARGET_HEIGHT,
+                  }}
+                >
+                  {clearFiltersButton}
+                </Box>
+              </Stack>
+            ) : (
+              <Stack
+                direction="row"
+                spacing={1}
                 sx={{
-                  ...SECONDARY_ACTION_BUTTON_SX,
-                  alignSelf: { xs: 'flex-start', md: 'center' },
-                  ml: { md: 'auto' },
-                  flexShrink: 0,
+                  width: '100%',
+                  minWidth: 0,
+                  flex: { md: 1 },
+                  alignItems: 'center',
                 }}
               >
-                Clear filters
-              </Button>
+                <ToggleButtonGroup
+                  exclusive
+                  value={scopeFilter}
+                  onChange={handleScopeChange}
+                  aria-label="Flight timeline scope"
+                  sx={scopeToggleSx}
+                >
+                  <ToggleButton
+                    ref={upcomingScopeButtonRef}
+                    value="upcoming"
+                    aria-label={`Upcoming (${scopeCounts.upcoming})`}
+                  >
+                    Upcoming ({scopeCounts.upcoming})
+                  </ToggleButton>
+                  <ToggleButton
+                    ref={pastScopeButtonRef}
+                    value="past"
+                    aria-label={`Past (${scopeCounts.past})`}
+                  >
+                    Past ({scopeCounts.past})
+                  </ToggleButton>
+                  <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
+                    All ({scopeCounts.all})
+                  </ToggleButton>
+                </ToggleButtonGroup>
+                {clearFiltersButton}
+              </Stack>
             )}
           </Stack>
 
