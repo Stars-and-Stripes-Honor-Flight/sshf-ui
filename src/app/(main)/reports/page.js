@@ -27,6 +27,7 @@ import { api } from '@/lib/api';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import {
   ALL_REPORT_IDS,
+  findReportDefinition,
   REPORT_DESCRIPTIONS,
   REPORT_GROUPS,
 } from '@/constants/reports-catalog';
@@ -35,7 +36,6 @@ import {
   downloadFlightRosterCSV,
   downloadTourLeadCSV,
 } from '@/lib/exports';
-import { downloadFlightPacketCsv } from '@/lib/flight-packet-csv';
 import { getFlightsSorted, formatFlightNameForDisplay } from '@/lib/flights';
 import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
 import { defaultUpcomingFlightId, flightNameForId } from '@/lib/reports-flights';
@@ -133,13 +133,14 @@ function ReportsPage() {
 
   const selectedFlightName = flightNameForId(flights, selectedFlightId);
   const hasFlightSelected = Boolean(selectedFlightId);
+  const selectedReport = findReportDefinition(selectedReportId);
   const description = selectedReportId ? REPORT_DESCRIPTIONS[selectedReportId] : '';
   const reportParamsReady =
     Boolean(selectedReportId) &&
     (!isLoadingFlights || (reportTouched && flights.length > 0));
   const showsRosterInclude = selectedReportId === 'flight-roster';
   const showsPdfExport = selectedReportId === 'flight-packet' && hasFlightSelected;
-  const showsCsvExport = Boolean(selectedReportId) && hasFlightSelected;
+  const showsCsvExport = Boolean(selectedReport?.formats.includes('csv') && hasFlightSelected);
   const isExporting = activeExport !== null;
   const flightsLoaded = !isLoadingFlights;
   const flightFieldHelperText = React.useMemo(() => {
@@ -275,23 +276,6 @@ function ReportsPage() {
     const finishCsvRun = () => {
       setActiveExport(null);
     };
-
-    if (selectedReportId === 'flight-packet') {
-      api
-        .runReport('flight-packet', { flightId: selectedFlightId })
-        .then((result) => {
-          if (!(result?.sections ?? []).length) {
-            setInfoMessage('This flight has no bus data to include in the packet.');
-            return;
-          }
-          downloadFlightPacketCsv(result);
-        })
-        .catch((err) => {
-          finishExportError(err, null);
-        })
-        .finally(finishCsvRun);
-      return;
-    }
 
     let exportPromise;
 

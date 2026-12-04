@@ -174,7 +174,7 @@ Source issues: [#327](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
   1. **Top band:** structured fields in a proportional 12-column grid.
      - Short picks and codes (Branch, Gender, Shirt Size, State, ZIP): 2–3 columns.
      - Medium fields (Name, Rank, Email, Phone, Dates): 4–6 columns.
-  2. **Middle band** (only if the section has one): grouped toggles and checklists in a soft `#f9fafb` well, clustered by meaning (for example *Mobility Equipment* and *Forms & Clearances*).
+  2. **Middle band** (only if the section has one): grouped toggles and checklists in a theme-aware soft well (`#f9fafb` in light mode, a subtle light overlay in dark mode), clustered by meaning (for example *Mobility Equipment* and *Forms & Clearances*).
   3. **Bottom band:** full-width (12-column) Notes fields, `multiline`, 3–4 rows by default, vertically resizable, with a gentle placeholder. A subtle divider separates it from the bands above.
 - On long forms, add **sticky section jump links** and **scroll-to-first-error** on submit.
 - Use `FormTextField`, `FormSelectField`, `FormCheckboxField`, `FormSectionHeader`, and `PersonalInformationCard` for **both create and edit flows**. No one-off inline fields. Add type-specific fields to `PersonalInformationCard` through optional slot props, not a fork.
@@ -261,7 +261,7 @@ Every new or updated screen must work cleanly at **390px** wide:
 - a **sticky bottom Save/Cancel bar** on long forms
 - **bottom-sheet Filters** on list and roster screens
 - **stacked cards** for dense tables (optionally with a `Cards / Table` toggle)
-- tap targets of **at least 44px**
+- tap targets of **at least 44px on mobile** (desktop checkbox targets may be **40px**)
 - **no horizontal page overflow**
 
 UX mockups for new features include both **desktop (1280×800)** and **mobile (390×844)** views, using fictional data only.
@@ -369,6 +369,7 @@ This list is from a code read in December 2026 of the Search and Veteran detail 
 | [#342](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/342) | Search placeholder and unified filter toolbar | §2 |
 | [#348](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/348) | Unsaved-changes guard on create forms and logout | §4 |
 | [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350) | Training Check-In Mode on the Flight Details roster | §2 (roster) |
+| [#373](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/373) | Dark-mode checkbox wells, tap targets, and guardian row wrapping | §4, §6, §7 |
 
 ---
 

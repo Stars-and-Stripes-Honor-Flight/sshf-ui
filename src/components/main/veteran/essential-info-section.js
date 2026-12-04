@@ -144,7 +144,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
       </Card>
 
       {/* Medical Information Card */}
-      <Card id="medical-section" variant="outlined">
+      <Card id="medical-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <FormSectionHeader icon={FirstAid} title="Medical Information" />
           <Grid container spacing={2}>
@@ -184,7 +184,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               <Box
                 data-testid="medical-toggle-well"
                 sx={{
-                  backgroundColor: '#f9fafb',
+                  backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
                   borderRadius: 1,
                   p: 2,
                 }}
@@ -367,7 +367,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
       </Card>
 
       {/* Flight Status Card */}
-      <Card id="flight-section" variant="outlined">
+      <Card id="flight-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
