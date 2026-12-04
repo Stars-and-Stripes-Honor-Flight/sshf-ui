@@ -57,6 +57,18 @@ describe('column-configs', () => {
       expect(opsColumns.map((column) => column.id)).not.toContain('medical_level');
     });
 
+    test('ops preset uses the laptop column widths', () => {
+      const byId = Object.fromEntries(
+        COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS].map((column) => [column.id, column])
+      );
+      expect(byId.bus.width).toBe(124);
+      expect(byId.group.width).toBe(88);
+      expect(byId.crew.width).toBe(88);
+      expect(byId.med_lvl.width).toBe(64);
+      expect(byId.status.width).toBe(150);
+      expect(byId.seat.width).toBeGreaterThanOrEqual(112);
+    });
+
     test('caller preset includes assigned_to, confirmed, phone, fm_number columns', () => {
       const callerColumns = COLUMN_CONFIGS[ACTIVITY_PRESETS.CALLER];
       expect(callerColumns).toHaveLength(4);
