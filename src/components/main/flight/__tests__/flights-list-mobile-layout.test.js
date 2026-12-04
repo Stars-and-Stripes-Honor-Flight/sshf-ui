@@ -83,12 +83,11 @@ describe('Flights list at 390px (#344)', () => {
   test('clamps a long flight name to two lines so cards in the list stay the same height', () => {
     renderList();
     const title = screen.getByRole('heading', { name: /Very Long Mission Name 2099/ });
-    expect(title).toHaveStyle({
-      WebkitLineClamp: '2',
-      WebkitBoxOrient: 'vertical',
-      overflow: 'hidden',
-      display: '-webkit-box',
-    });
+    const css = emotionCss(title).map((rule) => rule.text).join('\n');
+    expect(css).toMatch(/display:\s*-webkit-box/);
+    expect(css).toMatch(/-webkit-line-clamp:\s*2\b/);
+    expect(css).toMatch(/-webkit-box-orient:\s*vertical/);
+    expect(css).toMatch(/overflow:\s*hidden/);
   });
 
   test('makes the flight download icon button a 44px touch target on a phone and 40px from md up', () => {
