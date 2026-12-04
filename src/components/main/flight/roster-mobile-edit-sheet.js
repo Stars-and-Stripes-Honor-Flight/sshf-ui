@@ -12,12 +12,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { formatBusDisplay } from '@/lib/bus-display';
 import { toast } from '@/components/core/toaster';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
-import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const BUS_OPTIONS = [
   'None',
@@ -36,10 +37,6 @@ const BUS_OPTIONS = [
 const FOOTER_BUTTON_SX = {
   ...TOUCH_TARGET_SX,
   '--Button-minHeight': '44px',
-};
-
-const INPUT_SX = {
-  '--Input-minHeight': '44px',
 };
 
 const CLOSE_ICON_SX = {
@@ -161,6 +158,8 @@ function getChangedUpdates(form, baseline, onUpdate) {
 
 export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyChange }) {
   const titleId = React.useId();
+  const dialogRef = React.useRef(null);
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [baseline, setBaseline] = React.useState(() => (pair ? buildFormState(pair) : null));
   const [form, setForm] = React.useState(() => (pair ? buildFormState(pair) : null));
   const [saving, setSaving] = React.useState(false);
@@ -209,10 +208,11 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
   }, [open, isDirty, saving, unsavedDialogOpen]);
 
   React.useEffect(() => {
-    if (!open) {
-      onDirtyChange?.(false);
+    if (!open || !dialogRef.current) {
+      return;
     }
-  }, [open, onDirtyChange]);
+    dialogRef.current.focus({ preventScroll: true });
+  }, [open]);
 
   const busesMatch =
     form?.hasGuardian && normalizeBus(form.guardianBus) === normalizeBus(form.veteranBus);
@@ -323,32 +323,42 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
         open={open}
         onClose={handleModalClose}
         hideBackdrop
+        transitionDuration={prefersReducedMotion ? 0 : undefined}
         slotProps={{
           paper: {
             sx: {
-              height: '100%',
-              maxHeight: '100%',
               width: '100%',
-              backgroundColor: 'transparent',
+              height: '100dvh',
+              maxHeight: '100dvh',
+              margin: 0,
+              top: 'auto',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              borderRadius: 0,
+              bgcolor: 'transparent',
               boxShadow: 'none',
-              overflow: 'visible',
-              pointerEvents: 'none',
-              '& > *': { pointerEvents: 'auto' },
+              overflow: 'hidden',
+              position: 'relative',
             },
           },
         }}
       >
         <Box
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          tabIndex={-1}
           sx={{
-            position: 'fixed',
-            inset: 0,
+            width: '100%',
+            height: '100%',
+            minHeight: '100%',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-end',
             outline: 'none',
+            position: 'relative',
           }}
         >
           <Box
@@ -373,6 +383,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
+              flexShrink: 0,
             }}
           >
             <Box
@@ -413,7 +424,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                     value={form.veteranBus}
                     onChange={handleVeteranBusChange}
                     disabled={saving}
-                    sx={INPUT_SX}
+                    sx={TOUCH_FIELD_SX}
                     slotProps={{
                       select: { native: false },
                     }}
@@ -428,7 +439,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                       setForm((current) => (current ? { ...current, veteranSeat: event.target.value } : current))
                     }
                     disabled={saving}
-                    sx={INPUT_SX}
+                    sx={TOUCH_FIELD_SX}
                   />
                 </Stack>
 
@@ -446,7 +457,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                         onChange={handleGuardianBusChange}
                         disabled={saving}
                         helperText={busesMatch ? "Matches veteran's bus" : undefined}
-                        sx={INPUT_SX}
+                        sx={TOUCH_FIELD_SX}
                         slotProps={{
                           select: { native: false },
                         }}
@@ -461,31 +472,29 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                           setForm((current) => (current ? { ...current, guardianSeat: event.target.value } : current))
                         }
                         disabled={saving}
-                        sx={INPUT_SX}
+                        sx={TOUCH_FIELD_SX}
                       />
                     </Stack>
 
                     {busMismatch ? (
-                      <Alert
-                        severity="warning"
-                        action={
+                      <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
+                        <Stack spacing={1} sx={{ width: '100%' }}>
+                          <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
+                            Bus mismatch
+                          </Typography>
+                          <Typography component="span" variant="body2">
+                            {`Veteran is on ${formatBusDisplay(form.veteranBus)}. Guardian is on ${formatBusDisplay(form.guardianBus)}.`}
+                          </Typography>
                           <Button
-                            color="inherit"
-                            size="small"
+                            color="warning"
+                            variant="outlined"
                             onClick={handleUseVeteranBus}
                             disabled={saving}
-                            sx={ALERT_ACTION_SX}
+                            sx={{ ...ALERT_ACTION_SX, alignSelf: 'flex-start', whiteSpace: 'nowrap' }}
                           >
                             Use veteran&apos;s bus
                           </Button>
-                        }
-                      >
-                        <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
-                          Bus mismatch
-                        </Typography>
-                        <Typography component="span" variant="body2">
-                          {`Veteran is on ${formatBusDisplay(form.veteranBus)}. Guardian is on ${formatBusDisplay(form.guardianBus)}.`}
-                        </Typography>
+                        </Stack>
                       </Alert>
                     ) : null}
 
