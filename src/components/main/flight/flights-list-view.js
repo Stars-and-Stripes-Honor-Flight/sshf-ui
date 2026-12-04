@@ -306,14 +306,14 @@ export function FlightsListView() {
 
   const showToolbarClear = hasFilterControlsActive && hasVisibleFlights;
 
-  const clearFiltersButton = (
+  const renderClearFiltersButton = (extraSx = {}) => (
     <Button
       onClick={handleClearFilters}
       sx={{
         ...SECONDARY_ACTION_BUTTON_SX,
         flexShrink: 0,
-        ml: isPhoneToolbar ? 0 : { md: 'auto' },
         visibility: showToolbarClear ? 'visible' : 'hidden',
+        ...extraSx,
       }}
     >
       Clear filters
@@ -456,42 +456,31 @@ export function FlightsListView() {
             </FormControl>
 
             {isPhoneToolbar ? (
-              <Stack spacing={1} sx={{ width: '100%', minWidth: 0 }}>
-                <ToggleButtonGroup
-                  exclusive
-                  value={scopeFilter}
-                  onChange={handleScopeChange}
-                  aria-label="Flight timeline scope"
-                  sx={scopeToggleSx}
+              <ToggleButtonGroup
+                exclusive
+                value={scopeFilter}
+                onChange={handleScopeChange}
+                aria-label="Flight timeline scope"
+                sx={scopeToggleSx}
+              >
+                <ToggleButton
+                  ref={upcomingScopeButtonRef}
+                  value="upcoming"
+                  aria-label={`Upcoming (${scopeCounts.upcoming})`}
                 >
-                  <ToggleButton
-                    ref={upcomingScopeButtonRef}
-                    value="upcoming"
-                    aria-label={`Upcoming (${scopeCounts.upcoming})`}
-                  >
-                    Upcoming ({scopeCounts.upcoming})
-                  </ToggleButton>
-                  <ToggleButton
-                    ref={pastScopeButtonRef}
-                    value="past"
-                    aria-label={`Past (${scopeCounts.past})`}
-                  >
-                    Past ({scopeCounts.past})
-                  </ToggleButton>
-                  <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
-                    All ({scopeCounts.all})
-                  </ToggleButton>
-                </ToggleButtonGroup>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: TOUCH_TARGET_HEIGHT,
-                  }}
+                  Upcoming ({scopeCounts.upcoming})
+                </ToggleButton>
+                <ToggleButton
+                  ref={pastScopeButtonRef}
+                  value="past"
+                  aria-label={`Past (${scopeCounts.past})`}
                 >
-                  {clearFiltersButton}
-                </Box>
-              </Stack>
+                  Past ({scopeCounts.past})
+                </ToggleButton>
+                <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
+                  All ({scopeCounts.all})
+                </ToggleButton>
+              </ToggleButtonGroup>
             ) : (
               <Stack
                 direction="row"
@@ -528,25 +517,37 @@ export function FlightsListView() {
                     All ({scopeCounts.all})
                   </ToggleButton>
                 </ToggleButtonGroup>
-                {clearFiltersButton}
+                {renderClearFiltersButton({ ml: { md: 'auto' } })}
               </Stack>
             )}
           </Stack>
 
           <Stack spacing={0.5}>
-            <Typography
-              id="flights-status-label"
-              variant="body2"
-              color="text.secondary"
-              component="span"
-            >
-              Status:
-            </Typography>
+            {isPhoneToolbar ? (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  ...controlHeightSx,
+                }}
+              >
+                <Typography variant="body2" color="text.secondary" component="span">
+                  Status:
+                </Typography>
+                {renderClearFiltersButton()}
+              </Box>
+            ) : (
+              <Typography variant="body2" color="text.secondary" component="span">
+                Status:
+              </Typography>
+            )}
             <Stack
               direction="row"
               spacing={1}
               role="group"
-              aria-labelledby="flights-status-label"
+              aria-label="Status"
               sx={{ alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}
             >
               <Chip
