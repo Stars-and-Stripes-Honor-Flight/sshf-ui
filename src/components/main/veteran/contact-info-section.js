@@ -64,11 +64,14 @@ export function ContactInfoSection({
     <Stack spacing={3}>
       <Typography
         variant="h5"
+        id="contact-section"
+        tabIndex={-1}
         sx={{
           fontWeight: 'bold',
           color: 'primary.main',
           px: 2,
           pt: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Contact Information
@@ -372,6 +375,7 @@ export function ContactInfoSection({
 
       {/* Guardian Information Card */}
       <Box>
+        <Box id="pairing-section" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <PairingInformationCard
           control={control}
           errors={errors}
@@ -408,10 +412,15 @@ export function ContactInfoSection({
             ) : null
           }
         />
+        </Box>
       </Box>
 
       {/* Mail Call Information Card */}
-      <Card elevation={2}>
+      <Card
+        id="mail-apparel-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={EnvelopeSimple} title="Mail Call Information" />
           <Grid container spacing={3}>

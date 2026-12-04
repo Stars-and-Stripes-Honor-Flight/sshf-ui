@@ -65,10 +65,13 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
     <Stack spacing={3}>
       <Typography 
         variant="h5" 
+        id="essential-section"
+        tabIndex={-1}
         sx={{ 
           fontWeight: 'bold',
           color: 'primary.main',
-          px: 2 
+          px: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Essential Information
@@ -271,7 +274,11 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
       </Card>
 
       {/* Call Center Information Card */}
-      <Card variant="outlined">
+      <Card
+        id="call-center-section"
+        variant="outlined"
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -385,10 +392,11 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               <Controller
                 control={control}
                 name="flight.status"
+                rules={{ required: 'Status is required' }}
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.flight?.status)} fullWidth>
                     <InputLabel required>Status</InputLabel>
-                    <Select {...field}>
+                    <Select {...field} SelectDisplayProps={{ 'data-form-field-name': 'flight.status' }}>
                       <Option value="Active">Active</Option>
                       <Option value="Flown">Flown</Option>
                       <Option value="Deceased">Deceased</Option>

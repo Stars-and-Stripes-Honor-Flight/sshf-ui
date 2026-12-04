@@ -322,6 +322,79 @@ describe('Guardian edit section jump links (#327)', () => {
     expect(api.updateGuardian).not.toHaveBeenCalled();
   });
 
+  test('scrolls to and focuses an invalid ZIP code without saving', async () => {
+    const user = userEvent.setup();
+    renderForm({
+      guardian: {
+        ...fictionalGuardian,
+        address: { ...fictionalGuardian.address, zip: '123' },
+      },
+    });
+
+    const zip = screen.getByRole('textbox', {
+      name: (_accessibleName, el) => el.getAttribute('name') === 'address.zip',
+    });
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(zip).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === zip || el.contains(zip))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+  });
+
+  test('blocks saving and focuses a missing required address field', async () => {
+    const user = userEvent.setup();
+    renderForm({
+      guardian: {
+        ...fictionalGuardian,
+        address: { ...fictionalGuardian.address, city: '' },
+      },
+    });
+
+    const city = screen.getByRole('textbox', {
+      name: (_accessibleName, el) => el.getAttribute('name') === 'address.city',
+    });
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(city).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === city || el.contains(city))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+  });
+
+  test('blocks saving and focuses a missing required select field', async () => {
+    const user = userEvent.setup();
+    renderForm({ guardian: { ...fictionalGuardian, gender: '' } });
+
+    const gender = screen
+      .getAllByRole('combobox')
+      .find((element) => element.getAttribute('data-form-field-name') === 'gender');
+    expect(gender).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(gender).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === gender || el.contains(gender))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+  });
+
+  test('blocks saving and focuses a missing required flight status', async () => {
+    const user = userEvent.setup();
+    renderForm({
+      guardian: {
+        ...fictionalGuardian,
+        flight: { ...fictionalGuardian.flight, status: '' },
+      },
+    });
+
+    const status = screen
+      .getAllByRole('combobox')
+      .find((element) => element.getAttribute('data-form-field-name') === 'flight.status');
+    expect(status).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(status).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === status || el.contains(status))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+  });
+
   test('keeps Save and Cancel in a sticky bar after an edit, and Cancel still goes back', async () => {
     const user = userEvent.setup();
     const goBack = jest.fn();
@@ -345,16 +418,17 @@ describe('Guardian edit section jump links (#327)', () => {
     expect(goBack).toHaveBeenCalled();
   });
 
-  test('hides the Save changes region while the form is clean', () => {
+  test('keeps the Save changes region available while the form is clean', () => {
     renderForm();
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Save changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  test('hides the Save changes region when the guardian is read-only', () => {
+  test('keeps the Save changes region available when the guardian is read-only', () => {
     renderForm({}, []);
-    expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Save changes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Save changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 });

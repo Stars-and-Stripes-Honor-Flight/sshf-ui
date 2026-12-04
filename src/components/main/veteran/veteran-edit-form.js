@@ -43,6 +43,17 @@ import { ContactInfoSection } from './contact-info-section';
 import { AdditionalDetailsSection } from './additional-details-section';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { normalizeApparelSizeValue } from '@/constants/apparel-size-options';
+import { focusFirstInvalidField, FormSectionNavigation } from '@/components/main/shared/form-section-navigation';
+
+const FORM_SECTIONS = [
+  { id: 'essential-section', label: 'Essential' },
+  { id: 'medical-section', label: 'Medical' },
+  { id: 'call-center-section', label: 'Call Center' },
+  { id: 'flight-section', label: 'Flight' },
+  { id: 'contact-section', label: 'Contact' },
+  { id: 'pairing-section', label: 'Pairing' },
+  { id: 'mail-apparel-section', label: 'Mail/Apparel' },
+];
 
 const getBranchImage = (branch) => {
   const images = {
@@ -300,8 +311,10 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
     formState: { errors, isDirty },
     watch,
     reset,
+    setFocus,
   } = useForm({
     defaultValues,
+    shouldFocusError: false,
     // Removed zodResolver for simplicity
   });
 
@@ -313,6 +326,10 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
       });
     }
   }, [isDirty, onNavigationReady]);
+
+  const handleInvalidSubmit = React.useCallback((formErrors) => {
+    focusFirstInvalidField(formErrors, setFocus);
+  }, [setFocus]);
 
   const onSubmit = React.useCallback(
     async (data) => {
@@ -382,7 +399,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
 
   return (
     <form 
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, handleInvalidSubmit)}
       style={{ paddingBottom: '80px' }}
     >
       <StickyHeader
@@ -394,6 +411,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         additionalInfo={additionalInfo}
         type="veteran"
       />
+      <FormSectionNavigation sections={FORM_SECTIONS} />
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 2 }, width: '100%', alignItems: 'stretch' }}>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, display: 'flex' }}>
           <Card 
@@ -691,6 +709,8 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         </Grid>
       </Grid>
       <Box
+        role="region"
+        aria-label="Save changes"
         sx={{
           position: 'fixed',
           bottom: 0,
@@ -739,17 +759,18 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
           </Box>
         )}
         <Stack direction="row" spacing={2}>
-          <Button 
-            color="inherit" 
+          <Button
+            color="inherit"
             onClick={handleGoBack}
             sx={{
               borderRadius: 2,
-              fontWeight: 'medium'
+              fontWeight: 'medium',
+              '--Button-minHeight': { xs: '44px', md: '40px' },
             }}
           >
             Cancel
           </Button>
-          <Tooltip 
+          <Tooltip
             title={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
             placement="top"
           >
@@ -761,7 +782,8 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
                 sx={{
                   borderRadius: 2,
                   fontWeight: 'medium',
-                  boxShadow: (theme) => theme.shadows[4]
+                  boxShadow: (theme) => theme.shadows[4],
+                  '--Button-minHeight': { xs: '44px', md: '40px' },
                 }}
               >
                 {saving ? 'Saving...' : 'Save Changes'}
