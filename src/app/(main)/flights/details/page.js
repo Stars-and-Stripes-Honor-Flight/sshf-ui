@@ -59,7 +59,6 @@ import { FlightExportMenu } from '@/components/main/flight/flight-export-menu';
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { ErrorState } from '@/components/core/error-state';
 import {
-  CREW_POSITION_OPTIONS,
   DEFAULT_ROSTER_CONTROLS,
   loadFlightRosterControls,
   resetFlightRosterControls,
@@ -123,7 +122,6 @@ function FlightDetailsPage() {
   const [trainingTypeFilter, setTrainingTypeFilter] = React.useState([]);
   const [trainingGuardiansFocus, setTrainingGuardiansFocus] = React.useState(true);
   const [missingMailOnly, setMissingMailOnly] = React.useState(false);
-  const [sortBy, setSortBy] = React.useState('name'); // name, guardianName, bus, assignment, group, medExprnc, status, seat
   const [activityPreset, setActivityPreset] = React.useState(ACTIVITY_PRESETS.OPS);
   const [assignmentData, setAssignmentData] = React.useState(null);
   const [showAddAssignmentDialog, setShowAddAssignmentDialog] = React.useState(false);
@@ -324,7 +322,6 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(savedControls.trainingTypeFilter);
     setTrainingGuardiansFocus(savedControls.trainingGuardiansFocus);
     setMissingMailOnly(savedControls.missingMailOnly);
-    setSortBy('name');
   }, [flightId]);
 
   const persistRosterControls = React.useCallback(
@@ -361,7 +358,6 @@ function FlightDetailsPage() {
       crewFilter,
       planeFilter,
       assignedCallerFilter,
-      sortBy,
       noGuardianOnly,
       trainingTypeFilter,
       trainingGuardiansFocus,
@@ -380,7 +376,6 @@ function FlightDetailsPage() {
     crewFilter,
     planeFilter,
     assignedCallerFilter,
-    sortBy,
     noGuardianOnly,
     trainingTypeFilter,
     trainingGuardiansFocus,
@@ -417,7 +412,6 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(defaults.trainingTypeFilter);
     setTrainingGuardiansFocus(defaults.trainingGuardiansFocus);
     setMissingMailOnly(defaults.missingMailOnly);
-    setSortBy('name');
     rosterPersistCoordinatorRef.current = {
       skipNextPersist: false,
       hydratedFlightId: flightId,
