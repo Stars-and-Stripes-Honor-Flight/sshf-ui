@@ -91,14 +91,22 @@ describe('flattened sidebar (#323)', () => {
     expect(within(nav).queryByRole('link', { name: /Create/ })).not.toBeInTheDocument();
   });
 
-  test('uses a compact sidebar logo instead of a 210px mark', () => {
+  test('keeps the original 210px logo in the desktop side nav', () => {
     render(<SideNav items={itemsFor(allowAll)} />);
 
     const logo = screen.getByRole('img', { name: 'Stars and Stripes Honor Flight Logo' });
-    const height = Number(logo.getAttribute('height'));
 
-    expect(height).toBeGreaterThan(0);
-    expect(height).toBeLessThanOrEqual(56);
+    expect(logo).toHaveAttribute('height', '210');
+    expect(logo).toHaveAttribute('width', '210');
+  });
+
+  test('keeps the original 210px logo in the mobile nav drawer', () => {
+    render(<MobileNav items={itemsFor(allowAll)} open onClose={() => {}} />);
+
+    const logo = screen.getByRole('img', { name: 'Stars and Stripes Honor Flight Logo' });
+
+    expect(logo).toHaveAttribute('height', '210');
+    expect(logo).toHaveAttribute('width', '210');
   });
 
   test('mobile drawer (390px) shows the same flat links and a labeled close control', async () => {
