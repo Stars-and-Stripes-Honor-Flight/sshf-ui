@@ -25,6 +25,7 @@ export * from './flightAssignment.zod';
 export * from './flightDetailPair.zod';
 export * from './flightDetailPerson.zod';
 export * from './flightDetailResult.zod';
+export * from './flightDetailTypeCounts.zod';
 export * from './flightStatusBulkResult.zod';
 export * from './futureStatusActivateRequest.zod';
 export * from './genericDocumentWrite.zod';
