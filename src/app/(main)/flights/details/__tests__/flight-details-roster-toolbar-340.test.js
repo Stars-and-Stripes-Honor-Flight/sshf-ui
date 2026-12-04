@@ -165,6 +165,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ned District' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
     expect(within(bar).getByRole('button', { name: 'Issues' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(within(bar).getByRole('combobox', { name: 'Bus' }));
@@ -176,7 +177,8 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ned District' })).not.toBeInTheDocument();
-    expect(screen.getByText(/showing 1/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ida Issue' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing 1/)).toBeInTheDocument();
   });
 
   test('clears the search text and shows a removable Bus chip', async () => {
@@ -198,6 +200,20 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('button', { name: 'Remove filter Bus: Alpha Green' })).not.toBeInTheDocument();
     expect(within(toolbar()).getByRole('combobox', { name: 'Bus' })).toHaveTextContent(/All buses/i);
     expect(screen.getByRole('link', { name: 'Ned District' })).toBeInTheDocument();
+
+    await user.click(within(toolbar()).getByRole('button', { name: /^Filters/ }));
+    const filters = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(filters).getByRole('combobox', { name: 'Crew' }));
+    await user.click(await screen.findByRole('option', { name: 'Medical Team' }));
+    expect(screen.getByRole('button', { name: 'Remove filter Crew: Medical Team' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gus Example' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Dana District' })).not.toBeInTheDocument();
+
+    await user.click(within(filters).getByRole('combobox', { name: 'Caller' }));
+    await user.click(await screen.findByRole('option', { name: 'Pat Caller' }));
+    expect(screen.getByRole('button', { name: 'Remove filter Caller: Pat Caller' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
   });
 
   test('keeps the toolbar control count stable when switching to Training', async () => {
@@ -221,13 +237,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Filters' });
     expect(within(dialog).getByRole('combobox', { name: 'Crew' })).toBeInTheDocument();
     expect(within(dialog).getByRole('combobox', { name: 'Caller' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('checkbox', { name: 'No guardian' })).toBeInTheDocument();
     expect(dialog).not.toHaveAttribute('data-presentation', 'bottom-sheet');
-
-    await user.click(within(dialog).getByRole('checkbox', { name: 'No guardian' }));
-    expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove filter No guardian' })).toBeInTheDocument();
 
     cleanup();
     mockViewport(390);
@@ -238,15 +248,47 @@ describe('Flight Details roster toolbar (#340)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Filters' });
     expect(sheet).toHaveAttribute('data-presentation', 'bottom-sheet');
     expect(within(sheet).getByRole('combobox', { name: 'Crew' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Show 4' }));
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
-  test('collapses the four roster count cards into an inline showing count', async () => {
+  test('No guardian is reachable and applies immediately, without a fixed home', async () => {
+    const user = userEvent.setup();
+    await renderLoaded();
+
+    const roles = ['checkbox', 'switch', 'button'];
+    let control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
+    if (!control) {
+      await user.click(within(toolbar()).getByRole('button', { name: /^Filters/ }));
+      await screen.findByRole('dialog', { name: 'Filters' });
+      control = roles.map((role) => screen.queryByRole(role, { name: 'No guardian' })).find(Boolean);
+    }
+    expect(control).toBeTruthy();
+    await user.click(control);
+
+    expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ida Issue' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove filter No guardian' })).toBeInTheDocument();
+  });
+
+  test('shows a Showing count and a Clear control that resets filters', async () => {
+    const user = userEvent.setup();
     await renderLoaded();
 
     expect(screen.queryByText('Pairs on flight')).not.toBeInTheDocument();
     expect(screen.queryByText('Needs Attention')).not.toBeInTheDocument();
     expect(screen.queryByText('In current view')).not.toBeInTheDocument();
-    expect(screen.getByText(/showing 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
+
+    await user.click(within(toolbar()).getByRole('button', { name: 'Issues' }));
+    expect(screen.getByText(/Showing 3/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByText(/Showing 4/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+    expect(within(toolbar()).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('names the training column See Medical', () => {

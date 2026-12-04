@@ -31,6 +31,7 @@ export function guardian(overrides) {
     nofly: false,
     city: 'Exampleville',
     phone_mbl: '555-0101',
+    crew: { crew_position: 'Medical Team' },
     ...overrides,
   };
 }
@@ -41,7 +42,12 @@ export const readyPair = {
   busMismatch: false,
   missingPairedPerson: false,
   people: [
-    veteran({ id: 'vet-ada', name_first: 'Ada', name_last: 'Example' }),
+    veteran({
+      id: 'vet-ada',
+      name_first: 'Ada',
+      name_last: 'Example',
+      assigned_to: 'Pat Caller',
+    }),
     guardian({ id: 'grd-gus', name_first: 'Gus', name_last: 'Example' }),
   ],
 };
@@ -56,6 +62,26 @@ export const unpairedPair = {
       id: 'vet-uma',
       name_first: 'Uma',
       name_last: 'Unpaired',
+      mail_call_received: false,
+    }),
+  ],
+};
+
+/**
+ * Unpaired veteran who is also flagged as a bus mismatch.
+ * Top readiness label is Needs guardian, with "+1" for the second problem.
+ * Bus is Alpha1 so an Alpha Green filter still hides this row.
+ */
+export const twoProblemPair = {
+  pairId: 'two-problems',
+  busMismatch: true,
+  missingPairedPerson: false,
+  people: [
+    veteran({
+      id: 'vet-ida',
+      name_first: 'Ida',
+      name_last: 'Issue',
+      bus: 'Alpha1',
       mail_call_received: false,
     }),
   ],
@@ -79,11 +105,12 @@ export const mismatchPair = {
       name_first: 'Dana',
       name_last: 'District',
       bus: 'Alpha2',
+      crew: { crew_position: 'Photographer' },
     }),
   ],
 };
 
-export const rosterPairs = [readyPair, unpairedPair, mismatchPair];
+export const rosterPairs = [readyPair, unpairedPair, mismatchPair, twoProblemPair];
 
 export const flightDetailsPayload = {
   flight: {
