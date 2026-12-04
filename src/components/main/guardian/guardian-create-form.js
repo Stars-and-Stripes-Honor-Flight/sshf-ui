@@ -1,32 +1,26 @@
 'use client';
 
 import * as React from 'react';
-import RouterLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
-import { Option } from '@/components/core/option';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
 import { guardianCreateSchema } from '@/schemas/guardian';
 import { AddressInformationCard } from '@/components/main/shared/address-information-card';
+import { CreateFormActions } from '@/components/main/shared/create-form-actions';
+import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { FormTextField } from '@/components/main/shared/form-text-field';
+import { NameFields } from '@/components/main/shared/name-fields';
 import { formatBirthDateLabelWithAge } from '@/lib/birth-date-age';
 
 const defaultValues = {
@@ -34,7 +28,7 @@ const defaultValues = {
     first: '',
     middle: '',
     last: '',
-    nickname: ''
+    nickname: '',
   },
   address: {
     street: '',
@@ -45,10 +39,10 @@ const defaultValues = {
     phone_day: '',
     phone_eve: '',
     phone_mbl: '',
-    email: ''
+    email: '',
   },
   birth_date: '',
-  gender: 'M'
+  gender: 'M',
 };
 
 export function GuardianCreateForm() {
@@ -57,7 +51,7 @@ export function GuardianCreateForm() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({ defaultValues, resolver: zodResolver(guardianCreateSchema) });
 
   const birthDate = useWatch({ control, name: 'birth_date' });
@@ -78,101 +72,51 @@ export function GuardianCreateForm() {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} style={{ paddingBottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
       <Card>
         <CardContent>
           <Stack divider={<Divider />} spacing={4}>
             <Stack spacing={3}>
               <Typography variant="h6">Basic Information</Typography>
-              <Grid container spacing={3}>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.first"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.first)} fullWidth>
-                        <InputLabel required>First Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.first ? <FormHelperText>{errors.name.first.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.middle"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.middle)} fullWidth>
-                        <InputLabel>Middle Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.middle ? <FormHelperText>{errors.name.middle.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={4}>
-                  <Controller
-                    control={control}
-                    name="name.last"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.name?.last)} fullWidth>
-                        <InputLabel required>Last Name</InputLabel>
-                        <OutlinedInput {...field} />
-                        {errors.name?.last ? <FormHelperText>{errors.name.last.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={6}>
-                  <Controller
-                    control={control}
-                    name="birth_date"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.birth_date)} fullWidth>
-                        <InputLabel required>{birthDateLabel}</InputLabel>
-                        <OutlinedInput {...field} type="date" />
-                        {errors.birth_date ? <FormHelperText>{errors.birth_date.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
-                <Grid xs={12} md={6}>
-                  <Controller
-                    control={control}
-                    name="gender"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.gender)} fullWidth>
-                        <InputLabel required>Gender</InputLabel>
-                        <Select {...field}>
-                          <Option value="M">Male</Option>
-                          <Option value="F">Female</Option>
-                        </Select>
-                        {errors.gender ? <FormHelperText>{errors.gender.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Grid>
+              <Grid container spacing={2}>
+                <NameFields control={control} errors={errors} showNickname={false} />
+                <FormTextField
+                  control={control}
+                  name="birth_date"
+                  label={birthDateLabel}
+                  error={errors.birth_date}
+                  required
+                  type="date"
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
+                <FormSelectField
+                  control={control}
+                  name="gender"
+                  label="Gender"
+                  error={errors.gender}
+                  required
+                  options={[
+                    { value: 'M', label: 'Male' },
+                    { value: 'F', label: 'Female' },
+                  ]}
+                  gridProps={{ size: { xs: 12, md: 6 } }}
+                />
               </Grid>
             </Stack>
 
             <Stack spacing={3}>
               <Typography variant="h6">Contact Information</Typography>
-              <AddressInformationCard control={control} errors={errors} emailGridProps={{ xs: 12 }} />
+              <AddressInformationCard control={control} errors={errors} />
             </Stack>
-
           </Stack>
         </CardContent>
-        <CardActions sx={{ justifyContent: 'flex-end' }}>
-          <Button color="secondary" component={RouterLink} href={paths.main.guardians.list}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained">
-            Create Guardian
-          </Button>
-        </CardActions>
       </Card>
+      <CreateFormActions
+        cancelHref={paths.main.guardians.list}
+        submitLabel="Create Guardian"
+        isDirty={isDirty}
+        entityType="guardian"
+      />
     </form>
   );
 }
-

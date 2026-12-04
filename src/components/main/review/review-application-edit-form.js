@@ -161,7 +161,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
   return (
     <form onSubmit={onSave}>
       <Stack spacing={3}>
-        <Card>
+        <Card variant="outlined">
           <CardContent>
             <Stack spacing={2}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
@@ -201,12 +201,12 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
           </CardContent>
         </Card>
 
-        <Card>
+        <Card variant="outlined">
           <CardContent>
             <Stack spacing={3}>
               <Typography variant="h6">Applicant</Typography>
               <Grid container spacing={2}>
-                <Grid xs={12} md={3}>
+                <Grid size={{ xs: 12, md: 5 }}>
                   <Controller
                     control={control}
                     name="name.first"
@@ -347,7 +347,7 @@ export function ReviewApplicationEditForm({ application: initialApplication, onA
                     )}
                   />
                 </Grid>
-                <Grid xs={12} md={2}>
+                <Grid size={{ xs: 12, md: 2 }}>
                   <Controller
                     control={control}
                     name="address.state"

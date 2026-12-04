@@ -1,0 +1,80 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
+import '@testing-library/jest-dom';
+
+import { FormTextField } from '../form-text-field';
+import { field, inputRoot } from './grid-size';
+
+function Harness({ fieldProps }) {
+  const { control } = useForm({ defaultValues: { notes: '', phone: '' } });
+  return <FormTextField control={control} {...fieldProps} />;
+}
+
+describe('FormTextField shared wrapper (#335, #338)', () => {
+  test('defaults to the theme height and still honors an explicit size="small"', () => {
+    const { container, rerender } = render(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Medical Notes',
+          placeholder: 'Add medical notes…',
+        }}
+      />
+    );
+
+    const notes = field(container, 'notes');
+    // This theme's default input is 40px. size="small" is 32px, so the wrapper must not force it.
+    expect(inputRoot(notes)).not.toHaveClass('MuiInputBase-sizeSmall');
+    expect(notes).toHaveAttribute('placeholder', 'Add medical notes…');
+    expect(screen.getByText('Medical Notes')).toBeInTheDocument();
+
+    rerender(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Medical Notes',
+          size: 'small',
+          placeholder: 'Add medical notes…',
+        }}
+      />
+    );
+
+    const small = field(container, 'notes');
+    expect(inputRoot(small)).toHaveClass('MuiInputBase-sizeSmall');
+    expect(small).toHaveAttribute('placeholder', 'Add medical notes…');
+  });
+
+  test('merges a caller className onto the input instead of replacing its classes', () => {
+    const { container } = render(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Medical Notes',
+          className: 'caller-notes',
+        }}
+      />
+    );
+
+    const root = inputRoot(field(container, 'notes'));
+    expect(root).toHaveClass('caller-notes');
+    expect(root).toHaveClass('MuiInputBase-root');
+  });
+
+  test('forwards placeholder on the phone input and leaves the default height', () => {
+    const { container } = render(
+      <Harness
+        fieldProps={{
+          name: 'phone',
+          label: 'Day Phone',
+          phone: true,
+          placeholder: '608-555-0100',
+        }}
+      />
+    );
+
+    const phone = field(container, 'phone');
+    expect(inputRoot(phone)).not.toHaveClass('MuiInputBase-sizeSmall');
+    expect(phone).toHaveAttribute('placeholder', '608-555-0100');
+  });
+});
