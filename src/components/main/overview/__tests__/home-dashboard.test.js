@@ -65,13 +65,22 @@ function flightCard(name) {
   return card;
 }
 
+function barRegion(card, name) {
+  const bar = within(card).getByRole('progressbar', { name });
+  const region = bar.parentElement;
+  if (!region) {
+    throw new Error(`Expected ${name} progressbar to sit inside a metric region`);
+  }
+  return region;
+}
+
 function expectBar(card, name, { value, label }) {
   const bar = within(card).getByRole('progressbar', { name });
   expect(bar).toHaveAttribute('aria-valuemin', '0');
   expect(bar).toHaveAttribute('aria-valuemax', '100');
   expect(bar).toHaveAttribute('aria-valuenow', String(value));
   expect(Number.isFinite(Number(bar.getAttribute('aria-valuenow')))).toBe(true);
-  expect(within(card).getByText(label)).toBeInTheDocument();
+  expect(within(barRegion(card, name)).getByText(label)).toBeInTheDocument();
   return bar;
 }
 
@@ -225,6 +234,7 @@ describe('HomeDashboard', () => {
     for (const name of BAR_NAMES) {
       expectBar(zeroCapacity, name, { value: 0, label: '0 of 0' });
     }
+    expect(within(zeroCapacity).getAllByText('0 of 0')).toHaveLength(BAR_NAMES.length);
 
     expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
     expect(errorSpy).not.toHaveBeenCalled();

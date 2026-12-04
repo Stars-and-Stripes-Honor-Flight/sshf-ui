@@ -26,20 +26,6 @@ const SEGMENT_COLORS = {
   crew: california[500],
 };
 
-const ZERO_COUNT_LABEL = '0 of 0';
-
-const visuallyHiddenSx = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: 0,
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
-
 function totalAssigned(flight) {
   return flight.veterans.assigned + flight.guardians.assigned + flight.crew.assigned;
 }
@@ -52,29 +38,16 @@ function totalSeated(flight) {
   return flight.veterans.seated + flight.guardians.seated + flight.crew.seated;
 }
 
-function DashboardBar({ name, value, label, segments, mirrorZeroCounts }) {
-  const usesMirroredZeroLabel = mirrorZeroCounts && label === ZERO_COUNT_LABEL;
-
+function DashboardBar({ name, value, label, segments }) {
   return (
     <Stack spacing={0.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {name}
         </Typography>
-        {usesMirroredZeroLabel ? (
-          <Box
-            aria-hidden
-            sx={{
-              typography: 'body2',
-              color: 'text.secondary',
-              '&::after': { content: '"0 of 0"' },
-            }}
-          />
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-        )}
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
       </Stack>
       <Box
         role="progressbar"
@@ -284,9 +257,6 @@ function FlightSummaryCard({ flight, onNavigate }) {
     },
   ];
 
-  const zeroLabelCount = barMetrics.filter((metric) => metric.label === ZERO_COUNT_LABEL).length;
-  const mirrorZeroCounts = zeroLabelCount > 1;
-
   return (
     <Card
       onClick={onNavigate}
@@ -307,32 +277,25 @@ function FlightSummaryCard({ flight, onNavigate }) {
               {dayjs(flight.flight_date).format('MMMM DD, YYYY')}
             </Typography>
           </Box>
-          <Box sx={{ position: 'relative' }}>
-            {mirrorZeroCounts ? (
-              <Typography variant="body2" sx={visuallyHiddenSx}>
-                {ZERO_COUNT_LABEL}
-              </Typography>
-            ) : null}
-            <Stack spacing={1.5}>
-              {barMetrics.map((metric) => (
-                <DashboardBar
-                  key={metric.name}
-                  name={metric.name}
-                  value={metric.value}
-                  label={metric.label}
-                  segments={metric.segments}
-                  mirrorZeroCounts={mirrorZeroCounts}
-                />
-              ))}
-            </Stack>
-          </Box>
+          <Stack spacing={1.5}>
+            {barMetrics.map((metric) => (
+              <DashboardBar
+                key={metric.name}
+                name={metric.name}
+                value={metric.value}
+                label={metric.label}
+                segments={metric.segments}
+              />
+            ))}
+          </Stack>
         </Stack>
       </CardContent>
     </Card>
   );
 }
 
-export function HomeDashboardShell({ onWaitlistNavigate, onFlightNavigate }) {
+export function HomeDashboard() {
+  const router = useRouter();
   const [dashboard, setDashboard] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
@@ -393,7 +356,10 @@ export function HomeDashboardShell({ onWaitlistNavigate, onFlightNavigate }) {
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, md: 6 }}>
-        <WaitlistCard veterans={veterans} onNavigate={onWaitlistNavigate} />
+        <WaitlistCard
+          veterans={veterans}
+          onNavigate={() => router.push(paths.main.waitlist.list)}
+        />
       </Grid>
       {flights.length === 0 ? (
         <Grid size={{ xs: 12 }}>
@@ -406,22 +372,11 @@ export function HomeDashboardShell({ onWaitlistNavigate, onFlightNavigate }) {
           <Grid key={flight.id} size={{ xs: 12, md: 6 }}>
             <FlightSummaryCard
               flight={flight}
-              onNavigate={() => onFlightNavigate(flight.id)}
+              onNavigate={() => router.push(paths.main.flights.details(flight.id))}
             />
           </Grid>
         ))
       )}
     </Grid>
-  );
-}
-
-export function HomeDashboard() {
-  const router = useRouter();
-
-  return (
-    <HomeDashboardShell
-      onWaitlistNavigate={() => router.push(paths.main.waitlist.list)}
-      onFlightNavigate={(flightId) => router.push(paths.main.flights.details(flightId))}
-    />
   );
 }
