@@ -1073,7 +1073,7 @@ export function FlightDetailsGrid({
                   : 'calc(100dvh - var(--MainNav-height) - var(--FlightDetails-rosterStickyHeight, 12rem))',
             }}
           >
-            <Table stickyHeader>
+            <Table stickyHeader size={compactRoster ? 'small' : 'medium'}>
               <TableHead
                 data-header-surface="opaque"
                 data-header-background={headerBackground}
