@@ -575,16 +575,7 @@ function FlightDetailsPage() {
   }
 
   return (
-    <Box
-      component="main"
-      sx={{
-        flex: '1 1 auto',
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        py: 1,
-      }}
-    >
+    <Box component="main" sx={{ py: 1 }}>
       <Box
         sx={{
           px: { xs: 3, lg: 4 },
@@ -592,27 +583,9 @@ function FlightDetailsPage() {
           m: 'var(--Content-margin)',
           p: 'var(--Content-padding)',
           width: 'var(--Content-width)',
-          flex: '1 1 auto',
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          height: { md: 'calc(100dvh - var(--MainNav-height) - 16px)' },
-          maxHeight: { md: 'calc(100dvh - var(--MainNav-height) - 16px)' },
-          overflow: { md: 'auto' },
-          '@media (min-width: 900px) and (min-height: 720px)': {
-            overflowY: 'hidden',
-          },
         }}
       >
-        <Stack
-          spacing={4}
-          sx={{
-            flex: '1 1 auto',
-            minHeight: 0,
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
+        <Stack spacing={4}>
           {loading && (
             <Box display="flex" justifyContent="center" my={4}>
               <CircularProgress />
@@ -626,15 +599,8 @@ function FlightDetailsPage() {
           )}
 
           {!error && flightId && (
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                flex: { xs: '0 0 auto', md: '1 1 auto' },
-                minHeight: { md: 0 },
-              }}
-            >
-              <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 2 } }}>
+            <>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 2 } }}>
                 {/* Flight Header */}
                 <div>
                   <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
@@ -762,16 +728,7 @@ function FlightDetailsPage() {
                 </Stack>
               </Box>
 
-              <Box
-                sx={{
-                  flex: { xs: '0 0 auto', md: 1 },
-                  minHeight: { md: 0 },
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minWidth: 0,
-                }}
-              >
-                <FlightDetailsLayout
+              <FlightDetailsLayout
                   flight={displayFlight}
                   flightDocument={flightDocument}
                   stats={stats}
@@ -817,7 +774,6 @@ function FlightDetailsPage() {
                   onPairingComplete={handlePairingComplete}
                   detailsLoading={detailsLoading}
                 />
-              </Box>
 
               <Dialog
                 open={showCompleteFlightDialog}
@@ -962,7 +918,7 @@ function FlightDetailsPage() {
                   )}
                 </DialogActions>
               </Dialog>
-            </Box>
+            </>
           )}
           <UnsavedChangesDialog
             open={unsavedChangesDialogOpen}
