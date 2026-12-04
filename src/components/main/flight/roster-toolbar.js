@@ -17,7 +17,7 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
-import { TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const TOGGLE_GROUP_SX = {
   ...TOUCH_TARGET_SX,
@@ -103,7 +103,7 @@ export function RosterToolbar({
             width: { xs: '100%', md: 'auto' },
             flex: { md: '1 1 200px' },
             minWidth: { md: 160 },
-            ...TOUCH_TARGET_SX,
+            ...TOUCH_FIELD_SX,
           }}
           InputProps={{
             endAdornment: nameFilter ? (
@@ -122,7 +122,7 @@ export function RosterToolbar({
         />
 
         <FormControl
-          sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: 150 }, flexShrink: 0, ...TOUCH_TARGET_SX }}
+          sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: 150 }, flexShrink: 0, ...TOUCH_FIELD_SX }}
         >
           <InputLabel id="roster-toolbar-bus-label">Bus</InputLabel>
           <Select

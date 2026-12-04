@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { APPAREL_JACKET_SIZE_VALUES, APPAREL_SHIRT_SIZE_VALUES } from '@/constants/apparel-size-options';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -21,7 +20,6 @@ import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
@@ -410,13 +408,23 @@ const PairRowStacked = React.memo(function PairRowStacked({
   headerZIndex = 3,
   headerBackground,
 }) {
+  const theme = useTheme();
   const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
 
-  // Calculate pair background color (alternates for entire pair group)
-  const pairBg = index % 2 === 0 ? 'rgba(0, 0, 0, 0.02)' : 'transparent';
+  const rowSurface = index % 2 === 0 ? theme.palette.background.default : theme.palette.background.paper;
+  const rowHoverSurface = theme.palette.action.hover;
+  const pairRowSx = {
+    backgroundColor: rowSurface,
+    '&:hover': {
+      backgroundColor: rowHoverSurface,
+    },
+    '&:hover .roster-pinned-cell': {
+      backgroundColor: rowHoverSurface,
+    },
+  };
 
   // Display the local value if being edited, otherwise show the saved value
   const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(guardian);
@@ -678,16 +686,41 @@ const PairRowStacked = React.memo(function PairRowStacked({
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
   const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
 
+  const pinnedBodySx = (left) =>
+    stickyEnabled
+      ? {
+          position: 'sticky',
+          left,
+          zIndex: PINNED_BODY_Z_INDEX,
+          backgroundColor: rowSurface,
+        }
+      : {};
+
   const renderLeadingCells = (isPrimary) => (
     <>
-      <TableCell width={40} sx={{ borderBottom: 'none' }}>
+      <TableCell
+        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
+        sx={{
+          borderBottom: 'none',
+          ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+          ...pinnedBodySx(0),
+        }}
+      >
         {isPrimary ? (
           <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
             {open ? <CaretUpIcon /> : <CaretDownIcon />}
           </IconButton>
         ) : null}
       </TableCell>
-      <TableCell width={40} sx={{ textAlign: 'center', borderBottom: 'none' }}>
+      <TableCell
+        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
+        sx={{
+          textAlign: 'center',
+          borderBottom: 'none',
+          ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+          ...pinnedBodySx(PINNED_INDEX_LEFT_PX),
+        }}
+      >
         {isPrimary ? (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {index + 1}
@@ -701,16 +734,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
     <>
       {/* Veteran Row */}
       {showVeteranRow && (
-        <TableRow sx={{ backgroundColor: pairBg }} aria-label={veteranRowLabel}>
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
           {renderLeadingCells(true)}
           <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
-                left: PINNED_NAME_LEFT,
+                left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
-                backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
+                backgroundColor: rowSurface,
               }),
             }}
           >
@@ -724,6 +758,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 width: column.width,
                 minWidth: column.minWidth ?? column.width,
                 textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
               {renderActivityCell(column.id, veteran, pair, 'Veteran', handlers, localAssignedTo, hasCallMismatch)}
@@ -734,16 +769,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
       {/* Guardian Row (if guardian exists) - same background as veteran */}
       {guardian && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
+        <TableRow sx={pairRowSx}>
           {renderLeadingCells(!showVeteranRow)}
           <TableCell
+            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               ...(stickyEnabled && {
                 position: 'sticky',
-                left: PINNED_NAME_LEFT,
+                left: PINNED_NAME_LEFT_PX,
                 zIndex: PINNED_BODY_Z_INDEX,
-                backgroundColor: pairBg === 'transparent' ? headerBackground : pairBg,
+                backgroundColor: rowSurface,
               }),
             }}
           >
@@ -757,6 +793,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 width: column.width,
                 minWidth: column.minWidth ?? column.width,
                 textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
               {renderActivityCell(column.id, guardian, pair, 'Guardian', handlers, localAssignedTo, hasCallMismatch)}
@@ -767,7 +804,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
       {/* Add Guardian button row if no guardian */}
       {!guardian && !readOnly && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
+        <TableRow sx={pairRowSx}>
           <TableCell colSpan={1} sx={{ borderBottom: 'none' }} />
           <TableCell sx={{ borderBottom: 'none' }} />
           <TableCell sx={{ borderBottom: 'none' }}>
@@ -908,10 +945,23 @@ const PairRowStacked = React.memo(function PairRowStacked({
   );
 });
 
-const HEADER_Z_INDEX = 2;
-const PINNED_HEADER_Z_INDEX = 3;
-const PINNED_NAME_LEFT = 80;
-const PINNED_BODY_Z_INDEX = 1;
+const HEADER_Z_INDEX = 3;
+const PINNED_HEADER_Z_INDEX = 4;
+const PINNED_BODY_Z_INDEX = 3;
+/** Includes cell padding; used for horizontal sticky offsets. */
+const EXPAND_COL_WIDTH_PX = 64;
+const INDEX_COL_WIDTH_PX = 48;
+const PINNED_INDEX_LEFT_PX = EXPAND_COL_WIDTH_PX;
+const PINNED_NAME_LEFT_PX = EXPAND_COL_WIDTH_PX + INDEX_COL_WIDTH_PX;
+
+function leadingColumnBox(width) {
+  return {
+    width,
+    minWidth: width,
+    maxWidth: width,
+    boxSizing: 'border-box',
+  };
+}
 
 function RosterMobileCardList({
   pairs,
@@ -942,10 +992,11 @@ function RosterMobileCardList({
                   <Button
                     variant="outlined"
                     fullWidth
+                    aria-label={`Edit ${label}`}
                     onClick={() => onEditPair(pair)}
                     sx={{ '--Button-minHeight': '44px', ...TOUCH_TARGET_SX }}
                   >
-                    Edit {label}
+                    Edit
                   </Button>
                 ) : null}
                 {!readOnly && veteran && !guardian ? (
@@ -1011,7 +1062,11 @@ export function FlightDetailsGrid({
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <Box component="section" aria-label="Roster grid" sx={{ width: '100%' }}>
+      <Box
+        component="section"
+        aria-label="Roster grid"
+        sx={{ width: '100%', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+      >
         {isMobile ? (
           <RosterMobileCardList
             pairs={pairs}
@@ -1022,10 +1077,11 @@ export function FlightDetailsGrid({
         ) : (
           <Box
             data-scroll-container="true"
-            component={TableContainer}
             sx={{
-              overflowX: 'auto',
               width: '100%',
+              flex: 1,
+              minHeight: 0,
+              overflow: 'auto',
             }}
           >
             <Table stickyHeader>
@@ -1037,8 +1093,34 @@ export function FlightDetailsGrid({
                 sx={stickyEnabled ? { boxShadow: '0 1px 0 var(--mui-palette-divider)' } : undefined}
               >
                 <TableRow>
-                  <TableCell width={40} />
-                  <TableCell width={40} />
+                  <TableCell
+                    sx={
+                      stickyEnabled
+                        ? {
+                            ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+                            position: 'sticky',
+                            top: 0,
+                            left: 0,
+                            zIndex: PINNED_HEADER_Z_INDEX,
+                            backgroundColor: headerBackground,
+                          }
+                        : leadingColumnBox(EXPAND_COL_WIDTH_PX)
+                    }
+                  />
+                  <TableCell
+                    sx={
+                      stickyEnabled
+                        ? {
+                            ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+                            position: 'sticky',
+                            top: 0,
+                            left: PINNED_INDEX_LEFT_PX,
+                            zIndex: PINNED_HEADER_Z_INDEX,
+                            backgroundColor: headerBackground,
+                          }
+                        : leadingColumnBox(INDEX_COL_WIDTH_PX)
+                    }
+                  />
                   <TableCell
                     component="th"
                     scope="col"
@@ -1051,7 +1133,7 @@ export function FlightDetailsGrid({
                         position: 'sticky',
                         top: 0,
                         zIndex: PINNED_HEADER_Z_INDEX,
-                        left: PINNED_NAME_LEFT,
+                        left: PINNED_NAME_LEFT_PX,
                         backgroundColor: headerBackground,
                       }),
                     }}

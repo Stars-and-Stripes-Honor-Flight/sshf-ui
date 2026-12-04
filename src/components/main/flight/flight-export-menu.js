@@ -7,8 +7,9 @@ import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
 
-import { downloadFlightRosterCSV, downloadCallCenterFollowupCSV, downloadTourLeadCSV } from '@/lib/exports';
+import { downloadCallCenterFollowupCSV, downloadFlightRosterCSV, downloadTourLeadCSV } from '@/lib/exports';
 import { toast } from '@/components/core/toaster';
+import { TOUCH_ICON_BUTTON_SX } from '@/components/main/flight/roster-touch-targets';
 
 export function FlightExportMenu({ flightName, onExporting, disabled = false, stopPropagation = false }) {
   const [anchorEl, setAnchorEl] = React.useState(null);
@@ -27,23 +28,23 @@ export function FlightExportMenu({ flightName, onExporting, disabled = false, st
   const handleExportClick = async (exportType, filter, event) => {
     if (stopPropagation) event.stopPropagation();
     handleMenuClose(event);
-    
+
     try {
       setIsExporting(true);
       onExporting?.(true);
-      
+
       if (exportType === 'roster') {
         await downloadFlightRosterCSV({
           flightName: flightName,
-          filter: filter
+          filter: filter,
         });
       } else if (exportType === 'callcenter') {
         await downloadCallCenterFollowupCSV({
-          flightName: flightName
+          flightName: flightName,
         });
       } else if (exportType === 'tourlead') {
         await downloadTourLeadCSV({
-          flightName: flightName
+          flightName: flightName,
         });
       }
       toast.success('Export completed successfully');
@@ -59,38 +60,58 @@ export function FlightExportMenu({ flightName, onExporting, disabled = false, st
   return (
     <>
       <IconButton
-        size="small"
         onClick={handleMenuOpen}
         disabled={disabled || isExporting}
         title="Export flight data"
         aria-label="Export flight data"
-        sx={{ flexShrink: 0 }}
+        sx={{ flexShrink: 0, ...TOUCH_ICON_BUTTON_SX }}
       >
         <DownloadIcon size={20} />
       </IconButton>
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={(event) => { event.stopPropagation(); handleExportClick('roster', 'All', event); }}>
+      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
+        <MenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            handleExportClick('roster', 'All', event);
+          }}
+        >
           <DownloadIcon size={18} style={{ marginRight: 8 }} />
           <Typography>Export All (CSV)</Typography>
         </MenuItem>
-        <MenuItem onClick={(event) => { event.stopPropagation(); handleExportClick('roster', 'Veterans', event); }}>
+        <MenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            handleExportClick('roster', 'Veterans', event);
+          }}
+        >
           <DownloadIcon size={18} style={{ marginRight: 8 }} />
           <Typography>Export Veterans Only</Typography>
         </MenuItem>
-        <MenuItem onClick={(event) => { event.stopPropagation(); handleExportClick('roster', 'Guardians', event); }}>
+        <MenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            handleExportClick('roster', 'Guardians', event);
+          }}
+        >
           <DownloadIcon size={18} style={{ marginRight: 8 }} />
           <Typography>Export Guardians Only</Typography>
         </MenuItem>
         <MenuItem disabled sx={{ opacity: 0.5 }} />
-        <MenuItem onClick={(event) => { event.stopPropagation(); handleExportClick('callcenter', null, event); }}>
+        <MenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            handleExportClick('callcenter', null, event);
+          }}
+        >
           <DownloadIcon size={18} style={{ marginRight: 8 }} />
           <Typography>Export Call Center CSV</Typography>
         </MenuItem>
-        <MenuItem onClick={(event) => { event.stopPropagation(); handleExportClick('tourlead', null, event); }}>
+        <MenuItem
+          onClick={(event) => {
+            event.stopPropagation();
+            handleExportClick('tourlead', null, event);
+          }}
+        >
           <DownloadIcon size={18} style={{ marginRight: 8 }} />
           <Typography>Export Tour Lead CSV</Typography>
         </MenuItem>

@@ -205,12 +205,18 @@ describe('Flight Details roster toolbar (#340)', () => {
     const filters = await screen.findByRole('dialog', { name: 'Filters' });
     await user.click(within(filters).getByRole('combobox', { name: 'Crew' }));
     await user.click(await screen.findByRole('option', { name: 'Medical Team' }));
+    await user.click(within(filters).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove filter Crew: Medical Team' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gus Example' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Dana District' })).not.toBeInTheDocument();
 
-    await user.click(within(filters).getByRole('combobox', { name: 'Caller' }));
+    await user.click(within(toolbar()).getByRole('button', { name: /^Filters/ }));
+    const filtersAgain = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(filtersAgain).getByRole('combobox', { name: 'Caller' }));
     await user.click(await screen.findByRole('option', { name: 'Pat Caller' }));
+    await user.click(within(filtersAgain).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove filter Caller: Pat Caller' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
