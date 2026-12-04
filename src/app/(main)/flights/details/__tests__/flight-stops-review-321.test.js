@@ -285,7 +285,11 @@ describe('Stops card review follow-ups (issue #321)', () => {
     const user = userEvent.setup();
     await renderLoadedPage();
 
-    const complete = screen.getByRole('button', { name: 'Complete Flight' });
+    const completeMatches = screen.getAllByRole('button', { name: 'Complete Flight', hidden: true });
+    expect(completeMatches).toHaveLength(1);
+    const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+    expect(completeMatches[0].compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const complete = completeMatches[0];
     expect(complete).toBeEnabled();
 
     await expandStops(user);

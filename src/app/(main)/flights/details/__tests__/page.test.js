@@ -11,6 +11,18 @@ import { api } from '@/lib/api';
 
 import Page from '../page';
 
+/** Global actions appear once, above the section tabs, and nowhere inside a tab panel. */
+function expectSingleGlobalAction(name) {
+  const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+  const matches = screen.getAllByRole('button', { name, hidden: true });
+  expect(matches).toHaveLength(1);
+  expect(matches[0].compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  screen.getAllByRole('tabpanel', { hidden: true }).forEach((panel) => {
+    expect(within(panel).queryByRole('button', { name, hidden: true })).not.toBeInTheDocument();
+  });
+  return matches[0];
+}
+
 jest.mock('next/navigation', () => ({
   useSearchParams: () => ({
     get: (key) => (key === 'id' ? 'flight-214' : null),
@@ -814,8 +826,16 @@ describe('Flight details — fix bus mismatches', () => {
   async function openFixDialog(user) {
     render(<Page />);
     expect(await screen.findByRole('link', { name: 'Vic Alpha' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Fix Bus Mismatches' }));
-    expect(await screen.findByRole('heading', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fix Bus Mismatches', hidden: true })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
+    const fixButtons = screen.getAllByRole('button', { name: 'Fix Bus Mismatches', hidden: true });
+    expect(fixButtons).toHaveLength(1);
+    expect(within(panel).getByRole('button', { name: 'Fix Bus Mismatches' })).toBe(fixButtons[0]);
+    await user.click(fixButtons[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Fix Bus Mismatches' });
+    expect(within(dialog).getByRole('heading', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: 'Roster', hidden: true })).toBeInTheDocument();
   }
 
   test('updates each changed person through the roster bus edit and refreshes the roster', async () => {
@@ -1228,8 +1248,12 @@ describe('Flight details permission gating', () => {
     mockCan.mockImplementation(() => true);
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Export flight data' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Assignments & Bus Check' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
+    const assignments = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
+    expect(screen.getAllByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })).toHaveLength(1);
+    expect(within(assignments).getByRole('button', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
+    expectSingleGlobalAction('Export flight data');
     expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeEnabled();
   });
 
@@ -1239,7 +1263,7 @@ describe('Flight details permission gating', () => {
 
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Export flight data' })).toBeInTheDocument();
+    expectSingleGlobalAction('Export flight data');
     expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
   });
 });
@@ -1404,8 +1428,9 @@ describe('Print guardian list (issue #262)', () => {
 
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Export flight data' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: 'Flight details sections' })).toBeInTheDocument();
+    expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Export flight data', hidden: true })).not.toBeInTheDocument();
   });
 
   test('keeps Print guardian list enabled on a completed flight', async () => {
@@ -1414,7 +1439,8 @@ describe('Print guardian list (issue #262)', () => {
 
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeEnabled();
+    expect(await screen.findByRole('tablist', { name: 'Flight details sections' })).toBeInTheDocument();
+    expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
   });
 
   test('opens the print dialog from the participants actions', async () => {
@@ -1425,6 +1451,7 @@ describe('Print guardian list (issue #262)', () => {
     render(<Page />);
 
     await user.click(await screen.findByRole('button', { name: 'Print guardian list' }));
+    expectSingleGlobalAction('Print guardian list');
     expect(await screen.findByRole('dialog', { name: 'Print guardian list' })).toBeInTheDocument();
   });
 });
@@ -1463,8 +1490,8 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    const print = await screen.findByRole('button', { name: 'Print guardian list' });
-    const packet = screen.getByRole('button', { name: 'Flight packet' });
+    const print = expectSingleGlobalAction('Print guardian list');
+    const packet = expectSingleGlobalAction('Flight packet');
     expect(packet).toBeEnabled();
     expect(print.compareDocumentPosition(packet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -1475,8 +1502,9 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Flight packet' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: 'Flight details sections' })).toBeInTheDocument();
+    expectSingleGlobalAction('Print guardian list');
+    expect(screen.queryByRole('button', { name: 'Flight packet', hidden: true })).not.toBeInTheDocument();
   });
 
   test('keeps Flight packet enabled on a completed flight', async () => {
@@ -1485,7 +1513,8 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Flight packet' })).toBeEnabled();
+    expect(await screen.findByRole('tablist', { name: 'Flight details sections' })).toBeInTheDocument();
+    expect(expectSingleGlobalAction('Flight packet')).toBeEnabled();
   });
 
   test('downloads the flight packet PDF for this flight id and toasts warnings', async () => {
@@ -1500,7 +1529,7 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
+    await user.click(expectSingleGlobalAction('Flight packet'));
 
     await waitFor(() => {
       expect(api.runReport).toHaveBeenCalledWith('flight-packet', { flightId: 'flight-214' });
@@ -1520,7 +1549,7 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    const button = await screen.findByRole('button', { name: 'Flight packet' });
+    const button = expectSingleGlobalAction('Flight packet');
     await user.click(button);
 
     expect(screen.getByRole('button', { name: /preparing/i })).toBeDisabled();
@@ -1538,7 +1567,7 @@ describe('Flight packet button (issue #306)', () => {
 
     render(<Page />);
 
-    await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
+    await user.click(expectSingleGlobalAction('Flight packet'));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Could not prepare the flight packet. Please try again.');
@@ -1658,7 +1687,7 @@ describe('Completed flight roster edits (issue #286)', () => {
     expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Ops' })).toBeEnabled();
     expect(screen.queryByRole('combobox', { name: 'Sort by' })).not.toBeInTheDocument();
     expect(rosterSearch()).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
+    expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
 
     const vicRow = () => screen.getByRole('link', { name: 'Vic Done' }).closest('tr');
     const ginaRow = () => screen.getByRole('link', { name: 'Gina Done' }).closest('tr');
@@ -1725,7 +1754,7 @@ describe('Completed flight roster edits (issue #286)', () => {
     expect(await screen.findByRole('link', { name: 'Vic Done' })).toBeInTheDocument();
     const vicRow = screen.getByRole('link', { name: 'Vic Done' }).closest('tr');
     expect(within(vicRow).getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
+    expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
   });
 });
 
@@ -2058,7 +2087,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
     expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
     expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
+    expect(expectSingleGlobalAction('Print guardian list')).toBeEnabled();
   });
 
   test('shows Vet Missing Mail on the veteran row only after the guardian is trained', async () => {

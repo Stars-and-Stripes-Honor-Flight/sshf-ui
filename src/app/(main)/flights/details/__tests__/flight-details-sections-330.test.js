@@ -79,6 +79,18 @@ function expectSectionTabs() {
   return tabs;
 }
 
+/** Print, export, and complete live once, in the page header above the tabs. */
+function expectSingleGlobalAction(name) {
+  const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+  const matches = screen.getAllByRole('button', { name, hidden: true });
+  expect(matches).toHaveLength(1);
+  expect(matches[0].compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  screen.getAllByRole('tabpanel', { hidden: true }).forEach((panel) => {
+    expect(within(panel).queryByRole('button', { name, hidden: true })).not.toBeInTheDocument();
+  });
+  return matches[0];
+}
+
 describe('Flight Details sections (#330)', () => {
   test('splits the page into Roster, Assignments & Bus Check, and Exports & Actions', async () => {
     await renderLoaded(1280);
@@ -90,10 +102,13 @@ describe('Flight Details sections (#330)', () => {
 
     const roster = screen.getByRole('tabpanel', { name: 'Roster' });
     expect(within(roster).getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
-    expect(within(roster).queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
-    expect(within(roster).queryByRole('button', { name: 'Fix Bus Mismatches' })).not.toBeInTheDocument();
-    expect(within(roster).queryByRole('button', { name: 'Export flight data' })).not.toBeInTheDocument();
-    expect(within(roster).queryByRole('button', { name: 'Complete Flight' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fix Bus Mismatches', hidden: true })).not.toBeInTheDocument();
+    expect(within(roster).queryByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })).not.toBeInTheDocument();
+
+    expectSingleGlobalAction('Print guardian list');
+    expectSingleGlobalAction('Flight packet');
+    expectSingleGlobalAction('Export flight data');
+    expectSingleGlobalAction('Complete Flight');
   });
 
   test('keeps veteran, guardian, mismatch, and unpaired counts visible on every tab', async () => {
@@ -103,8 +118,14 @@ describe('Flight Details sections (#330)', () => {
     const summary = screen.getByRole('region', { name: 'Flight summary' });
     expect(within(summary).getByRole('group', { name: 'Veterans' })).toHaveTextContent('4');
     expect(within(summary).getByRole('group', { name: 'Guardians' })).toHaveTextContent('2');
-    expect(within(summary).getByRole('group', { name: 'Bus mismatches' })).toHaveTextContent('2');
     expect(within(summary).getByRole('group', { name: 'Unpaired' })).toHaveTextContent('2');
+
+    const mismatches = within(summary).queryByRole('button', { name: /Bus mismatches/ })
+      || within(summary).queryByRole('link', { name: /Bus mismatches/ });
+    expect(mismatches).toHaveTextContent('2');
+    await user.click(mismatches);
+    expect(screen.getByRole('tab', { name: 'Assignments & Bus Check' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' })).toBeVisible();
 
     await user.click(screen.getByRole('tab', { name: 'Exports & Actions' }));
 
@@ -143,24 +164,39 @@ describe('Flight Details sections (#330)', () => {
     await user.click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
     const panel = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
 
+    const addButtons = screen.getAllByRole('button', { name: 'Add Veterans from Waitlist', hidden: true });
+    expect(addButtons).toHaveLength(1);
     await user.click(within(panel).getByRole('button', { name: 'Add Veterans from Waitlist' }));
     expect(await screen.findByRole('dialog', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    await user.click(within(panel).getByRole('button', { name: 'Fix Bus Mismatches' }));
-    expect(await screen.findByRole('dialog', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
-    expect(screen.getByText(/Ned District/)).toBeInTheDocument();
+    const fixButtons = screen.getAllByRole('button', { name: 'Fix Bus Mismatches', hidden: true });
+    expect(fixButtons).toHaveLength(1);
+    expect(within(panel).getByRole('button', { name: 'Fix Bus Mismatches' })).toBe(fixButtons[0]);
+    expect(within(screen.getByRole('tabpanel', { name: 'Roster', hidden: true })).queryByRole('button', { name: 'Fix Bus Mismatches', hidden: true })).not.toBeInTheDocument();
+
+    await user.click(fixButtons[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Fix Bus Mismatches' });
+    expect(within(dialog).getByText(/Ned District/)).toBeInTheDocument();
+    const roster = screen.getByRole('tabpanel', { name: 'Roster', hidden: true });
+    expect(within(roster).getByRole('link', { name: 'Ned District', hidden: true })).toBeInTheDocument();
   });
 
-  test('keeps export and complete-flight actions on Exports & Actions', async () => {
+  test('keeps print, export, and complete flight once in the page header', async () => {
     const user = userEvent.setup();
     await renderLoaded(1280);
 
     await user.click(screen.getByRole('tab', { name: 'Exports & Actions' }));
     const panel = screen.getByRole('tabpanel', { name: 'Exports & Actions' });
 
-    expect(within(panel).getByRole('button', { name: 'Export flight data' })).toBeEnabled();
-    await user.click(within(panel).getByRole('button', { name: 'Complete Flight' }));
+    expect(within(panel).queryByRole('button', { name: 'Export flight data', hidden: true })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Complete Flight', hidden: true })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Print guardian list', hidden: true })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Flight packet', hidden: true })).not.toBeInTheDocument();
+
+    const complete = expectSingleGlobalAction('Complete Flight');
+    expect(complete).toBeEnabled();
+    await user.click(complete);
     expect(await screen.findByRole('dialog', { name: 'Complete Flight' })).toBeInTheDocument();
   });
 
