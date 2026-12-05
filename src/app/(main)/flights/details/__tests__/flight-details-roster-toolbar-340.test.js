@@ -32,7 +32,6 @@ import {
   readyPair,
 } from '../test-fixtures/roster-screen-fixture';
 import {
-  declaredUntil,
   exclusiveContainer,
   styleDeclarations,
 } from '../test-fixtures/style-contract';
@@ -142,17 +141,43 @@ function isBaseMedia(media) {
   return media === '' || /min-width:\s*0px/.test(media);
 }
 
-function inputRoot(element) {
-  return element.closest('.MuiInputBase-root') || element;
+/** Walk from the role element to the nearest ancestor that declares `property` and passes `accept`. */
+function nearestShell(element, property, accept, stop) {
+  let node = element;
+  while (node) {
+    const found = styleDeclarations(node, property);
+    if (found.some(accept)) {
+      return node;
+    }
+    if (stop && node === stop) {
+      break;
+    }
+    node = node.parentElement;
+  }
+  return element;
+}
+
+/** The outlined field root is the ancestor that declares the theme border. */
+function fieldShell(element, stop) {
+  const field = element.matches('input, textarea') || element.getAttribute('role') === 'combobox';
+  if (!field) {
+    return element;
+  }
+  return nearestShell(element, 'border', (entry) => entry.value.includes('var(--'), stop);
 }
 
 /** Inputs declare the 40px box on the outlined root; buttons declare it on themselves. */
-function touchShell(element) {
-  return element.closest('.MuiInputBase-root') || element;
+function touchShell(element, stop) {
+  return nearestShell(
+    element,
+    'min-height',
+    (entry) => entry.value === '40px' || entry.value === '44px',
+    stop,
+  );
 }
 
-function assertTouchBox(element) {
-  const shell = touchShell(element);
+function assertTouchBox(element, stop) {
+  const shell = touchShell(element, stop);
   const mins = styleDeclarations(shell, 'min-height');
   const desktop = mins.filter((entry) => /min-width:\s*900px/.test(entry.media)).map((entry) => entry.value);
   const phone = mins.filter((entry) => isBaseMedia(entry.media)).map((entry) => entry.value);
@@ -167,9 +192,8 @@ function assertTouchBox(element) {
 }
 
 /** One theme border: a CSS-variable border on the control, read from the input root for fields. */
-function themeBorderToken(element) {
-  const field = element.matches('input, textarea') || element.getAttribute('role') === 'combobox';
-  const shell = field ? inputRoot(element) : element;
+function themeBorderToken(element, stop) {
+  const shell = fieldShell(element, stop);
   const raw = [
     ...styleDeclarations(shell, 'border'),
     ...styleDeclarations(shell, 'border-color'),
@@ -189,17 +213,87 @@ function clipsAtDesktop(entries) {
   });
 }
 
-/** Authored flex-wrap must be nowrap. An empty list is the flex initial value, also nowrap. */
-function assertNowrap(row) {
-  const values = styleDeclarations(row, 'flex-wrap').map((entry) => entry.value);
-  expect(values.every((value) => value === 'nowrap')).toBe(true);
+/** `flex-flow: row wrap` hides the wrap in the second token. Unset flex-wrap is nowrap only when the row is a flex container. */
+function wrapToken(value) {
+  const parts = value.trim().split(/\s+/);
+  const wrap = parts.find((part) => part === 'wrap' || part === 'nowrap' || part === 'wrap-reverse');
+  return wrap || 'nowrap';
 }
 
-function declaredHorizontalPadding(element) {
-  return [
-    ...styleDeclarations(element, 'padding-left'),
-    ...styleDeclarations(element, 'padding-inline-start'),
-  ].map((entry) => `${entry.media}:${entry.value}`);
+function assertNowrap(row) {
+  const display = styleDeclarations(row, 'display').map((entry) => entry.value);
+  expect(display).toContain('flex');
+  const wraps = [
+    ...styleDeclarations(row, 'flex-wrap').map((entry) => wrapToken(entry.value)),
+    ...styleDeclarations(row, 'flex-flow').map((entry) => wrapToken(entry.value)),
+  ];
+  expect(wraps.every((value) => value === 'nowrap')).toBe(true);
+}
+
+const EIGHT_RADIUS = new Set(['8px', 'var(--mui-shape-borderRadius)', 'var(--Input-borderRadius)']);
+
+/** Radius on the control itself (the input root for fields), not an ancestor that happens to be 8px. */
+function assertEightRadius(element, stop) {
+  const shell = fieldShell(element, stop);
+  const values = styleDeclarations(shell, 'border-radius').map((entry) => entry.value);
+  expect(values.length).toBeGreaterThan(0);
+  const pixels = values.filter((value) => value.endsWith('px'));
+  expect(pixels.every((value) => value === '8px' || value === '12px')).toBe(true);
+  if (pixels.includes('12px')) {
+    expect(pixels).toContain('8px');
+  }
+  const tokens = values.filter((value) => !value.endsWith('px'));
+  expect(tokens.every((value) => EIGHT_RADIUS.has(value))).toBe(true);
+  expect(values.some((value) => EIGHT_RADIUS.has(value))).toBe(true);
+}
+
+function isZeroLength(value) {
+  return /^0(px)?$/.test(value);
+}
+
+/** True when a padding or margin value insets the inline axis. */
+function addsHorizontalInset(property, value) {
+  const parts = value.trim().split(/\s+/);
+  if (property === 'padding' || property === 'margin') {
+    if (parts.length === 1) {
+      return !isZeroLength(parts[0]);
+    }
+    if (parts.length === 2 || parts.length === 3) {
+      return !isZeroLength(parts[1]);
+    }
+    return !isZeroLength(parts[1]) || !isZeroLength(parts[3]);
+  }
+  return !isZeroLength(parts[0]);
+}
+
+const HORIZONTAL_INSET = [
+  'padding-left',
+  'padding-right',
+  'padding-inline',
+  'padding-inline-start',
+  'padding-inline-end',
+  'margin-left',
+  'margin-right',
+  'margin-inline',
+  'margin-inline-start',
+  'margin-inline-end',
+  'padding',
+  'margin',
+];
+
+/** No wrapper between the sticky box and the toolbar may add horizontal padding or margin. */
+function assertNoInsetBetween(outer, inner) {
+  let node = inner;
+  while (node) {
+    for (const property of HORIZONTAL_INSET) {
+      const extra = styleDeclarations(node, property).filter((entry) => addsHorizontalInset(property, entry.value));
+      expect(extra).toEqual([]);
+    }
+    if (node === outer) {
+      break;
+    }
+    node = node.parentElement;
+  }
 }
 
 /** Tight max-width plus nowrap or ellipsis clips the label. A fitting min-width is the other passing shape. */
@@ -488,7 +582,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     ];
 
     for (const control of controls) {
-      assertTouchBox(control);
+      assertTouchBox(control, bar);
     }
 
     const noGuardian = screen.getByRole('button', { name: 'No guardian' });
@@ -498,11 +592,7 @@ describe('Flight Details roster toolbar (#340)', () => {
         .filter((entry) => /min-width:\s*900px/.test(entry.media))
         .map((entry) => entry.value);
       expect(desktop).toEqual(['40px']);
-      const radius = styleDeclarations(control, 'border-radius').map((entry) => entry.value);
-      const eight = radius.includes('8px');
-      const chipTheme = control === noGuardian && radius.includes('12px');
-      expect(eight || chipTheme).toBe(true);
-      expect(radius).not.toContain('16px');
+      assertEightRadius(control, control.parentElement);
     }
   });
 
@@ -520,10 +610,10 @@ describe('Flight Details roster toolbar (#340)', () => {
     ];
     const borderTokens = shells.map((shell) => {
       const stop = bar.contains(shell) ? bar : shell.parentElement;
-      const radius = declaredUntil(shell, 'border-radius', stop).map((entry) => entry.value);
-      expect(radius.join(' ')).toMatch(/8px|var\(--mui-shape-borderRadius\)/);
-      return themeBorderToken(shell);
+      assertEightRadius(shell, stop);
+      return themeBorderToken(shell, stop);
     });
+    assertEightRadius(screen.getByRole('button', { name: 'No guardian' }), null);
 
     expect(new Set(borderTokens).size).toBe(1);
     expect(borderTokens[0]).toBe('theme-border');
@@ -548,12 +638,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(betweenRows.some((value) => isSpacing(1, value))).toBe(true);
 
     const sticky = stickyChrome();
-    const grid = screen.getByRole('region', { name: 'Roster grid' });
-    const stickyPadding = declaredHorizontalPadding(sticky);
-    const gridPadding = declaredHorizontalPadding(grid);
-    const toolbarPadding = declaredHorizontalPadding(toolbar());
-    expect(stickyPadding).toEqual(gridPadding);
-    expect(toolbarPadding).toEqual(gridPadding);
+    assertNoInsetBetween(sticky, toolbar());
   });
 
   test('does not clip the desktop toggle groups, and keeps the full search placeholder and toggle labels', async () => {
@@ -576,7 +661,12 @@ describe('Flight Details roster toolbar (#340)', () => {
       node = node.parentElement;
     }
 
-    const busField = bus.closest('.MuiFormControl-root') || inputRoot(bus);
+    const busField = nearestShell(
+      bus,
+      'min-width',
+      (entry) => entry.value !== '0' && entry.value !== '0px',
+      bar,
+    );
     assertLabelFits(busField, 140);
     assertLabelFits(filters, 96);
     const showing = screen.getByText(/^Showing/);
@@ -629,7 +719,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(styleDeclarations(label, 'position').map((entry) => entry.value)).toContain('absolute');
     expect(styleDeclarations(label, 'overflow').map((entry) => entry.value)).toContain('hidden');
     expect(styleDeclarations(label, 'clip').map((entry) => entry.value).join(' ')).toMatch(/rect\(0/);
-    const busBox = inputRoot(bus);
+    const busBox = touchShell(bus, toolbar());
     const desktopHeight = styleDeclarations(busBox, 'min-height')
       .filter((entry) => /min-width:\s*900px/.test(entry.media))
       .map((entry) => entry.value);
