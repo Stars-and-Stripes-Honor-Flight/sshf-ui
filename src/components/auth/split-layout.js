@@ -7,7 +7,7 @@ import Image from 'next/image';
 
 export function SplitLayout({ children }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 800px' }, minHeight: '100%' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 800px' }, minHeight: '100vh' }}>
       <Box
         sx={{
           alignItems: 'center',

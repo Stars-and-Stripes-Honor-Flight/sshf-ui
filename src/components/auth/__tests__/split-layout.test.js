@@ -13,7 +13,7 @@ describe('SplitLayout', () => {
     );
 
     const content = screen.getByText('Sign-in content');
-    const layout = content.parentElement?.parentElement?.parentElement;
+    const layout = content.parentElement?.parentElement?.parentElement?.parentElement;
     expect(layout).toBeInTheDocument();
     expect(layout).toHaveStyle({ minHeight: '100vh' });
   });

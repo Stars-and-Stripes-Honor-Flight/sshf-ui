@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import RouterLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { alpha } from '@mui/material/styles';
@@ -73,15 +72,9 @@ export function SignInForm() {
 
   return (
     <Stack spacing={4}>
-      <div>
-        <Box 
-          component={RouterLink} 
-          href={paths.main.search.list} 
-          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <DynamicLogo colorDark="light" colorLight="dark" height={200} width={200} />
-        </Box>
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <DynamicLogo colorDark="light" colorLight="dark" height={96} width={96} />
+      </Box>
       <Stack spacing={3}>
         {environmentBanner?.show && (
           <Box

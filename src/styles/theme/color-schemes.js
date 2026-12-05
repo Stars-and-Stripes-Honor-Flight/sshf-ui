@@ -62,10 +62,10 @@ const primarySchemes = {
   honorFlightBlue: {
     dark: {
       ...honorFlightBlue,
-      light: honorFlightBlue[300],
-      main: honorFlightBlue[400],
-      dark: honorFlightBlue[500],
-      contrastText: 'var(--mui-palette-common-black)',
+      light: honorFlightBlue[500],
+      main: honorFlightBlue[600],
+      dark: honorFlightBlue[700],
+      contrastText: 'var(--mui-palette-common-white)',
       activated: 'rgba(var(--mui-palette-primary-mainChannel) / var(--mui-palette-action-activatedOpacity))',
       hovered: 'rgba(var(--mui-palette-primary-mainChannel) / var(--mui-palette-action-hoverOpacity))',
       selected: 'rgba(var(--mui-palette-primary-mainChannel) / var(--mui-palette-action-selectedOpacity))',
