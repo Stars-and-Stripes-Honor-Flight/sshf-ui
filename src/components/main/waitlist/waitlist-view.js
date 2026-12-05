@@ -26,6 +26,25 @@ import { EmptyState } from '@/components/core/empty-state';
 
 const DEFAULT_PAGE_SIZE = 100;
 
+const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
+  actions: {
+    previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+    nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+  },
+};
+
+function WaitlistTablePagination({ isMobile, ...tablePaginationProps }) {
+  return (
+    <Box sx={{ p: isMobile ? 1 : 0 }}>
+      <TablePagination
+        component="div"
+        slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS}
+        {...tablePaginationProps}
+      />
+    </Box>
+  );
+}
+
 function parseWaitlistPage(pageParam) {
   if (pageParam == null || pageParam === '') {
     return 0;
@@ -121,6 +140,18 @@ export function WaitlistView() {
     loadWaitlist();
   }, [loadWaitlist]);
 
+  const showPagination = !isLoading && !error && (entries.length > 0 || currentPage > 0);
+
+  const tablePaginationProps = {
+    count: totalRows,
+    onPageChange: handlePageChange,
+    onRowsPerPageChange: handleRowsPerPageChange,
+    page: currentPage,
+    rowsPerPage: DEFAULT_PAGE_SIZE,
+    rowsPerPageOptions: [DEFAULT_PAGE_SIZE],
+    labelDisplayedRows: ({ from, to }) => `${from}–${to}`,
+  };
+
   return (
     <Stack spacing={2}>
       <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -131,6 +162,10 @@ export function WaitlistView() {
           ) : null}
         </Stack>
       </Box>
+
+      {showPagination ? (
+        <WaitlistTablePagination isMobile={isMobile} {...tablePaginationProps} />
+      ) : null}
 
       {error ? (
         <Box sx={{ p: 2 }}>
@@ -201,19 +236,8 @@ export function WaitlistView() {
         </>
       )}
 
-      {!isLoading && !error && (entries.length > 0 || currentPage > 0) ? (
-        <Box sx={{ p: isMobile ? 1 : 0 }}>
-          <TablePagination
-            component="div"
-            count={totalRows}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-            page={currentPage}
-            rowsPerPage={DEFAULT_PAGE_SIZE}
-            rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
-            labelDisplayedRows={({ from, to }) => `${from}–${to}`}
-          />
-        </Box>
+      {showPagination ? (
+        <WaitlistTablePagination isMobile={isMobile} {...tablePaginationProps} />
       ) : null}
     </Stack>
   );
