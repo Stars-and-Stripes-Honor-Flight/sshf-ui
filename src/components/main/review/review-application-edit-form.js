@@ -341,18 +341,24 @@ export function ReviewApplicationEditForm({
     ? paths.main.veterans.details(application._id)
     : paths.main.guardians.details(application._id);
 
-  const persistApplication = (updated) => {
-    setApplication(updated);
-    reset(applicationToFormDefaults(updated));
-    onApplicationUpdated?.(updated);
-  };
+  const persistApplication = React.useCallback(
+    (updated) => {
+      setApplication(updated);
+      reset(applicationToFormDefaults(updated));
+      onApplicationUpdated?.(updated);
+    },
+    [reset, onApplicationUpdated]
+  );
 
-  const saveFormValues = async (formValues) => {
-    const payload = prepareReviewApplicationPayload(application, formValues);
-    const updated = await api.updateReviewApplication(application._id, payload);
-    persistApplication(updated);
-    return updated;
-  };
+  const saveFormValues = React.useCallback(
+    async (formValues) => {
+      const payload = prepareReviewApplicationPayload(application, formValues);
+      const updated = await api.updateReviewApplication(application._id, payload);
+      persistApplication(updated);
+      return updated;
+    },
+    [application, persistApplication]
+  );
 
   const focusFirstField = React.useCallback(
     (fieldPath) => {
@@ -504,7 +510,10 @@ export function ReviewApplicationEditForm({
       setUnsavedDialogDisableRestoreFocus(true);
       setUnsavedCorrectionsOpen(false);
       setPendingStatus(null);
-      setValidationSummary(null);
+      const invalidPaths = collectErrorFieldPaths(formErrors);
+      setValidationSummary(
+        invalidPaths.length > 1 ? formatSaveValidationSummary(formErrors) : null
+      );
       setBanner(null);
     }
   );
@@ -987,7 +996,7 @@ export function ReviewApplicationEditForm({
                     render={({ field }) => (
                       <LabeledOutlinedField
                         name="emerg_contact.address.email"
-                        label="Email"
+                        label="Emergency contact email"
                         field={field}
                         error={errors.emerg_contact?.address?.email}
                       />
