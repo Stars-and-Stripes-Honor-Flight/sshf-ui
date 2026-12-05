@@ -301,20 +301,22 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
   });
 
-  test('edits veteran bus and seat, and guardian bus and seat', async () => {
+  test('edits veteran bus and seat, and shows the guardian bus as read-only text', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ada Example');
     const view = within(sheet);
+    const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
 
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Green');
     expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('1A');
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Green');
+    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(guardianSection).getByText('Alpha Green')).toBeInTheDocument();
+    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
     expect(view.getByRole('textbox', { name: 'Guardian Seat' })).toHaveValue('1B');
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
   });
 
-  test('edits Waiver and See Medical from the Training view', async () => {
+  test('edits Waiver and See medical from the Training view', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
@@ -323,7 +325,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const view = within(title.closest('[aria-modal="true"]'));
 
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
-    expect(view.getByRole('checkbox', { name: 'See Medical' })).not.toBeChecked();
+    expect(view.getByRole('checkbox', { name: 'See medical' })).not.toBeChecked();
   });
 
   test('leaves guardian fields out when the veteran has no guardian', async () => {
@@ -336,7 +338,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toBeInTheDocument();
     expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
     expect(view.queryByRole('textbox', { name: 'Guardian Seat' })).not.toBeInTheDocument();
-    expect(view.queryByRole('checkbox', { name: 'See Medical' })).not.toBeInTheDocument();
+    expect(view.queryByRole('checkbox', { name: 'See medical' })).not.toBeInTheDocument();
     expect(view.queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
     expect(view.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
   });
@@ -354,49 +356,48 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(screen.getAllByRole('option')).toHaveLength(BUS_CHOICES.length);
   });
 
-  test('copies the veteran bus onto the guardian and still allows a separate guardian bus', async () => {
+  test('writes the guardian bus when the veteran bus changes, without a guardian bus editor', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ada Example');
     const view = within(sheet);
+    const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
+
+    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
 
     await user.click(view.getByRole('combobox', { name: 'Veteran Bus' }));
     await user.click(screen.getByRole('option', { name: 'Alpha Red' }));
-
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
-    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
-
-    await user.click(view.getByRole('combobox', { name: 'Guardian Bus' }));
-    await user.click(screen.getByRole('option', { name: 'Alpha White' }));
-
-    const alert = view.getByRole('alert');
-    expect(alert).toHaveTextContent('Bus mismatch');
-    await user.click(within(alert).getByRole('button', { name: "Use veteran's bus" }));
-
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
     expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
-    expect(screen.getByRole('heading', { name: 'Edit Ada Example' })).toBeInTheDocument();
+
+    await user.click(view.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(api.updateVeteran).toHaveBeenCalledWith(
+        'vet-ada',
+        expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
+      );
+    });
+    expect(api.updateGuardian).toHaveBeenCalledWith(
+      'grd-gus',
+      expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
+    );
   });
 
-  test('shows a bus mismatch alert when the pair opens already mismatched', async () => {
+  test('shows a mismatched guardian bus as read-only text', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ned District');
     const view = within(sheet);
+    const guardianSection = view.getByText(/guardian · dana district/i).closest('section');
 
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha White');
+    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(guardianSection).getByText('Alpha White')).toBeInTheDocument();
+    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
     const alert = view.getByRole('alert');
     expect(alert).toHaveTextContent('Bus mismatch');
-    await user.click(within(alert).getByRole('button', { name: "Use veteran's bus" }));
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.queryByText('Bus mismatch')).not.toBeInTheDocument();
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
-    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(hasFortyFourMinHeight(within(alert).getByRole('button', { name: "Use veteran's bus" }))).toBe(true);
   });
 
   test('keeps Cancel and Save in a sticky full-width footer with safe-area padding', async () => {
@@ -507,7 +508,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
     await user.clear(middle);
     await user.type(middle, 'Lee');
-    await user.click(view.getByRole('checkbox', { name: 'See Medical' }));
+    await user.click(view.getByRole('checkbox', { name: 'See medical' }));
 
     api.updateGuardian.mockImplementation(async (id, payload) => {
       const person = mockRoster.details.pairs
@@ -522,19 +523,19 @@ describe('Flight Details mobile roster editing (#362)', () => {
     await user.click(view.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Failed to update See Medical');
+      expect(toast.error).toHaveBeenCalledWith('Failed to update See medical');
     });
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/see doc/i));
     expect(screen.getByRole('heading', { name: 'Edit Gus Example' })).toBeInTheDocument();
     expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toHaveValue('Lee');
-    expect(view.getByRole('checkbox', { name: 'See Medical' })).toBeChecked();
+    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeChecked();
     expect(api.updateGuardian).toHaveBeenCalledWith(
       'grd-gus',
       expect.objectContaining({ name: expect.objectContaining({ middle: 'Lee' }) })
     );
     expect(api.updateGuardianTrainingSeeDoc).toHaveBeenCalledWith('grd-gus', true);
 
-    await user.click(view.getByRole('checkbox', { name: 'See Medical' }));
+    await user.click(view.getByRole('checkbox', { name: 'See medical' }));
     expect(view.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     await user.clear(view.getByRole('textbox', { name: 'Guardian Middle name' }));
@@ -568,7 +569,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('checkbox', { name: 'Training complete' })).toBeDisabled();
     expect(view.getByRole('textbox', { name: 'Training notes' })).toBeDisabled();
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
-    expect(view.getByRole('checkbox', { name: 'See Medical' })).toBeDisabled();
+    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Close' })).toBeDisabled();
 

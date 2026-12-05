@@ -241,12 +241,15 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const veteranSeat = view.getByRole('textbox', { name: 'Veteran Seat' });
     const veteranBus = view.getByRole('combobox', { name: 'Veteran Bus' });
     const guardianSeat = view.getByRole('textbox', { name: 'Guardian Seat' });
-    const guardianBus = view.getByRole('combobox', { name: 'Guardian Bus' });
-    expectOrder([veteranSeat, veteranBus, guardianSeat, guardianBus]);
+    const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
+    expectOrder([veteranSeat, veteranBus, guardianSeat]);
+    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(guardianSection).getByText('Alpha Green')).toBeInTheDocument();
+    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
 
     expect(view.queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
-    expect(view.queryByRole('checkbox', { name: 'See Medical' })).not.toBeInTheDocument();
-    expect(view.queryByRole('checkbox', { name: 'Mail received' })).not.toBeInTheDocument();
+    expect(view.queryByRole('checkbox', { name: 'See medical' })).not.toBeInTheDocument();
+    expect(view.queryByRole('checkbox', { name: 'Mail call received' })).not.toBeInTheDocument();
     expect(view.queryByRole('combobox', { name: 'Veteran Shirt size' })).not.toBeInTheDocument();
   });
 
@@ -262,6 +265,8 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const assigned = view.getByRole('textbox', { name: 'Assigned to' });
     expect(assigned).toHaveValue('Pat Caller');
     expect(view.queryByRole('textbox', { name: 'Guardian Assigned to' })).not.toBeInTheDocument();
+    expect(view.queryByRole('alert')).not.toBeInTheDocument();
+    expect(view.queryByText(/Sync guardian to veteran/i)).not.toBeInTheDocument();
     const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
     expect(within(guardianSection).getByText(/Pat Caller/)).toBeInTheDocument();
     expect(view.queryByRole('checkbox', { name: 'Confirmed' })).not.toBeInTheDocument();
@@ -283,6 +288,36 @@ describe('mobile roster sheet follows the active view (#362)', () => {
       expect.objectContaining({ call: expect.objectContaining({ assigned_to: 'Sam Caller' }) })
     );
     expect(api.updateVeteran.mock.invocationCallOrder[0]).toBeLessThan(api.updateGuardian.mock.invocationCallOrder[0]);
+  });
+
+  test('syncs a mismatched guardian caller from an alert, outside the field map', async () => {
+    const user = userEvent.setup();
+    const ada = mockRoster.details.pairs.find((pair) => pair.people.some((person) => person.id === 'vet-ada'));
+    ada.people.find((person) => person.type === 'Guardian').assigned_to = 'Riley Caller';
+    await renderRoster();
+    await chooseView(user, 'Caller');
+    const sheet = await openEdit(user, 'Ada Example');
+    const view = within(sheet);
+
+    const alert = view.getByRole('alert');
+    expect(alert).toHaveTextContent('Sync guardian to veteran');
+    expect(alert).toHaveClass('MuiAlert-standardWarning');
+    const sync = within(alert).getByRole('button', { name: /sync/i });
+    expect(sync).toHaveClass('MuiButton-outlined');
+    expect(hasFortyFourMinHeight(sync)).toBe(true);
+    expect(view.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await user.click(sync);
+    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await user.click(view.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(api.updateGuardian).toHaveBeenCalledWith(
+        'grd-gus',
+        expect.objectContaining({ call: expect.objectContaining({ assigned_to: 'Pat Caller' }) })
+      );
+    });
+    expect(api.updateVeteran).not.toHaveBeenCalled();
   });
 
   test('hides Edit on the Medical view', async () => {
@@ -329,6 +364,22 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(api.updateGuardianApparelNotes).not.toHaveBeenCalled();
   });
 
+  test('shows a stored apparel size that is not in the option list', async () => {
+    const user = userEvent.setup();
+    const ada = mockRoster.details.pairs.find((pair) => pair.people.some((person) => person.id === 'vet-ada'));
+    ada.people.find((person) => person.type === 'Veteran').apparel_shirt_size = 'XXL';
+    ada.people.find((person) => person.type === 'Guardian').apparel_jacket_size = 'XXL';
+    await renderRoster();
+    await chooseView(user, 'Apparel');
+    const sheet = await openEdit(user, 'Ada Example');
+    const view = within(sheet);
+
+    expect(view.getByRole('combobox', { name: 'Veteran Shirt size' })).toHaveTextContent('XXL');
+    expect(view.getByRole('combobox', { name: 'Guardian Jacket size' })).toHaveTextContent('XXL');
+    await user.click(view.getByRole('combobox', { name: 'Veteran Shirt size' }));
+    expect(screen.getByRole('option', { name: 'XXL' })).toBeInTheDocument();
+  });
+
   test('lays out Training fields in desktop column order for both people', async () => {
     const user = userEvent.setup();
     await renderRoster();
@@ -341,18 +392,18 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expectOrder([
       view.getByRole('textbox', { name: 'Veteran Middle name' }),
       view.getByRole('textbox', { name: 'Veteran Mobile phone' }),
-      view.getByRole('checkbox', { name: 'Mail received' }),
-      view.getByRole('checkbox', { name: 'Mail adoption' }),
+      view.getByRole('checkbox', { name: 'Mail call received' }),
+      view.getByRole('checkbox', { name: 'Mail call adoption' }),
       view.getByRole('textbox', { name: 'Guardian Middle name' }),
       view.getByRole('textbox', { name: 'Guardian Mobile phone' }),
       view.getByRole('checkbox', { name: 'Training complete' }),
       view.getByRole('textbox', { name: 'Training notes' }),
       view.getByRole('checkbox', { name: 'Waiver' }),
-      view.getByRole('checkbox', { name: 'See Medical' }),
+      view.getByRole('checkbox', { name: 'See medical' }),
     ]);
     expect(view.queryByRole('textbox', { name: 'DOB' })).not.toBeInTheDocument();
     expect(view.getByText(/Training type/)).toBeInTheDocument();
-    expect(view.getByText('See Medical')).toBeInTheDocument();
+    expect(view.getByText('See medical')).toBeInTheDocument();
   });
 
   test('with Guardians focus, edits the guardian and still edits an unpaired veteran', async () => {
@@ -386,8 +437,8 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(view.getByText('Mail Call view')).toBeInTheDocument();
     expect(view.getByText(/veteran · ned district/i)).toBeInTheDocument();
     expect(view.queryByText(/guardian ·/i)).not.toBeInTheDocument();
-    expect(view.getByRole('checkbox', { name: 'Mail received' })).toBeChecked();
-    expect(view.getByRole('checkbox', { name: 'Mail adoption' })).not.toBeChecked();
+    expect(view.getByRole('checkbox', { name: 'Mail call received' })).toBeChecked();
+    expect(view.getByRole('checkbox', { name: 'Mail call adoption' })).not.toBeChecked();
     const notes = view.getByRole('textbox', { name: 'Mail call notes' });
     await user.type(notes, 'Left at the desk');
     await user.click(view.getByRole('button', { name: 'Save' }));
@@ -435,21 +486,30 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(within(mail).queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
   });
 
-  test('still fills the guardian bus from the veteran bus', async () => {
+  test('still writes the guardian bus when the veteran bus changes', async () => {
     const user = userEvent.setup();
     await renderRoster();
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
     expect(view.getByText('Ops view')).toBeInTheDocument();
+    const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
 
+    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
     await user.click(view.getByRole('combobox', { name: 'Veteran Bus' }));
     await user.click(screen.getByRole('option', { name: 'Alpha Red' }));
-    expect(view.getByRole('combobox', { name: 'Guardian Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.getByText("Matches veteran's bus")).toBeInTheDocument();
+    await user.click(view.getByRole('button', { name: 'Save' }));
 
-    await user.click(view.getByRole('combobox', { name: 'Guardian Bus' }));
-    await user.click(screen.getByRole('option', { name: 'Alpha White' }));
-    expect(view.getByText('Bus mismatch')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.updateVeteran).toHaveBeenCalledWith(
+        'vet-ada',
+        expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
+      );
+    });
+    expect(api.updateGuardian).toHaveBeenCalledWith(
+      'grd-gus',
+      expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
+    );
   });
 
   test.each([
@@ -589,11 +649,11 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const user = userEvent.setup();
     await renderRoster();
     const views = [
-      ['Ops', 'Ada Example', [['textbox', 'Veteran Seat'], ['combobox', 'Veteran Bus'], ['textbox', 'Guardian Seat'], ['combobox', 'Guardian Bus']]],
+      ['Ops', 'Ada Example', [['textbox', 'Veteran Seat'], ['combobox', 'Veteran Bus'], ['textbox', 'Guardian Seat']]],
       ['Caller', 'Ada Example', [['textbox', 'Assigned to']]],
       ['Apparel', 'Ada Example', [['combobox', 'Veteran Shirt size'], ['combobox', 'Guardian Jacket size']]],
-      ['Training', 'Ada Example', [['textbox', 'Guardian Middle name'], ['checkbox', 'See Medical']]],
-      ['Mail Call', 'Ned District', [['checkbox', 'Mail received'], ['textbox', 'Mail call notes']]],
+      ['Training', 'Ada Example', [['textbox', 'Guardian Middle name'], ['checkbox', 'See medical']]],
+      ['Mail Call', 'Ned District', [['checkbox', 'Mail call received'], ['textbox', 'Mail call notes']]],
     ];
 
     for (const [viewName, person, controls] of views) {
@@ -603,6 +663,9 @@ describe('mobile roster sheet follows the active view (#362)', () => {
       const title = await screen.findByRole('heading', { name: editName });
       const sheet = title.closest('[aria-modal="true"]');
       const view = within(sheet);
+      if (viewName === 'Ops') {
+        expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+      }
       for (const [role, name] of controls) {
         expect(hasFortyFourMinHeight(view.getByRole(role, { name }))).toBe(true);
       }

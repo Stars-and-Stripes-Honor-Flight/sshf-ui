@@ -76,7 +76,9 @@ describe('roster sheet field map (#362)', () => {
     expect(fields.seat.Guardian.toPayload('9Z')).toEqual(PAYLOADS.seat);
     expect(fields.bus.Veteran.toPayload('Alpha1')).toEqual(PAYLOADS.bus);
     expect(fields.bus.Veteran.cascadeToGuardian).toBe(true);
-    expect(fields.bus.Guardian.toPayload('Alpha2')).toEqual({ flight: { bus: 'Alpha2' } });
+    expect(fields.bus.Veteran.kind).toBe('bus');
+    // Guardian bus matches the desktop read-only chip. Caller sync stays outside this map.
+    expect(fields.bus.Guardian.kind).toBe('readonly');
     expect(fields.assigned_to.Veteran.toPayload('Sam Caller')).toEqual(PAYLOADS.assigned_to);
     expect(fields.assigned_to.Veteran.cascadeToGuardian).toBe(true);
     expect(fields.assigned_to.Guardian).toBeUndefined();
@@ -90,11 +92,20 @@ describe('roster sheet field map (#362)', () => {
     expect(fields.training_notes.Veteran.toPayload(true)).toEqual(PAYLOADS.mail_call_adopt);
     expect(fields.training_notes.Guardian.toPayload('Finished the Oct 1 session')).toEqual(PAYLOADS.training_notes);
     expect(fields.flight_waiver.Guardian.toPayload(false)).toEqual(PAYLOADS.flight_waiver);
-    expect(fields.flight_training_see_doc.Guardian.label).toBe('See Medical');
     expect(fields.flight_training_see_doc.Guardian.toPayload(true)).toEqual(PAYLOADS.flight_training_see_doc);
     expect(fields.mail_call_received.Veteran.toPayload(false)).toEqual(PAYLOADS.mail_call_received);
     expect(fields.mail_call_adopt.Veteran.toPayload(true)).toEqual(PAYLOADS.mail_call_adopt);
     expect(fields.mail_call_notes.Veteran.toPayload('Left at the desk')).toEqual(PAYLOADS.mail_call_notes);
     expect(fields.mail_call_notes.Guardian).toBeUndefined();
+  });
+
+  test('uses the desktop wording for mail call and see medical labels', async () => {
+    const mod = await loadSheetFields();
+    const fields = mod.ROSTER_EDIT_FIELDS;
+    expect(fields.training.Veteran.label).toBe('Mail call received');
+    expect(fields.mail_call_received.Veteran.label).toBe('Mail call received');
+    expect(fields.training_notes.Veteran.label).toBe('Mail call adoption');
+    expect(fields.mail_call_adopt.Veteran.label).toBe('Mail call adoption');
+    expect(fields.flight_training_see_doc.Guardian.label).toBe('See medical');
   });
 });
