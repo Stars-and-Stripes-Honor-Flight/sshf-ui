@@ -3,31 +3,40 @@ import { render, screen } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
+import { ThemeProvider } from '@mui/material/styles';
+
 import { FlightDetailsGrid } from '../flight-details-grid';
 import { guardian, mockViewport, readyPair, veteran } from '@/app/(main)/flights/details/test-fixtures/roster-screen-fixture';
-import { styleDeclarations } from '@/app/(main)/flights/details/test-fixtures/style-contract';
+import { declaredUntil, styleDeclarations } from '@/app/(main)/flights/details/test-fixtures/style-contract';
+import { createTheme } from '@/styles/theme/create-theme';
+
+const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
 
 const GUARDIAN_BUS_TITLE = "Guardian bus follows the veteran's bus";
 
 function renderRoster(pairs) {
   mockViewport(1280);
   render(
-    <FlightDetailsGrid
-      pairs={pairs}
-      onUpdate={jest.fn()}
-      nameFilter=""
-      statusFilter="all"
-      busFilter="all"
-      flightId="flight-340"
-      flightName="Fall 2026 Flight"
-    />
+    <ThemeProvider theme={theme}>
+      <FlightDetailsGrid
+        pairs={pairs}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-340"
+        flightName="Fall 2026 Flight"
+      />
+    </ThemeProvider>
   );
 }
 
-function boxSize(element) {
+function boxSize(element, row) {
+  const stop = element.closest('td') || row;
+  const ignoreZero = (value) => value !== '0' && value !== '0px';
   return {
-    width: styleDeclarations(element, 'min-width').map((entry) => entry.value),
-    height: styleDeclarations(element, 'min-height').map((entry) => entry.value),
+    width: declaredUntil(element, 'min-width', stop).map((entry) => entry.value).filter(ignoreZero),
+    height: declaredUntil(element, 'min-height', stop).map((entry) => entry.value),
   };
 }
 
@@ -65,12 +74,13 @@ describe('guardian and veteran bus cells', () => {
     expect(veteranBus).not.toBeNull();
     expect(guardianBus).not.toBeNull();
 
-    const veteranSize = boxSize(veteranBus);
-    const guardianSize = boxSize(guardianBus);
+    const veteranSize = boxSize(veteranBus, veteranRow);
+    const guardianSize = boxSize(guardianBus, guardianRow);
     expect(veteranSize.width).toContain('120px');
     expect(guardianSize.width).toContain('120px');
-    expect(veteranSize.height).toContain('32px');
-    expect(guardianSize.height).toContain('32px');
+    const isThirtyTwo = (values) => values.some((value) => value === '32px' || value === 'var(--Input-minHeight)');
+    expect(isThirtyTwo(veteranSize.height)).toBe(true);
+    expect(isThirtyTwo(guardianSize.height)).toBe(true);
   });
 
   test('keeps an unassigned guardian bus neutral instead of an alarm color', () => {

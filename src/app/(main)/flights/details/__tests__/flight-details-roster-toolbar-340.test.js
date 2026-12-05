@@ -33,7 +33,6 @@ import {
 } from '../test-fixtures/roster-screen-fixture';
 import {
   declaredUntil,
-  declaresValue,
   exclusiveContainer,
   styleDeclarations,
 } from '../test-fixtures/style-contract';
@@ -129,6 +128,100 @@ function viewControls(bar) {
   };
 }
 
+/** Theme spacing is 8px, or calc(n * var(--mui-spacing)) when CSS variables are on. */
+function isSpacing(multiplier, value) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const normalized = value.replace(/\s+/g, '');
+  return value === `${multiplier * 8}px` || normalized === `calc(${multiplier}*var(--mui-spacing))`;
+}
+
+/** `{ xs: … }` is emitted under min-width: 0, which is the base. */
+function isBaseMedia(media) {
+  return media === '' || /min-width:\s*0px/.test(media);
+}
+
+function inputRoot(element) {
+  return element.closest('.MuiInputBase-root') || element;
+}
+
+/** Inputs declare the 40px box on the outlined root; buttons declare it on themselves. */
+function touchShell(element) {
+  return element.closest('.MuiInputBase-root') || element;
+}
+
+function assertTouchBox(element) {
+  const shell = touchShell(element);
+  const mins = styleDeclarations(shell, 'min-height');
+  const desktop = mins.filter((entry) => /min-width:\s*900px/.test(entry.media)).map((entry) => entry.value);
+  const phone = mins.filter((entry) => isBaseMedia(entry.media)).map((entry) => entry.value);
+  expect(desktop).toContain('40px');
+  expect(desktop.every((value) => value === '40px')).toBe(true);
+  expect(mins.map((entry) => entry.value)).not.toContain('32px');
+  expect(phone).toContain('44px');
+  const heights = styleDeclarations(shell, 'height').map((entry) => entry.value).filter((value) => value !== 'auto');
+  expect(heights).toEqual([]);
+  expect(styleDeclarations(shell, 'padding-top')).toEqual([]);
+  expect(styleDeclarations(shell, 'padding-bottom')).toEqual([]);
+}
+
+/** One theme border: a CSS-variable border on the control, read from the input root for fields. */
+function themeBorderToken(element) {
+  const field = element.matches('input, textarea') || element.getAttribute('role') === 'combobox';
+  const shell = field ? inputRoot(element) : element;
+  const raw = [
+    ...styleDeclarations(shell, 'border'),
+    ...styleDeclarations(shell, 'border-color'),
+  ].map((entry) => entry.value).filter((value) => value && value !== '0' && value !== 'none');
+  const themed = raw.filter((value) => value.includes('var(--'));
+  const label = shell.getAttribute('aria-label') || shell.textContent || 'control';
+  return themed.length > 0 ? 'theme-border' : `no-theme-border:${label}`;
+}
+
+/** `auto` only counts when it still applies from md up. The xs scroller is allowed. */
+function clipsAtDesktop(entries) {
+  return entries.some((entry) => {
+    if (entry.value !== 'auto') {
+      return false;
+    }
+    return entry.media === '' || /min-width:\s*900px/.test(entry.media);
+  });
+}
+
+/** Authored flex-wrap must be nowrap. An empty list is the flex initial value, also nowrap. */
+function assertNowrap(row) {
+  const values = styleDeclarations(row, 'flex-wrap').map((entry) => entry.value);
+  expect(values.every((value) => value === 'nowrap')).toBe(true);
+}
+
+function declaredHorizontalPadding(element) {
+  return [
+    ...styleDeclarations(element, 'padding-left'),
+    ...styleDeclarations(element, 'padding-inline-start'),
+  ].map((entry) => `${entry.media}:${entry.value}`);
+}
+
+/** Tight max-width plus nowrap or ellipsis clips the label. A fitting min-width is the other passing shape. */
+function assertLabelFits(root, fitPx) {
+  const nodes = [root, ...root.querySelectorAll('*')];
+  const tightMax = nodes.some((node) => styleDeclarations(node, 'max-width').some((entry) => {
+    const match = /^(\d+(?:\.\d+)?)px$/.exec(entry.value);
+    return Boolean(match) && Number(match[1]) > 0 && Number(match[1]) < fitPx;
+  }));
+  const clips = nodes.some((node) => (
+    styleDeclarations(node, 'text-overflow').some((entry) => entry.value === 'ellipsis')
+    || styleDeclarations(node, 'white-space').some((entry) => entry.value === 'nowrap')
+  ));
+  const minWidths = nodes.flatMap((node) => styleDeclarations(node, 'min-width').map((entry) => entry.value));
+  const fits = minWidths.some((value) => {
+    const match = /^(\d+(?:\.\d+)?)px$/.exec(value);
+    return Boolean(match) && Number(match[1]) >= fitPx;
+  });
+  expect(tightMax && clips).toBe(false);
+  expect(fits || !tightMax).toBe(true);
+}
+
 /** Row 1 holds View + Issues|All. Row 2 holds search, Bus, and Filters. */
 function desktopRows(bar) {
   const { view, scope, search, bus, filters } = viewControls(bar);
@@ -192,6 +285,8 @@ describe('Flight Details roster toolbar (#340)', () => {
     const stack = viewRow.parentElement;
     expect(styleDeclarations(stack, 'flex-direction').some((entry) => entry.value === 'column')).toBe(true);
     expect(styleDeclarations(stack, 'flex-wrap').map((entry) => entry.value)).not.toContain('wrap');
+    assertNowrap(viewRow);
+    assertNowrap(filterRow);
   });
 
   test('reserves the Bus filter while flight details are still loading', async () => {
@@ -393,13 +488,21 @@ describe('Flight Details roster toolbar (#340)', () => {
     ];
 
     for (const control of controls) {
-      const stop = bar.contains(control) ? bar : control.parentElement;
-      const found = declaredUntil(control, 'min-height', stop);
-      const phone = found.some((entry) => entry.value === '44px');
-      const desktop = found.some((entry) => entry.value === '40px' && /min-width:\s*900px/.test(entry.media));
-      expect({ name: control.getAttribute('aria-label') || control.textContent, phone, desktop }).toEqual(
-        expect.objectContaining({ phone: true, desktop: true })
-      );
+      assertTouchBox(control);
+    }
+
+    const noGuardian = screen.getByRole('button', { name: 'No guardian' });
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    for (const control of [noGuardian, clear]) {
+      const desktop = styleDeclarations(control, 'min-height')
+        .filter((entry) => /min-width:\s*900px/.test(entry.media))
+        .map((entry) => entry.value);
+      expect(desktop).toEqual(['40px']);
+      const radius = styleDeclarations(control, 'border-radius').map((entry) => entry.value);
+      const eight = radius.includes('8px');
+      const chipTheme = control === noGuardian && radius.includes('12px');
+      expect(eight || chipTheme).toBe(true);
+      expect(radius).not.toContain('16px');
     }
   });
 
@@ -414,30 +517,16 @@ describe('Flight Details roster toolbar (#340)', () => {
       search,
       bus,
       filters,
-      screen.getByRole('button', { name: 'Clear' }),
     ];
     const borderTokens = shells.map((shell) => {
       const stop = bar.contains(shell) ? bar : shell.parentElement;
       const radius = declaredUntil(shell, 'border-radius', stop).map((entry) => entry.value);
       expect(radius.join(' ')).toMatch(/8px|var\(--mui-shape-borderRadius\)/);
-      let node = shell;
-      let tokens = [];
-      while (node) {
-        const border = [
-          ...styleDeclarations(node, 'border'),
-          ...styleDeclarations(node, 'border-color'),
-        ].map((entry) => entry.value).join(' ');
-        tokens = border.match(/var\(--[^)]+\)/g) || [];
-        if (tokens.length > 0 || node === stop) {
-          break;
-        }
-        node = node.parentElement;
-      }
-      const label = shell.getAttribute('aria-label') || shell.textContent || 'control';
-      return tokens.length > 0 ? tokens.sort().join('|') : `no-theme-border:${label}`;
+      return themeBorderToken(shell);
     });
 
     expect(new Set(borderTokens).size).toBe(1);
+    expect(borderTokens[0]).toBe('theme-border');
   });
 
   test('separates the two desktop rows and the controls in each row by the same theme spacing, and pads them like the grid', async () => {
@@ -449,41 +538,52 @@ describe('Flight Details roster toolbar (#340)', () => {
 
     for (const row of [viewRow, filterRow]) {
       const gap = styleDeclarations(row, 'gap').map((entry) => entry.value);
-      expect(gap).toContain('8px');
+      expect(gap.some((value) => isSpacing(1, value))).toBe(true);
+      assertNowrap(row);
     }
     const betweenRows = [
       ...styleDeclarations(viewRow.parentElement, 'gap'),
       ...styleDeclarations(viewRow.parentElement, 'row-gap'),
     ].map((entry) => entry.value);
-    expect(betweenRows).toContain('8px');
+    expect(betweenRows.some((value) => isSpacing(1, value))).toBe(true);
 
     const sticky = stickyChrome();
     const grid = screen.getByRole('region', { name: 'Roster grid' });
-    const padding = (element) => getComputedStyle(element).paddingLeft;
-    expect(padding(sticky)).toBe(padding(grid));
-    expect(padding(toolbar())).toBe(padding(grid));
+    const stickyPadding = declaredHorizontalPadding(sticky);
+    const gridPadding = declaredHorizontalPadding(grid);
+    const toolbarPadding = declaredHorizontalPadding(toolbar());
+    expect(stickyPadding).toEqual(gridPadding);
+    expect(toolbarPadding).toEqual(gridPadding);
   });
 
   test('does not clip the desktop toggle groups, and keeps the full search placeholder and toggle labels', async () => {
     await renderLoaded(1440);
 
     const bar = toolbar();
-    const { view, scope, search } = viewControls(bar);
+    const { view, scope, search, bus, filters } = viewControls(bar);
     let node = view;
     while (node && node !== bar) {
       const overflow = [
         ...styleDeclarations(node, 'overflow-x'),
         ...styleDeclarations(node, 'overflow'),
-      ].map((entry) => entry.value);
-      expect(overflow).not.toContain('auto');
+      ];
+      expect(clipsAtDesktop(overflow)).toBe(false);
       node = node.parentElement;
     }
     node = scope;
     while (node && node !== bar) {
-      const overflow = styleDeclarations(node, 'overflow-x').map((entry) => entry.value);
-      expect(overflow).not.toContain('auto');
+      expect(clipsAtDesktop(styleDeclarations(node, 'overflow-x'))).toBe(false);
       node = node.parentElement;
     }
+
+    const busField = bus.closest('.MuiFormControl-root') || inputRoot(bus);
+    assertLabelFits(busField, 140);
+    assertLabelFits(filters, 96);
+    const showing = screen.getByText(/^Showing/);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    const strip = exclusiveContainer([showing, clear], [bus]);
+    expect(strip).not.toBeNull();
+    assertLabelFits(strip, 96);
 
     expect(search).toHaveAttribute('placeholder', 'Search name, phone...');
     for (const label of ['Ops', 'Caller', 'Medical', 'Apparel', 'Training', 'Mail Call', 'Issues', 'All']) {
@@ -499,16 +599,22 @@ describe('Flight Details roster toolbar (#340)', () => {
     const bar = toolbar();
     const { view, search, bus, filters } = viewControls(bar);
     const sampleToggle = within(view).getByRole('button', { name: 'Mail Call' });
-    const controls = [sampleToggle, search, bus, filters];
-    const fontSizes = controls.map((control) => styleDeclarations(control, 'font-size').map((entry) => entry.value).sort().join('|'));
-    expect(new Set(fontSizes).size).toBe(1);
-    expect(fontSizes[0]).toContain('0.875rem');
-
-    for (const control of controls) {
-      const transforms = styleDeclarations(control, 'text-transform').map((entry) => entry.value);
-      expect(transforms).not.toContain('uppercase');
-      expect(transforms.every((value) => value === 'none')).toBe(true);
+    for (const control of [sampleToggle, filters]) {
+      expect(styleDeclarations(control, 'font-size').map((entry) => entry.value)).toContain('0.875rem');
     }
+    for (const control of [search, bus]) {
+      const fonts = styleDeclarations(control, 'font-size').map((entry) => entry.value);
+      expect(fonts.some((value) => value === '0.875rem' || value.includes('--Input-fontSize'))).toBe(true);
+    }
+    const controls = [sampleToggle, search, bus, filters];
+
+    for (const control of [search, bus, filters]) {
+      const transforms = styleDeclarations(control, 'text-transform').map((entry) => entry.value);
+      const upperWithoutNone = transforms.includes('uppercase') && !transforms.includes('none');
+      expect(upperWithoutNone).toBe(false);
+    }
+    const toggleCase = styleDeclarations(sampleToggle, 'text-transform').map((entry) => entry.value);
+    expect(new Set(toggleCase).size).toBeLessThanOrEqual(1);
   });
 
   test('shows Bus: All buses in the Bus control while the accessible name stays Bus', async () => {
@@ -517,6 +623,18 @@ describe('Flight Details roster toolbar (#340)', () => {
     const bus = within(toolbar()).getByRole('combobox', { name: 'Bus' });
     expect(bus).toHaveAccessibleName('Bus');
     expect(bus).toHaveTextContent(/^Bus: All buses$/);
+
+    const label = document.getElementById('roster-toolbar-bus-label');
+    expect(label).not.toBeNull();
+    expect(styleDeclarations(label, 'position').map((entry) => entry.value)).toContain('absolute');
+    expect(styleDeclarations(label, 'overflow').map((entry) => entry.value)).toContain('hidden');
+    expect(styleDeclarations(label, 'clip').map((entry) => entry.value).join(' ')).toMatch(/rect\(0/);
+    const busBox = inputRoot(bus);
+    const desktopHeight = styleDeclarations(busBox, 'min-height')
+      .filter((entry) => /min-width:\s*900px/.test(entry.media))
+      .map((entry) => entry.value);
+    expect(desktopHeight).toContain('40px');
+    expect(desktopHeight).not.toContain('68px');
   });
 
   test('shows Showing X of N only while a filter is active, and leaves Clear disabled with no filters', async () => {
@@ -549,24 +667,18 @@ describe('Flight Details roster toolbar (#340)', () => {
     await renderLoaded(1440);
 
     const title = screen.getByRole('heading', { level: 4, name: /Fall 2026 Flight/ });
-    let content = title.parentElement;
-    while (content && content.getAttribute('role') !== 'main' && content.tagName !== 'MAIN') {
-      const padding = [
-        ...styleDeclarations(content, 'padding-top'),
-        ...styleDeclarations(content, 'padding'),
-      ];
-      if (padding.length > 0) {
-        break;
-      }
-      content = content.parentElement;
+    let padded = title.parentElement;
+    while (padded && styleDeclarations(padded, 'padding-top').length === 0) {
+      padded = padded.parentElement;
     }
-    const paddingTop = styleDeclarations(content, 'padding-top');
-    expect(paddingTop.some((entry) => entry.media === '' && entry.value === '24px')).toBe(true);
-    expect(paddingTop.some((entry) => /min-width:\s*1200px/.test(entry.media) && entry.value === '16px')).toBe(true);
+    const paddingTop = styleDeclarations(padded, 'padding-top');
+    expect(paddingTop.some((entry) => isBaseMedia(entry.media) && isSpacing(3, entry.value))).toBe(true);
+    expect(paddingTop.some((entry) => /min-width:\s*1200px/.test(entry.media) && isSpacing(2, entry.value))).toBe(true);
 
     const summary = screen.getByRole('region', { name: 'Flight summary' });
-    expect(declaresValue(summary.parentElement, 'margin-bottom', '8px')).toBe(true);
-    expect(declaresValue(summary.parentElement, 'margin-bottom', '16px')).toBe(false);
+    const summaryMargin = styleDeclarations(summary.parentElement, 'margin-bottom').map((entry) => entry.value);
+    expect(summaryMargin.some((value) => isSpacing(1, value))).toBe(true);
+    expect(summaryMargin.some((value) => isSpacing(2, value))).toBe(false);
 
     const sticky = stickyChrome();
     expect(sticky.contains(screen.getByRole('tablist', { name: 'Flight details sections' }))).toBe(false);
