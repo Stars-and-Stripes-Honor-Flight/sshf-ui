@@ -108,7 +108,7 @@ describe('Veteran essential section layout (#338)', () => {
     expect(screen.queryByText(/Medical Waiver Received/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Media Waiver/i)).not.toBeInTheDocument();
 
-    const level = field(container, 'medical.level');
+    const level = screen.getByRole('group', { name: 'Mobility Level' });
     const equipment = screen.getByText(/Mobility Equipment/i);
     const clearances = screen.getByText(/Forms & Clearances/i);
     const notes = field(container, 'medical.review');
@@ -130,9 +130,8 @@ describe('Veteran essential section layout (#338)', () => {
     expect(notes).toHaveStyle({ resize: 'vertical' });
     expect(notes).toHaveAttribute('placeholder', expect.stringMatching(/medical notes/i));
     expectStackedFullWidth(notes);
-    expect(inputRoot(level)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(inputRoot(field(container, 'medical.food_restriction'))).not.toHaveClass('MuiInputBase-sizeSmall');
-    expectDesktopSpan(field(container, 'medical.food_restriction'), { min: 2, max: 3 });
+    expectDesktopSpan(field(container, 'medical.food_restriction'), { min: 4, max: 6 });
   });
 
   test('uses dark-theme colors for checkbox wells', () => {

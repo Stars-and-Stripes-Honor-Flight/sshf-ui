@@ -29,6 +29,7 @@ import {
 
 import { logger } from '@/lib/default-logger';
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { getMobilityLevelColor } from '@/constants/mobility-levels';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
@@ -77,18 +78,6 @@ const getStatusColor = (status) => {
   };
   return colors[status] || 'default';
 };
-
-const getMedicalLevelColor = (level) => {
-  const levelStr = String(level);
-  const colors = {
-    '1': 'success',
-    '2': 'warning',
-    '2.5': 'warning',
-    '3': 'error'
-  };
-  return colors[levelStr] || 'default';
-};
-
 
 export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
   const { can } = usePermissions();
@@ -512,7 +501,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
                     </Stack>
                     <Stack direction="row" spacing={1}>
                       <StatusChip status={watchStatus || 'No Status'} getStatusColor={getStatusColor} />
-                      <MedicalLevelChip level={watchMedicalLevel} getMedicalLevelColor={getMedicalLevelColor} />
+                      <MedicalLevelChip level={watchMedicalLevel} getMedicalLevelColor={getMobilityLevelColor} />
                     </Stack>
                   </Stack>
                   <Divider />
