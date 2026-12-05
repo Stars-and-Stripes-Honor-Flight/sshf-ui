@@ -27,7 +27,6 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { ArrowLeft as ArrowLeftIcon } from '@phosphor-icons/react/dist/ssr/ArrowLeft';
@@ -572,8 +571,14 @@ function FlightDetailsPage() {
       const today = dayjs().startOf('day');
       const flightDay = parsedFlightDate.startOf('day');
       completeFlightEnabled = today.isAfter(flightDay);
+      if (!completeFlightEnabled) {
+        completeFlightDateHelp = `Available after the flight date (${flightDay.format('MMM D, YYYY')}).`;
+      }
     }
   }
+  const completeFlightHelp = stopsDirty && !completeFlightDateHelp
+    ? 'Save or discard your Stops changes first.'
+    : completeFlightDateHelp;
 
   return (
     <Box component="main" sx={{ py: 1 }}>
@@ -582,8 +587,10 @@ function FlightDetailsPage() {
           px: { xs: 3, lg: 4 },
           maxWidth: 'var(--Content-maxWidth)',
           m: 'var(--Content-margin)',
-          '--Content-paddingY': { xs: '24px', lg: '32px' },
           p: 'var(--Content-padding)',
+          // --Content-paddingY set here never reached --Content-padding (resolved on the parent),
+          // so lg kept 64px of dead space under the header. Set the top padding directly.
+          pt: { xs: 3, lg: 2 },
           width: 'var(--Content-width)',
         }}
       >
@@ -611,25 +618,63 @@ function FlightDetailsPage() {
                       { label: formatFlightNameForDisplay(displayFlight.name) },
                     ]}
                   />
-                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
-                    <AirplaneTiltIcon size={32} weight="fill" />
-                    <Box sx={{ flex: 1 }}>
-                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
-                        <Typography variant="h4">{formatFlightNameForDisplay(displayFlight.name)}</Typography>
-                        <Chip
-                          label={isCompleted ? 'Completed' : 'Active'}
-                          color={isCompleted ? 'info' : 'success'}
-                          size="small"
-                          sx={{ fontWeight: 600 }}
-                        />
+                  <Stack
+                    direction={{ xs: 'column', md: 'row' }}
+                    spacing={{ xs: 1.5, md: 0 }}
+                    sx={{ alignItems: { md: 'flex-start' }, justifyContent: 'space-between', columnGap: 2, rowGap: 1.5 }}
+                  >
+                    <Box>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
+                        <AirplaneTiltIcon size={32} weight="fill" />
+                        <Box sx={{ flex: 1 }}>
+                          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
+                            <Typography variant="h4">{formatFlightNameForDisplay(displayFlight.name)}</Typography>
+                            <Chip
+                              label={isCompleted ? 'Completed' : 'Active'}
+                              color={isCompleted ? 'info' : 'success'}
+                              size="small"
+                              sx={{ fontWeight: 600 }}
+                            />
+                          </Stack>
+                        </Box>
                       </Stack>
+                      <Typography color="text.secondary" variant="body1">
+                        {displayFlight.flight_date
+                          ? `Flight on ${dayjs(displayFlight.flight_date).format('MMMM DD, YYYY')} • Capacity: ${displayFlight.capacity}`
+                          : null}
+                      </Typography>
                     </Box>
+                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+                      <GuardianListPrintButton
+                        pairs={pairs}
+                        flightName={displayFlight.name}
+                        flightDate={displayFlight.flight_date}
+                      />
+                      {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
+                      {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
+                      {canManageFlights && !isCompleted ? (
+                        <>
+                          <Stack spacing={0.25} sx={{ alignItems: { xs: 'flex-start', md: 'flex-end' } }}>
+                            <Button
+                              variant="outlined"
+                              disabled={!completeFlightEnabled || stopsDirty}
+                              aria-describedby={completeFlightHelp ? completeFlightDateHelpId : undefined}
+                              onClick={() => setShowCompleteFlightDialog(true)}
+                              sx={TOUCH_TARGET_SX}
+                            >
+                              Complete Flight
+                            </Button>
+                            {/* Visible (not tooltip-only): disabled buttons get no hover/focus/touch tooltip. */}
+                            {completeFlightHelp ? (
+                              <Typography id={completeFlightDateHelpId} variant="caption" color="text.secondary">
+                                {completeFlightHelp}
+                              </Typography>
+                            ) : null}
+                          </Stack>
+                        </>
+                      ) : null}
+                    </Stack>
                   </Stack>
-                  <Typography color="text.secondary" variant="body1">
-                    {displayFlight.flight_date
-                      ? `Flight on ${dayjs(displayFlight.flight_date).format('MMMM DD, YYYY')} • Capacity: ${displayFlight.capacity}`
-                      : null}
-                  </Typography>
                 </div>
 
                 {/* Seats Available Card */}
@@ -642,8 +687,8 @@ function FlightDetailsPage() {
 
                       return (
                         <Card>
-                          <CardContent>
-                            <Stack spacing={2}>
+                          <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                            <Stack spacing={1}>
                               <Stack
                                 direction="row"
                                 spacing={2}
@@ -693,47 +738,6 @@ function FlightDetailsPage() {
                     })()
                   : null}
 
-                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                  <GuardianListPrintButton
-                    pairs={pairs}
-                    flightName={displayFlight.name}
-                    flightDate={displayFlight.flight_date}
-                  />
-                  {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
-                  {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
-                  {canManageFlights && !isCompleted ? (
-                    <>
-                      {completeFlightDateHelp ? (
-                        <Typography
-                          id={completeFlightDateHelpId}
-                          variant="caption"
-                          sx={{
-                            position: 'absolute',
-                            width: 1,
-                            height: 1,
-                            overflow: 'hidden',
-                            clip: 'rect(0 0 0 0)',
-                          }}
-                        >
-                          {completeFlightDateHelp}
-                        </Typography>
-                      ) : null}
-                      <Tooltip title={completeFlightDateHelp} disableHoverListener={!completeFlightDateHelp}>
-                        <span>
-                          <Button
-                            variant="outlined"
-                            disabled={!completeFlightEnabled || stopsDirty}
-                            aria-describedby={completeFlightDateHelp ? completeFlightDateHelpId : undefined}
-                            onClick={() => setShowCompleteFlightDialog(true)}
-                            sx={TOUCH_TARGET_SX}
-                          >
-                            Complete Flight
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </>
-                  ) : null}
-                </Stack>
               </Box>
 
               <FlightDetailsLayout

@@ -33,8 +33,8 @@ export function renderSeatCell(person, personType, handlers) {
     <EditableField
       value={person.seat || ''}
       onBlur={(newValue) => handleSeatChange(newValue, person.id, personType)}
-      placeholder="e.g., 04A"
-      maxWidth={112}
+      placeholder=""
+      maxWidth={96}
       minWidth={72}
       disabled={readOnly}
       inputProps={{
@@ -65,18 +65,27 @@ export function renderBusCell(person, personType, handlers) {
   }
 
   const isNone = person.bus === 'None' || !person.bus;
+  // Guardian bus follows the veteran's (handleBusChange updates both), so this is
+  // read-only. Same footprint as the veteran select, but neutral when unassigned:
+  // two red "None" chips per pair read as two alarms for one missing assignment.
   return (
     <Stack
       direction="row"
       spacing={0.5}
+      title="Guardian bus follows the veteran's bus"
       sx={{
         alignItems: 'center',
         display: 'flex',
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
+        boxSizing: 'border-box',
+        minWidth: 120,
+        minHeight: 32,
         padding: '4px 12px',
         borderRadius: '16px',
         width: 'fit-content',
+        border: '1px solid',
+        borderColor: isNone ? 'divider' : '#4caf50',
+        backgroundColor: isNone ? 'transparent' : '#c8e6c9',
+        color: isNone ? 'text.secondary' : '#1b5e20',
       }}
     >
       {isNone ? (

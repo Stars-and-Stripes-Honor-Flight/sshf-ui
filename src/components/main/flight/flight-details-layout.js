@@ -224,6 +224,14 @@ export function FlightDetailsLayout({
   const rosterResultStrip = (
     <RosterResultStrip
       filteredCount={filteredPairs.length}
+      totalCount={pairs.length}
+      hasActiveFilters={
+        noGuardianOnly ||
+        statusFilter !== 'all' ||
+        nameFilter.trim() !== '' ||
+        busFilter !== 'all' ||
+        secondaryFilterCount > 0
+      }
       onClear={onResetRosterFilters}
       noGuardianOnly={noGuardianOnly}
       onNoGuardianToggle={() => setNoGuardianOnly((current) => !current)}
@@ -238,7 +246,7 @@ export function FlightDetailsLayout({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-      <Box sx={{ mb: 2 }}>
+      <Box sx={{ mb: 1 }}>
         <FlightDetailsSummary pairs={pairs} onSelectAssignmentsTab={() => setSection(SECTION_ASSIGNMENTS)} />
       </Box>
 
@@ -252,13 +260,34 @@ export function FlightDetailsLayout({
       ) : null}
 
       {section === SECTION_ROSTER ? (
-        <Stack spacing={1.5} sx={{ pt: 2 }}>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={{ xs: 1.5, md: 0 }}
+          sx={{ pt: { xs: 2, md: 1.5 }, alignItems: { md: 'center' }, columnGap: { md: 3 }, rowGap: 1, flexWrap: { md: 'wrap' } }}
+        >
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Participants ({pairs.length})
           </Typography>
-          {rosterResultStrip}
         </Stack>
       ) : null}
+
+      {/* Tabs scroll away; only the roster controls pin (the tab row cost ~48px of every pinned view). */}
+      <Tabs
+        value={section}
+        onChange={(_event, value) => setSection(value)}
+        aria-label="Flight details sections"
+        variant="scrollable"
+        allowScrollButtonsMobile
+        sx={{ flexShrink: 0, borderBottom: { md: 1 }, borderColor: 'divider' }}
+      >
+        <Tab id={TAB_ID_ROSTER} aria-controls={PANEL_ID_ROSTER} label="Roster" value={SECTION_ROSTER} />
+        <Tab
+          id={TAB_ID_ASSIGNMENTS}
+          aria-controls={PANEL_ID_ASSIGNMENTS}
+          label="Assignments & Bus Check"
+          value={SECTION_ASSIGNMENTS}
+        />
+      </Tabs>
 
       <Box
         ref={stickyChromeRef}
@@ -277,24 +306,12 @@ export function FlightDetailsLayout({
           }),
         }}
       >
-        <Tabs
-          value={section}
-          onChange={(_event, value) => setSection(value)}
-          aria-label="Flight details sections"
-          variant="scrollable"
-          allowScrollButtonsMobile
-          sx={{ flexShrink: 0 }}
-        >
-          <Tab id={TAB_ID_ROSTER} aria-controls={PANEL_ID_ROSTER} label="Roster" value={SECTION_ROSTER} />
-          <Tab
-            id={TAB_ID_ASSIGNMENTS}
-            aria-controls={PANEL_ID_ASSIGNMENTS}
-            label="Assignments & Bus Check"
-            value={SECTION_ASSIGNMENTS}
-          />
-        </Tabs>
-
-        {section === SECTION_ROSTER ? <Box sx={{ py: 0.5 }}>{rosterFilterToolbar}</Box> : null}
+        {section === SECTION_ROSTER ? (
+          <Stack sx={{ py: 0.5, gap: 1 }}>
+            {rosterFilterToolbar}
+            {rosterResultStrip}
+          </Stack>
+        ) : null}
       </Box>
 
       <Box

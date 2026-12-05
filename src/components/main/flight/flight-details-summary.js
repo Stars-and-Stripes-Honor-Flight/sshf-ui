@@ -40,8 +40,9 @@ function Metric({ label, value }) {
       component="div"
       role="group"
       aria-label={label}
-      spacing={0.25}
-      sx={{ minWidth: 0, flex: '1 1 0' }}
+      direction={{ xs: 'column', md: 'row' }}
+      spacing={{ xs: 0.25, md: 1 }}
+      sx={{ minWidth: 0, flex: '1 1 0', alignItems: { md: 'baseline' } }}
     >
       <Typography variant="caption" color="text.secondary">
         {label}
@@ -66,7 +67,10 @@ function BusMismatchesMetric({ value, onSelectAssignmentsTab }) {
         sx={{
           minWidth: 0,
           flex: '1 1 0',
-          display: 'block',
+          display: { xs: 'block', md: 'flex' },
+          alignItems: { md: 'baseline' },
+          columnGap: { md: 1 },
+          justifyContent: { md: 'flex-start' },
           textAlign: 'left',
           textTransform: 'none',
           p: 0,
