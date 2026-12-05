@@ -31,12 +31,13 @@ jest.mock('@/components/core/logo', () => ({
 }));
 
 describe('SignInForm layout', () => {
-  test('renders a 96px logo without a link to the protected search route', () => {
+  test('renders the welcome heading and sign-in instructions', () => {
     render(<SignInForm />);
 
-    const logo = screen.getByTestId('auth-progress-logo');
-    expect(logo).toHaveAttribute('data-height', '96');
-    expect(logo).toHaveAttribute('data-width', '96');
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByText(/sign in with your sshf google account to manage veterans, guardians, and flights/i)).toBeInTheDocument();
+    expect(screen.getByTestId('auth-progress-logo')).toHaveAttribute('data-height', '120');
+    expect(screen.getByTestId('auth-progress-logo')).toHaveAttribute('data-width', '120');
     expect(screen.queryByRole('link', { name: /stars and stripes/i })).not.toBeInTheDocument();
   });
 });

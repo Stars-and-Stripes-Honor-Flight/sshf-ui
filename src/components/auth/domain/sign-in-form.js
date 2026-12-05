@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { alpha } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
@@ -11,7 +10,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Controller, useForm } from 'react-hook-form';
 import { z as zod } from 'zod';
-import { Warning } from '@phosphor-icons/react';
 
 import { paths } from '@/paths';
 import { authClient } from '@/lib/auth/domain/client';
@@ -71,82 +69,52 @@ export function SignInForm() {
   }
 
   return (
-    <Stack spacing={4}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <DynamicLogo colorDark="light" colorLight="dark" height={96} width={96} />
+    <Stack spacing={{ xs: 2.5, lg: 3 }}>
+      <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
+        <DynamicLogo colorDark="light" colorLight="dark" emblem height={120} width={120} />
       </Box>
+      {environmentBanner?.show && (
+        <Box
+          sx={{
+            alignItems: 'center',
+            backgroundColor: '#ffe587',
+            borderRadius: { xs: 0, lg: 1 },
+            color: '#5d3b00',
+            display: 'flex',
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            justifyContent: 'center',
+            left: { xs: 0, lg: 'auto' },
+            letterSpacing: '0.08em',
+            minHeight: { xs: 24, lg: 'auto' },
+            position: { xs: 'fixed', lg: 'static' },
+            px: 2,
+            py: { xs: 0.25, lg: 1 },
+            right: { xs: 0, lg: 'auto' },
+            textAlign: 'center',
+            textTransform: 'uppercase',
+            top: { xs: 0, lg: 'auto' },
+            zIndex: { xs: 2, lg: 'auto' },
+          }}
+        >
+          🧪 {environmentBanner.label}
+        </Box>
+      )}
+      <Stack spacing={1.5}>
+        <Typography component="h2" sx={{ fontSize: { xs: '1.5rem', lg: '2.25rem' }, fontWeight: 750, lineHeight: 1.15 }}>
+          Welcome back
+        </Typography>
+        <Typography color="text.secondary" sx={{ fontSize: { xs: '1.1rem', lg: '1.2rem' }, lineHeight: 1.5 }}>
+          Sign in with your SSHF Google account to manage veterans, guardians, and flights.
+        </Typography>
+      </Stack>
       <Stack spacing={3}>
-        {environmentBanner?.show && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 1.5,
-              px: 3,
-              py: 1.5,
-              backgroundColor: (theme) => alpha(theme.palette.warning.main, 0.35),
-              width: '100%',
-              borderRadius: 1,
-              animation: 'pulse 2s ease-in-out infinite',
-              '@keyframes pulse': {
-                '0%, 100%': {
-                  opacity: 1,
-                  boxShadow: '0 0 0 0 rgba(255, 152, 0, 0.4)',
-                },
-                '50%': {
-                  opacity: 0.95,
-                  boxShadow: '0 0 0 6px rgba(255, 152, 0, 0.1)',
-                },
-              },
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                animation: 'wiggle 2s ease-in-out infinite',
-                '@keyframes wiggle': {
-                  '0%, 100%': { transform: 'rotate(0deg)' },
-                  '25%': { transform: 'rotate(-10deg)' },
-                  '75%': { transform: 'rotate(10deg)' },
-                },
-              }}
-            >
-              <Warning 
-                weight="fill" 
-                size={20}
-                style={{
-                  color: 'var(--mui-palette-warning-dark)',
-                }}
-              />
-            </Box>
-            <Box
-              component="span"
-              sx={{
-                fontWeight: 'bold',
-                fontSize: { xs: '0.7rem', md: '0.8rem' },
-                color: 'warning.darker',
-                letterSpacing: '0.1em',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              🧪 {environmentBanner?.label}
-            </Box>
-          </Box>
-        )}
         <Stack spacing={2}>
           {oAuthProviders.map((provider) => (
             <Button
               color="primary"
-              endIcon={
-                <Box 
-                  alt="" 
-                  component="img" 
-                  height={24} 
-                  src={provider.logo} 
-                  width={24} 
-                />
+              startIcon={
+                <Box alt="" component="img" height={24} src={provider.logo} width={24} />
               }
               key={provider.id}
               onClick={() => {
@@ -158,31 +126,28 @@ export function SignInForm() {
               size="large"
               sx={{
                 color: '#ffffff',
-                '&:hover': {
-                  color: '#ffffff',
-                }
+                fontSize: '1.05rem',
+                py: 1.75,
+                '&:hover': { color: '#ffffff' },
               }}
             >
               Continue with {provider.name}
             </Button>
           ))}
         </Stack>
-      </Stack>
-      
-      {/* Mobile-only buttons - hidden on large screens where split-layout shows them */}
-      <Box sx={{ display: { xs: 'block', lg: 'none' }, mt: 3 }}>
-        <Divider />
-        <Stack spacing={2} sx={{ mt: 3 }}>
-          <Typography variant="body2" color="text.secondary" align="center">
-            Looking for something else?
+        <Divider>
+          <Typography color="text.secondary" variant="body2">
+            Not a volunteer?
           </Typography>
+        </Divider>
+        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5}>
           <Button
             variant="outlined"
             color="secondary"
             href="https://www.starsandstripeshonorflight.org/veteran-application/"
             target="_blank"
             rel="noopener noreferrer"
-            size="small"
+            sx={{ flex: 1, py: 1.5 }}
           >
             Veteran Application
           </Button>
@@ -192,12 +157,12 @@ export function SignInForm() {
             href="https://www.starsandstripeshonorflight.org/"
             target="_blank"
             rel="noopener noreferrer"
-            size="small"
+            sx={{ flex: 1, py: 1.5 }}
           >
             Visit Main Website
           </Button>
         </Stack>
-      </Box>
+      </Stack>
     </Stack>
   );
 }

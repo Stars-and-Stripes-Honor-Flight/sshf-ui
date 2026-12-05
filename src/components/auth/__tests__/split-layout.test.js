@@ -12,9 +12,22 @@ describe('SplitLayout', () => {
       </SplitLayout>
     );
 
-    const content = screen.getByText('Sign-in content');
-    const layout = content.parentElement?.parentElement?.parentElement?.parentElement;
-    expect(layout).toBeInTheDocument();
-    expect(layout).toHaveStyle({ minHeight: '100vh' });
+    expect(screen.getByTestId('split-layout')).toHaveStyle({ minHeight: '100vh' });
+  });
+
+  test('shows the SSHF brand hero and service emblems', () => {
+    render(
+      <SplitLayout>
+        <div>Sign-in content</div>
+      </SplitLayout>
+    );
+
+    expect(screen.getByText('Honoring all who served')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Serving those who served' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Air Force Logo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Army Logo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Coast Guard Logo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Marines Logo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Navy Logo' })).toBeInTheDocument();
   });
 });
