@@ -110,6 +110,11 @@ function buildFormState(pair, preset, guardiansFocus) {
   }
   const veteran = pair.people.find((person) => person.type === 'Veteran');
   const guardian = pair.people.find((person) => person.type === 'Guardian');
+  if (guardian) {
+    values['Guardian.bus'] = guardian.bus && guardian.bus !== 'None' ? guardian.bus : 'None';
+  }
+  const veteranCaller = veteran ? getAssignedTo(veteran) : '';
+  const guardianCaller = guardian ? getAssignedTo(guardian) : '';
   const showsVeteran = sections.some((section) => section.role === 'Veteran');
   const titlePerson = showsVeteran ? veteran : guardian;
   return {
@@ -117,7 +122,9 @@ function buildFormState(pair, preset, guardiansFocus) {
     values,
     veteranId: veteran?.id,
     guardianId: guardian?.id,
-    guardianAssignedTo: guardian ? getAssignedTo(guardian) : '',
+    veteranCaller,
+    guardianAssignedTo: guardianCaller,
+    pendingCallerSync: false,
     hasGuardian: Boolean(guardian),
     titleName: personName(titlePerson) || 'Roster entry',
     preset,
@@ -146,7 +153,7 @@ function getChangedUpdates(form, baseline, onUpdate) {
       tasks.push({
         run: async () => {
           await onUpdate(field.personId, field.role, field.toPayload(next));
-          if (field.cascadeToGuardian && field.columnId !== 'bus' && form.guardianId) {
+          if (field.cascadeToGuardian && form.guardianId) {
             await onUpdate(form.guardianId, 'Guardian', field.toPayload(next));
           }
         },
@@ -201,7 +208,8 @@ export function RosterMobileEditSheet({
     }
   }, [pair, open, returnFocusRef]); // eslint-disable-line react-hooks/exhaustive-deps -- view is snapshotted at open
 
-  const isDirty = form && baseline ? !valuesEqual(form.values, baseline.values) : false;
+  const isDirty =
+    form && baseline ? !valuesEqual(form.values, baseline.values) || Boolean(form.pendingCallerSync) : false;
 
   React.useEffect(() => {
     onDirtyChange?.(open && isDirty);
@@ -215,6 +223,12 @@ export function RosterMobileEditSheet({
   const showsBothBuses = vBus !== undefined && gBus !== undefined;
   const busesMatch = showsBothBuses && normalizeBus(gBus) === normalizeBus(vBus);
   const busMismatch = showsBothBuses && !busesMatch;
+  const veteranCallerValue =
+    form?.values['Veteran.assigned_to'] !== undefined ? form.values['Veteran.assigned_to'] : form?.veteranCaller ?? '';
+  const callerMismatch =
+    form?.preset === ACTIVITY_PRESETS.CALLER &&
+    form?.hasGuardian &&
+    veteranCallerValue !== (form?.guardianAssignedTo ?? '');
   const setValue = (key, value) =>
     setForm((current) => (current ? { ...current, values: { ...current.values, [key]: value } } : current));
 
@@ -288,12 +302,30 @@ export function RosterMobileEditSheet({
     );
   };
 
+  const handleSyncGuardianCaller = () => {
+    setForm((current) => (current ? { ...current, pendingCallerSync: true } : current));
+  };
+
   const handleSave = async () => {
     if (!form || !baseline || !onUpdate || saving || !isDirty) {
       return;
     }
 
     const tasks = getChangedUpdates(form, baseline, onUpdate);
+    if (form.pendingCallerSync && form.guardianId) {
+      tasks.push({
+        run: async () => {
+          await onUpdate(form.guardianId, 'Guardian', {
+            call: { assigned_to: veteranCallerValue },
+          });
+        },
+        errorMessage: 'Failed to sync guardian caller',
+        rebase: (nextBaseline) => {
+          nextBaseline.pendingCallerSync = false;
+          nextBaseline.guardianAssignedTo = veteranCallerValue;
+        },
+      });
+    }
     if (tasks.length === 0) {
       onClose();
       return;
@@ -335,22 +367,31 @@ export function RosterMobileEditSheet({
     const label = field.label;
     const common = { disabled: saving };
     switch (field.kind) {
-      case 'readonly':
+      case 'readonly': {
+        const readonlyRaw =
+          value !== undefined && value !== null ? value : field.read(section.person);
         return (
-          <Stack
-            key={field.key}
-            direction="row"
-            spacing={1}
-            sx={{ justifyContent: 'space-between', minHeight: 32, alignItems: 'center' }}
-          >
-            <Typography variant="body2" color="text.secondary">
-              {label}
-            </Typography>
-            <Typography variant="body2" sx={{ textAlign: 'right' }}>
-              {field.format(field.read(section.person))}
-            </Typography>
-          </Stack>
+          <Box key={field.key}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ justifyContent: 'space-between', minHeight: 32, alignItems: 'center' }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {label}
+              </Typography>
+              <Typography variant="body2" sx={{ textAlign: 'right' }}>
+                {field.format(readonlyRaw)}
+              </Typography>
+            </Stack>
+            {field.columnId === 'bus' && field.role === 'Guardian' ? (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                Follows the veteran
+              </Typography>
+            ) : null}
+          </Box>
         );
+      }
       case 'bus':
         return (
           <TextField
@@ -365,7 +406,6 @@ export function RosterMobileEditSheet({
                 ? handleVeteranBusChange
                 : (event) => setValue(field.key, event.target.value)
             }
-            helperText={field.role === 'Guardian' && busesMatch ? "Matches veteran's bus" : undefined}
             sx={SHEET_FIELD_SX}
             slotProps={{
               select: { native: false },
@@ -374,7 +414,8 @@ export function RosterMobileEditSheet({
             {busMenuItems}
           </TextField>
         );
-      case 'select':
+      case 'select': {
+        const menuOptions = field.options.includes(value) ? field.options : [value, ...field.options];
         return (
           <TextField
             key={field.key}
@@ -389,13 +430,14 @@ export function RosterMobileEditSheet({
               select: { native: false },
             }}
           >
-            {field.options.map((option) => (
+            {menuOptions.map((option) => (
               <MenuItem key={option} value={option}>
                 {option}
               </MenuItem>
             ))}
           </TextField>
         );
+      }
       case 'checkbox':
         return (
           <Box key={field.key}>
@@ -568,6 +610,34 @@ export function RosterMobileEditSheet({
                           }}
                         >
                           Use veteran&apos;s bus
+                        </Button>
+                      </Stack>
+                    </Alert>
+                  ) : null}
+
+                  {callerMismatch && !form.pendingCallerSync ? (
+                    <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
+                      <Stack spacing={1} sx={{ width: '100%' }}>
+                        <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
+                          Sync guardian to veteran
+                        </Typography>
+                        <Typography component="span" variant="body2">
+                          {`Veteran caller is ${veteranCallerValue || '—'}. Guardian caller is ${form.guardianAssignedTo || '—'}.`}
+                        </Typography>
+                        <Button
+                          color="inherit"
+                          variant="outlined"
+                          onClick={handleSyncGuardianCaller}
+                          disabled={saving}
+                          sx={{
+                            ...ALERT_ACTION_SX,
+                            alignSelf: 'flex-start',
+                            whiteSpace: 'nowrap',
+                            borderColor: 'currentColor',
+                            '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
+                          }}
+                        >
+                          Sync guardian to veteran
                         </Button>
                       </Stack>
                     </Alert>

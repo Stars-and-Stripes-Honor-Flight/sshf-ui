@@ -17,6 +17,7 @@ import {
   APPAREL_SHIRT_SIZE_VALUES,
   normalizeApparelSizeValue,
 } from '@/constants/apparel-size-options';
+import { formatBusDisplay } from '@/lib/bus-display';
 import { formatPhoneNumber } from '@/lib/format-phone-number';
 
 import { getColumnConfig } from './column-configs';
@@ -64,12 +65,17 @@ const mobile = {
   read: (p) => formatPhoneNumber(p.phone_mbl ?? ''),
   toPayload: (v) => ({ address: { phone_mbl: formatPhoneNumber(v) } }),
 };
-const mailReceived = checkbox('Mail received', (p) => p.mail_call_received, (v) => ({ mail_call_received: v }));
-const mailAdopt = checkbox('Mail adoption', (p) => p.mail_call_adopt, (v) => ({ mail_call_adopt: v }));
+const mailReceived = checkbox('Mail call received', (p) => p.mail_call_received, (v) => ({ mail_call_received: v }));
+const mailAdopt = checkbox('Mail call adoption', (p) => p.mail_call_adopt, (v) => ({ mail_call_adopt: v }));
+const readBus = (p) => (p.bus && p.bus !== 'None' ? p.bus : 'None');
+const formatBusReadonly = (v) => (v === 'None' ? 'None' : formatBusDisplay(v));
 
 export const ROSTER_EDIT_FIELDS = {
   seat: { Veteran: seat, Guardian: seat },
-  bus: { Veteran: { ...bus, cascadeToGuardian: true }, Guardian: bus },
+  bus: {
+    Veteran: { ...bus, cascadeToGuardian: true },
+    Guardian: readonly('Bus', readBus, formatBusReadonly),
+  },
   assigned_to: {
     Veteran: text('Assigned to', (p) => getAssignedTo(p) ?? '', (v) => ({ call: { assigned_to: v } }), {
       cascadeToGuardian: true,
@@ -93,7 +99,7 @@ export const ROSTER_EDIT_FIELDS = {
   },
   flight_waiver: { Guardian: checkbox('Waiver', (p) => p.flight_waiver, (v) => ({ flight_waiver: v })) },
   flight_training_see_doc: {
-    Guardian: checkbox('See Medical', (p) => p.flight_training_see_doc, (v) => ({ flight_training_see_doc: v })),
+    Guardian: checkbox('See medical', (p) => p.flight_training_see_doc, (v) => ({ flight_training_see_doc: v })),
   },
   mail_call_received: { Veteran: mailReceived },
   mail_call_adopt: { Veteran: mailAdopt },
