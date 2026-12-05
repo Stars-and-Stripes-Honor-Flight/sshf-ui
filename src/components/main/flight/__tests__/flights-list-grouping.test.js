@@ -408,11 +408,13 @@ describe('Flights list grouping and filters (#329)', () => {
 
     expectPressed(scopeButton('Upcoming'));
     expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'August Still Open' })).toBeInTheDocument();
+    const pastHeading = screen.getByRole('heading', { name: /^past\b/i });
+    const august = screen.getByRole('heading', { name: 'August Still Open' });
+    expect(pastHeading.compareDocumentPosition(august) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'June Past 2026' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: 'View all 3' }));
+    await user.click(screen.getByRole('button', { name: /^view all 3\b/i }));
 
     expectPressed(scopeButton('Upcoming'));
     expect(screen.getByRole('heading', { name: 'June Past 2026' })).toBeInTheDocument();
@@ -433,10 +435,12 @@ describe('Flights list grouping and filters (#329)', () => {
 
     expectPressed(scopeButton('Upcoming'));
     expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'August Still Open' })).toBeInTheDocument();
+    const pastHeading = screen.getByRole('heading', { name: /^past\b/i });
+    const august = screen.getByRole('heading', { name: 'August Still Open' });
+    expect(pastHeading.compareDocumentPosition(august) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'June Past 2026' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View all 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^view all 2\b/i })).toBeInTheDocument();
   });
 
   test('on a phone, All shows only the newest past card until View all', async () => {
