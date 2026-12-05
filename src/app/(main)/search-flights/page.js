@@ -37,7 +37,7 @@ export default function Page() {
               href={paths.main.flights.create}
               variant="contained"
               aria-label="Create Flight"
-              sx={{ flexShrink: 0 }}
+              sx={{ flexShrink: 0, minHeight: { xs: 44, md: 40 } }}
             >
               <Box component="span" aria-hidden sx={{ display: { xs: 'inline', sm: 'none' } }}>
                 + Create

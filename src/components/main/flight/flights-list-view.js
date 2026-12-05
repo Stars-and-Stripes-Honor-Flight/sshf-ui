@@ -84,6 +84,7 @@ export function FlightsListView() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isPhoneToolbar = useMediaQuery(theme.breakpoints.down('sm'));
+  const isCompactToolbar = useMediaQuery(theme.breakpoints.down('md'));
 
   const [flights, setFlights] = React.useState([]);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -415,9 +416,9 @@ export function FlightsListView() {
   const yearSelect = (
     <FormControl
       sx={{
-        minWidth: { sm: 120 },
-        width: { xs: 'auto', sm: 'auto' },
-        flexShrink: 0,
+        minWidth: { xs: 0, sm: 168 },
+        width: { xs: '100%', sm: 168 },
+        flex: { xs: '1 1 0', sm: 'none' },
       }}
     >
       <Select
@@ -562,29 +563,36 @@ export function FlightsListView() {
                 {searchField}
                 {refreshControl}
               </Stack>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ alignItems: 'center', minWidth: 0, overflowX: 'auto' }}
-              >
+              {scopeToggleGroup}
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                 {yearSelect}
-                <Box sx={{ flex: 1, minWidth: 0 }}>{scopeToggleGroup}</Box>
+                {renderClearFiltersButton()}
               </Stack>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  ...controlHeightSx,
-                }}
-              >
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                 <Typography variant="body2" color="text.secondary" component="span">
                   Status:
                 </Typography>
-                {renderClearFiltersButton()}
-              </Box>
-              {statusChipRow}
+                {statusChipRow}
+              </Stack>
+            </>
+          ) : isCompactToolbar ? (
+            <>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: 'center', width: '100%', minWidth: 0 }}
+              >
+                {searchField}
+                {refreshControl}
+              </Stack>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: 'center', width: '100%', minWidth: 0 }}
+              >
+                {scopeToggleGroup}
+                {yearSelect}
+              </Stack>
             </>
           ) : (
             <>
