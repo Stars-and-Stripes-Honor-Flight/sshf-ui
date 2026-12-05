@@ -140,6 +140,12 @@ function expectPressed(button) {
   expect(pressed || selected).toBe(true);
 }
 
+function expectNotPressed(button) {
+  const pressed = button.getAttribute('aria-pressed') === 'true';
+  const selected = button.getAttribute('aria-selected') === 'true';
+  expect(pressed || selected).toBe(false);
+}
+
 describe('Flights list grouping and filters (#329)', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: TODAY });
@@ -223,21 +229,25 @@ describe('Flights list grouping and filters (#329)', () => {
     expect(upcoming.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('defaults Year to all years and switches from Upcoming to All when a year is picked', async () => {
+  test('defaults Year to all years and keeps Upcoming when a year is picked', async () => {
     const user = userWithTimers();
     renderList();
 
     const year = screen.getByRole('combobox', { name: /year/i });
     expect(year).toHaveTextContent(/all/i);
-    expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
+    expectPressed(scopeButton('Upcoming'));
 
     await user.click(year);
-    await user.click(screen.getByRole('option', { name: '2025' }));
+    await user.click(screen.getByRole('option', { name: '2026' }));
 
-    expectPressed(scopeButton('All'));
-    expect(screen.getByRole('heading', { name: 'Spring 2025' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Fall 2026' })).not.toBeInTheDocument();
+    expectPressed(scopeButton('Upcoming'));
+    expectNotPressed(scopeButton('All'));
+    expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Today Mission' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Holiday 2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'August Still Open' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'June Past 2026' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
   });
 
   test('filters by year on its own', async () => {
@@ -389,6 +399,44 @@ describe('Flights list grouping and filters (#329)', () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith('/flights/details?id=flight-fall-2026');
+  });
+
+  test('on a phone, Upcoming previews the newest past flight behind View all N', async () => {
+    installMatchMedia(390);
+    const user = userWithTimers();
+    renderList();
+
+    expectPressed(scopeButton('Upcoming'));
+    expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'August Still Open' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'June Past 2026' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'View all 3' }));
+
+    expectPressed(scopeButton('Upcoming'));
+    expect(screen.getByRole('heading', { name: 'June Past 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Spring 2025' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'August Still Open' })).toBeInTheDocument();
+    const { card } = cardFor('June Past 2026');
+    expect(card).toHaveFocus();
+  });
+
+  test('on a phone, View all N counts past flights that match the year filter', async () => {
+    installMatchMedia(390);
+    const user = userWithTimers();
+    renderList();
+
+    await user.click(screen.getByRole('combobox', { name: /year/i }));
+    await user.click(screen.getByRole('option', { name: '2026' }));
+
+    expectPressed(scopeButton('Upcoming'));
+    expect(screen.getByRole('heading', { name: 'Fall 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'August Still Open' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'June Past 2026' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spring 2025' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View all 2' })).toBeInTheDocument();
   });
 
   test('on a phone, All shows only the newest past card until View all', async () => {
