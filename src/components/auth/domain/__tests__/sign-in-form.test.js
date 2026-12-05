@@ -25,8 +25,21 @@ jest.mock('@/components/core/toaster', () => ({
 }));
 
 jest.mock('@/components/core/logo', () => ({
-  DynamicLogo: () => <div data-testid="auth-progress-logo" />,
+  DynamicLogo: ({ height, width }) => (
+    <div data-testid="auth-progress-logo" data-height={height} data-width={width} />
+  ),
 }));
+
+describe('SignInForm layout', () => {
+  test('renders a 96px logo without a link to the protected search route', () => {
+    render(<SignInForm />);
+
+    const logo = screen.getByTestId('auth-progress-logo');
+    expect(logo).toHaveAttribute('data-height', '96');
+    expect(logo).toHaveAttribute('data-width', '96');
+    expect(screen.queryByRole('link', { name: /stars and stripes/i })).not.toBeInTheDocument();
+  });
+});
 
 describe('SignInForm auth progress', () => {
   beforeEach(() => {
