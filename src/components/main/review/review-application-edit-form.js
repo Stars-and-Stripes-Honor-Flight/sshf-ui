@@ -261,6 +261,7 @@ export function ReviewApplicationEditForm({
   const rejectTriggerRef = React.useRef(null);
   const acceptTriggerRef = React.useRef(null);
   const feedbackAlertRef = React.useRef(null);
+  const validationSummaryFocusRef = React.useRef(null);
   const pendingValidationFocusRef = React.useRef(null);
   const retryReturnFocusRef = React.useRef(null);
   const possibleMatchesFetch = useReviewApplicationPossibleMatches(application);
@@ -335,6 +336,29 @@ export function ReviewApplicationEditForm({
     node.focus({ preventScroll: true });
   }, [banner]);
 
+  React.useLayoutEffect(() => {
+    if (!validationSummary) {
+      return;
+    }
+    const fieldPath = validationSummaryFocusRef.current;
+    validationSummaryFocusRef.current = null;
+
+    const feedback = feedbackAlertRef.current;
+    if (feedback && typeof feedback.scrollIntoView === 'function') {
+      feedback.scrollIntoView({ block: 'start' });
+    }
+
+    if (!fieldPath) {
+      return;
+    }
+
+    setFocus(fieldPath);
+    const element =
+      document.getElementById(fieldInputId(fieldPath)) ||
+      document.querySelector(`[name="${fieldPath}"]`);
+    element?.focus({ preventScroll: true });
+  }, [validationSummary, setFocus]);
+
   const unsavedCorrections = hasUnsavedCorrections(dirtyFields);
 
   const logisticsHref = isVeteranApp
@@ -377,21 +401,15 @@ export function ReviewApplicationEditForm({
     [setFocus]
   );
 
-  const showValidationErrors = React.useCallback(
-    (formErrors) => {
-      setValidationSummary(formatErrorTreeSummary(formErrors));
-      focusFirstField(findFirstErrorPath(formErrors));
-    },
-    [focusFirstField]
-  );
+  const showValidationErrors = React.useCallback((formErrors) => {
+    validationSummaryFocusRef.current = findFirstErrorPath(formErrors);
+    setValidationSummary(formatErrorTreeSummary(formErrors));
+  }, []);
 
-  const showSaveValidationErrors = React.useCallback(
-    (formErrors) => {
-      setValidationSummary(formatSaveValidationSummary(formErrors));
-      focusFirstField(findFirstErrorPath(formErrors));
-    },
-    [focusFirstField]
-  );
+  const showSaveValidationErrors = React.useCallback((formErrors) => {
+    validationSummaryFocusRef.current = findFirstErrorPath(formErrors);
+    setValidationSummary(formatSaveValidationSummary(formErrors));
+  }, []);
 
   const onSave = handleSubmit(
     async (formValues) => {
@@ -506,14 +524,18 @@ export function ReviewApplicationEditForm({
     },
     (formErrors) => {
       const firstPath = findFirstErrorPath(formErrors);
-      pendingValidationFocusRef.current = firstPath;
       setUnsavedDialogDisableRestoreFocus(true);
       setUnsavedCorrectionsOpen(false);
       setPendingStatus(null);
       const invalidPaths = collectErrorFieldPaths(formErrors);
-      setValidationSummary(
-        invalidPaths.length > 1 ? formatSaveValidationSummary(formErrors) : null
-      );
+      if (invalidPaths.length > 1) {
+        validationSummaryFocusRef.current = firstPath;
+        pendingValidationFocusRef.current = null;
+        setValidationSummary(formatSaveValidationSummary(formErrors));
+      } else {
+        pendingValidationFocusRef.current = firstPath;
+        setValidationSummary(null);
+      }
       setBanner(null);
     }
   );
