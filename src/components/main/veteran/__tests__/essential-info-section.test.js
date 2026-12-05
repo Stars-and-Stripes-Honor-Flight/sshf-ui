@@ -290,8 +290,59 @@ describe('EssentialInfoSection', () => {
       </TestWrapper>
     );
 
-    expect(container.querySelector('input[name="medical.level"]') || container.querySelector('select[name="medical.level"]')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Mobility Level' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '3rd-Party Level' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: "Mobility Level 2: Cane or walker. Walks with a cane, a walker or someone's arm",
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Level 2 · Cane or walker/)).toBeInTheDocument();
+    expect(screen.queryByText('Level Guide')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Mobility Level' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '3rd-Party Level' })).not.toBeInTheDocument();
     expect(container.querySelector('input[name="medical.food_restriction"]')).toBeInTheDocument();
+  });
+
+  test('shows mobility meanings on hover and warns when medical levels differ', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <TestWrapper defaultValues={{
+        medical: { level: '3.5', alt_level: '4', food_restriction: 'None' }
+      }}>
+        <EssentialInfoSection
+          errors={{}}
+          veteran={mockVeteran}
+          onOpenHistory={mockOnOpenHistory}
+          flightOptions={[]}
+        />
+      </TestWrapper>
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Mobility Level 3.5: Needs transfer help. In a chair most of the day, needs help getting in and out of seats',
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', {
+        name: '3rd-Party Level 4: Full assistance. Wheelchair full time or major medical needs, one-on-one care',
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await user.hover(screen.getByRole('button', { name: /Mobility Level 3.5: Needs transfer help/ }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Needs transfer help');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('In a chair most of the day');
+    expect(
+      screen.getByText('Differs from Mobility Level by 0.5 — review before pairing.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Level Guide')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Mobility Level 1: Walks unaided/ }));
+
+    expect(screen.getByRole('button', { name: /Mobility Level 1: Walks unaided/ })).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: /Mobility Level 2: Cane or walker/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('renders FlightGroupField in flight status section', () => {
