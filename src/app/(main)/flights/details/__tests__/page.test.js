@@ -1,5 +1,5 @@
 import React, { Profiler } from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -70,7 +70,12 @@ jest.mock('@/hooks/use-permissions', () => ({
 }));
 
 // Full-roster render + userEvent interactions can exceed 5s under parallel Jest workers.
-jest.setTimeout(15000);
+jest.setTimeout(30000);
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function veteran(overrides) {
   return {

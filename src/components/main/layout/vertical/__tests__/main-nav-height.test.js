@@ -36,17 +36,38 @@ describe('Main nav height variable', () => {
       </VerticalLayout>
     );
 
-    let css = '';
+    const bodyValues = [];
+    const visit = (rules) => {
+      for (const rule of rules) {
+        if ((rule.type === 4 || rule.type === 12 || rule.type === 99) && rule.cssRules) {
+          visit(rule.cssRules);
+          continue;
+        }
+        if (!rule.style || !rule.selectorText) {
+          continue;
+        }
+        const selectsBody = rule.selectorText.split(',').some((part) => part.trim() === 'body');
+        if (!selectsBody) {
+          continue;
+        }
+        const value = rule.style.getPropertyValue('--MainNav-height').trim();
+        if (value) {
+          bodyValues.push(value);
+        }
+      }
+    };
+
     for (const sheet of document.styleSheets) {
       try {
-        for (const rule of sheet.cssRules) {
-          css += `${rule.cssText}\n`;
-        }
+        visit(sheet.cssRules);
       } catch {
         // Ignore sheets we cannot read.
       }
     }
-    const index = css.indexOf('--MainNav-height');
-    expect(css.slice(index, index + 32).replace(/\s/g, '')).toContain('--MainNav-height:61px');
+
+    if (bodyValues.length === 0) {
+      throw new Error('Missing --MainNav-height on a body style rule');
+    }
+    expect(bodyValues).toContain('61px');
   });
 });
