@@ -48,6 +48,8 @@ import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/colu
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import { getAssignedTo } from '@/components/main/flight/roster-helpers';
 import { ReadinessLabel } from '@/components/main/flight/roster-readiness';
+import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
 
 const BUS_OPTIONS = [
@@ -1019,13 +1021,23 @@ function leadingColumnBox(width) {
   };
 }
 
-function RosterMobileCardList({ pairs }) {
+function RosterMobileCardList({
+  pairs,
+  readOnly,
+  onEditPair,
+  onAddGuardian,
+  activityPreset,
+}) {
+  const showEdit = activityPreset !== ACTIVITY_PRESETS.MEDICAL;
   return (
     <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {pairs.map((pair) => {
         const veteran = pair.people.find((person) => person.type === 'Veteran');
         const guardian = pair.people.find((person) => person.type === 'Guardian');
         const label = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry';
+        const veteranBusLabel = veteran?.bus ? formatBusDisplay(veteran.bus) : null;
+        const guardianBusLabel =
+          guardian?.bus && guardian.bus !== veteran?.bus ? formatBusDisplay(guardian.bus) : null;
 
         return (
           <Box component="li" key={pair.pairId} sx={{ mb: 1.5 }}>
@@ -1034,7 +1046,30 @@ function RosterMobileCardList({ pairs }) {
                 <PersonDisplay person={veteran} type="Veteran" tapTarget44 />
                 {guardian ? <PersonDisplay person={guardian} type="Guardian" tapTarget44 /> : null}
                 <ReadinessLabel pair={pair} />
-                {veteran?.bus ? <Typography variant="body2">{formatBusDisplay(veteran.bus)}</Typography> : null}
+                {veteranBusLabel ? <Typography variant="body2">{veteranBusLabel}</Typography> : null}
+                {guardianBusLabel ? <Typography variant="body2">{guardianBusLabel}</Typography> : null}
+                {!readOnly && veteran && showEdit ? (
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    aria-label={`Edit ${label}`}
+                    onClick={(event) => onEditPair(pair, event.currentTarget)}
+                    sx={{ '--Button-minHeight': '44px', ...TOUCH_TARGET_SX }}
+                  >
+                    Edit
+                  </Button>
+                ) : null}
+                {!readOnly && veteran && !guardian ? (
+                  <Button
+                    startIcon={<PlusIcon size={16} />}
+                    variant="outlined"
+                    fullWidth
+                    onClick={() => onAddGuardian(veteran)}
+                    sx={TOUCH_TARGET_SX}
+                  >
+                    Add Guardian
+                  </Button>
+                ) : null}
               </Stack>
             </Card>
           </Box>
@@ -1058,6 +1093,7 @@ export function FlightDetailsGrid({
   guardiansFocus = false,
   readOnly = false,
   compactRoster = false,
+  onRosterSheetDirtyChange,
   stickyChromeHeight = 0,
   stickyChromeRef = null,
 }) {
@@ -1070,6 +1106,8 @@ export function FlightDetailsGrid({
   const [theadScrollPaddingPx, setTheadScrollPaddingPx] = React.useState(40);
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
+  const [editingPair, setEditingPair] = React.useState(null);
+  const editReturnFocusRef = React.useRef(null);
 
   React.useLayoutEffect(() => {
     if (isMobile) {
@@ -1167,6 +1205,14 @@ export function FlightDetailsGrid({
     setSelectedVeteranForPairing(veteran);
     setPairingDialogOpen(true);
   }, []);
+  const handleOpenEditPair = React.useCallback((pair, trigger) => {
+    editReturnFocusRef.current = trigger instanceof HTMLElement ? trigger : null;
+    setEditingPair(pair);
+  }, []);
+  const handleCloseEditSheet = React.useCallback(() => {
+    setEditingPair(null);
+    editReturnFocusRef.current = null;
+  }, []);
 
   if (pairs.length === 0) {
     return (
@@ -1181,7 +1227,13 @@ export function FlightDetailsGrid({
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
       <Box component="section" aria-label="Roster grid" sx={{ width: '100%' }}>
         {isMobile ? (
-          <RosterMobileCardList pairs={pairs} />
+          <RosterMobileCardList
+            pairs={pairs}
+            readOnly={readOnly}
+            onEditPair={handleOpenEditPair}
+            onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
+            activityPreset={activityPreset}
+          />
         ) : (
           <Box
             ref={scrollerRef}
@@ -1301,6 +1353,19 @@ export function FlightDetailsGrid({
           </Box>
         )}
       </Box>
+
+      {isMobile || editingPair ? (
+        <RosterMobileEditSheet
+          pair={editingPair}
+          open={Boolean(editingPair)}
+          onClose={handleCloseEditSheet}
+          onUpdate={onUpdate}
+          onDirtyChange={onRosterSheetDirtyChange}
+          returnFocusRef={editReturnFocusRef}
+          activityPreset={activityPreset}
+          guardiansFocus={guardiansFocus}
+        />
+      ) : null}
 
       {/* Veteran Guardian Search Dialog */}
       <VeteranGuardianSearchDialog

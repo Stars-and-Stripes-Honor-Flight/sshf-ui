@@ -77,6 +77,7 @@ export function FlightDetailsLayout({
   onResetRosterFilters,
   onUpdatePerson,
   onPairingComplete,
+  onRosterSheetDirtyChange,
   detailsLoading,
 }) {
   const theme = useTheme();
@@ -340,6 +341,7 @@ export function FlightDetailsLayout({
               guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
               readOnly={!canWriteRecords || isCompleted}
               compactRoster
+              onRosterSheetDirtyChange={onRosterSheetDirtyChange}
               stickyChromeHeight={isDesktopRoster ? stickyChromeHeight : 0}
               stickyChromeRef={isDesktopRoster ? stickyChromeRef : null}
             />
