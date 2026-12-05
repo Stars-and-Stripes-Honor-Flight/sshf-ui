@@ -644,7 +644,18 @@ function FlightDetailsPage() {
                           : null}
                       </Typography>
                     </Box>
-                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{
+                        flexWrap: { xs: 'nowrap', md: 'wrap' },
+                        gap: 1,
+                        alignItems: 'center',
+                        flexShrink: 0,
+                        overflowX: { xs: 'auto', md: 'visible' },
+                        WebkitOverflowScrolling: 'touch',
+                      }}
+                    >
                       <GuardianListPrintButton
                         pairs={pairs}
                         flightName={displayFlight.name}
