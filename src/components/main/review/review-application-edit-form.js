@@ -72,6 +72,7 @@ const FIELD_LABELS = {
 const ACTION_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
 const DIALOG_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
 const FEEDBACK_SCROLL_MARGIN_TOP = '80px';
+const VALIDATION_HEADER_CLEARANCE_PX = 80;
 
 function fieldInputId(name) {
   return `review-field-${name.replace(/\./g, '-')}`;
@@ -263,6 +264,7 @@ export function ReviewApplicationEditForm({
   const feedbackAlertRef = React.useRef(null);
   const validationSummaryFocusRef = React.useRef(null);
   const pendingValidationFocusRef = React.useRef(null);
+  const pendingUnsavedMultiFieldValidationRef = React.useRef(false);
   const retryReturnFocusRef = React.useRef(null);
   const possibleMatchesFetch = useReviewApplicationPossibleMatches(application);
   const { matches: possibleMatches, loading: possibleMatchesLoading, loadFailed: possibleMatchesLoadFailed } =
@@ -336,29 +338,6 @@ export function ReviewApplicationEditForm({
     node.focus({ preventScroll: true });
   }, [banner]);
 
-  React.useLayoutEffect(() => {
-    if (!validationSummary) {
-      return;
-    }
-    const fieldPath = validationSummaryFocusRef.current;
-    validationSummaryFocusRef.current = null;
-
-    const feedback = feedbackAlertRef.current;
-    if (feedback && typeof feedback.scrollIntoView === 'function') {
-      feedback.scrollIntoView({ block: 'start' });
-    }
-
-    if (!fieldPath) {
-      return;
-    }
-
-    setFocus(fieldPath);
-    const element =
-      document.getElementById(fieldInputId(fieldPath)) ||
-      document.querySelector(`[name="${fieldPath}"]`);
-    element?.focus({ preventScroll: true });
-  }, [validationSummary, setFocus]);
-
   const unsavedCorrections = hasUnsavedCorrections(dirtyFields);
 
   const logisticsHref = isVeteranApp
@@ -400,6 +379,45 @@ export function ReviewApplicationEditForm({
     },
     [setFocus]
   );
+
+  const applyValidationSummaryFocus = React.useCallback(
+    (fieldPath) => {
+      if (!fieldPath) {
+        return;
+      }
+
+      const feedback = feedbackAlertRef.current;
+      if (feedback && typeof feedback.scrollIntoView === 'function') {
+        feedback.scrollIntoView({ block: 'start' });
+      }
+
+      setFocus(fieldPath);
+      const element =
+        document.getElementById(fieldInputId(fieldPath)) ||
+        document.querySelector(`[name="${fieldPath}"]`);
+      if (!element) {
+        return;
+      }
+
+      const rect = element.getBoundingClientRect();
+      const offScreen =
+        rect.top < VALIDATION_HEADER_CLEARANCE_PX || rect.bottom > window.innerHeight;
+      if (offScreen && typeof element.scrollIntoView === 'function') {
+        element.scrollIntoView({ block: 'nearest' });
+      }
+      element.focus({ preventScroll: true });
+    },
+    [setFocus]
+  );
+
+  React.useLayoutEffect(() => {
+    if (!validationSummary || pendingUnsavedMultiFieldValidationRef.current) {
+      return;
+    }
+    const fieldPath = validationSummaryFocusRef.current;
+    validationSummaryFocusRef.current = null;
+    applyValidationSummaryFocus(fieldPath);
+  }, [validationSummary, applyValidationSummaryFocus]);
 
   const showValidationErrors = React.useCallback((formErrors) => {
     validationSummaryFocusRef.current = findFirstErrorPath(formErrors);
@@ -529,11 +547,12 @@ export function ReviewApplicationEditForm({
       setPendingStatus(null);
       const invalidPaths = collectErrorFieldPaths(formErrors);
       if (invalidPaths.length > 1) {
-        validationSummaryFocusRef.current = firstPath;
-        pendingValidationFocusRef.current = null;
+        pendingValidationFocusRef.current = firstPath;
+        pendingUnsavedMultiFieldValidationRef.current = true;
         setValidationSummary(formatSaveValidationSummary(formErrors));
       } else {
         pendingValidationFocusRef.current = firstPath;
+        pendingUnsavedMultiFieldValidationRef.current = false;
         setValidationSummary(null);
       }
       setBanner(null);
@@ -1293,14 +1312,20 @@ export function ReviewApplicationEditForm({
           busy={busy}
           disableRestoreFocus={unsavedDialogDisableRestoreFocus}
           onExited={() => {
+            setUnsavedDialogDisableRestoreFocus(false);
             const fieldPath = pendingValidationFocusRef.current;
+            const useSummaryFocus = pendingUnsavedMultiFieldValidationRef.current;
+            pendingValidationFocusRef.current = null;
+            pendingUnsavedMultiFieldValidationRef.current = false;
             if (!fieldPath) {
               return;
             }
-            pendingValidationFocusRef.current = null;
-            setUnsavedDialogDisableRestoreFocus(false);
             requestAnimationFrame(() => {
-              focusFirstField(fieldPath);
+              if (useSummaryFocus) {
+                applyValidationSummaryFocus(fieldPath);
+              } else {
+                focusFirstField(fieldPath);
+              }
             });
           }}
         />
