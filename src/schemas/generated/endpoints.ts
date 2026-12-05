@@ -30,7 +30,10 @@ import {
   ReviewApplicationIntake,
   ReviewApplicationList,
   ReviewApplicationStatusUpdate,
+  SearchCatalog,
   SearchResults,
+  StructuredSearchRequest,
+  StructuredSearchResults,
   UserPermissions,
   Veteran,
   WaitlistVeteranGroup
@@ -755,6 +758,26 @@ export const GetReviewApplicationsIdPossibleMatchesParams = zod.object({
 })
 
 export const GetReviewApplicationsIdPossibleMatchesResponse = PossibleMatches
+
+
+/**
+ * Returns the searchable field catalog for Veteran and Guardian records,
+ * including operators, enum values, and a version hash for drift detection.
+ * This endpoint does not access the database.
+ * @summary Field catalog for structured search
+ */
+export const GetSearchCatalogResponse = SearchCatalog
+
+
+/**
+ * Compiles typed conditions and optional free text into a read-only Mango
+ * _find query. Results are shaped like GET /search rows with id, nickname,
+ * and a color bus label.
+ * @summary Structured Mango search for veterans and guardians
+ */
+export const PostSearchStructuredBody = StructuredSearchRequest
+
+export const PostSearchStructuredResponse = StructuredSearchResults
 
 
 /**

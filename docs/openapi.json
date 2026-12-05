@@ -4153,6 +4153,232 @@
             }
           }
         }
+      },
+      "SearchCatalog": {
+        "type": "object",
+        "required": [
+          "version",
+          "operatorsByType",
+          "fields"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "SHA-256 hash of the catalog payload for drift detection"
+          },
+          "operatorsByType": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "label",
+                "group",
+                "type",
+                "recordTypes",
+                "operators"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "enum",
+                    "boolean"
+                  ]
+                },
+                "recordTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "Veteran",
+                      "Guardian"
+                    ]
+                  }
+                },
+                "operators": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "long": {
+                  "type": "boolean"
+                },
+                "caseSensitive": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "optionsByRecordType": {
+                  "type": "object",
+                  "nullable": true,
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "StructuredSearchRequest": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Veteran",
+                "Guardian"
+              ]
+            },
+            "description": "Record types to search (defaults to both)"
+          },
+          "text": {
+            "type": "string",
+            "description": "Free-text tokens (name, email, phone) ANDed together"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "op"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "op": {
+                  "type": "string"
+                },
+                "value": {}
+              }
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "bookmark": {
+            "type": "string",
+            "description": "Pagination bookmark from a previous structured search response"
+          }
+        }
+      },
+      "StructuredSearchResults": {
+        "type": "object",
+        "required": [
+          "rows",
+          "bookmark",
+          "selector",
+          "catalogVersion"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nickname": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "appdate": {
+                  "type": "string"
+                },
+                "flight": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "bus": {
+                  "type": "string"
+                },
+                "pairing": {
+                  "type": "string"
+                },
+                "pairingId": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bookmark": {
+            "type": "string",
+            "nullable": true
+          },
+          "selector": {
+            "type": "object"
+          },
+          "catalogVersion": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -7845,6 +8071,130 @@
           },
           "503": {
             "description": "Database session unavailable"
+          }
+        }
+      }
+    },
+    "/search/catalog": {
+      "get": {
+        "summary": "Field catalog for structured search",
+        "description": "Returns the searchable field catalog for Veteran and Guardian records,\nincluding operators, enum values, and a version hash for drift detection.\nThis endpoint does not access the database.\n",
+        "tags": [
+          "Search"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "records:read",
+        "responses": {
+          "200": {
+            "description": "Search catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient permissions"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/search/structured": {
+      "post": {
+        "summary": "Structured Mango search for veterans and guardians",
+        "description": "Compiles typed conditions and optional free text into a read-only Mango\n_find query. Results are shaped like GET /search rows with id, nickname,\nand a color bus label.\n",
+        "tags": [
+          "Search"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "records:read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuredSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructuredSearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient permissions"
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database session error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
