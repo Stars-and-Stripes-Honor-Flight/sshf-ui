@@ -176,8 +176,7 @@ describe('Veteran details mobile layout (#344)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  test('keeps a 44px Save control available before and after the form is dirty', async () => {
-    const user = userEvent.setup();
+  test('keeps a 44px Save control available before and after the form is dirty', () => {
     const { container } = renderWithUser(
       <ThemeProvider theme={theme}>
         <VeteranEditForm veteran={fictionalVeteran} />
@@ -189,8 +188,9 @@ describe('Veteran details mobile layout (#344)', () => {
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
 
     const street = container.querySelector('input[name="address.street"]');
-    await user.type(street, ' Apt 4');
+    fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
 
+    expect(street.value).toBe('100 Example Lane Apt 4');
     expect(save).toBeEnabled();
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
   });
