@@ -219,6 +219,111 @@ function tryCondition(keyToken, fieldsByName, types) {
   return { field: resolved.field, op: resolved.op, value };
 }
 
+function fieldDefForKey(key, fieldsByName) {
+  const resolved = resolveFieldKey(key, fieldsByName);
+  if (!resolved) {
+    return null;
+  }
+  return fieldsByName.get(resolved.field) ?? null;
+}
+
+function allEnumForms(fieldDef) {
+  const forms = [];
+  const push = (options) => {
+    for (const option of options ?? []) {
+      forms.push(option.value, option.label);
+    }
+  };
+  push(fieldDef.options);
+  if (fieldDef.optionsByRecordType) {
+    for (const options of Object.values(fieldDef.optionsByRecordType)) {
+      push(options);
+    }
+  }
+  return forms;
+}
+
+/**
+ * A trailing space finishes a value only when another word cannot still belong
+ * to it. Text runs until the next known key. An enum can still grow while the
+ * candidate is a proper prefix of a longer option (`bus:Alpha ` → Alpha Green).
+ */
+function valueCanTakeAnotherWord(fieldDef, candidate) {
+  if (!fieldDef) {
+    return false;
+  }
+  if (fieldDef.type === 'text') {
+    return true;
+  }
+  if (fieldDef.type !== 'enum') {
+    return false;
+  }
+  const prefix = `${candidate} `;
+  return allEnumForms(fieldDef).some((form) => form.startsWith(prefix));
+}
+
+function walkSegments(input, catalog, initialTypes) {
+  const fieldsByName = catalogFieldMap(catalog);
+  const tokens = (input ?? '').trim().split(/\s+/).filter(Boolean);
+  const segments = [];
+  let types = initialTypes;
+  let index = 0;
+
+  while (index < tokens.length) {
+    const token = tokens[index];
+
+    if (isTypeKeyword(token)) {
+      types = [TYPE_KEYWORDS[token.toLowerCase()]];
+      segments.push({
+        kind: 'keyword',
+        raw: token,
+        types,
+        valid: true,
+        canTakeAnotherWord: false,
+      });
+      index += 1;
+      continue;
+    }
+
+    if (isKeyToken(token, fieldsByName)) {
+      const colon = token.indexOf(':');
+      const key = token.slice(0, colon);
+      const { rawValue, nextIndex } = collectFieldValue(tokens, index, fieldsByName, key);
+      const condition = tryCondition(`${key}:${rawValue}`, fieldsByName, types);
+      const fieldDef = fieldDefForKey(key, fieldsByName);
+      segments.push({
+        kind: 'field',
+        raw: tokens.slice(index, nextIndex).join(' '),
+        condition,
+        valid: Boolean(condition),
+        canTakeAnotherWord: valueCanTakeAnotherWord(fieldDef, rawValue),
+      });
+      index = nextIndex;
+      continue;
+    }
+
+    segments.push({
+      kind: 'text',
+      raw: token,
+      valid: false,
+      canTakeAnotherWord: false,
+    });
+    index += 1;
+  }
+
+  return { segments, trailingWhitespace: /\s$/.test(input ?? '') };
+}
+
+function segmentFinished(segment, { isLast, flush, trailingWhitespace }) {
+  if (!segment.valid) {
+    return false;
+  }
+  if (!isLast || flush) {
+    return true;
+  }
+  return trailingWhitespace && !segment.canTakeAnotherWord;
+}
+
 function validationReasons({ types, text, conditions }, catalog) {
   const reasons = [];
   const wordCount = text?.trim() ? text.trim().split(/\s+/).length : 0;
@@ -248,39 +353,21 @@ function validationReasons({ types, text, conditions }, catalog) {
 }
 
 export function parseSearchText(input, catalog = null) {
-  const fieldsByName = catalogFieldMap(catalog);
-  const tokens = (input ?? '').trim().split(/\s+/).filter(Boolean);
-
+  const { segments } = walkSegments(input, catalog);
   let types;
   const conditions = [];
   const textParts = [];
 
-  let index = 0;
-  while (index < tokens.length) {
-    const token = tokens[index];
-
-    if (isTypeKeyword(token)) {
-      types = [TYPE_KEYWORDS[token.toLowerCase()]];
-      index += 1;
+  for (const segment of segments) {
+    if (segment.kind === 'keyword') {
+      types = segment.types;
       continue;
     }
-
-    if (isKeyToken(token, fieldsByName)) {
-      const colon = token.indexOf(':');
-      const key = token.slice(0, colon);
-      const { rawValue, nextIndex: next } = collectFieldValue(tokens, index, fieldsByName, key);
-      const condition = tryCondition(`${key}:${rawValue}`, fieldsByName, types);
-      if (condition) {
-        conditions.push(condition);
-      } else {
-        textParts.push(tokens.slice(index, next).join(' '));
-      }
-      index = next;
+    if (segment.kind === 'field' && segment.condition) {
+      conditions.push(segment.condition);
       continue;
     }
-
-    textParts.push(token);
-    index += 1;
+    textParts.push(segment.raw);
   }
 
   const text = textParts.join(' ');
@@ -288,6 +375,59 @@ export function parseSearchText(input, catalog = null) {
   const validation = { valid: reasons.length === 0, reasons };
 
   const result = { text, conditions, validation };
+  if (types) {
+    result.types = types;
+  }
+  return result;
+}
+
+/**
+ * Split a live search box into chips that are finished and text still being
+ * typed. One rule for every supported key (record-type keywords, aliases, and
+ * full catalog paths; `phone:` is not a key):
+ *
+ * A token that validates is committed when the user has moved past it — a
+ * following token the value did not absorb, Enter/Search (`flush`), or a
+ * trailing space. A trailing space does not commit a value that can still
+ * take another word (any text value, or an enum prefix such as `bus:Alpha`).
+ * Invalid tokens stay in `remainder` exactly as typed.
+ */
+export function partitionSearchDraft(input, catalog = null, { flush = false, types: initialTypes } = {}) {
+  const raw = input ?? '';
+  const { segments, trailingWhitespace } = walkSegments(raw, catalog, initialTypes);
+  let types;
+  const conditions = [];
+  const remainderParts = [];
+  let committed = false;
+  let keptLast = false;
+
+  segments.forEach((segment, index) => {
+    const isLast = index === segments.length - 1;
+    if (segmentFinished(segment, { isLast, flush, trailingWhitespace })) {
+      committed = true;
+      if (segment.kind === 'keyword') {
+        types = segment.types;
+      } else if (segment.condition) {
+        conditions.push(segment.condition);
+      }
+      return;
+    }
+    remainderParts.push(segment.raw);
+    if (isLast) {
+      keptLast = true;
+    }
+  });
+
+  if (!committed) {
+    return { conditions: [], remainder: raw };
+  }
+
+  let remainder = remainderParts.join(' ');
+  if (trailingWhitespace && keptLast) {
+    remainder = remainder ? `${remainder} ` : ' ';
+  }
+
+  const result = { conditions, remainder };
   if (types) {
     result.types = types;
   }

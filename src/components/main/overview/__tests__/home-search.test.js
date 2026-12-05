@@ -175,7 +175,7 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet smith flight:Nov-2026 bus:Alpha Green');
+    await user.type(searchBox(), 'vet smith flight:Nov-2026 bus:Alpha Green ');
 
     expect(chipByLabel('Veteran')).toBeInTheDocument();
     expect(chipByLabel('Flight ID: Nov-2026')).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'bus:Alpha4');
+    await user.type(searchBox(), 'bus:Alpha4 ');
 
     expect(await screen.findByText('Bus: Alpha Green')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
@@ -228,11 +228,162 @@ describe('Home search', () => {
     });
   });
 
+  test('a trailing space commits status and a record type, and Search posts the stored values', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'vet status:Active');
+
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('status:Active');
+
+    await user.type(searchBox(), ' ');
+
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran'],
+        conditions: [{ field: 'flight.status', op: 'is', value: 'Active' }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('a space leaves city and flight in the box, and Enter commits them', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'city:Sampleville ');
+
+    expect(screen.queryByText('City: Sampleville')).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('city:Sampleville ');
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), 'city:Sampleville{Enter}');
+
+    expect(chipByLabel('City: Sampleville')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [{ field: 'address.city', op: 'equals', value: 'Sampleville' }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('Enter commits flight and a full catalog path', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'flight:Nov-2026');
+    expect(screen.queryByText('Flight ID: Nov-2026')).not.toBeInTheDocument();
+
+    await user.type(searchBox(), '{Enter}');
+    expect(chipByLabel('Flight ID: Nov-2026')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [{ field: 'flight.id', op: 'contains', value: 'Nov-2026' }],
+        limit: 25,
+      });
+    });
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), 'address.city:Sampleville{Enter}');
+
+    expect(chipByLabel('City: Sampleville')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenLastCalledWith({
+        conditions: [
+          { field: 'flight.id', op: 'contains', value: 'Nov-2026' },
+          { field: 'address.city', op: 'contains', value: 'Sampleville' },
+        ],
+        limit: 25,
+      });
+    });
+  });
+
+  test('a following key commits a multi-word city and the enum after it', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'city:Sample City status:Active ');
+
+    expect(chipByLabel('City: Sample City')).toBeInTheDocument();
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  test('a multi-word bus commits on the space after the full label', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'bus:Alpha ');
+
+    expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('bus:Alpha ');
+
+    await user.type(searchBox(), 'Green ');
+
+    expect(chipByLabel('Bus: Alpha Green')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('an invalid token stays in the box', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'bus:Purple ');
+
+    expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('bus:Purple ');
+
+    await user.type(searchBox(), '{Enter}');
+
+    expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('bus:Purple ');
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'bus:Purple ', limit: 25 });
+    });
+  });
+
+  test('removing a committed chip does not put its text back', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith status:Active ');
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+
+    await deleteChip(user, 'Status: Active');
+
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+    expect(searchBox().value).not.toMatch(/status/i);
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+    });
+  });
+
   test('removing a chip drops it from the next request and keeps the free text', async () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith bus:Alpha Green');
+    await user.type(searchBox(), 'smith bus:Alpha Green ');
     expect(chipByLabel('Bus: Alpha Green')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -287,7 +438,7 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet');
+    await user.type(searchBox(), 'vet ');
     const dialog = await openAddFilter(user);
     await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
 

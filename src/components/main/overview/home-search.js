@@ -20,7 +20,7 @@ import {
   buildStructuredRequest,
   formatConditionChipLabel,
   formatTypeChipLabel,
-  parseSearchText,
+  partitionSearchDraft,
   validateSavedSearch,
 } from '@/lib/home-search-parse';
 import {
@@ -39,28 +39,20 @@ import {
   HomeSaveSearchDialog,
 } from '@/components/main/overview/home-saved-searches-dialog';
 
-function composeParseString(text, types) {
-  const parts = [];
-  if (types?.[0] === 'Veteran') {
-    parts.push('vet');
-  } else if (types?.[0] === 'Guardian') {
-    parts.push('guardian');
+function mergeConditions(existing, added) {
+  const next = [...existing];
+  for (const condition of added) {
+    const duplicate = next.some(
+      (item) =>
+        item.field === condition.field
+        && item.op === condition.op
+        && JSON.stringify(item.value) === JSON.stringify(condition.value)
+    );
+    if (!duplicate) {
+      next.push(condition);
+    }
   }
-  if (text) {
-    parts.push(text);
-  }
-  return parts.join(' ');
-}
-
-function parseSourceFromInput(value, types) {
-  const trimmed = value.trimStart();
-  if (/^(vet|veteran|guardian|gdn)(\s|$)/i.test(trimmed)) {
-    return value;
-  }
-  if (types?.length) {
-    return composeParseString(value, types);
-  }
-  return value;
+  return next;
 }
 
 export function HomeSearch() {
@@ -103,31 +95,20 @@ export function HomeSearch() {
   const [lastBody, setLastBody] = React.useState(null);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
 
-  const applyParseSource = React.useCallback((source, cat, rawInput = source) => {
-    const parsed = parseSearchText(source, cat);
-    if (parsed.types !== undefined) {
-      typesRef.current = parsed.types;
-      setTypes(parsed.types);
+  const applyParseSource = React.useCallback((rawInput, cat, { flush = false } = {}) => {
+    const draft = partitionSearchDraft(rawInput, cat, { flush, types: typesRef.current });
+    if (draft.types) {
+      typesRef.current = draft.types;
+      setTypes(draft.types);
     }
-    let nextConditions = parsed.conditions;
-    if (!/:\S/.test(rawInput) && parsed.conditions.length === 0 && conditionsRef.current.length > 0) {
-      nextConditions = conditionsRef.current;
+    if (draft.conditions.length > 0) {
+      const nextConditions = mergeConditions(conditionsRef.current, draft.conditions);
+      conditionsRef.current = nextConditions;
+      setConditions(nextConditions);
     }
-    setConditions(nextConditions);
-    conditionsRef.current = nextConditions;
-    const trimmedRaw = rawInput.trim();
-    const hasCompleteBusToken = /\bbus:\S+(?:\s+\S+)*$/i.test(trimmedRaw);
-    const busCodeOnly = /^bus:Alpha\d+$/i.test(trimmedRaw);
-    const textWithBusOnly =
-      /^\S+(?:\s+\S+)*\s+bus:\S+(?:\s+\S+)*$/i.test(trimmedRaw) && !/flight:/i.test(trimmedRaw);
-    const shouldShrink =
-      !parsed.text.includes(':')
-      && nextConditions.length > 0
-      && (hasCompleteBusToken || busCodeOnly || textWithBusOnly);
-    const nextText = shouldShrink ? parsed.text : rawInput;
-    setText(nextText);
-    textRef.current = nextText;
-    return parsed;
+    textRef.current = draft.remainder;
+    setText(draft.remainder);
+    return draft;
   }, []);
 
   const ensureCatalog = React.useCallback(async () => {
@@ -144,7 +125,7 @@ export function HomeSearch() {
     return catalogPromise.current.then((data) => {
       const pending = textRef.current;
       if (pending) {
-        applyParseSource(parseSourceFromInput(pending, typesRef.current), data, pending);
+        applyParseSource(pending, data);
       }
       return data;
     });
@@ -162,7 +143,7 @@ export function HomeSearch() {
     textRef.current = value;
     const cat = catalogRef.current;
     if (cat) {
-      applyParseSource(parseSourceFromInput(value, typesRef.current), cat, value);
+      applyParseSource(value, cat);
     } else {
       setText(value);
     }
@@ -207,7 +188,15 @@ export function HomeSearch() {
         }
         body = pinnedQuery;
       } else {
-        const request = buildStructuredRequest({ types, text, conditions }, cat);
+        applyParseSource(textRef.current, cat, { flush: true });
+        const request = buildStructuredRequest(
+          {
+            types: typesRef.current,
+            text: textRef.current,
+            conditions: conditionsRef.current,
+          },
+          cat
+        );
         if (!request.ok) {
           return;
         }

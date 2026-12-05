@@ -24,7 +24,7 @@ export function HomeSaveSearchDialog({ open, onClose, onSave }) {
   const canSave = trimmed.length > 0;
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="home-save-search-title" TransitionProps={{ timeout: 0 }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="home-save-search-title">
       <DialogTitle id="home-save-search-title">Save Search</DialogTitle>
       <DialogContent>
         <TextField
@@ -48,7 +48,7 @@ export function HomeSaveSearchDialog({ open, onClose, onSave }) {
 
 export function HomeLoadSearchDialog({ open, onClose, searches, onLoad, onDelete }) {
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="home-load-search-title" TransitionProps={{ timeout: 0 }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="home-load-search-title">
       <DialogTitle id="home-load-search-title">Load Search</DialogTitle>
       <DialogContent>
         <Stack spacing={1} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>

@@ -1,6 +1,12 @@
 import { catalogField, catalogFixture, SEEDED_SEARCHES } from '@/test/home-search-fixtures';
 
-import { buildStructuredRequest, parseSearchText, shapeCondition, validateSavedSearch } from '../home-search-parse';
+import {
+  buildStructuredRequest,
+  parseSearchText,
+  partitionSearchDraft,
+  shapeCondition,
+  validateSavedSearch,
+} from '../home-search-parse';
 
 function parsed(input, catalog = catalogFixture()) {
   return parseSearchText(input, catalog);
@@ -313,6 +319,104 @@ describe('home search text parser', () => {
         limit: 25,
       },
     });
+  });
+});
+
+describe('partitionSearchDraft', () => {
+  const catalog = catalogFixture();
+
+  test('an exact enum stays typed until a trailing space commits it', () => {
+    const open = partitionSearchDraft('smith status:Active', catalog);
+    expect(open.conditions).toEqual([]);
+    expect(open.remainder).toBe('smith status:Active');
+
+    const committed = partitionSearchDraft('smith status:Active ', catalog);
+    expect(committed.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Active' }]);
+    expect(committed.remainder).toBe('smith');
+  });
+
+  test('a trailing space does not finish a text value, and Enter does', () => {
+    const spaced = partitionSearchDraft('city:Sampleville ', catalog);
+    expect(spaced.conditions).toEqual([]);
+    expect(spaced.remainder).toBe('city:Sampleville ');
+
+    const flushed = partitionSearchDraft('city:Sampleville', catalog, { flush: true });
+    expect(flushed.conditions).toEqual([{ field: 'address.city', op: 'equals', value: 'Sampleville' }]);
+    expect(flushed.remainder).toBe('');
+  });
+
+  test('a later known key commits the previous value, including a multi-word city', () => {
+    const draft = partitionSearchDraft('city:Sample City status:Active ', catalog);
+    expect(draft.conditions).toEqual([
+      { field: 'address.city', op: 'equals', value: 'Sample City' },
+      { field: 'flight.status', op: 'is', value: 'Active' },
+    ]);
+    expect(draft.remainder).toBe('');
+  });
+
+  test('flight stays open until Enter or a following key', () => {
+    expect(partitionSearchDraft('flight:Nov-2026', catalog).conditions).toEqual([]);
+    expect(partitionSearchDraft('flight:Nov-2026', catalog, { flush: true }).conditions).toEqual([
+      { field: 'flight.id', op: 'contains', value: 'Nov-2026' },
+    ]);
+
+    const followed = partitionSearchDraft('flight:Nov-2026 status:Active', catalog);
+    expect(followed.conditions).toEqual([{ field: 'flight.id', op: 'contains', value: 'Nov-2026' }]);
+    expect(followed.remainder).toBe('status:Active');
+  });
+
+  test('a full catalog path commits on Enter and keeps the contains operator', () => {
+    const draft = partitionSearchDraft('address.city:Sampleville', catalog, { flush: true });
+    expect(draft.conditions).toEqual([{ field: 'address.city', op: 'contains', value: 'Sampleville' }]);
+    expect(draft.remainder).toBe('');
+  });
+
+  test('a multi-word bus stays open through the space inside the label', () => {
+    const partial = partitionSearchDraft('bus:Alpha ', catalog);
+    expect(partial.conditions).toEqual([]);
+    expect(partial.remainder).toBe('bus:Alpha ');
+
+    const done = partitionSearchDraft('bus:Alpha Green ', catalog);
+    expect(done.conditions).toEqual([{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }]);
+    expect(done.remainder).toBe('');
+  });
+
+  test('an invalid token stays text after a space and after Enter', () => {
+    expect(partitionSearchDraft('bus:Purple ', catalog)).toEqual({
+      conditions: [],
+      remainder: 'bus:Purple ',
+    });
+    expect(partitionSearchDraft('bus:Purple', catalog, { flush: true })).toEqual({
+      conditions: [],
+      remainder: 'bus:Purple',
+    });
+    const unknown = partitionSearchDraft('widget:blue status:Active', catalog);
+    expect(unknown.conditions).toEqual([]);
+    expect(unknown.remainder).toBe('widget:blue status:Active');
+  });
+
+  test('a record-type keyword commits on a trailing space, not while the word is still growing', () => {
+    expect(partitionSearchDraft('vet', catalog).types).toBeUndefined();
+    expect(partitionSearchDraft('vet', catalog).remainder).toBe('vet');
+
+    const spaced = partitionSearchDraft('vet ', catalog);
+    expect(spaced.types).toEqual(['Veteran']);
+    expect(spaced.remainder).toBe('');
+  });
+
+  test('phone: is never committed', () => {
+    const draft = partitionSearchDraft('phone:414-555-0100 ', catalog, { flush: true });
+    expect(draft.conditions).toEqual([]);
+    expect(draft.remainder).toBe('phone:414-555-0100 ');
+  });
+
+  test('the selected record type rejects an enum value that does not apply', () => {
+    const veteran = partitionSearchDraft('status:Copied ', catalog, { types: ['Veteran'] });
+    expect(veteran.conditions).toEqual([]);
+    expect(veteran.remainder).toBe('status:Copied ');
+
+    const guardian = partitionSearchDraft('status:Copied ', catalog, { types: ['Guardian'] });
+    expect(guardian.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Copied' }]);
   });
 });
 

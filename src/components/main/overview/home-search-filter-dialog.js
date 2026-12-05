@@ -105,7 +105,6 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       fullWidth
       maxWidth="sm"
       aria-labelledby="home-add-filter-title"
-      TransitionProps={{ timeout: 0 }}
     >
       <DialogTitle id="home-add-filter-title">Add filter</DialogTitle>
       <DialogContent>
