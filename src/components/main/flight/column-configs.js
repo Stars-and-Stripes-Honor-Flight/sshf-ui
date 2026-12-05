@@ -81,10 +81,10 @@ export function getColumnConfig(preset, guardiansFocus = false, options = {}) {
     if (preset === ACTIVITY_PRESETS.OPS && compactRoster) {
       columns = columns.map((column) => {
         if (column.id === 'status') {
-          return { ...column, id: 'readiness', label: 'Readiness', width: 120 };
+          return { ...column, id: 'readiness', label: 'Readiness', width: 136 };
         }
         if (column.id === 'bus') {
-          return { ...column, width: 124, maxWidth: 124 };
+          return { ...column, width: 136, maxWidth: 136 };
         }
         return column;
       });

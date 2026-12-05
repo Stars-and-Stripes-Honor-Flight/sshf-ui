@@ -661,12 +661,13 @@ function FlightDetailsPage() {
                       direction="row"
                       spacing={1}
                       sx={{
-                        flexWrap: { xs: 'nowrap', md: 'wrap' },
+                        flexWrap: 'wrap',
                         gap: 1,
-                        alignItems: 'center',
+                        alignItems: { xs: 'center', md: 'flex-start' },
                         flexShrink: 0,
-                        overflowX: { xs: 'auto', md: 'visible' },
-                        WebkitOverflowScrolling: 'touch',
+                        width: { xs: '100%', md: 'auto' },
+                        '& .MuiButton-root': { whiteSpace: 'nowrap', flexShrink: 0 },
+                        '& .MuiIconButton-root': { flexShrink: 0 },
                       }}
                     >
                       <GuardianListPrintButton
@@ -678,7 +679,14 @@ function FlightDetailsPage() {
                       {canExport ? <FlightExportMenu flightName={displayFlight?.name} stopPropagation={false} /> : null}
                       {canManageFlights && !isCompleted ? (
                         <>
-                          <Stack spacing={0.25} sx={{ alignItems: { xs: 'flex-start', md: 'flex-end' } }}>
+                          <Stack
+                            spacing={0.25}
+                            sx={{
+                              alignItems: { xs: 'flex-start', md: 'flex-end' },
+                              width: { xs: '100%', md: 'auto' },
+                              flexBasis: { xs: '100%', md: 'auto' },
+                            }}
+                          >
                             <Button
                               variant="outlined"
                               disabled={!completeFlightEnabled || stopsDirty}

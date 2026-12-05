@@ -100,16 +100,16 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   const showCrewHeadset = crewPosition.trim() !== '';
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {type === 'Veteran' ? (
         <Tooltip title="Veteran">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <MedalMilitaryIcon size={18} weight="fill" color="#b5ccf6" />
           </span>
         </Tooltip>
       ) : (
         <Tooltip title="Guardian">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <UserIcon size={16} weight="regular" color="#ff9999" />
           </span>
         </Tooltip>
@@ -125,6 +125,10 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
           fontSize: 'inherit',
           fontWeight: 'inherit',
           whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          minWidth: 0,
+          flex: '1 1 auto',
           ...(tapTarget44 && {
             minHeight: 44,
             minWidth: 44,
@@ -140,34 +144,34 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
       </MuiLink>
       {showCrewHeadset ? (
         <Tooltip title={crewPosition}>
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <HeadsetIcon size={16} weight="regular" />
           </span>
         </Tooltip>
       ) : null}
       {!person.confirmed && (
         <Tooltip title="Not Confirmed - Needs to be called">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <PhoneIcon size={16} weight="fill" color="red" />
           </span>
         </Tooltip>
       )}
       {person.confirmed && (
         <Tooltip title="Confirmed">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <CheckCircleIcon size={16} weight="fill" color="green" />
           </span>
         </Tooltip>
       )}
       {person.nofly ? (
         <Tooltip title="No Fly: Yes - Ground transportation only">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <CarIcon size={16} weight="fill" />
           </span>
         </Tooltip>
       ) : (
         <Tooltip title={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <AirplaneTiltIcon size={16} weight="fill" />
           </span>
         </Tooltip>
@@ -321,6 +325,7 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
         </Stack>
       )}
       sx={{
+        boxSizing: 'border-box',
         minWidth: 120,
         width: '100%',
         maxWidth: '100%',
@@ -743,6 +748,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
             className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
+              ...(compactRoster && { maxWidth: 216, overflow: 'hidden' }),
               ...(stickyEnabled && {
                 position: 'sticky',
                 left: PINNED_NAME_LEFT_PX,
@@ -777,6 +783,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
             className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
+              ...(compactRoster && { maxWidth: 216, overflow: 'hidden' }),
               ...(stickyEnabled && {
                 position: 'sticky',
                 left: PINNED_NAME_LEFT_PX,
@@ -1252,6 +1259,7 @@ export function FlightDetailsGrid({
                     sx={{
                       fontWeight: 600,
                       minWidth: 216,
+                      ...(compactRoster && { maxWidth: 216 }),
                       ...(stickyEnabled && {
                         position: 'sticky',
                         top: 0,
