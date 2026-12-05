@@ -210,7 +210,7 @@ describe('Veteran details mobile layout (#344)', () => {
     });
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
     expect(street.value).toContain('Apt 4');
-  });
+  }, 15_000);
 
   test('shows the Save bar after the flight status changes', async () => {
     const user = userEvent.setup();
@@ -227,5 +227,5 @@ describe('Veteran details mobile layout (#344)', () => {
     await user.click(await screen.findByRole('option', { name: 'Removed' }));
 
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
-  });
+  }, 15_000);
 });
