@@ -124,6 +124,7 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
           cursor: 'pointer',
           fontSize: 'inherit',
           fontWeight: 'inherit',
+          whiteSpace: 'nowrap',
           ...(tapTarget44 && {
             minHeight: 44,
             minWidth: 44,
@@ -989,9 +990,10 @@ const INTERACTIVE_KEYBOARD_TARGET_SELECTOR =
   'button, a, [role=button], [role=combobox], [role=menuitem], [role=option], [contenteditable=true]';
 
 function readMainNavHeightPx() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--MainNav-height').trim();
+  // GlobalStyles defines --MainNav-height on <body>, not <html>.
+  const raw = getComputedStyle(document.body).getPropertyValue('--MainNav-height').trim();
   const parsed = Number.parseFloat(raw);
-  return Number.isFinite(parsed) ? parsed : 56;
+  return Number.isFinite(parsed) ? parsed : 61;
 }
 
 function isStickyChromeStuck(stickyChromeElement) {
@@ -1003,8 +1005,8 @@ function isStickyChromeStuck(stickyChromeElement) {
 }
 
 /** Includes cell padding; used for horizontal sticky offsets. */
-const EXPAND_COL_WIDTH_PX = 64;
-const INDEX_COL_WIDTH_PX = 48;
+const EXPAND_COL_WIDTH_PX = 48;
+const INDEX_COL_WIDTH_PX = 40;
 const PINNED_INDEX_LEFT_PX = EXPAND_COL_WIDTH_PX;
 const PINNED_NAME_LEFT_PX = EXPAND_COL_WIDTH_PX + INDEX_COL_WIDTH_PX;
 
@@ -1237,6 +1239,7 @@ export function FlightDetailsGrid({
                     data-sticky={stickyEnabled ? 'true' : 'false'}
                     sx={{
                       fontWeight: 600,
+                      minWidth: 216,
                       ...(stickyEnabled && {
                         position: 'sticky',
                         top: 0,

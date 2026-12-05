@@ -22,7 +22,7 @@ export function VerticalLayout({ children }) {
       <GlobalStyles
         styles={{
           body: {
-            '--MainNav-height': '56px',
+            '--MainNav-height': '61px',
             '--MainNav-zIndex': 1000,
             '--SideNav-width': '280px',
             '--SideNav-zIndex': 1100,

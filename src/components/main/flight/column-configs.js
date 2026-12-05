@@ -26,12 +26,12 @@ export const ACTIVITY_PRESET_LABELS = {
  */
 export const COLUMN_CONFIGS = {
   [ACTIVITY_PRESETS.OPS]: [
-    { id: 'seat', label: 'Seat', width: 112, minWidth: 112 },
-    { id: 'bus', label: 'Bus', width: 140 },
-    { id: 'group', label: 'Flight Group', width: 120 },
-    { id: 'crew', label: 'Crew', width: 120 },
-    { id: 'med_lvl', label: 'Med Lvl', width: 100 },
-    { id: 'status', label: 'Status', width: 200 },
+    { id: 'seat', label: 'Seat', width: 112, minWidth: 88 },
+    { id: 'bus', label: 'Bus', width: 124 },
+    { id: 'group', label: 'Flight Group', width: 88 },
+    { id: 'crew', label: 'Crew', width: 88 },
+    { id: 'med_lvl', label: 'Med Lvl', width: 64 },
+    { id: 'status', label: 'Status', width: 150 },
   ],
   [ACTIVITY_PRESETS.CALLER]: [
     { id: 'assigned_to', label: 'Assigned to', width: 150 },

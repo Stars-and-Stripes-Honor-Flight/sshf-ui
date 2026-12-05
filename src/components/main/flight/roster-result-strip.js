@@ -3,6 +3,8 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -71,6 +73,8 @@ export function RosterActiveFilterChips({
 
 export function RosterResultStrip({
   filteredCount,
+  totalCount,
+  hasActiveFilters = true,
   onClear,
   noGuardianOnly,
   onNoGuardianToggle,
@@ -82,27 +86,37 @@ export function RosterResultStrip({
   onCallerFilterClear,
 }) {
   return (
-    <Stack spacing={1}>
+    <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 1, md: 0 }} sx={{ alignItems: { md: 'center' }, columnGap: { md: 2 }, rowGap: 1, flexWrap: { md: 'wrap' } }}>
+      {/* Reads as an OFF toggle until pressed: empty circle + outline, then check + fill. */}
       <Chip
         label="No guardian"
         clickable
         component="button"
         type="button"
+        icon={noGuardianOnly ? <CheckCircleIcon weight="fill" /> : <CircleIcon />}
         color={noGuardianOnly ? 'primary' : 'default'}
         variant={noGuardianOnly ? 'filled' : 'outlined'}
         aria-pressed={noGuardianOnly}
+        title="Show only veterans with no guardian"
         onClick={onNoGuardianToggle}
-        sx={{ alignSelf: 'flex-start', ...TOUCH_TARGET_SX }}
+        sx={{ alignSelf: 'flex-start', borderRadius: '8px', ...TOUCH_TARGET_SX }}
       />
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="body2" component="span">
-          {`Showing ${filteredCount}`}
+          {hasActiveFilters && totalCount != null && totalCount !== filteredCount
+            ? `Showing ${filteredCount} of ${totalCount}`
+            : `Showing ${filteredCount}`}
         </Typography>
         <Typography variant="body2" component="span" aria-hidden="true">
           ·
         </Typography>
-        <Button onClick={onClear} sx={TOUCH_TARGET_SX}>
+        {/* Stays mounted (tests and keyboard users rely on it) but quiet when nothing is filtered. */}
+        <Button
+          onClick={onClear}
+          disabled={!hasActiveFilters}
+          sx={TOUCH_TARGET_SX}
+        >
           Clear
         </Button>
       </Stack>

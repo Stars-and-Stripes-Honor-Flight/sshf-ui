@@ -26,7 +26,7 @@ const TOGGLE_GROUP_SX = {
     fontSize: '0.875rem',
     lineHeight: 1.75,
     whiteSpace: 'nowrap',
-    px: 1.5,
+    px: { xs: 1.5, md: 1 },
   },
 };
 
@@ -56,106 +56,133 @@ export function RosterToolbar({
       aria-label="Roster controls"
       sx={{ width: '100%', maxWidth: '100%', overflow: 'hidden' }}
     >
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' }, width: '100%' }}>
-        <Box sx={{ width: '100%', maxWidth: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <ToggleButtonGroup
-            exclusive
-            value={viewPreset}
-            onChange={(_event, value) => {
-              if (value) {
-                onActivityPresetChange(value);
-              }
+      {/* Two deliberate rows from md up: View + Issues|All, then search + Bus + Filters. No wrapping. */}
+      <Stack direction="column" sx={{ gap: 1, width: '100%' }}>
+        <Stack sx={{ flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, gap: 1 }}>
+          <Box
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              maxWidth: '100%',
+              flexShrink: { md: 0 },
+              overflowX: { xs: 'auto', md: 'visible' },
+              WebkitOverflowScrolling: 'touch',
             }}
-            aria-label="View"
-            sx={{ flexWrap: 'nowrap', ...TOGGLE_GROUP_SX }}
           >
-            {Object.values(ACTIVITY_PRESETS).map((preset) => (
-              <ToggleButton key={preset} value={preset} aria-label={ACTIVITY_PRESET_LABELS[preset]}>
-                {ACTIVITY_PRESET_LABELS[preset]}
+            <ToggleButtonGroup
+              exclusive
+              value={viewPreset}
+              onChange={(_event, value) => {
+                if (value) {
+                  onActivityPresetChange(value);
+                }
+              }}
+              aria-label="View"
+              sx={{ flexWrap: 'nowrap', ...TOGGLE_GROUP_SX }}
+            >
+              {Object.values(ACTIVITY_PRESETS).map((preset) => (
+                <ToggleButton key={preset} value={preset} aria-label={ACTIVITY_PRESET_LABELS[preset]}>
+                  {ACTIVITY_PRESET_LABELS[preset]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Box>
+
+          <Box
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              flexShrink: { md: 0 },
+              overflowX: { xs: 'auto', md: 'visible' },
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              value={scope}
+              onChange={(_event, value) => {
+                if (value === 'issues') {
+                  onStatusFilterChange('issues');
+                } else if (value === 'all') {
+                  onStatusFilterChange('all');
+                }
+              }}
+              aria-label="Roster scope"
+              sx={TOGGLE_GROUP_SX}
+            >
+              <ToggleButton value="issues" aria-label="Issues">
+                Issues
               </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </Box>
+              <ToggleButton value="all" aria-label="All">
+                All
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+        </Stack>
 
-        <Box sx={{ width: { xs: '100%', md: 'auto' }, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <ToggleButtonGroup
-            exclusive
-            value={scope}
-            onChange={(_event, value) => {
-              if (value === 'issues') {
-                onStatusFilterChange('issues');
-              } else if (value === 'all') {
-                onStatusFilterChange('all');
-              }
+        <Stack sx={{ flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, gap: 1 }}>
+          <TextField
+            placeholder="Search name, phone..."
+            value={nameFilter}
+            onChange={(e) => onNameFilterChange(e.target.value)}
+            inputProps={{ 'aria-label': 'Search roster' }}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              flex: { md: '1 1 176px' },
+              minWidth: { md: 176 },
+              ...TOUCH_FIELD_SX,
             }}
-            aria-label="Roster scope"
-            sx={TOGGLE_GROUP_SX}
+            InputProps={{
+              endAdornment: nameFilter ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label="Clear search"
+                    onClick={() => onNameFilterChange('')}
+                    edge="end"
+                    sx={TOUCH_ICON_BUTTON_SX}
+                  >
+                    <XIcon size={16} />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+          />
+
+          <FormControl
+            sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: 140 }, flexShrink: 0, ...TOUCH_FIELD_SX }}
           >
-            <ToggleButton value="issues" aria-label="Issues">
-              Issues
-            </ToggleButton>
-            <ToggleButton value="all" aria-label="All">
-              All
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
+            {/* Label stays for assistive tech and tests; the visible "Bus:" prefix sits in the value
+              so the control is one 40px row instead of a 68px label-over-field stack. */}
+            <InputLabel
+              id="roster-toolbar-bus-label"
+              sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
+            >
+              Bus
+            </InputLabel>
+            <Select
+              labelId="roster-toolbar-bus-label"
+              value={busFilter}
+              onChange={(e) => onBusFilterChange(e.target.value)}
+              inputProps={{ 'aria-label': 'Bus' }}
+              renderValue={(selected) => `Bus: ${selected === 'all' ? 'All buses' : formatBusDisplay(selected)}`}
+            >
+              <MenuItem value="all">All buses</MenuItem>
+              {busOptions.map((bus) => (
+                <MenuItem key={bus} value={bus}>
+                  {formatBusDisplay(bus)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
-        <TextField
-          placeholder="Search name, phone..."
-          value={nameFilter}
-          onChange={(e) => onNameFilterChange(e.target.value)}
-          inputProps={{ 'aria-label': 'Search roster' }}
-          sx={{
-            width: { xs: '100%', md: 'auto' },
-            flex: { md: '1 1 200px' },
-            minWidth: { md: 160 },
-            ...TOUCH_FIELD_SX,
-          }}
-          InputProps={{
-            endAdornment: nameFilter ? (
-              <InputAdornment position="end">
-                <IconButton
-                  aria-label="Clear search"
-                  onClick={() => onNameFilterChange('')}
-                  edge="end"
-                  sx={TOUCH_ICON_BUTTON_SX}
-                >
-                  <XIcon size={16} />
-                </IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
-        />
-
-        <FormControl
-          sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: 150 }, flexShrink: 0, ...TOUCH_FIELD_SX }}
-        >
-          <InputLabel id="roster-toolbar-bus-label">Bus</InputLabel>
-          <Select
-            labelId="roster-toolbar-bus-label"
-            label="Bus"
-            value={busFilter}
-            onChange={(e) => onBusFilterChange(e.target.value)}
-            inputProps={{ 'aria-label': 'Bus' }}
+          <Button
+            variant="outlined"
+            onClick={(event) => onOpenFilters(event)}
+            aria-haspopup="dialog"
+            aria-expanded={filtersOpen}
+            sx={{ width: { xs: '100%', md: 'auto' }, flexShrink: 0, ...TOUCH_TARGET_SX }}
           >
-            <MenuItem value="all">All buses</MenuItem>
-            {busOptions.map((bus) => (
-              <MenuItem key={bus} value={bus}>
-                {formatBusDisplay(bus)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Button
-          variant="outlined"
-          onClick={(event) => onOpenFilters(event)}
-          aria-haspopup="dialog"
-          aria-expanded={filtersOpen}
-          sx={{ width: { xs: '100%', md: 'auto' }, flexShrink: 0, ...TOUCH_TARGET_SX }}
-        >
-          {filtersLabel}
-        </Button>
+            {filtersLabel}
+          </Button>
+        </Stack>
       </Stack>
     </Box>
   );
