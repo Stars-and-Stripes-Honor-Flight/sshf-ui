@@ -82,6 +82,10 @@ function fieldHelperTextId(name) {
   return `${fieldInputId(name)}-helper-text`;
 }
 
+function fieldFormControlElement(fieldElement) {
+  return fieldElement?.closest?.('.MuiFormControl-root') ?? fieldElement;
+}
+
 function joinDescribedBy(...ids) {
   const value = ids.filter(Boolean).join(' ');
   return value || undefined;
@@ -399,11 +403,12 @@ export function ReviewApplicationEditForm({
         return;
       }
 
-      const rect = element.getBoundingClientRect();
+      const fieldControl = fieldFormControlElement(element);
+      const rect = fieldControl.getBoundingClientRect();
       const offScreen =
         rect.top < VALIDATION_HEADER_CLEARANCE_PX || rect.bottom > window.innerHeight;
-      if (offScreen && typeof element.scrollIntoView === 'function') {
-        element.scrollIntoView({ block: 'nearest' });
+      if (offScreen && fieldControl && typeof fieldControl.scrollIntoView === 'function') {
+        fieldControl.scrollIntoView({ block: 'center' });
       }
       element.focus({ preventScroll: true });
     },
