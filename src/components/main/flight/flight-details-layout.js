@@ -204,23 +204,6 @@ export function FlightDetailsLayout({
   const hasBusMismatch = pairs.some((pair) => pair.busMismatch);
   const assignmentsActive = section === SECTION_ASSIGNMENTS;
 
-  const rosterFilterToolbar = (
-    <RosterToolbar
-      activityPreset={activityPreset}
-      onActivityPresetChange={setActivityPreset}
-      statusFilter={statusFilter}
-      onStatusFilterChange={setStatusFilter}
-      nameFilter={nameFilter}
-      onNameFilterChange={setNameFilter}
-      busFilter={busFilter}
-      onBusFilterChange={setBusFilter}
-      busOptions={allBuses}
-      filtersOpen={filtersOpen}
-      onOpenFilters={() => setFiltersOpen(true)}
-      activeSecondaryFilterCount={secondaryFilterCount}
-    />
-  );
-
   const rosterResultStrip = (
     <RosterResultStrip
       filteredCount={filteredPairs.length}
@@ -244,6 +227,24 @@ export function FlightDetailsLayout({
     />
   );
 
+  const rosterFilterToolbar = (
+    <RosterToolbar
+      activityPreset={activityPreset}
+      onActivityPresetChange={setActivityPreset}
+      statusFilter={statusFilter}
+      onStatusFilterChange={setStatusFilter}
+      nameFilter={nameFilter}
+      onNameFilterChange={setNameFilter}
+      busFilter={busFilter}
+      onBusFilterChange={setBusFilter}
+      busOptions={allBuses}
+      filtersOpen={filtersOpen}
+      onOpenFilters={() => setFiltersOpen(true)}
+      activeSecondaryFilterCount={secondaryFilterCount}
+      resultStrip={rosterResultStrip}
+    />
+  );
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <Box sx={{ mb: 1 }}>
@@ -251,12 +252,14 @@ export function FlightDetailsLayout({
       </Box>
 
       {canManageFlights && flightDocument ? (
-        <FlightStopsCard
-          flight={flightDocument}
-          disabled={isCompleted}
-          onSaved={onStopsSaved}
-          onDirtyChange={onStopsDirtyChange}
-        />
+        <Box sx={{ mt: { xs: 2, md: 0 } }}>
+          <FlightStopsCard
+            flight={flightDocument}
+            disabled={isCompleted}
+            onSaved={onStopsSaved}
+            onDirtyChange={onStopsDirtyChange}
+          />
+        </Box>
       ) : null}
 
       {section === SECTION_ROSTER ? (
@@ -306,12 +309,7 @@ export function FlightDetailsLayout({
           }),
         }}
       >
-        {section === SECTION_ROSTER ? (
-          <Stack sx={{ py: 0.5, gap: 1 }}>
-            {rosterFilterToolbar}
-            {rosterResultStrip}
-          </Stack>
-        ) : null}
+        {section === SECTION_ROSTER ? <Box sx={{ py: 0.5 }}>{rosterFilterToolbar}</Box> : null}
       </Box>
 
       <Box

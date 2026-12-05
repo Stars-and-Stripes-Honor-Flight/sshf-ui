@@ -85,40 +85,57 @@ export function RosterResultStrip({
   assignedCallerFilter,
   onCallerFilterClear,
 }) {
-  return (
-    <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 1, md: 0 }} sx={{ alignItems: { md: 'center' }, columnGap: { md: 2 }, rowGap: 1, flexWrap: { md: 'wrap' } }}>
-      {/* Reads as an OFF toggle until pressed: empty circle + outline, then check + fill. */}
-      <Chip
-        label="No guardian"
-        clickable
-        component="button"
-        type="button"
-        icon={noGuardianOnly ? <CheckCircleIcon weight="fill" /> : <CircleIcon />}
-        color={noGuardianOnly ? 'primary' : 'default'}
-        variant={noGuardianOnly ? 'filled' : 'outlined'}
-        aria-pressed={noGuardianOnly}
-        title="Show only veterans with no guardian"
-        onClick={onNoGuardianToggle}
-        sx={{ alignSelf: 'flex-start', borderRadius: '8px', ...TOUCH_TARGET_SX }}
-      />
+  const showingLabel =
+    hasActiveFilters && totalCount != null && totalCount !== filteredCount
+      ? `Showing ${filteredCount} of ${totalCount}`
+      : `Showing ${filteredCount}`;
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="body2" component="span">
-          {hasActiveFilters && totalCount != null && totalCount !== filteredCount
-            ? `Showing ${filteredCount} of ${totalCount}`
-            : `Showing ${filteredCount}`}
-        </Typography>
-        <Typography variant="body2" component="span" aria-hidden="true">
-          ·
-        </Typography>
-        {/* Stays mounted (tests and keyboard users rely on it) but quiet when nothing is filtered. */}
-        <Button
-          onClick={onClear}
-          disabled={!hasActiveFilters}
-          sx={TOUCH_TARGET_SX}
-        >
-          Clear
-        </Button>
+  return (
+    <Stack spacing={1} sx={{ minWidth: 0 }}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        spacing={{ xs: 1, md: 0 }}
+        sx={{
+          alignItems: { md: 'center' },
+          columnGap: { md: 1 },
+          rowGap: 1,
+          flexWrap: { md: 'nowrap' },
+        }}
+      >
+        {/* Reads as an OFF toggle until pressed: empty circle + outline, then check + fill. */}
+        <Chip
+          label="No guardian"
+          clickable
+          component="button"
+          type="button"
+          icon={noGuardianOnly ? <CheckCircleIcon weight="fill" /> : <CircleIcon />}
+          color={noGuardianOnly ? 'primary' : 'default'}
+          variant={noGuardianOnly ? 'filled' : 'outlined'}
+          aria-pressed={noGuardianOnly}
+          title="Show only veterans with no guardian"
+          onClick={onNoGuardianToggle}
+          sx={{
+            alignSelf: 'flex-start',
+            borderRadius: '8px',
+            fontSize: '0.875rem',
+            flexShrink: 0,
+            ...(!noGuardianOnly && { borderColor: 'divider' }),
+            '& .MuiChip-label': { fontSize: '0.875rem' },
+            ...TOUCH_TARGET_SX,
+          }}
+        />
+
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'nowrap', gap: 1, flexShrink: 0 }}>
+          <Typography variant="body2" component="span" sx={{ fontSize: '0.875rem' }}>
+            {showingLabel}
+          </Typography>
+          <Typography variant="body2" component="span" aria-hidden="true" sx={{ fontSize: '0.875rem' }}>
+            {'\u00b7'}
+          </Typography>
+          <Button onClick={onClear} disabled={!hasActiveFilters} sx={TOUCH_TARGET_SX}>
+            Clear
+          </Button>
+        </Stack>
       </Stack>
 
       <RosterActiveFilterChips

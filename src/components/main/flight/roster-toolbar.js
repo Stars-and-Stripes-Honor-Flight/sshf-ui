@@ -43,6 +43,7 @@ export function RosterToolbar({
   onOpenFilters,
   filtersOpen = false,
   activeSecondaryFilterCount = 0,
+  resultStrip = null,
 }) {
   const viewPreset = activityPreset;
   const scope = statusFilter === 'issues' ? 'issues' : 'all';
@@ -129,6 +130,7 @@ export function RosterToolbar({
               flex: { md: '1 1 176px' },
               minWidth: { md: 176 },
               ...TOUCH_FIELD_SX,
+              '& .MuiInputBase-input': { fontSize: '0.875rem' },
             }}
             InputProps={{
               endAdornment: nameFilter ? (
@@ -147,7 +149,14 @@ export function RosterToolbar({
           />
 
           <FormControl
-            sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: 140 }, flexShrink: 0, ...TOUCH_FIELD_SX }}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              minWidth: { md: 140 },
+              flexShrink: 0,
+              ...TOUCH_FIELD_SX,
+              '& label + .MuiInputBase-root': { mt: 0 },
+              '& .MuiInputBase-input': { fontSize: '0.875rem' },
+            }}
           >
             {/* Label stays for assistive tech and tests; the visible "Bus:" prefix sits in the value
               so the control is one 40px row instead of a 68px label-over-field stack. */}
@@ -178,10 +187,19 @@ export function RosterToolbar({
             onClick={(event) => onOpenFilters(event)}
             aria-haspopup="dialog"
             aria-expanded={filtersOpen}
-            sx={{ width: { xs: '100%', md: 'auto' }, flexShrink: 0, ...TOUCH_TARGET_SX }}
+            sx={{
+              width: { xs: '100%', md: 'auto' },
+              flexShrink: 0,
+              borderColor: 'divider',
+              ...TOUCH_TARGET_SX,
+            }}
           >
             {filtersLabel}
           </Button>
+
+          {resultStrip ? (
+            <Box sx={{ width: { xs: '100%', md: 'auto' }, flexShrink: { md: 0 }, minWidth: 0 }}>{resultStrip}</Box>
+          ) : null}
         </Stack>
       </Stack>
     </Box>

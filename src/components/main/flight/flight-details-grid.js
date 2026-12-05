@@ -322,6 +322,8 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
       )}
       sx={{
         minWidth: 120,
+        width: '100%',
+        maxWidth: '100%',
         backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
         color: isNone ? '#C2185B' : '#1b5e20',
         borderRadius: '16px',
@@ -756,8 +758,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
               key={column.id}
               sx={{
                 borderBottom: 'none',
-                width: column.width,
-                minWidth: column.minWidth ?? column.width,
+                ...rosterDataColumnSx(column),
                 textAlign: column.align || 'left',
                 ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
@@ -791,8 +792,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
               key={column.id}
               sx={{
                 borderBottom: 'none',
-                width: column.width,
-                minWidth: column.minWidth ?? column.width,
+                ...rosterDataColumnSx(column),
                 textAlign: column.align || 'left',
                 ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
@@ -1019,6 +1019,14 @@ function leadingColumnBox(width) {
   };
 }
 
+function rosterDataColumnSx(column) {
+  return {
+    width: column.width,
+    minWidth: column.minWidth ?? column.width,
+    ...(column.maxWidth != null ? { maxWidth: column.maxWidth } : {}),
+  };
+}
+
 function RosterMobileCardList({ pairs }) {
   return (
     <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -1194,7 +1202,11 @@ export function FlightDetailsGrid({
               scrollPaddingTop: `${theadScrollPaddingPx}px`,
             }}
           >
-            <Table stickyHeader size={compactRoster ? 'small' : 'medium'}>
+            <Table
+              stickyHeader
+              size={compactRoster ? 'small' : 'medium'}
+              sx={compactRoster ? { tableLayout: 'fixed', width: '100%' } : undefined}
+            >
               <TableHead
                 data-header-surface="opaque"
                 data-header-background={headerBackground}
@@ -1260,8 +1272,7 @@ export function FlightDetailsGrid({
                       data-sticky={stickyEnabled ? 'true' : 'false'}
                       sx={{
                         fontWeight: 600,
-                        width: column.width,
-                        minWidth: column.minWidth ?? column.width,
+                        ...rosterDataColumnSx(column),
                         textAlign: column.align || 'left',
                         ...(stickyEnabled && {
                           position: 'sticky',
