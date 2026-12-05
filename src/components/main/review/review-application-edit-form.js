@@ -50,7 +50,13 @@ import { formatBirthDateLabelWithAge } from '@/lib/birth-date-age';
 
 const NOT_PROVIDED_LABEL = 'Not provided';
 
-const ERROR_FIELD_FOCUS_ORDER = ['name.first', 'name.last', 'address.email'];
+const ERROR_FIELD_FOCUS_ORDER = [
+  'name.first',
+  'name.last',
+  'address.email',
+  'emerg_contact.address.email',
+  'guardian.pref_email',
+];
 
 const STATUS_NOTE_FIELD_ID = 'review-app-status-note';
 const REJECT_REASON_ERROR_ID = 'review-reject-reason-error';
@@ -59,6 +65,8 @@ const FIELD_LABELS = {
   'name.first': 'First name',
   'name.last': 'Last name',
   'address.email': 'Email',
+  'emerg_contact.address.email': 'Emergency contact email',
+  'guardian.pref_email': 'Preferred guardian email',
 };
 
 const ACTION_BUTTON_SX = { minHeight: { xs: 44, sm: 36 } };
@@ -78,6 +86,18 @@ function joinDescribedBy(...ids) {
   return value || undefined;
 }
 
+function collectErrorFieldPaths(formErrors, paths = [], prefix = '') {
+  for (const [key, value] of Object.entries(formErrors || {})) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value?.message && typeof value.message === 'string') {
+      paths.push(path);
+    } else if (value && typeof value === 'object') {
+      collectErrorFieldPaths(value, paths, path);
+    }
+  }
+  return paths;
+}
+
 function formatErrorTreeSummary(formErrors) {
   const messages = [];
   const visit = (node, prefix = '') => {
@@ -93,6 +113,15 @@ function formatErrorTreeSummary(formErrors) {
   };
   visit(formErrors);
   return messages.join('. ');
+}
+
+function formatSaveValidationSummary(formErrors) {
+  const paths = collectErrorFieldPaths(formErrors);
+  if (paths.length > 1) {
+    const labels = paths.map((path) => FIELD_LABELS[path] || path);
+    return `${paths.length} fields need fixing: ${labels.join(', ')}.`;
+  }
+  return formatErrorTreeSummary(formErrors);
 }
 
 function formatTypeLabel(type) {
@@ -135,22 +164,16 @@ function findFirstErrorPath(errors) {
   return visit(errors);
 }
 
-function collectErrorMessages(errors, messages = []) {
-  for (const value of Object.values(errors || {})) {
-    if (value?.message && typeof value.message === 'string') {
-      messages.push(value.message);
-    } else if (value && typeof value === 'object') {
-      collectErrorMessages(value, messages);
-    }
-  }
-  return messages;
-}
-
 function NeedsFollowUpHint({ id }) {
   return (
     <FormHelperText
       id={id}
-      sx={{ color: '#9A4F00', display: 'flex', alignItems: 'center', gap: 0.5 }}
+      sx={(theme) => ({
+        color: theme.palette.mode === 'dark' ? theme.palette.warning.light : '#9A4F00',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+      })}
     >
       <Warning size={16} weight="fill" aria-hidden />
       Needs follow-up
@@ -356,6 +379,14 @@ export function ReviewApplicationEditForm({
     [focusFirstField]
   );
 
+  const showSaveValidationErrors = React.useCallback(
+    (formErrors) => {
+      setValidationSummary(formatSaveValidationSummary(formErrors));
+      focusFirstField(findFirstErrorPath(formErrors));
+    },
+    [focusFirstField]
+  );
+
   const onSave = handleSubmit(
     async (formValues) => {
       setSaving(true);
@@ -370,7 +401,7 @@ export function ReviewApplicationEditForm({
         setSaving(false);
       }
     },
-    showValidationErrors
+    showSaveValidationErrors
   );
 
   const applyStatusChange = async (nextStatus) => {
@@ -958,6 +989,7 @@ export function ReviewApplicationEditForm({
                         name="emerg_contact.address.email"
                         label="Email"
                         field={field}
+                        error={errors.emerg_contact?.address?.email}
                       />
                     )}
                   />
@@ -1080,6 +1112,7 @@ export function ReviewApplicationEditForm({
                             name="guardian.pref_email"
                             label="Preferred guardian email"
                             field={field}
+                            error={errors.guardian?.pref_email}
                           />
                         )}
                       />
