@@ -7,22 +7,20 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { Circle } from '@phosphor-icons/react/dist/ssr/Circle';
-import { Calendar } from '@phosphor-icons/react/dist/ssr/Calendar';
-import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 
 import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { FlightExportMenu } from './flight-export-menu';
 
-const ACTION_BUTTON_SX = {
-  alignSelf: 'flex-start',
+const OPEN_ROSTER_SX = {
   minHeight: { xs: 44, md: 40 },
   fontSize: (theme) => theme.typography.button.fontSize,
+  flexShrink: 0,
 };
 
 export function FlightCard({ flight, focusOnMount = false, onFocused }) {
@@ -53,6 +51,8 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
     event.stopPropagation();
     router.push(`/flights/details?id=${flight._id}`);
   };
+
+  const formattedDate = dayjs(flight.flight_date).format('ddd, MMM D, YYYY');
 
   return (
     <Card
@@ -85,29 +85,8 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
         }}
       >
         <Stack spacing={2}>
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Box
-              sx={{
-                bgcolor: 'var(--mui-palette-background-level1)',
-                borderRadius: 1.5,
-                p: '12px',
-                textAlign: 'center',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <AirplaneTiltIcon
-                size={40}
-                color={
-                  isCompleted
-                    ? 'var(--mui-palette-info-main)'
-                    : 'var(--mui-palette-success-main)'
-                }
-                weight="fill"
-              />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+            <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
               <Typography
                 id={titleId}
                 variant="h6"
@@ -120,6 +99,11 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
               >
                 {formatFlightNameForDisplay(flight.name)}
               </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {formattedDate}
+              </Typography>
+            </Box>
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
               <Chip
                 label={statusLabel}
                 color={statusColor}
@@ -129,54 +113,37 @@ export function FlightCard({ flight, focusOnMount = false, onFocused }) {
                   borderRadius: 1,
                   fontWeight: 'medium',
                   height: '24px',
+                  flexShrink: 0,
+                  '& .MuiChip-label': {
+                    overflow: 'visible',
+                    textOverflow: 'clip',
+                    whiteSpace: 'nowrap',
+                  },
                 }}
               />
-            </Box>
-            <FlightExportMenu flightName={flight.name} stopPropagation={true} />
-          </Stack>
-
-          <Stack spacing={1.5}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Calendar size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
-              <Box>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: 'block', lineHeight: 1.2 }}
-                >
-                  Flight Date
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {dayjs(flight.flight_date).format('MMMM DD, YYYY')}
-                </Typography>
-              </Box>
-            </Stack>
-
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Users size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
-              <Box>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: 'block', lineHeight: 1.2 }}
-                >
-                  Capacity
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {flight.capacity} {flight.capacity === 1 ? 'person' : 'people'}
-                </Typography>
-              </Box>
+              <FlightExportMenu flightName={flight.name} stopPropagation={true} />
             </Stack>
           </Stack>
 
-          <Button
-            variant="outlined"
-            onClick={handleOpenRoster}
-            aria-describedby={titleId}
-            sx={ACTION_BUTTON_SX}
+          <Divider />
+
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
           >
-            Open Roster
-          </Button>
+            <Typography variant="body2" color="text.secondary">
+              {flight.capacity} {flight.capacity === 1 ? 'person' : 'people'} capacity
+            </Typography>
+            <Button
+              variant="contained"
+              onClick={handleOpenRoster}
+              aria-describedby={titleId}
+              sx={OPEN_ROSTER_SX}
+            >
+              Open Roster
+            </Button>
+          </Stack>
         </Stack>
       </CardContent>
     </Card>

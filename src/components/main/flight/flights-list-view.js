@@ -6,8 +6,8 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
+import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
-import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Select from '@mui/material/Select';
@@ -36,13 +36,19 @@ const GRID_SX = {
   display: 'grid',
   gridTemplateColumns: {
     xs: '1fr',
-    sm: 'repeat(2, 1fr)',
-    md: 'repeat(3, 1fr)',
-    lg: 'repeat(4, 1fr)',
+    md: 'repeat(2, 1fr)',
   },
   gap: 3,
   minWidth: 0,
+  overflowX: 'hidden',
   p: '2px',
+};
+
+const SECTION_HEADING_SX = {
+  color: 'text.secondary',
+  fontWeight: 600,
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
 };
 
 const SECONDARY_ACTION_BUTTON_SX = {
@@ -63,6 +69,13 @@ function FlightCardGrid({ flights, focusFlightId, onFocused }) {
       ))}
     </Box>
   );
+}
+
+function formatYearSelectValue(yearFilter) {
+  if (yearFilter === 'all') {
+    return 'Year: All years';
+  }
+  return `Year: ${yearFilter}`;
 }
 
 export function FlightsListView() {
@@ -165,7 +178,7 @@ export function FlightsListView() {
 
     return () => {
       clearInterval(timer);
-      clearTimeout(timeout);
+      clearTimeout(timer);
     };
   }, []);
 
@@ -198,21 +211,28 @@ export function FlightsListView() {
   const hasFilterControlsActive =
     Boolean(debouncedSearch) || statusFilter !== 'all' || yearFilter !== 'all';
 
+  const collapseMobilePast =
+    isMobile &&
+    !mobilePastExpanded &&
+    (scopeFilter === 'all' || scopeFilter === 'upcoming') &&
+    filteredPast.length > 0;
+
   const visiblePastFlights = React.useMemo(() => {
-    if (!isMobile || scopeFilter !== 'all' || mobilePastExpanded) {
+    if (!collapseMobilePast) {
       return filteredPast;
     }
     return filteredPast.slice(0, 1);
-  }, [filteredPast, isMobile, mobilePastExpanded, scopeFilter]);
+  }, [collapseMobilePast, filteredPast]);
 
   const hiddenPastCount =
-    isMobile && scopeFilter === 'all' && !mobilePastExpanded
-      ? Math.max(0, filteredPast.length - 1)
-      : 0;
+    collapseMobilePast && filteredPast.length > 1 ? filteredPast.length - 1 : 0;
 
   const showUpcomingSection =
     scopeFilter === 'all' || scopeFilter === 'upcoming';
-  const showPastSection = scopeFilter === 'all' || scopeFilter === 'past';
+  const showPastSection =
+    scopeFilter === 'all' ||
+    scopeFilter === 'past' ||
+    (scopeFilter === 'upcoming' && isMobile && filteredPast.length > 0);
 
   const displayedUpcoming = showUpcomingSection ? filteredUpcoming : [];
   const displayedPast = showPastSection ? visiblePastFlights : [];
@@ -239,6 +259,8 @@ export function FlightsListView() {
   const emptyFilteredResult =
     !hasVisibleFlights && hasFilterControlsActive && !pastHiddenByUpcomingScope;
 
+  const showToolbarClear = hasFilterControlsActive && hasVisibleFlights;
+
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value);
   };
@@ -255,11 +277,7 @@ export function FlightsListView() {
   };
 
   const handleYearChange = (event) => {
-    const value = event.target.value;
-    setYearFilter(value);
-    if (value !== 'all') {
-      setScopeFilter('all');
-    }
+    setYearFilter(event.target.value);
     setMobilePastExpanded(false);
   };
 
@@ -303,8 +321,6 @@ export function FlightsListView() {
       setIsRefreshing(false);
     }
   };
-
-  const showToolbarClear = hasFilterControlsActive && hasVisibleFlights;
 
   const renderClearFiltersButton = (extraSx = {}) => (
     <Button
@@ -354,7 +370,12 @@ export function FlightsListView() {
       border: 0,
       borderRadius: 0,
       '&.Mui-selected': {
+        bgcolor: 'primary.main',
+        color: 'primary.contrastText',
         border: 0,
+        '&:hover': {
+          bgcolor: 'primary.dark',
+        },
       },
     },
     '& .MuiToggleButtonGroup-grouped.Mui-selected + .MuiToggleButtonGroup-grouped.Mui-selected':
@@ -363,167 +384,192 @@ export function FlightsListView() {
       },
   };
 
+  const scopeToggleGroup = (
+    <ToggleButtonGroup
+      exclusive
+      value={scopeFilter}
+      onChange={handleScopeChange}
+      aria-label="Flight timeline scope"
+      sx={scopeToggleSx}
+    >
+      <ToggleButton
+        ref={upcomingScopeButtonRef}
+        value="upcoming"
+        aria-label={`Upcoming (${scopeCounts.upcoming})`}
+      >
+        Upcoming ({scopeCounts.upcoming})
+      </ToggleButton>
+      <ToggleButton
+        ref={pastScopeButtonRef}
+        value="past"
+        aria-label={`Past (${scopeCounts.past})`}
+      >
+        Past ({scopeCounts.past})
+      </ToggleButton>
+      <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
+        All ({scopeCounts.all})
+      </ToggleButton>
+    </ToggleButtonGroup>
+  );
+
+  const yearSelect = (
+    <FormControl
+      sx={{
+        minWidth: { sm: 120 },
+        width: { xs: 'auto', sm: 'auto' },
+        flexShrink: 0,
+      }}
+    >
+      <Select
+        displayEmpty
+        value={yearFilter}
+        onChange={handleYearChange}
+        inputProps={{ 'aria-label': 'Year' }}
+        renderValue={(selected) => formatYearSelectValue(selected)}
+        sx={{
+          ...controlHeightSx,
+          fontSize: theme.typography.button.fontSize,
+          '& .MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            minHeight: 'unset',
+            py: 0,
+            height: '100%',
+            boxSizing: 'border-box',
+          },
+        }}
+      >
+        <MenuItem value="all">All years</MenuItem>
+        {yearOptions.map((year) => (
+          <MenuItem key={year} value={year}>
+            {year}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
+
+  const searchField = (
+    <OutlinedInput
+      inputRef={searchInputRef}
+      placeholder="Search flights by name..."
+      value={searchQuery}
+      onChange={handleSearchChange}
+      inputProps={{ 'aria-label': 'Search flights by name' }}
+      startAdornment={
+        <InputAdornment position="start">
+          <MagnifyingGlassIcon fontSize="var(--icon-fontSize-md)" />
+        </InputAdornment>
+      }
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        boxShadow: { sm: '0 2px 8px rgba(0,0,0,0.1)' },
+        ...controlHeightSx,
+        alignItems: 'center',
+        '& .MuiOutlinedInput-input': {
+          py: 0,
+          boxSizing: 'border-box',
+        },
+      }}
+    />
+  );
+
+  const refreshControl = isPhoneToolbar ? (
+    <IconButton
+      aria-label="Refresh"
+      onClick={handleRefresh}
+      disabled={isRefreshing}
+      sx={{
+        flexShrink: 0,
+        width: 44,
+        height: 44,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 1,
+      }}
+    >
+      <ArrowClockwiseIcon fontSize="var(--icon-fontSize-md)" />
+    </IconButton>
+  ) : (
+    <Button
+      startIcon={<ArrowClockwiseIcon />}
+      variant="outlined"
+      onClick={handleRefresh}
+      disabled={isRefreshing}
+      sx={{
+        flexShrink: 0,
+        ...controlHeightSx,
+        fontSize: theme.typography.button.fontSize,
+      }}
+    >
+      {isRefreshing ? 'Refreshing...' : 'Refresh'}
+    </Button>
+  );
+
+  const statusChipRow = (
+    <Stack
+      direction="row"
+      spacing={1}
+      role="group"
+      aria-label="Status"
+      sx={{ alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}
+    >
+      <Chip
+        label="All"
+        onClick={() => handleStatusFilterChange('all')}
+        color={statusFilter === 'all' ? 'primary' : 'default'}
+        variant={statusFilter === 'all' ? 'filled' : 'outlined'}
+        sx={{ cursor: 'pointer', flexShrink: 0 }}
+      />
+      <Chip
+        label="Active"
+        onClick={() => handleStatusFilterChange('active')}
+        color={statusFilter === 'active' ? 'success' : 'default'}
+        variant={statusFilter === 'active' ? 'filled' : 'outlined'}
+        sx={{ cursor: 'pointer', flexShrink: 0 }}
+      />
+      <Chip
+        label="Completed"
+        onClick={() => handleStatusFilterChange('completed')}
+        color={statusFilter === 'completed' ? 'info' : 'default'}
+        variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
+        sx={{ cursor: 'pointer', flexShrink: 0 }}
+      />
+    </Stack>
+  );
+
+  const showPastHeading =
+    scopeFilter === 'all' ||
+    scopeFilter === 'past' ||
+    (scopeFilter === 'upcoming' && isMobile && filteredPast.length > 0);
+
   return (
     <Stack spacing={2} sx={{ maxWidth: '100%', overflowX: 'clip' }}>
-      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', maxWidth: '100%' }}>
-        <Stack spacing={2}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
-          >
-            <OutlinedInput
-              inputRef={searchInputRef}
-              placeholder="Search flights by name..."
-              value={searchQuery}
-              onChange={handleSearchChange}
-              inputProps={{ 'aria-label': 'Search flights by name' }}
-              startAdornment={
-                <InputAdornment position="start">
-                  <MagnifyingGlassIcon fontSize="var(--icon-fontSize-md)" />
-                </InputAdornment>
-              }
-              sx={{
-                flex: 1,
-                maxWidth: { sm: '500px' },
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                ...controlHeightSx,
-                alignItems: 'center',
-                '& .MuiOutlinedInput-input': {
-                  py: 0,
-                  boxSizing: 'border-box',
-                },
-              }}
-            />
-            <Button
-              startIcon={<ArrowClockwiseIcon />}
-              variant="outlined"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              sx={{
-                flexShrink: 0,
-                ...controlHeightSx,
-                fontSize: theme.typography.button.fontSize,
-              }}
-            >
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-          </Stack>
-
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{
-              alignItems: { xs: 'stretch', sm: 'flex-end' },
-              width: '100%',
-              minWidth: 0,
-            }}
-          >
-            <FormControl
-              sx={{
-                minWidth: { sm: 120 },
-                width: { xs: '100%', sm: 'auto' },
-                flexShrink: 0,
-              }}
-            >
-              <InputLabel id="flights-year-label">Year</InputLabel>
-              <Select
-                labelId="flights-year-label"
-                label="Year"
-                value={yearFilter}
-                onChange={handleYearChange}
-                inputProps={{ 'aria-label': 'Year' }}
-                sx={{
-                  ...controlHeightSx,
-                  fontSize: theme.typography.button.fontSize,
-                  '& .MuiSelect-select': {
-                    display: 'flex',
-                    alignItems: 'center',
-                    minHeight: 'unset',
-                    py: 0,
-                    height: '100%',
-                    boxSizing: 'border-box',
-                  },
-                }}
-              >
-                <MenuItem value="all">All years</MenuItem>
-                {yearOptions.map((year) => (
-                  <MenuItem key={year} value={year}>
-                    {year}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            {isPhoneToolbar ? (
-              <ToggleButtonGroup
-                exclusive
-                value={scopeFilter}
-                onChange={handleScopeChange}
-                aria-label="Flight timeline scope"
-                sx={scopeToggleSx}
-              >
-                <ToggleButton
-                  ref={upcomingScopeButtonRef}
-                  value="upcoming"
-                  aria-label={`Upcoming (${scopeCounts.upcoming})`}
-                >
-                  Upcoming ({scopeCounts.upcoming})
-                </ToggleButton>
-                <ToggleButton
-                  ref={pastScopeButtonRef}
-                  value="past"
-                  aria-label={`Past (${scopeCounts.past})`}
-                >
-                  Past ({scopeCounts.past})
-                </ToggleButton>
-                <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
-                  All ({scopeCounts.all})
-                </ToggleButton>
-              </ToggleButtonGroup>
-            ) : (
+      <Box
+        sx={{
+          p: { xs: 0, sm: 2 },
+          border: { sm: '1px solid' },
+          borderColor: 'divider',
+          borderRadius: { sm: '8px' },
+          maxWidth: '100%',
+        }}
+      >
+        <Stack spacing={{ xs: 1.5, sm: 2 }}>
+          {isPhoneToolbar ? (
+            <>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                {searchField}
+                {refreshControl}
+              </Stack>
               <Stack
                 direction="row"
                 spacing={1}
-                sx={{
-                  width: { sm: 'auto' },
-                  minWidth: 0,
-                  flex: { sm: 1 },
-                  alignItems: 'center',
-                }}
+                sx={{ alignItems: 'center', minWidth: 0, overflowX: 'auto' }}
               >
-                <ToggleButtonGroup
-                  exclusive
-                  value={scopeFilter}
-                  onChange={handleScopeChange}
-                  aria-label="Flight timeline scope"
-                  sx={scopeToggleSx}
-                >
-                  <ToggleButton
-                    ref={upcomingScopeButtonRef}
-                    value="upcoming"
-                    aria-label={`Upcoming (${scopeCounts.upcoming})`}
-                  >
-                    Upcoming ({scopeCounts.upcoming})
-                  </ToggleButton>
-                  <ToggleButton
-                    ref={pastScopeButtonRef}
-                    value="past"
-                    aria-label={`Past (${scopeCounts.past})`}
-                  >
-                    Past ({scopeCounts.past})
-                  </ToggleButton>
-                  <ToggleButton value="all" aria-label={`All (${scopeCounts.all})`}>
-                    All ({scopeCounts.all})
-                  </ToggleButton>
-                </ToggleButtonGroup>
-                {renderClearFiltersButton({ ml: { md: 'auto' } })}
+                {yearSelect}
+                <Box sx={{ flex: 1, minWidth: 0 }}>{scopeToggleGroup}</Box>
               </Stack>
-            )}
-          </Stack>
-
-          <Stack spacing={0.5}>
-            {isPhoneToolbar ? (
               <Box
                 sx={{
                   display: 'flex',
@@ -538,41 +584,35 @@ export function FlightsListView() {
                 </Typography>
                 {renderClearFiltersButton()}
               </Box>
-            ) : (
-              <Typography variant="body2" color="text.secondary" component="span">
-                Status:
-              </Typography>
-            )}
-            <Stack
-              direction="row"
-              spacing={1}
-              role="group"
-              aria-label="Status"
-              sx={{ alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto' }}
-            >
-              <Chip
-                label="All"
-                onClick={() => handleStatusFilterChange('all')}
-                color={statusFilter === 'all' ? 'primary' : 'default'}
-                variant={statusFilter === 'all' ? 'filled' : 'outlined'}
-                sx={{ cursor: 'pointer', flexShrink: 0 }}
-              />
-              <Chip
-                label="Active"
-                onClick={() => handleStatusFilterChange('active')}
-                color={statusFilter === 'active' ? 'success' : 'default'}
-                variant={statusFilter === 'active' ? 'filled' : 'outlined'}
-                sx={{ cursor: 'pointer', flexShrink: 0 }}
-              />
-              <Chip
-                label="Completed"
-                onClick={() => handleStatusFilterChange('completed')}
-                color={statusFilter === 'completed' ? 'info' : 'default'}
-                variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
-                sx={{ cursor: 'pointer', flexShrink: 0 }}
-              />
-            </Stack>
-          </Stack>
+              {statusChipRow}
+            </>
+          ) : (
+            <>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: 'flex-end', width: '100%', minWidth: 0 }}
+              >
+                {scopeToggleGroup}
+                {yearSelect}
+                {searchField}
+                {refreshControl}
+              </Stack>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: 'flex-end', justifyContent: 'space-between' }}
+              >
+                <Stack spacing={0.5} sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography variant="body2" color="text.secondary" component="span">
+                    Status:
+                  </Typography>
+                  {statusChipRow}
+                </Stack>
+                {renderClearFiltersButton()}
+              </Stack>
+            </>
+          )}
         </Stack>
       </Box>
 
@@ -619,12 +659,12 @@ export function FlightsListView() {
           No flights match the current view.
         </Box>
       ) : (
-        <Stack spacing={3} sx={{ px: 2, pb: 2 }}>
+        <Stack spacing={3} sx={{ pb: 2 }}>
           {displayedUpcoming.length > 0 && (
             <Stack spacing={2}>
               {(scopeFilter === 'all' || scopeFilter === 'upcoming') && (
-                <Typography component="h2" variant="h6" sx={{ fontWeight: 600 }}>
-                  Upcoming ({displayedUpcoming.length})
+                <Typography component="h2" variant="overline" sx={SECTION_HEADING_SX}>
+                  Upcoming · {displayedUpcoming.length} flights
                 </Typography>
               )}
               <FlightCardGrid
@@ -637,9 +677,9 @@ export function FlightsListView() {
 
           {displayedPast.length > 0 && (
             <Stack spacing={2}>
-              {(scopeFilter === 'all' || scopeFilter === 'past') && (
-                <Typography component="h2" variant="h6" sx={{ fontWeight: 600 }}>
-                  Past ({filteredPast.length})
+              {showPastHeading && (
+                <Typography component="h2" variant="overline" sx={SECTION_HEADING_SX}>
+                  Past · {filteredPast.length}
                 </Typography>
               )}
               <FlightCardGrid
@@ -648,8 +688,8 @@ export function FlightsListView() {
                 onFocused={handleFocusConsumed}
               />
               {hiddenPastCount > 0 && (
-                <Button variant="text" onClick={handleViewAllPast} sx={SECONDARY_ACTION_BUTTON_SX}>
-                  View all {filteredPast.length} past flights
+                <Button onClick={handleViewAllPast} sx={SECONDARY_ACTION_BUTTON_SX}>
+                  View all {filteredPast.length}
                 </Button>
               )}
             </Stack>
