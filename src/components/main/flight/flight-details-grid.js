@@ -1022,7 +1022,9 @@ function RosterMobileCardList({
   readOnly,
   onEditPair,
   onAddGuardian,
+  activityPreset,
 }) {
+  const showEdit = activityPreset !== ACTIVITY_PRESETS.MEDICAL;
   return (
     <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {pairs.map((pair) => {
@@ -1042,7 +1044,7 @@ function RosterMobileCardList({
                 <ReadinessLabel pair={pair} />
                 {veteranBusLabel ? <Typography variant="body2">{veteranBusLabel}</Typography> : null}
                 {guardianBusLabel ? <Typography variant="body2">{guardianBusLabel}</Typography> : null}
-                {!readOnly && veteran ? (
+                {!readOnly && veteran && showEdit ? (
                   <Button
                     variant="outlined"
                     fullWidth
@@ -1226,6 +1228,7 @@ export function FlightDetailsGrid({
             readOnly={readOnly}
             onEditPair={handleOpenEditPair}
             onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
+            activityPreset={activityPreset}
           />
         ) : (
           <Box
@@ -1354,6 +1357,8 @@ export function FlightDetailsGrid({
           onUpdate={onUpdate}
           onDirtyChange={onRosterSheetDirtyChange}
           returnFocusRef={editReturnFocusRef}
+          activityPreset={activityPreset}
+          guardiansFocus={guardiansFocus}
         />
       ) : null}
 

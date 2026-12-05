@@ -16,8 +16,12 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { formatBusDisplay } from '@/lib/bus-display';
+import { formatPhoneNumber } from '@/lib/format-phone-number';
 import { toast } from '@/components/core/toaster';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
+import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { getSheetSections } from '@/components/main/flight/roster-edit-fields';
+import { getAssignedTo } from '@/components/main/flight/roster-helpers';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const BUS_OPTIONS = [
@@ -86,105 +90,86 @@ const SHEET_PAPER_SX = {
   position: 'relative',
 };
 
+const VIEW_LABELS = ACTIVITY_PRESET_LABELS;
+
 function normalizeBus(value) {
   return value && value !== 'None' ? value : 'None';
 }
 
-function buildFormState(pair) {
+function personName(person) {
+  return person ? `${person.name_first ?? ''} ${person.name_last ?? ''}`.trim() : '';
+}
+
+function buildFormState(pair, preset, guardiansFocus) {
+  const sections = getSheetSections(pair, preset, guardiansFocus);
+  const values = {};
+  for (const section of sections) {
+    for (const field of section.fields) {
+      if (field.kind !== 'readonly') values[field.key] = field.read(section.person);
+    }
+  }
   const veteran = pair.people.find((person) => person.type === 'Veteran');
   const guardian = pair.people.find((person) => person.type === 'Guardian');
+  const showsVeteran = sections.some((section) => section.role === 'Veteran');
+  const titlePerson = showsVeteran ? veteran : guardian;
   return {
+    sections,
+    values,
     veteranId: veteran?.id,
     guardianId: guardian?.id,
-    veteranBus: normalizeBus(veteran?.bus),
-    veteranSeat: veteran?.seat ?? '',
-    guardianBus: normalizeBus(guardian?.bus),
-    guardianSeat: guardian?.seat ?? '',
-    waiver: Boolean(guardian?.flight_waiver),
-    seeMedical: Boolean(guardian?.flight_training_see_doc),
+    guardianAssignedTo: guardian ? getAssignedTo(guardian) : '',
     hasGuardian: Boolean(guardian),
-    titleName: veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry',
+    titleName: personName(titlePerson) || 'Roster entry',
+    preset,
   };
 }
 
-function formEquals(a, b) {
-  return (
-    a.veteranBus === b.veteranBus &&
-    a.veteranSeat === b.veteranSeat &&
-    a.guardianBus === b.guardianBus &&
-    a.guardianSeat === b.guardianSeat &&
-    a.waiver === b.waiver &&
-    a.seeMedical === b.seeMedical
-  );
+function valuesEqual(a, b) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
+}
+
+function updateErrorMessage(field) {
+  return `Failed to update ${field.label}`;
 }
 
 function getChangedUpdates(form, baseline, onUpdate) {
   const tasks = [];
-
-  if (form.veteranSeat !== baseline.veteranSeat && form.veteranId) {
-    tasks.push({
-      run: () => onUpdate(form.veteranId, 'Veteran', { flight: { seat: form.veteranSeat } }),
-      errorMessage: 'Failed to update seat',
-      rebase: (next) => {
-        next.veteranSeat = form.veteranSeat;
-      },
-    });
+  for (const section of form.sections) {
+    for (const field of section.fields) {
+      if (field.kind === 'readonly') continue;
+      const next = form.values[field.key];
+      if (next === baseline.values[field.key]) continue;
+      tasks.push({
+        run: async () => {
+          await onUpdate(field.personId, field.role, field.toPayload(next));
+          if (field.cascadeToGuardian && field.columnId !== 'bus' && form.guardianId) {
+            await onUpdate(form.guardianId, 'Guardian', field.toPayload(next));
+          }
+        },
+        errorMessage: updateErrorMessage(field),
+        rebase: (nextBaseline) => {
+          nextBaseline.values = { ...nextBaseline.values, [field.key]: next };
+        },
+      });
+    }
   }
-
-  if (form.guardianSeat !== baseline.guardianSeat && form.guardianId) {
-    tasks.push({
-      run: () => onUpdate(form.guardianId, 'Guardian', { flight: { seat: form.guardianSeat } }),
-      errorMessage: 'Failed to update seat',
-      rebase: (next) => {
-        next.guardianSeat = form.guardianSeat;
-      },
-    });
-  }
-
-  if (form.veteranBus !== baseline.veteranBus && form.veteranId) {
-    tasks.push({
-      run: () => onUpdate(form.veteranId, 'Veteran', { flight: { bus: form.veteranBus } }),
-      errorMessage: 'Failed to update bus',
-      rebase: (next) => {
-        next.veteranBus = form.veteranBus;
-      },
-    });
-  }
-
-  if (form.hasGuardian && form.guardianBus !== baseline.guardianBus && form.guardianId) {
-    tasks.push({
-      run: () => onUpdate(form.guardianId, 'Guardian', { flight: { bus: form.guardianBus } }),
-      errorMessage: 'Failed to update bus',
-      rebase: (next) => {
-        next.guardianBus = form.guardianBus;
-      },
-    });
-  }
-
-  if (form.hasGuardian && form.waiver !== baseline.waiver && form.guardianId) {
-    tasks.push({
-      run: () => onUpdate(form.guardianId, 'Guardian', { flight_waiver: form.waiver }),
-      errorMessage: 'Failed to update waiver',
-      rebase: (next) => {
-        next.waiver = form.waiver;
-      },
-    });
-  }
-
-  if (form.hasGuardian && form.seeMedical !== baseline.seeMedical && form.guardianId) {
-    tasks.push({
-      run: () => onUpdate(form.guardianId, 'Guardian', { flight_training_see_doc: form.seeMedical }),
-      errorMessage: 'Failed to update See Medical',
-      rebase: (next) => {
-        next.seeMedical = form.seeMedical;
-      },
-    });
-  }
-
   return tasks;
 }
 
-export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyChange, returnFocusRef }) {
+export function RosterMobileEditSheet({
+  pair,
+  open,
+  onClose,
+  onUpdate,
+  onDirtyChange,
+  returnFocusRef,
+  activityPreset = ACTIVITY_PRESETS.OPS,
+  guardiansFocus = false,
+}) {
   const titleId = React.useId();
   const dialogRef = React.useRef(null);
   const editTriggerRef = React.useRef(null);
@@ -208,15 +193,15 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
           }
         }
       }
-      const next = buildFormState(pair);
+      const next = buildFormState(pair, activityPreset, guardiansFocus);
       setBaseline(next);
       setForm(next);
       setSaving(false);
       setUnsavedDialogOpen(false);
     }
-  }, [pair, open, returnFocusRef]);
+  }, [pair, open, returnFocusRef]); // eslint-disable-line react-hooks/exhaustive-deps -- view is snapshotted at open
 
-  const isDirty = form && baseline ? !formEquals(form, baseline) : false;
+  const isDirty = form && baseline ? !valuesEqual(form.values, baseline.values) : false;
 
   React.useEffect(() => {
     onDirtyChange?.(open && isDirty);
@@ -225,9 +210,13 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     };
   }, [open, isDirty, onDirtyChange]);
 
-  const busesMatch =
-    form?.hasGuardian && normalizeBus(form.guardianBus) === normalizeBus(form.veteranBus);
-  const busMismatch = form?.hasGuardian && !busesMatch;
+  const vBus = form?.values['Veteran.bus'];
+  const gBus = form?.values['Guardian.bus'];
+  const showsBothBuses = vBus !== undefined && gBus !== undefined;
+  const busesMatch = showsBothBuses && normalizeBus(gBus) === normalizeBus(vBus);
+  const busMismatch = showsBothBuses && !busesMatch;
+  const setValue = (key, value) =>
+    setForm((current) => (current ? { ...current, values: { ...current.values, [key]: value } } : current));
 
   const requestClose = React.useCallback(() => {
     if (isDirty) {
@@ -286,25 +275,16 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
   const handleVeteranBusChange = (event) => {
     const nextBus = event.target.value;
     setForm((current) => {
-      if (!current) {
-        return current;
-      }
-      return {
-        ...current,
-        veteranBus: nextBus,
-        guardianBus: current.hasGuardian ? nextBus : current.guardianBus,
-      };
+      if (!current) return current;
+      const values = { ...current.values, 'Veteran.bus': nextBus };
+      if ('Guardian.bus' in values) values['Guardian.bus'] = nextBus;
+      return { ...current, values };
     });
-  };
-
-  const handleGuardianBusChange = (event) => {
-    const nextBus = event.target.value;
-    setForm((current) => (current ? { ...current, guardianBus: nextBus } : current));
   };
 
   const handleUseVeteranBus = () => {
     setForm((current) =>
-      current ? { ...current, guardianBus: current.veteranBus } : current
+      current ? { ...current, values: { ...current.values, 'Guardian.bus': current.values['Veteran.bus'] } } : current
     );
   };
 
@@ -320,7 +300,7 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
     }
 
     setSaving(true);
-    let nextBaseline = { ...baseline };
+    let nextBaseline = { ...baseline, values: { ...baseline.values } };
     let hadFailure = false;
 
     for (const task of tasks) {
@@ -349,6 +329,141 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
       {bus === 'None' ? 'None' : formatBusDisplay(bus)}
     </MenuItem>
   ));
+
+  const renderField = (field, section) => {
+    const value = form?.values[field.key];
+    const label = field.label;
+    const common = { disabled: saving };
+    switch (field.kind) {
+      case 'readonly':
+        return (
+          <Stack
+            key={field.key}
+            direction="row"
+            spacing={1}
+            sx={{ justifyContent: 'space-between', minHeight: 32, alignItems: 'center' }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {label}
+            </Typography>
+            <Typography variant="body2" sx={{ textAlign: 'right' }}>
+              {field.format(field.read(section.person))}
+            </Typography>
+          </Stack>
+        );
+      case 'bus':
+        return (
+          <TextField
+            key={field.key}
+            {...common}
+            select
+            fullWidth
+            label={label}
+            value={value}
+            onChange={
+              field.role === 'Veteran'
+                ? handleVeteranBusChange
+                : (event) => setValue(field.key, event.target.value)
+            }
+            helperText={field.role === 'Guardian' && busesMatch ? "Matches veteran's bus" : undefined}
+            sx={SHEET_FIELD_SX}
+            slotProps={{
+              select: { native: false },
+            }}
+          >
+            {busMenuItems}
+          </TextField>
+        );
+      case 'select':
+        return (
+          <TextField
+            key={field.key}
+            {...common}
+            select
+            fullWidth
+            label={label}
+            value={value}
+            onChange={(event) => setValue(field.key, event.target.value)}
+            sx={SHEET_FIELD_SX}
+            slotProps={{
+              select: { native: false },
+            }}
+          >
+            {field.options.map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+        );
+      case 'checkbox':
+        return (
+          <Box key={field.key}>
+            <FormControlLabel
+              sx={CHECKBOX_ROW_SX}
+              control={
+                <Checkbox
+                  checked={Boolean(value)}
+                  onChange={(event) => setValue(field.key, event.target.checked)}
+                  disabled={saving}
+                  inputProps={{ 'aria-label': label }}
+                  sx={{ '--Button-minHeight': '44px', p: 1 }}
+                />
+              }
+              label={label}
+            />
+            {field.context?.(section.person) ? (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 5.5, mt: -0.5 }}>
+                {field.context(section.person)}
+              </Typography>
+            ) : null}
+          </Box>
+        );
+      case 'multiline':
+        return (
+          <TextField
+            key={field.key}
+            {...common}
+            fullWidth
+            multiline
+            minRows={2}
+            maxRows={6}
+            label={label}
+            value={value}
+            onChange={(event) => setValue(field.key, event.target.value)}
+            sx={TOUCH_FIELD_SX}
+          />
+        );
+      case 'phone':
+        return (
+          <TextField
+            key={field.key}
+            {...common}
+            fullWidth
+            label={label}
+            type="tel"
+            value={value}
+            onChange={(event) => setValue(field.key, event.target.value)}
+            onBlur={(event) => setValue(field.key, formatPhoneNumber(event.target.value))}
+            slotProps={{ htmlInput: { inputMode: 'tel', autoComplete: 'tel' } }}
+            sx={SHEET_FIELD_SX}
+          />
+        );
+      default:
+        return (
+          <TextField
+            key={field.key}
+            {...common}
+            fullWidth
+            label={label}
+            placeholder={field.placeholder}
+            value={value}
+            onChange={(event) => setValue(field.key, event.target.value)}
+            sx={SHEET_FIELD_SX}
+          />
+        );
+    }
+  };
 
   return (
     <>
@@ -415,9 +530,14 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
                 spacing={1}
                 sx={{ alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
               >
-                <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
-                  Edit {form.titleName}
-                </Typography>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
+                    Edit {form.titleName}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {`${VIEW_LABELS[form.preset] ?? 'Ops'} view`}
+                  </Typography>
+                </Box>
                 <IconButton aria-label="Close" onClick={requestClose} disabled={saving} sx={CLOSE_ICON_SX}>
                   <XIcon size={20} />
                 </IconButton>
@@ -425,139 +545,62 @@ export function RosterMobileEditSheet({ pair, open, onClose, onUpdate, onDirtyCh
 
               <Box sx={{ flex: 1, overflow: 'auto', px: 2, pb: 2 }}>
                 <Stack spacing={2}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    Veteran
-                  </Typography>
-                  <Stack direction="row" spacing={1}>
-                    <TextField
-                      select
-                      fullWidth
-                      label="Veteran Bus"
-                      value={form.veteranBus}
-                      onChange={handleVeteranBusChange}
-                      disabled={saving}
-                      sx={SHEET_FIELD_SX}
-                      slotProps={{
-                        select: { native: false },
-                      }}
-                    >
-                      {busMenuItems}
-                    </TextField>
-                    <TextField
-                      fullWidth
-                      label="Veteran Seat"
-                      value={form.veteranSeat}
-                      onChange={(event) =>
-                        setForm((current) => (current ? { ...current, veteranSeat: event.target.value } : current))
-                      }
-                      disabled={saving}
-                      sx={SHEET_FIELD_SX}
-                    />
-                  </Stack>
-
-                  {form.hasGuardian ? (
-                    <>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        Guardian
-                      </Typography>
-                      <Stack direction="row" spacing={1}>
-                        <TextField
-                          select
-                          fullWidth
-                          label="Guardian Bus"
-                          value={form.guardianBus}
-                          onChange={handleGuardianBusChange}
+                  {busMismatch ? (
+                    <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
+                      <Stack spacing={1} sx={{ width: '100%' }}>
+                        <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
+                          Bus mismatch
+                        </Typography>
+                        <Typography component="span" variant="body2">
+                          {`Veteran is on ${formatBusDisplay(vBus)}. Guardian is on ${formatBusDisplay(gBus)}.`}
+                        </Typography>
+                        <Button
+                          color="inherit"
+                          variant="outlined"
+                          onClick={handleUseVeteranBus}
                           disabled={saving}
-                          helperText={busesMatch ? "Matches veteran's bus" : undefined}
-                          sx={SHEET_FIELD_SX}
-                          slotProps={{
-                            select: { native: false },
+                          sx={{
+                            ...ALERT_ACTION_SX,
+                            alignSelf: 'flex-start',
+                            whiteSpace: 'nowrap',
+                            borderColor: 'currentColor',
+                            '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
                           }}
                         >
-                          {busMenuItems}
-                        </TextField>
-                        <TextField
-                          fullWidth
-                          label="Guardian Seat"
-                          value={form.guardianSeat}
-                          onChange={(event) =>
-                            setForm((current) =>
-                              current ? { ...current, guardianSeat: event.target.value } : current
-                            )
-                          }
-                          disabled={saving}
-                          sx={SHEET_FIELD_SX}
-                        />
+                          Use veteran&apos;s bus
+                        </Button>
                       </Stack>
+                    </Alert>
+                  ) : null}
 
-                      {busMismatch ? (
-                        <Alert
-                          severity="warning"
-                          sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}
-                        >
-                          <Stack spacing={1} sx={{ width: '100%' }}>
-                            <Typography component="span" variant="body2" sx={{ display: 'block', fontWeight: 600 }}>
-                              Bus mismatch
-                            </Typography>
-                            <Typography component="span" variant="body2">
-                              {`Veteran is on ${formatBusDisplay(form.veteranBus)}. Guardian is on ${formatBusDisplay(form.guardianBus)}.`}
-                            </Typography>
-                            <Button
-                              color="inherit"
-                              variant="outlined"
-                              onClick={handleUseVeteranBus}
-                              disabled={saving}
-                              sx={{
-                                ...ALERT_ACTION_SX,
-                                alignSelf: 'flex-start',
-                                whiteSpace: 'nowrap',
-                                borderColor: 'currentColor',
-                                '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
-                              }}
-                            >
-                              Use veteran&apos;s bus
-                            </Button>
-                          </Stack>
-                        </Alert>
-                      ) : null}
-
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        Training
+                  {form.sections.map((section) => (
+                    <Box
+                      component="section"
+                      key={section.role}
+                      aria-label={`${section.role} ${personName(section.person)}`}
+                    >
+                      <Typography
+                        variant="overline"
+                        component="h3"
+                        sx={{ display: 'block', fontWeight: 700, lineHeight: 1.6, color: 'text.secondary', mb: 1 }}
+                      >
+                        {`${section.role} · ${personName(section.person)}`}
                       </Typography>
-                      <FormControlLabel
-                        sx={CHECKBOX_ROW_SX}
-                        control={
-                          <Checkbox
-                            checked={form.waiver}
-                            onChange={(event) =>
-                              setForm((current) => (current ? { ...current, waiver: event.target.checked } : current))
-                            }
-                            disabled={saving}
-                            inputProps={{ 'aria-label': 'Waiver' }}
-                            sx={{ '--Button-minHeight': '44px', p: 1 }}
-                          />
-                        }
-                        label="Waiver"
-                      />
+                      <Stack spacing={1.5}>
+                        {section.fields.map((field) => renderField(field, section))}
+                        {section.role === 'Guardian' && 'Veteran.assigned_to' in form.values ? (
+                          <Typography variant="body2" color="text.secondary">
+                            {`Caller: ${form.guardianAssignedTo || '—'} (follows the veteran when you save)`}
+                          </Typography>
+                        ) : null}
+                      </Stack>
+                    </Box>
+                  ))}
 
-                      <FormControlLabel
-                        sx={CHECKBOX_ROW_SX}
-                        control={
-                          <Checkbox
-                            checked={form.seeMedical}
-                            onChange={(event) =>
-                              setForm((current) =>
-                                current ? { ...current, seeMedical: event.target.checked } : current
-                              )
-                            }
-                            disabled={saving}
-                            inputProps={{ 'aria-label': 'See Medical' }}
-                            sx={{ '--Button-minHeight': '44px', p: 1 }}
-                          />
-                        }
-                        label="See Medical"
-                      />
-                    </>
+                  {form.sections.every((section) => section.fields.every((field) => field.kind === 'readonly')) ? (
+                    <Typography variant="body2" color="text.secondary">
+                      Nothing in this view is edited from the roster. Switch views to edit roster fields.
+                    </Typography>
                   ) : null}
                 </Stack>
               </Box>
