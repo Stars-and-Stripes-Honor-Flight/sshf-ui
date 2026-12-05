@@ -108,11 +108,11 @@ describe('home search text parser', () => {
     expect(result.text).toBe('');
   });
 
-  test('phone: maps to address.phone_day contains', () => {
+  test('phone: stays free text so API text search matches all phone fields', () => {
     const result = parsed('phone:414-555-0100');
 
-    expect(result.conditions).toEqual([{ field: 'address.phone_day', op: 'contains', value: '414-555-0100' }]);
-    expect(result.text).toBe('');
+    expect(result.conditions).toEqual([]);
+    expect(result.text).toBe('phone:414-555-0100');
   });
 
   test('a full text field path uses contains, including address.city', () => {

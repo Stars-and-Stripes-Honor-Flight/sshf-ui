@@ -636,6 +636,31 @@ class ApiClient {
     }
   }
 
+  async getSearchCatalog() {
+    try {
+      const response = await this.request('/search/catalog', {
+        method: 'GET',
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to fetch search catalog: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async postStructuredSearch(body) {
+    try {
+      const response = await this.request('/search/structured', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to run structured search: ${error.message}`);
+      throw error;
+    }
+  }
+
   // Get waitlist
   async getWaitlist({ type = 'veterans', offset = 0, limit = 100 } = {}) {
     try {

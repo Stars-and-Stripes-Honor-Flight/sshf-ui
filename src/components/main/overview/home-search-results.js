@@ -1,0 +1,155 @@
+'use client';
+
+import * as React from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+
+import { paths } from '@/paths';
+import { EmptyState } from '@/components/core/empty-state';
+
+function detailPath(row) {
+  return row.type === 'Guardian'
+    ? paths.main.guardians.details(row.id)
+    : paths.main.veterans.details(row.id);
+}
+
+function ResultRow({ row, onFocusLink }) {
+  return (
+    <Link
+      href={detailPath(row)}
+      onFocus={onFocusLink}
+      sx={{ display: 'block', py: 0.75, textDecoration: 'none' }}
+    >
+      <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+        {row.name}
+      </Typography>
+      {row.bus ? (
+        <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+          {row.bus}
+        </Typography>
+      ) : null}
+    </Link>
+  );
+}
+
+export function HomeSearchResults({
+  loading,
+  error,
+  needsUpdate,
+  onEditNeedsUpdate,
+  rows,
+  onClear,
+  onNext,
+  onPrevious,
+  hasNext,
+  hasPrevious,
+  onLinkKeyDown,
+  adhocEnabled,
+  onShowQuery,
+}) {
+  const veteranRows = rows.filter((row) => row.type === 'Veteran');
+  const guardianRows = rows.filter((row) => row.type === 'Guardian');
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (needsUpdate) {
+    return (
+      <Alert severity="warning" role="alert">
+        <Typography variant="body2" sx={{ mb: 1 }}>
+          This saved search needs update.{' '}
+          {needsUpdate.reason ?? ''}
+        </Typography>
+        <Button size="small" onClick={onEditNeedsUpdate}>
+          Edit
+        </Button>
+      </Alert>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert severity="error" role="alert">
+        {error}
+      </Alert>
+    );
+  }
+
+  if (!rows.length) {
+    return (
+      <Stack spacing={2}>
+        <EmptyState message="No matching records" actionLabel="Clear filters" onAction={onClear} />
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'center' }}>
+          {hasPrevious ? (
+            <Button size="small" onClick={onPrevious}>
+              Previous
+            </Button>
+          ) : null}
+          {hasNext ? (
+            <Button size="small" onClick={onNext}>
+              Next
+            </Button>
+          ) : null}
+        </Stack>
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack spacing={2}>
+      {veteranRows.length > 0 ? (
+        <Box>
+          <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+            Veterans
+          </Typography>
+          <Stack spacing={0}>
+            {veteranRows.map((row) => (
+              <ResultRow key={row.id} row={row} onFocusLink={() => {}} />
+            ))}
+          </Stack>
+        </Box>
+      ) : null}
+
+      {guardianRows.length > 0 ? (
+        <Box onKeyDown={onLinkKeyDown}>
+          <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+            Guardians
+          </Typography>
+          <Stack spacing={0}>
+            {guardianRows.map((row) => (
+              <ResultRow key={row.id} row={row} onFocusLink={() => {}} />
+            ))}
+          </Stack>
+        </Box>
+      ) : null}
+
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        {hasPrevious ? (
+          <Button size="small" onClick={onPrevious}>
+            Previous
+          </Button>
+        ) : null}
+        {hasNext ? (
+          <Button size="small" onClick={onNext}>
+            Next
+          </Button>
+        ) : null}
+        {adhocEnabled ? (
+          <Button size="small" onClick={onShowQuery}>
+            Show query
+          </Button>
+        ) : null}
+      </Stack>
+    </Stack>
+  );
+}
