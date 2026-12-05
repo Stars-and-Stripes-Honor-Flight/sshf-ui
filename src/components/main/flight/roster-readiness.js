@@ -53,12 +53,17 @@ export function ReadinessLabel({ pair }) {
   const { primary, extraCount } = getRosterReadiness(pair);
 
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-      <Typography variant="body2" component="span" sx={{ whiteSpace: 'nowrap' }}>
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+      <Typography
+        variant="body2"
+        component="span"
+        title={primary}
+        sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+      >
         {primary}
       </Typography>
       {extraCount > 0 ? (
-        <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" component="span" sx={{ color: 'text.secondary', flexShrink: 0 }}>
           {`+${extraCount}`}
         </Typography>
       ) : null}

@@ -90,6 +90,7 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
 
   const detailUrl =
     type === 'Veteran' ? paths.main.veterans.details(person.id) : paths.main.guardians.details(person.id);
+  const fullName = `${person.name_first} ${person.name_last}`;
 
   const openDetail = (event) => {
     clientNavigateTo(detailUrl, event);
@@ -117,6 +118,7 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
       <MuiLink
         href={detailUrl}
         onClick={openDetail}
+        title={fullName}
         {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
         sx={{
           color: 'primary.main',
@@ -128,7 +130,7 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           minWidth: 0,
-          flex: '1 1 auto',
+          flex: '0 1 auto',
           ...(tapTarget44 && {
             minHeight: 44,
             minWidth: 44,
@@ -140,7 +142,7 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
           },
         }}
       >
-        {person.name_first} {person.name_last}
+        {fullName}
       </MuiLink>
       {showCrewHeadset ? (
         <Tooltip title={crewPosition}>
