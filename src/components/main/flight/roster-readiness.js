@@ -54,7 +54,7 @@ export function ReadinessLabel({ pair }) {
 
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-      <Typography variant="body2" component="span">
+      <Typography variant="body2" component="span" sx={{ whiteSpace: 'nowrap' }}>
         {primary}
       </Typography>
       {extraCount > 0 ? (
