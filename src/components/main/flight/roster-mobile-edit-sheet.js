@@ -225,10 +225,12 @@ export function RosterMobileEditSheet({
   const busMismatch = showsBothBuses && !busesMatch;
   const veteranCallerValue =
     form?.values['Veteran.assigned_to'] !== undefined ? form.values['Veteran.assigned_to'] : form?.veteranCaller ?? '';
+  const veteranCallerEdited = veteranCallerValue !== (form?.veteranCaller ?? '');
   const callerMismatch =
     form?.preset === ACTIVITY_PRESETS.CALLER &&
     form?.hasGuardian &&
-    veteranCallerValue !== (form?.guardianAssignedTo ?? '');
+    !veteranCallerEdited &&
+    (form?.veteranCaller ?? '') !== (form?.guardianAssignedTo ?? '');
   const setValue = (key, value) =>
     setForm((current) => (current ? { ...current, values: { ...current.values, [key]: value } } : current));
 
@@ -294,12 +296,6 @@ export function RosterMobileEditSheet({
       if ('Guardian.bus' in values) values['Guardian.bus'] = nextBus;
       return { ...current, values };
     });
-  };
-
-  const handleUseVeteranBus = () => {
-    setForm((current) =>
-      current ? { ...current, values: { ...current.values, 'Guardian.bus': current.values['Veteran.bus'] } } : current
-    );
   };
 
   const handleSyncGuardianCaller = () => {
@@ -596,21 +592,6 @@ export function RosterMobileEditSheet({
                         <Typography component="span" variant="body2">
                           {`Veteran is on ${formatBusDisplay(vBus)}. Guardian is on ${formatBusDisplay(gBus)}.`}
                         </Typography>
-                        <Button
-                          color="inherit"
-                          variant="outlined"
-                          onClick={handleUseVeteranBus}
-                          disabled={saving}
-                          sx={{
-                            ...ALERT_ACTION_SX,
-                            alignSelf: 'flex-start',
-                            whiteSpace: 'nowrap',
-                            borderColor: 'currentColor',
-                            '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
-                          }}
-                        >
-                          Use veteran&apos;s bus
-                        </Button>
                       </Stack>
                     </Alert>
                   ) : null}
@@ -622,7 +603,7 @@ export function RosterMobileEditSheet({
                           Sync guardian to veteran
                         </Typography>
                         <Typography component="span" variant="body2">
-                          {`Veteran caller is ${veteranCallerValue || '—'}. Guardian caller is ${form.guardianAssignedTo || '—'}.`}
+                          {`Veteran caller is ${form.veteranCaller || '—'}. Guardian caller is ${form.guardianAssignedTo || '—'}.`}
                         </Typography>
                         <Button
                           color="inherit"

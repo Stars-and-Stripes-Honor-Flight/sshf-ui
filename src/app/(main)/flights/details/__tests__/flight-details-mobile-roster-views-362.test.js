@@ -290,6 +290,21 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(api.updateVeteran.mock.invocationCallOrder[0]).toBeLessThan(api.updateGuardian.mock.invocationCallOrder[0]);
   });
 
+  test('does not show a caller sync alert when editing an in-sync pair', async () => {
+    const user = userEvent.setup();
+    await renderRoster();
+    await chooseView(user, 'Caller');
+    const sheet = await openEdit(user, 'Ada Example');
+    const view = within(sheet);
+    const assigned = view.getByRole('textbox', { name: 'Assigned to' });
+
+    await user.clear(assigned);
+    await user.type(assigned, 'Sam Caller');
+
+    expect(view.queryByRole('alert')).not.toBeInTheDocument();
+    expect(view.queryByText(/Sync guardian to veteran/i)).not.toBeInTheDocument();
+  });
+
   test('syncs a mismatched guardian caller from an alert, outside the field map', async () => {
     const user = userEvent.setup();
     const ada = mockRoster.details.pairs.find((pair) => pair.people.some((person) => person.id === 'vet-ada'));

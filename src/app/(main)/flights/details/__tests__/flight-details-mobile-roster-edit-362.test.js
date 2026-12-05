@@ -397,7 +397,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
     const alert = view.getByRole('alert');
     expect(alert).toHaveTextContent('Bus mismatch');
-    expect(hasFortyFourMinHeight(within(alert).getByRole('button', { name: "Use veteran's bus" }))).toBe(true);
+    expect(alert).toHaveTextContent('Veteran is on Alpha Red. Guardian is on Alpha White.');
+    expect(within(alert).queryByRole('button', { name: "Use veteran's bus" })).not.toBeInTheDocument();
   });
 
   test('keeps Cancel and Save in a sticky full-width footer with safe-area padding', async () => {
