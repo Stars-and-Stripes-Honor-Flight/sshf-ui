@@ -9,6 +9,7 @@ Rule precedence when guidance overlaps: explicit maintainer/user instructions �
 - Every PR ties to an issue. PR bodies use **`Refs #N` only** — never `Closes`, `Fixes`, or `Resolves`. Maintainers close issues.
 - Open **draft** PRs with a title that describes the **final** outcome (not a “tests only” phase name).
 - Use sanctioned GitHub integrations for repo access; do not bypass them with personal tokens in agent chat.
+- Never use GitKraken CLI or MCP tools. Use the authenticated GitHub CLI (`gh`) for GitHub operations when a CLI is needed.
 
 ## Phased TDD (maintainer-gated)
 

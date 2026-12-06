@@ -49,23 +49,71 @@ describe('Search page', () => {
     mockGetFlights.mockReturnValue([]);
   });
 
-  test('renders Phone filter in filter bar alongside Status', async () => {
+  test('renders the unified search toolbar and no separate Phone filter', async () => {
     renderWithUser(<Page />);
 
-    expect(await screen.findByText('Phone')).toBeInTheDocument();
-    expect(screen.getByText('Status')).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Search by last name or phone')).toBeInTheDocument();
+    const statusSelect = screen.getByRole('combobox', { name: 'Status' });
+    const flightSelect = screen.getByRole('combobox', { name: 'Flight' });
+    expect(statusSelect).toHaveTextContent('Status: Active');
+    expect(flightSelect).toHaveTextContent('Flight: All flights');
+    expect(flightSelect).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Status:')).toHaveStyle({ fontWeight: '700' });
+    expect(screen.getByText('Active')).toHaveStyle({ fontWeight: '700' });
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Phone')).not.toBeInTheDocument();
   });
 
-  test('renders Phone filter after Flight when flights are loaded', async () => {
+  test('shows a Status chip when a non-default status is selected', async () => {
+    mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Flown' : null));
+
+    renderWithUser(<Page />);
+
+    expect(await screen.findByText('Status: Flown')).toBeInTheDocument();
+  });
+
+  test('shows Clear all for a search term even when filters are at their defaults', async () => {
+    mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Lincoln' : null));
+
+    renderWithUser(<Page />);
+
+    expect(await screen.findByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search by last name or phone')).toHaveValue('Lincoln');
+  });
+
+  test('Clear all resets the search filters', async () => {
+    mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Flown' : null));
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    await user.click(await screen.findByRole('button', { name: 'Clear all' }));
+
+    expect(mockReplace).toHaveBeenCalledWith('/search', { scroll: false });
+  });
+
+  test('renders loaded flights as a direct labeled dropdown', async () => {
     mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-Test02' }]);
 
     renderWithUser(<Page />);
 
-    await screen.findByText('Flight');
+    const flightSelect = await screen.findByRole('combobox', { name: 'Flight' });
+    expect(flightSelect).toBeEnabled();
+    expect(flightSelect).toHaveTextContent('All flights');
+  });
 
-    const filterLabels = screen.getByTestId('api-table').querySelectorAll('span');
-    const labels = [...filterLabels].map((node) => node.textContent);
-    expect(labels).toEqual(['Status', 'Flight', 'Phone']);
+  test('routes a 3+ digit search term to phoneNum and removes lastName', async () => {
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    const searchInput = await screen.findByPlaceholderText('Search by last name or phone');
+    await user.type(searchInput, '414');
+
+    await waitFor(() => {
+      const replaceCalls = mockReplace.mock.calls.map((call) => call[0]);
+      expect(replaceCalls.some((url) => url.includes('phoneNum=414'))).toBe(true);
+      expect(replaceCalls.find((url) => url.includes('phoneNum=414'))).not.toContain('lastName=');
+    }, { timeout: 1000 });
   });
 
   test('typing in last name clears phoneNum from URL', async () => {
@@ -77,7 +125,7 @@ describe('Search page', () => {
     const user = userEvent.setup();
     renderWithUser(<Page />);
 
-    const lastNameInput = screen.getByPlaceholderText('Quick search by last name...');
+    const lastNameInput = screen.getByPlaceholderText('Search by last name or phone');
     await user.type(lastNameInput, 'S');
 
     await waitFor(() => {
@@ -95,7 +143,7 @@ describe('Search page', () => {
     const user = userEvent.setup();
     renderWithUser(<Page />);
 
-    const lastNameInput = screen.getByPlaceholderText('Quick search by last name...');
+    const lastNameInput = screen.getByPlaceholderText('Search by last name or phone');
     await user.type(lastNameInput, 'Smi');
 
     expect(lastNameInput).toHaveValue('Smi');

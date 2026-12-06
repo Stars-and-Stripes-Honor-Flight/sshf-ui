@@ -31,14 +31,14 @@ describe('search page create actions (#323)', () => {
     permissions = [PERMISSIONS.RECORDS_READ, PERMISSIONS.RECORDS_WRITE];
     const { unmount } = renderWithUser(<SearchPage />, { permissions });
 
-    expect(screen.getByRole('link', { name: 'New Veteran' })).toHaveAttribute('href', '/veterans/create');
-    expect(screen.getByRole('link', { name: 'New Guardian' })).toHaveAttribute('href', '/guardians/create');
+    expect(screen.getByRole('link', { name: '+ New Veteran' })).toHaveAttribute('href', '/veterans/create');
+    expect(screen.getByRole('link', { name: '+ New Guardian' })).toHaveAttribute('href', '/guardians/create');
     unmount();
 
     permissions = [PERMISSIONS.RECORDS_READ];
     renderWithUser(<SearchPage />, { permissions });
 
-    expect(screen.queryByRole('link', { name: 'New Veteran' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'New Guardian' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '+ New Veteran' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '+ New Guardian' })).not.toBeInTheDocument();
   });
 });
