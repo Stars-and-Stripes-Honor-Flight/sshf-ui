@@ -223,6 +223,9 @@ export function ApiTable({
     urlParams = "",
     hidePagination = false,
     mobileCardView = null,
+    hideFilters = false,
+    onRowsChange = () => {},
+    stickyHeader = false,
 }) 
 {
 
@@ -533,6 +536,10 @@ export function ApiTable({
         fetchData();
     }, [tablePageData.page, tablePageData.rowsPerPage, tabFilter, readyToFetch, searchParamsString]);
 
+    React.useEffect(() => {
+        onRowsChange(rows.length);
+    }, [rows, onRowsChange]);
+
     const filtered = filtersWithUrlValues.some((filter) => {
         const value = searchParams.get(filter.property);
         if (filter.property === 'status') {
@@ -546,7 +553,14 @@ export function ApiTable({
     return (
         <React.Fragment>
             <TableTabs tableTabs={tableTabs} handleTabChange={handleTabChange} currentTab={currentTab} />
-            <FiltersAndSorts filters={filtersWithUrlValues} sorts={userSorts} handleChange={handleChange} handleClearFilters={handleClearFilters}/>
+            {hideFilters ? null : (
+              <FiltersAndSorts
+                filters={filtersWithUrlValues}
+                sorts={userSorts}
+                handleChange={handleChange}
+                handleClearFilters={handleClearFilters}
+              />
+            )}
 
             {loadError ? (
                 <>
@@ -590,6 +604,7 @@ export function ApiTable({
                     <DataTable 
                         columns={columns} 
                         rows={rows}
+                        stickyHeader={stickyHeader}
                         hover={true}
                         onClick={(event, row) => {
                             // Navigate to detail page based on row type
