@@ -628,7 +628,7 @@ function FlightDetailsPage() {
                   <DetailBreadcrumb
                     segments={[
                       { label: 'Flights', href: paths.main.search.flights },
-                      { label: formatFlightNameForDisplay(flight.name) },
+                      { label: formatFlightNameForDisplay(displayFlight.name) },
                     ]}
                   />
                   <Stack

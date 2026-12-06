@@ -7,6 +7,7 @@ import { render, screen } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
+import { api } from '@/lib/api';
 import FlightDetailsPage from '../page';
 
 jest.mock('next/navigation', () => ({
@@ -55,6 +56,16 @@ jest.mock('@/lib/api', () => ({
 }));
 
 describe('flight detail breadcrumb (#323)', () => {
+  test('renders safely while the flight record is still loading', () => {
+    api.getFlight.mockReturnValueOnce(new Promise(() => {}));
+
+    render(<FlightDetailsPage />);
+
+    const crumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumb).toHaveTextContent('Flights');
+    expect(crumb).toHaveTextContent('Flight');
+  });
+
   test('shows Flights / Dec2026 with a link back to the flights search', async () => {
     render(<FlightDetailsPage />);
 
