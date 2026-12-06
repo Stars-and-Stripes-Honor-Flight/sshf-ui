@@ -16,7 +16,8 @@ const mockPush = jest.fn();
 const mockCan = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  useSearchParams: () => ({ get: () => null }),
 }));
 
 jest.mock('@/components/main/overview/hero', () => ({

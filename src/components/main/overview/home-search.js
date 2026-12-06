@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -16,6 +16,7 @@ import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/di
 
 import { api } from '@/lib/api';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
+import { decodeHomeSearchState, homeSearchPath } from '@/lib/home-search-location';
 import {
   buildStructuredRequest,
   formatConditionChipLabel,
@@ -57,6 +58,7 @@ function mergeConditions(existing, added) {
 
 export function HomeSearch() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const adhocEnabled = isAdhocQueryEnabled();
   const resultsRef = React.useRef(null);
 
@@ -94,6 +96,12 @@ export function HomeSearch() {
   const [bookmarkIndex, setBookmarkIndex] = React.useState(0);
   const [lastBody, setLastBody] = React.useState(null);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
+  const [locationReady, setLocationReady] = React.useState(false);
+  const savedOnLoad = React.useRef(undefined);
+  const writtenPath = React.useRef(null);
+  if (savedOnLoad.current === undefined) {
+    savedOnLoad.current = decodeHomeSearchState(searchParams?.get?.('q') ?? null);
+  }
 
   const applyParseSource = React.useCallback((rawInput, cat, { flush = false } = {}) => {
     const draft = partitionSearchDraft(rawInput, cat, { flush, types: typesRef.current });
@@ -134,6 +142,85 @@ export function HomeSearch() {
   const handleFocus = () => {
     void ensureCatalog();
   };
+
+  const restoreSavedSearch = React.useCallback(async (saved) => {
+    const restoredText = saved.text ?? '';
+    textRef.current = restoredText;
+    setText(restoredText);
+    typesRef.current = saved.types;
+    setTypes(saved.types);
+    const restoredConditions = saved.conditions ?? [];
+    conditionsRef.current = restoredConditions;
+    setConditions(restoredConditions);
+    const trail = saved.trail?.length ? saved.trail : [undefined];
+    const index = saved.index ?? 0;
+    setBookmarkTrail(trail);
+    setBookmarkIndex(index);
+    if (!saved.request) {
+      return;
+    }
+
+    const bookmark = trail[index];
+    const body = bookmark ? { ...saved.request, bookmark } : { ...saved.request };
+    setLastBody(body);
+    setLoading(true);
+    setResultError(null);
+    setNeedsUpdate(null);
+    try {
+      await ensureCatalog();
+      const data = await api.postStructuredSearch(body);
+      setRows(data.rows ?? []);
+      setLastSelector(data.selector ?? null);
+      setLastCatalogVersion(data.catalogVersion ?? null);
+      setLastLimit(body.limit ?? 25);
+      setResponseBookmark(data.bookmark ?? null);
+    } catch {
+      setResultError('Search failed. Try adjusting your filters or try again later.');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [ensureCatalog]);
+
+  React.useEffect(() => {
+    if (savedOnLoad.current) {
+      void restoreSavedSearch(savedOnLoad.current);
+    }
+    setLocationReady(true);
+  }, [restoreSavedSearch]);
+
+  React.useEffect(() => {
+    if (!locationReady || loading) {
+      return;
+    }
+    const path = homeSearchPath({
+      text,
+      types,
+      conditions,
+      request: lastBody,
+      trail: bookmarkTrail,
+      index: bookmarkIndex,
+    });
+    if (path === paths.home && writtenPath.current == null) {
+      writtenPath.current = paths.home;
+      return;
+    }
+    if (path === writtenPath.current) {
+      return;
+    }
+    writtenPath.current = path;
+    router.replace(path, { scroll: false });
+  }, [
+    locationReady,
+    loading,
+    text,
+    types,
+    conditions,
+    lastBody,
+    bookmarkTrail,
+    bookmarkIndex,
+    router,
+  ]);
 
   const handleTextChange = (event) => {
     const value = event.target.value;
@@ -330,11 +417,16 @@ export function HomeSearch() {
     setTypes(undefined);
     typesRef.current = undefined;
     setConditions([]);
+    conditionsRef.current = [];
     setPinnedQuery(null);
     setActiveSaved(null);
     setRows([]);
     setResultError(null);
     setNeedsUpdate(null);
+    setLastBody(null);
+    setBookmarkTrail([undefined]);
+    setBookmarkIndex(0);
+    setResponseBookmark(null);
   };
 
   const handleEditNeedsUpdate = () => {

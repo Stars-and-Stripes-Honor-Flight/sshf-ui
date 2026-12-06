@@ -9,6 +9,7 @@ import { catalogField, catalogFixture, SEEDED_SEARCHES, structuredResultsFixture
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { decodeHomeSearchState } from '@/lib/home-search-location';
 import { getSavedSearches } from '@/lib/home-search-storage';
 import { saveLastQuery } from '@/lib/query-storage';
 import { HomePageView } from '@/components/main/overview/home-page-view';
@@ -17,10 +18,13 @@ import { HomeSearch } from '@/components/main/overview/home-search';
 import { dashboardFixture } from './dashboard-fixture';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockSearchParams = { get: jest.fn(() => null) };
 const mockCan = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useSearchParams: () => mockSearchParams,
 }));
 
 jest.mock('@/components/main/overview/hero', () => ({
@@ -109,6 +113,9 @@ describe('Home search', () => {
     localStorage.clear();
     sessionStorage.clear();
     mockPush.mockClear();
+    mockReplace.mockClear();
+    mockSearchParams.get.mockReset();
+    mockSearchParams.get.mockReturnValue(null);
     mockCan.mockReset();
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     api.getDashboard.mockReset();
@@ -728,6 +735,86 @@ describe('Home search', () => {
     await user.keyboard('{Enter}');
 
     expect(mockPush).toHaveBeenCalledWith(paths.main.veterans.details('vet-100'));
+  });
+
+  function savedQueryFromUrl() {
+    const url = mockReplace.mock.calls.at(-1)?.[0] ?? '';
+    const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+    return new URLSearchParams(query).get('q');
+  }
+
+  test('a finished search is stored in the home URL and does not listen for popstate', async () => {
+    const addEventListener = jest.spyOn(window, 'addEventListener');
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'vet smith status:Active ');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('Status: Active')).toBeInTheDocument();
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+
+    await waitFor(() => {
+      expect(decodeHomeSearchState(savedQueryFromUrl())?.request?.text).toBe('smith');
+    });
+    const saved = decodeHomeSearchState(savedQueryFromUrl());
+    expect(saved.text).toBe('smith');
+    expect(saved.types).toEqual(['Veteran']);
+    expect(saved.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Active' }]);
+    expect(saved.index).toBe(0);
+    expect(addEventListener.mock.calls.filter((call) => call[0] === 'popstate')).toEqual([]);
+    addEventListener.mockRestore();
+  });
+
+  test('Cancel and Back restore the search by remounting the saved URL', async () => {
+    const alex = structuredResultsFixture().rows[0];
+    const blair = structuredResultsFixture().rows[1];
+    api.postStructuredSearch
+      .mockResolvedValueOnce(structuredResultsFixture({ rows: [alex], bookmark: 'bookmark-page-2' }))
+      .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: 'bookmark-page-3' }));
+    const historyBack = jest.spyOn(window.history, 'back').mockImplementation(() => {});
+    const view = render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'vet smith status:Active ');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(decodeHomeSearchState(savedQueryFromUrl())?.index).toBe(1);
+    });
+    const savedUrl = savedQueryFromUrl();
+    view.unmount();
+
+    // Veteran and guardian Cancel call history.back(), which loads this URL.
+    // The search card does not listen for that click or for popstate.
+    expect(historyBack).not.toHaveBeenCalled();
+    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
+    api.postStructuredSearch.mockClear();
+    api.postStructuredSearch.mockResolvedValue(
+      structuredResultsFixture({ rows: [blair], bookmark: 'bookmark-page-3' })
+    );
+
+    render(<HomeSearch />);
+
+    expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeInTheDocument();
+    expect(api.postStructuredSearch).toHaveBeenCalledWith({
+      types: ['Veteran'],
+      text: 'smith',
+      conditions: [{ field: 'flight.status', op: 'is', value: 'Active' }],
+      limit: 25,
+      bookmark: 'bookmark-page-2',
+    });
+    historyBack.mockRestore();
   });
 
   test('pages forward and back with an in-memory bookmark stack', async () => {
