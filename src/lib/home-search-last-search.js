@@ -1,9 +1,23 @@
-import { paths } from '@/paths';
-
 /**
- * Home search lives in the `q` query param so Cancel and the browser Back
- * button return to the same URL. Nothing here listens for popstate.
+ * The last home search the user ran, kept in sessionStorage only.
+ * Separate from saved searches and from the results cache.
+ * Never persists query results (PII/medical data).
  */
+
+export const HOME_SEARCH_LAST_KEY = 'sshf-home-search-last';
+
+const trySession = (operation) => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    return operation(sessionStorage);
+  } catch (error) {
+    console.error('Storage operation failed (session):', error);
+    return null;
+  }
+};
 
 function requestWithoutBookmark(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
@@ -25,8 +39,8 @@ function requestWithoutBookmark(request) {
   return Object.keys(next).length ? next : null;
 }
 
-export function encodeHomeSearchState(state) {
-  if (!state) {
+function normalize(state) {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
     return null;
   }
   const payload = {};
@@ -50,19 +64,15 @@ export function encodeHomeSearchState(state) {
   if (Object.keys(payload).length === 0) {
     return null;
   }
-  return JSON.stringify(payload);
+  return payload;
 }
 
-export function decodeHomeSearchState(raw) {
-  if (!raw || typeof raw !== 'string') {
-    return null;
-  }
-  let payload;
-  try {
-    payload = JSON.parse(raw);
-  } catch {
-    return null;
-  }
+export function serializeHomeSearch(state) {
+  const payload = normalize(state);
+  return payload ? JSON.stringify(payload) : null;
+}
+
+function decode(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return null;
   }
@@ -97,10 +107,33 @@ export function decodeHomeSearchState(raw) {
   return decoded;
 }
 
-export function homeSearchPath(state) {
-  const encoded = encodeHomeSearchState(state);
-  if (!encoded) {
-    return paths.home;
+export function readLastHomeSearch() {
+  const raw = trySession((storage) => storage.getItem(HOME_SEARCH_LAST_KEY));
+  if (!raw || typeof raw !== 'string') {
+    return null;
   }
-  return `${paths.home}?q=${encodeURIComponent(encoded)}`;
+  try {
+    return decode(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastHomeSearch(state) {
+  const encoded = serializeHomeSearch(state);
+  if (!encoded) {
+    clearLastHomeSearch();
+    return;
+  }
+  trySession((storage) => {
+    storage.setItem(HOME_SEARCH_LAST_KEY, encoded);
+    return true;
+  });
+}
+
+export function clearLastHomeSearch() {
+  trySession((storage) => {
+    storage.removeItem(HOME_SEARCH_LAST_KEY);
+    return true;
+  });
 }

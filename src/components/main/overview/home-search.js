@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -16,7 +16,12 @@ import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/di
 
 import { api } from '@/lib/api';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
-import { decodeHomeSearchState, encodeHomeSearchState, homeSearchPath } from '@/lib/home-search-location';
+import {
+  clearLastHomeSearch,
+  readLastHomeSearch,
+  serializeHomeSearch,
+  writeLastHomeSearch,
+} from '@/lib/home-search-last-search';
 import {
   clearHomeSearchResults,
   readHomeSearchResults,
@@ -63,7 +68,6 @@ function mergeConditions(existing, added) {
 
 export function HomeSearch() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const adhocEnabled = isAdhocQueryEnabled();
   const resultsRef = React.useRef(null);
 
@@ -101,14 +105,13 @@ export function HomeSearch() {
   const [bookmarkIndex, setBookmarkIndex] = React.useState(0);
   const [lastBody, setLastBody] = React.useState(null);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
-  const [locationReady, setLocationReady] = React.useState(false);
-  const savedOnLoad = React.useRef(undefined);
+  const restoredOnLoad = React.useRef(undefined);
   const cachedOnLoad = React.useRef(null);
-  const writtenPath = React.useRef(null);
-  if (savedOnLoad.current === undefined) {
-    const rawQuery = searchParams?.get?.('q') ?? null;
-    savedOnLoad.current = decodeHomeSearchState(rawQuery);
-    cachedOnLoad.current = readHomeSearchResults(rawQuery);
+  if (restoredOnLoad.current === undefined) {
+    const saved = readLastHomeSearch();
+    restoredOnLoad.current = saved;
+    const key = serializeHomeSearch(saved);
+    cachedOnLoad.current = key ? readHomeSearchResults(key) : null;
   }
 
   const applyParseSource = React.useCallback((rawInput, cat, { flush = false } = {}) => {
@@ -151,105 +154,66 @@ export function HomeSearch() {
     void ensureCatalog();
   };
 
-  const rememberResults = (request, trail, index, rows, responseBookmark) => {
-    const q = encodeHomeSearchState({
+  const rememberResults = (request, trail, index, rows, nextBookmark) => {
+    const state = {
       text: textRef.current,
       types: typesRef.current,
       conditions: conditionsRef.current,
       request,
       trail,
       index,
-    });
-    writeHomeSearchResults(q, { rows, trail, index, responseBookmark });
+    };
+    writeLastHomeSearch(state);
+    const key = serializeHomeSearch(state);
+    writeHomeSearchResults(key, { rows, trail, index, responseBookmark: nextBookmark });
   };
 
-  const restoreSavedSearch = React.useCallback(async (saved) => {
-    const restoredText = saved.text ?? '';
-    textRef.current = restoredText;
-    setText(restoredText);
-    typesRef.current = saved.types;
-    setTypes(saved.types);
+  React.useEffect(() => {
+    const saved = restoredOnLoad.current;
+    if (!saved) {
+      return undefined;
+    }
+    let cancelled = false;
+
+    textRef.current = saved.text ?? '';
+    setText(saved.text ?? '');
+    if (saved.types?.length) {
+      typesRef.current = saved.types;
+      setTypes(saved.types);
+    }
     const restoredConditions = saved.conditions ?? [];
     conditionsRef.current = restoredConditions;
     setConditions(restoredConditions);
-    const cached = cachedOnLoad.current;
-    const trail = cached?.trail?.length
-      ? cached.trail
-      : (saved.trail?.length ? saved.trail : [undefined]);
-    const index = cached ? cached.index : (saved.index ?? 0);
-    setBookmarkTrail(trail);
-    setBookmarkIndex(index);
-    if (!saved.request) {
-      return;
-    }
 
-    const bookmark = trail[index];
-    const body = bookmark ? { ...saved.request, bookmark } : { ...saved.request };
-    setLastBody(body);
-    setLoading(true);
-    setResultError(null);
-    setNeedsUpdate(null);
-    try {
-      await ensureCatalog();
-      if (cached) {
-        setRows(cached.rows);
-        setLastLimit(body.limit ?? 25);
-        setResponseBookmark(cached.responseBookmark ?? null);
+    (async () => {
+      try {
+        await ensureCatalog();
+      } catch {
+        // Chip labels fall back to the field name. The search is not run.
+      }
+      if (cancelled) {
         return;
       }
-      const data = await api.postStructuredSearch(body);
-      setRows(data.rows ?? []);
-      setLastSelector(data.selector ?? null);
-      setLastCatalogVersion(data.catalogVersion ?? null);
-      setLastLimit(body.limit ?? 25);
-      setResponseBookmark(data.bookmark ?? null);
-    } catch {
-      setResultError('Search failed. Try adjusting your filters or try again later.');
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
+      const cached = cachedOnLoad.current;
+      if (!cached) {
+        return;
+      }
+      const trail = cached.trail?.length ? cached.trail : [undefined];
+      const index = cached.index ?? 0;
+      setBookmarkTrail(trail);
+      setBookmarkIndex(index);
+      if (saved.request) {
+        setLastBody(saved.request);
+        setLastLimit(saved.request.limit ?? 25);
+      }
+      setRows(cached.rows);
+      setResponseBookmark(cached.responseBookmark ?? null);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [ensureCatalog]);
-
-  React.useEffect(() => {
-    if (savedOnLoad.current) {
-      void restoreSavedSearch(savedOnLoad.current);
-    }
-    setLocationReady(true);
-  }, [restoreSavedSearch]);
-
-  React.useEffect(() => {
-    if (!locationReady || loading) {
-      return;
-    }
-    const path = homeSearchPath({
-      text,
-      types,
-      conditions,
-      request: lastBody,
-      trail: bookmarkTrail,
-      index: bookmarkIndex,
-    });
-    if (path === paths.home && writtenPath.current == null) {
-      writtenPath.current = paths.home;
-      return;
-    }
-    if (path === writtenPath.current) {
-      return;
-    }
-    writtenPath.current = path;
-    router.replace(path, { scroll: false });
-  }, [
-    locationReady,
-    loading,
-    text,
-    types,
-    conditions,
-    lastBody,
-    bookmarkTrail,
-    bookmarkIndex,
-    router,
-  ]);
 
   const handleTextChange = (event) => {
     const value = event.target.value;
@@ -324,6 +288,14 @@ export function HomeSearch() {
     setLastBody(body);
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
+    writeLastHomeSearch({
+      text: textRef.current,
+      types: typesRef.current,
+      conditions: conditionsRef.current,
+      request: body,
+      trail: [undefined],
+      index: 0,
+    });
 
     try {
       const data = await api.postStructuredSearch(body);
@@ -462,6 +434,7 @@ export function HomeSearch() {
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
     setResponseBookmark(null);
+    clearLastHomeSearch();
     clearHomeSearchResults();
   };
 
@@ -605,6 +578,9 @@ export function HomeSearch() {
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="contained" disabled={searchDisabled} onClick={handleSearch}>
                   Search
+                </Button>
+                <Button variant="outlined" onClick={handleClear}>
+                  Clear search
                 </Button>
                 <Button
                   variant="outlined"

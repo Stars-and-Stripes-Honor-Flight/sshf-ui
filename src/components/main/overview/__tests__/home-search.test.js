@@ -9,7 +9,12 @@ import { catalogField, catalogFixture, SEEDED_SEARCHES, structuredResultsFixture
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
-import { decodeHomeSearchState } from '@/lib/home-search-location';
+import {
+  HOME_SEARCH_LAST_KEY,
+  readLastHomeSearch,
+  serializeHomeSearch,
+  writeLastHomeSearch,
+} from '@/lib/home-search-last-search';
 import { HOME_SEARCH_RESULTS_CACHE_KEY } from '@/lib/home-search-results-cache';
 import { getSavedSearches } from '@/lib/home-search-storage';
 import { saveLastQuery } from '@/lib/query-storage';
@@ -738,13 +743,7 @@ describe('Home search', () => {
     expect(mockPush).toHaveBeenCalledWith(paths.main.veterans.details('vet-100'));
   });
 
-  function savedQueryFromUrl() {
-    const url = mockReplace.mock.calls.at(-1)?.[0] ?? '';
-    const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
-    return new URLSearchParams(query).get('q');
-  }
-
-  test('a finished search is stored in the home URL and does not listen for popstate', async () => {
+  test('a finished search is stored as the last search and does not listen for popstate', async () => {
     const addEventListener = jest.spyOn(window, 'addEventListener');
     render(<HomeSearch />);
 
@@ -757,18 +756,20 @@ describe('Home search', () => {
     expect(searchBox()).toHaveValue('smith');
 
     await waitFor(() => {
-      expect(decodeHomeSearchState(savedQueryFromUrl())?.request?.text).toBe('smith');
+      expect(readLastHomeSearch()?.request?.text).toBe('smith');
     });
-    const saved = decodeHomeSearchState(savedQueryFromUrl());
+    const saved = readLastHomeSearch();
     expect(saved.text).toBe('smith');
     expect(saved.types).toEqual(['Veteran']);
     expect(saved.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Active' }]);
     expect(saved.index).toBe(0);
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(localStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
     expect(addEventListener.mock.calls.filter((call) => call[0] === 'popstate')).toEqual([]);
     addEventListener.mockRestore();
   });
 
-  test('Cancel and Back restore the search by remounting the saved URL', async () => {
+  test('returning to home restores the last search and its page from storage', async () => {
     const alex = structuredResultsFixture().rows[0];
     const blair = structuredResultsFixture().rows[1];
     api.postStructuredSearch
@@ -787,15 +788,13 @@ describe('Home search', () => {
     expect(chipByLabel('Status: Active')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(decodeHomeSearchState(savedQueryFromUrl())?.index).toBe(1);
+      expect(readLastHomeSearch()?.index).toBe(1);
     });
-    const savedUrl = savedQueryFromUrl();
     view.unmount();
 
-    // Veteran and guardian Cancel call history.back(), which loads this URL.
-    // The search card does not listen for that click or for popstate.
+    // Veteran and guardian Cancel call history.back(). The search card does not
+    // listen for that click or for popstate; the last search is in sessionStorage.
     expect(historyBack).not.toHaveBeenCalled();
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
 
     render(<HomeSearch />);
@@ -817,7 +816,7 @@ describe('Home search', () => {
     return raw ? JSON.parse(raw) : null;
   }
 
-  test('a cached page for the same q renders with no search request', async () => {
+  test('a cached page for the same search renders with no search request', async () => {
     const alex = structuredResultsFixture().rows[0];
     const blair = structuredResultsFixture().rows[1];
     api.postStructuredSearch
@@ -833,17 +832,15 @@ describe('Home search', () => {
     expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(decodeHomeSearchState(savedQueryFromUrl())?.index).toBe(1);
+      expect(readLastHomeSearch()?.index).toBe(1);
     });
-    const savedUrl = savedQueryFromUrl();
     const stored = storedResultsPage();
-    expect(stored.q).toBe(savedUrl);
+    expect(stored.key).toBe(serializeHomeSearch(readLastHomeSearch()));
     expect(stored.rows).toEqual([blair]);
     expect(stored.index).toBe(1);
     expect(localStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
 
     view.unmount();
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
     render(<HomeSearch />);
 
@@ -857,7 +854,7 @@ describe('Home search', () => {
     expect(localStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
   });
 
-  test('a different q ignores the cached page and runs the search', async () => {
+  test('a different cache key restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
     const blair = structuredResultsFixture().rows[1];
     api.postStructuredSearch
@@ -870,24 +867,26 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
-      expect(decodeHomeSearchState(savedQueryFromUrl())?.request?.text).toBe('smith');
+      expect(readLastHomeSearch()?.request?.text).toBe('smith');
     });
-    const savedUrl = savedQueryFromUrl();
     const stored = storedResultsPage();
-    stored.q = 'a-different-query';
+    stored.key = 'a-different-query';
     sessionStorage.setItem(RESULTS_CACHE_KEY, JSON.stringify(stored));
     view.unmount();
 
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [blair], bookmark: null }));
     render(<HomeSearch />);
 
-    expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
-    expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+    await waitFor(() => {
+      expect(searchBox()).toHaveValue('smith');
+    });
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Blair Example/ })).not.toBeInTheDocument();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
-  test('a missing results cache runs the search', async () => {
+  test('a missing results cache restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     const view = render(<HomeSearch />);
@@ -897,22 +896,23 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
-      expect(storedResultsPage()?.q).toBe(savedQueryFromUrl());
+      expect(storedResultsPage()?.key).toBe(serializeHomeSearch(readLastHomeSearch()));
     });
-    const savedUrl = savedQueryFromUrl();
     sessionStorage.removeItem(RESULTS_CACHE_KEY);
     view.unmount();
 
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+    await waitFor(() => {
+      expect(searchBox()).toHaveValue('smith');
+    });
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
-  test('corrupt results cache runs the search', async () => {
+  test('corrupt results cache restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     const view = render(<HomeSearch />);
@@ -922,19 +922,20 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
-      expect(savedQueryFromUrl()).toEqual(expect.any(String));
+      expect(readLastHomeSearch()?.text).toBe('smith');
     });
-    const savedUrl = savedQueryFromUrl();
     sessionStorage.setItem(RESULTS_CACHE_KEY, '{not-json');
     view.unmount();
 
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+    await waitFor(() => {
+      expect(searchBox()).toHaveValue('smith');
+    });
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
   test('a new search overwrites the single cached page', async () => {
@@ -952,7 +953,7 @@ describe('Home search', () => {
     await waitFor(() => {
       expect(storedResultsPage()?.rows?.[0]?.name).toBe('Alex Example');
     });
-    const firstQ = storedResultsPage().q;
+    const firstKey = storedResultsPage().key;
 
     await user.clear(searchBox());
     await user.type(searchBox(), 'jones');
@@ -963,12 +964,13 @@ describe('Home search', () => {
     });
 
     const stored = storedResultsPage();
-    expect(stored.q).toBe(savedQueryFromUrl());
-    expect(stored.q).not.toBe(firstQ);
+    expect(stored.key).toBe(serializeHomeSearch(readLastHomeSearch()));
+    expect(stored.key).not.toBe(firstKey);
     expect(stored.rows).toEqual([blair]);
-    expect(Object.keys(stored)).toEqual(['q', 'rows', 'trail', 'index', 'responseBookmark']);
-    expect(sessionStorage.length).toBe(1);
+    expect(Object.keys(stored)).toEqual(['key', 'rows', 'trail', 'index', 'responseBookmark']);
+    expect(sessionStorage.length).toBe(2);
     expect(localStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+    expect(localStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
   });
 
   test('Clear filters removes the cached page', async () => {
@@ -980,7 +982,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(storedResultsPage()?.q).toBe(savedQueryFromUrl());
+      expect(storedResultsPage()?.key).toBe(serializeHomeSearch(readLastHomeSearch()));
     });
 
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
@@ -989,7 +991,7 @@ describe('Home search', () => {
     });
   });
 
-  test('a sessionStorage failure still runs the search', async () => {
+  test('a sessionStorage read failure still shows a search the user starts', async () => {
     const alex = structuredResultsFixture().rows[0];
     const originalGetItem = Storage.prototype.getItem;
     const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(function getItem(key) {
@@ -1006,9 +1008,8 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
-      expect(savedQueryFromUrl()).toEqual(expect.any(String));
+      expect(readLastHomeSearch()?.text).toBe('smith');
     });
-    const savedUrl = savedQueryFromUrl();
     view.unmount();
     getItem.mockRestore();
 
@@ -1020,13 +1021,15 @@ describe('Home search', () => {
       }
       return originalGet.call(this, key);
     });
-    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? savedUrl : null));
     api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+    await waitFor(() => {
+      expect(searchBox()).toHaveValue('smith');
+    });
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
     failingGet.mockRestore();
   });
 
@@ -1328,5 +1331,142 @@ describe('Home search', () => {
     for (const seed of SEEDED_SEARCHES.slice(1)) {
       expect(within(after).getByRole('button', { name: namePattern(seed.name) })).toBeInTheDocument();
     }
+  });
+
+  test('Clear search is always visible and clears the controls, last search, and cached page', async () => {
+    render(<HomeSearch />);
+
+    expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'vet smith status:Active ');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toEqual(expect.any(String));
+      expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toEqual(expect.any(String));
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(searchBox()).toHaveValue('');
+    expect(screen.queryByText('Veteran')).not.toBeInTheDocument();
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+  });
+
+  test('typing does not store the last search or replace the URL', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+
+    expect(searchBox()).toHaveValue('smith');
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
+  });
+
+  test('Enter stores the last search and does not write the URL', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith{Enter}');
+
+    await waitFor(() => {
+      expect(readLastHomeSearch()).toMatchObject({ text: 'smith', index: 0 });
+    });
+    expect(readLastHomeSearch()?.request).toEqual({ text: 'smith', limit: 25 });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(localStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(localStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+  });
+
+  test('a q param on the home URL is ignored', async () => {
+    mockSearchParams.get.mockImplementation((key) => (key === 'q' ? '{"text":"smith"}' : null));
+    render(<HomeSearch />);
+
+    expect(searchBox()).toHaveValue('');
+    await waitFor(() => {
+      expect(api.postStructuredSearch).not.toHaveBeenCalled();
+      expect(api.getSearchCatalog).not.toHaveBeenCalled();
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+  });
+
+  test('editing the box after a search does not replace the stored last search', async () => {
+    const view = render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(readLastHomeSearch()?.text).toBe('smith');
+    });
+
+    await user.type(searchBox(), ' extra');
+
+    expect(searchBox()).toHaveValue('smith extra');
+    expect(readLastHomeSearch()?.text).toBe('smith');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    view.unmount();
+    api.postStructuredSearch.mockClear();
+    render(<HomeSearch />);
+
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
+  });
+
+  test('a stored last search fills the controls and does not search until Search', async () => {
+    writeLastHomeSearch({
+      text: 'smith',
+      types: ['Veteran'],
+      conditions: [{ field: 'flight.status', op: 'is', value: 'Active' }],
+      request: {
+        types: ['Veteran'],
+        text: 'smith',
+        conditions: [{ field: 'flight.status', op: 'is', value: 'Active' }],
+        limit: 25,
+      },
+      trail: [undefined],
+      index: 0,
+    });
+
+    render(<HomeSearch />);
+
+    expect(await screen.findByText('Status: Active')).toBeInTheDocument();
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('smith');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
+  });
+
+  test('Clear search leaves saved searches in place', async () => {
+    writeStored([
+      {
+        name: 'Stored example',
+        text: 'smith',
+        query: { text: 'smith', limit: 25 },
+      },
+    ]);
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await screen.findByRole('link', { name: /Alex Example/ });
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(searchBox()).toHaveValue('');
+    expect(getSavedSearches().map((search) => search.name)).toContain('Stored example');
+    expect(localStorage.getItem('sshf-saved-home-searches')).toEqual(expect.any(String));
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
   });
 });
