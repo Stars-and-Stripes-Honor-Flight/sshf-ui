@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import RouterLink from 'next/link';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -29,12 +30,19 @@ function ResultDetail({ children }) {
   );
 }
 
-function ResultRow({ row, onFocusLink }) {
+function ResultRow({ row }) {
   return (
     <Link
+      component={RouterLink}
       href={detailPath(row)}
-      onFocus={onFocusLink}
-      sx={{ display: 'block', py: 0.75, textDecoration: 'none' }}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        minHeight: { xs: '44px', md: 'auto' },
+        py: 0.75,
+        textDecoration: 'none',
+      }}
     >
       <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
         {row.name}
@@ -45,6 +53,10 @@ function ResultRow({ row, onFocusLink }) {
     </Link>
   );
 }
+
+const ACTION_BUTTON_SX = {
+  minHeight: { xs: '44px', md: '32px' },
+};
 
 export function HomeSearchResults({
   loading,
@@ -57,7 +69,6 @@ export function HomeSearchResults({
   onPrevious,
   hasNext,
   hasPrevious,
-  onLinkKeyDown,
   adhocEnabled,
   onShowQuery,
 }) {
@@ -100,12 +111,12 @@ export function HomeSearchResults({
         <EmptyState message="No matching records" actionLabel="Clear filters" onAction={onClear} />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'center' }}>
           {hasPrevious ? (
-            <Button size="small" onClick={onPrevious}>
+            <Button size="small" sx={ACTION_BUTTON_SX} onClick={onPrevious}>
               Previous
             </Button>
           ) : null}
           {hasNext ? (
-            <Button size="small" onClick={onNext}>
+            <Button size="small" sx={ACTION_BUTTON_SX} onClick={onNext}>
               Next
             </Button>
           ) : null}
@@ -123,20 +134,20 @@ export function HomeSearchResults({
           </Typography>
           <Stack spacing={0}>
             {veteranRows.map((row) => (
-              <ResultRow key={row.id} row={row} onFocusLink={() => {}} />
+              <ResultRow key={row.id} row={row} />
             ))}
           </Stack>
         </Box>
       ) : null}
 
       {guardianRows.length > 0 ? (
-        <Box onKeyDown={onLinkKeyDown}>
+        <Box>
           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
             Guardians
           </Typography>
           <Stack spacing={0}>
             {guardianRows.map((row) => (
-              <ResultRow key={row.id} row={row} onFocusLink={() => {}} />
+              <ResultRow key={row.id} row={row} />
             ))}
           </Stack>
         </Box>
@@ -144,17 +155,17 @@ export function HomeSearchResults({
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         {hasPrevious ? (
-          <Button size="small" onClick={onPrevious}>
+          <Button size="small" sx={ACTION_BUTTON_SX} onClick={onPrevious}>
             Previous
           </Button>
         ) : null}
         {hasNext ? (
-          <Button size="small" onClick={onNext}>
+          <Button size="small" sx={ACTION_BUTTON_SX} onClick={onNext}>
             Next
           </Button>
         ) : null}
         {adhocEnabled ? (
-          <Button size="small" onClick={onShowQuery}>
+          <Button size="small" sx={ACTION_BUTTON_SX} onClick={onShowQuery}>
             Show query
           </Button>
         ) : null}

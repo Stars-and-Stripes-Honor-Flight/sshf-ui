@@ -76,6 +76,14 @@ describe('home-search-storage', () => {
 
       expect(getSavedSearches()).toEqual([]);
     });
+
+    it('returns an empty array when stored JSON is not an array and saveSearch recovers', () => {
+      localStorage.setItem(KEY, '{"not":"an-array"}');
+
+      expect(getSavedSearches()).toEqual([]);
+      expect(() => saveSearch('Recovered', exampleRecord())).not.toThrow();
+      expect(getSavedSearches().map((search) => search.name)).toEqual(['Recovered']);
+    });
   });
 
   describe('saveSearch', () => {

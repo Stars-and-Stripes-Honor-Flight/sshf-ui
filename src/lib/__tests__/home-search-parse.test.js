@@ -2,6 +2,7 @@ import { catalogField, catalogFixture, SEEDED_SEARCHES } from '@/test/home-searc
 
 import {
   buildStructuredRequest,
+  formatConditionChipLabel,
   parseSearchText,
   partitionSearchDraft,
   shapeCondition,
@@ -196,6 +197,29 @@ describe('home search text parser', () => {
 
     expect(result.conditions).toEqual([]);
     expect(result.text).toBe('bus:');
+  });
+
+  test('an empty or non-finite numeric value stays in the free text and never auto-commits as 0', () => {
+    const catalog = catalogFixture();
+    const empty = parsed('flight.booksOrdered:', catalog);
+    expect(empty.conditions).toEqual([]);
+    expect(empty.text).toBe('flight.booksOrdered:');
+
+    const spaced = partitionSearchDraft('flight.booksOrdered: ', catalog);
+    expect(spaced.conditions).toEqual([]);
+    expect(spaced.remainder).toBe('flight.booksOrdered: ');
+
+    const infinite = parsed('flight.booksOrdered:Infinity', catalog);
+    expect(infinite.conditions).toEqual([]);
+    expect(infinite.text).toBe('flight.booksOrdered:Infinity');
+  });
+
+  test('whitespace-only free text is omitted from the built request', () => {
+    const result = buildStructuredRequest({ text: '   ' }, catalogFixture());
+    expect(result).toEqual({
+      ok: true,
+      body: { types: ['Veteran', 'Guardian'], limit: 25 },
+    });
   });
 
   test('a bad date stays in the free text and a YYYY-MM-DD date becomes an equals condition', () => {
@@ -744,5 +768,60 @@ describe('validateSavedSearch', () => {
     );
     expect(invalid.needsUpdate).toBe(true);
     expect(invalid.reason).toEqual(expect.stringContaining('Alpha Purple'));
+  });
+
+  test('a field incompatible with the saved record type needs an update', () => {
+    const result = validateSavedSearch(
+      saved({
+        types: ['Veteran'],
+        conditions: [{ field: 'flight.training', op: 'is', value: 'Main' }],
+        limit: 25,
+      }),
+      catalogFixture()
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.needsUpdate).toBe(true);
+    expect(result.reason).toEqual(expect.stringContaining('flight.training'));
+  });
+});
+
+describe('formatConditionChipLabel', () => {
+  const catalog = catalogFixture();
+
+  test('distinguishes is_not, before, after, starts_with, and wildcard operators', () => {
+    expect(
+      formatConditionChipLabel({ field: 'flight.status', op: 'is_not', value: 'Deceased' }, catalog)
+    ).toBe('Status: is not Deceased');
+    expect(
+      formatConditionChipLabel({ field: 'flight.bus', op: 'is_not', value: 'Alpha4' }, catalog)
+    ).toBe('Bus: is not Alpha Green');
+    expect(
+      formatConditionChipLabel({ field: 'app_date', op: 'before', value: '2025-01-01' }, catalog)
+    ).toBe('Application date: before 2025-01-01');
+    expect(
+      formatConditionChipLabel({ field: 'app_date', op: 'after', value: '2025-01-01' }, catalog)
+    ).toBe('Application date: after 2025-01-01');
+    expect(
+      formatConditionChipLabel({ field: 'address.city', op: 'starts_with', value: 'Mil' }, catalog)
+    ).toBe('City: starts with Mil');
+    expect(
+      formatConditionChipLabel({ field: 'address.city', op: 'wildcard', value: '*mil*' }, catalog)
+    ).toBe('City: matches *mil*');
+  });
+
+  test('formats enum arrays with comma-space separation and color labels', () => {
+    expect(
+      formatConditionChipLabel({ field: 'vet_type', op: 'is', value: ['WWII', 'Korea'] }, catalog)
+    ).toBe('Veteran type: WWII, Korea');
+    expect(
+      formatConditionChipLabel({ field: 'flight.bus', op: 'is', value: ['Alpha4', 'Bravo5'] }, catalog)
+    ).toBe('Bus: Alpha Green, Bravo Gold');
+  });
+
+  test('handles malformed between values without throwing', () => {
+    expect(() =>
+      formatConditionChipLabel({ field: 'app_date', op: 'between', value: null }, catalog)
+    ).not.toThrow();
   });
 });

@@ -201,8 +201,11 @@ function coerceTypedValue(fieldDef, raw, types) {
       return matchEnumValue(fieldDef, raw, types);
     }
     case 'number': {
+      if (raw === '') {
+        return null;
+      }
       const num = Number(raw);
-      if (Number.isNaN(num)) {
+      if (!Number.isFinite(num)) {
         return null;
       }
       return num;
@@ -498,7 +501,7 @@ export function buildStructuredRequest(parsed, catalog = null) {
   }
 
   const body = { types: requestTypes(parsed.types), limit: DEFAULT_LIMIT };
-  if (parsed.text) {
+  if (parsed.text?.trim()) {
     body.text = parsed.text;
   }
   if (parsed.conditions?.length) {
@@ -599,6 +602,13 @@ export function validateSavedSearch(saved, catalog) {
         reason: `Operator ${condition.op} is not allowed for ${condition.field}`,
       };
     }
+    if (types?.length === 1 && !fieldDef.recordTypes.includes(types[0])) {
+      return {
+        valid: false,
+        needsUpdate: true,
+        reason: `Field ${condition.field} does not apply to ${types[0]} records`,
+      };
+    }
     const badOption = validateConditionEnum(fieldDef, condition, types);
     if (badOption !== null) {
       return {
@@ -610,6 +620,12 @@ export function validateSavedSearch(saved, catalog) {
   }
 
   return { valid: true, needsUpdate: false };
+}
+
+function formatEnumEntry(fieldDef, entry) {
+  const options = fieldDef.options ?? [];
+  const match = options.find((option) => option.value === entry);
+  return match?.label ?? entry;
 }
 
 export function formatConditionChipLabel(condition, catalog) {
@@ -624,16 +640,35 @@ export function formatConditionChipLabel(condition, catalog) {
     return `${label}: is not empty`;
   }
   if (condition.op === 'between') {
-    return `${label}: ${condition.value[0]} – ${condition.value[1]}`;
+    if (Array.isArray(condition.value) && condition.value.length >= 2) {
+      return `${label}: ${condition.value[0]} – ${condition.value[1]}`;
+    }
+    return `${label}: ${condition.value ?? ''}`;
   }
 
   let display = condition.value;
-  if (fieldDef?.type === 'enum') {
-    const options = fieldDef.options ?? [];
-    const match = options.find((option) => option.value === condition.value);
-    display = match?.label ?? condition.value;
+  if (Array.isArray(condition.value)) {
+    display = condition.value
+      .map((entry) => (fieldDef?.type === 'enum' ? formatEnumEntry(fieldDef, entry) : entry))
+      .join(', ');
+  } else if (fieldDef?.type === 'enum') {
+    display = formatEnumEntry(fieldDef, condition.value);
   }
-  return `${label}: ${display}`;
+
+  switch (condition.op) {
+    case 'is_not':
+      return `${label}: is not ${display}`;
+    case 'before':
+      return `${label}: before ${display}`;
+    case 'after':
+      return `${label}: after ${display}`;
+    case 'starts_with':
+      return `${label}: starts with ${display}`;
+    case 'wildcard':
+      return `${label}: matches ${display}`;
+    default:
+      return `${label}: ${display}`;
+  }
 }
 
 export function formatTypeChipLabel(type) {

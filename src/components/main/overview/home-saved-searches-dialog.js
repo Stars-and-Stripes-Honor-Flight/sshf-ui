@@ -47,27 +47,41 @@ export function HomeSaveSearchDialog({ open, onClose, onSave }) {
 }
 
 export function HomeLoadSearchDialog({ open, onClose, searches, onLoad, onDelete }) {
+  const listId = React.useId();
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="home-load-search-title">
       <DialogTitle id="home-load-search-title">Load Search</DialogTitle>
       <DialogContent>
         <Stack spacing={1} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {searches.map((search) => (
-            <Stack
-              key={search.name}
-              component="li"
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-            >
-              <Button variant="text" sx={{ justifyContent: 'flex-start', flex: 1 }} onClick={() => onLoad(search)}>
-                {search.name}
-              </Button>
-              <IconButton aria-label="delete" onClick={() => onDelete(search.name)}>
-                <TrashIcon />
-              </IconButton>
-            </Stack>
-          ))}
+          {searches.map((search, index) => {
+            const labelId = `${listId}-search-${index}`;
+            return (
+              <Stack
+                key={search.name}
+                component="li"
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+              >
+                <Button
+                  id={labelId}
+                  variant="text"
+                  sx={{ justifyContent: 'flex-start', flex: 1 }}
+                  onClick={() => onLoad(search)}
+                >
+                  {search.name}
+                </Button>
+                <IconButton
+                  aria-label="Delete saved search"
+                  aria-describedby={labelId}
+                  onClick={() => onDelete(search.name)}
+                >
+                  <TrashIcon />
+                </IconButton>
+              </Stack>
+            );
+          })}
         </Stack>
       </DialogContent>
       <DialogActions>

@@ -107,6 +107,8 @@ export function HomeSearch() {
   const [lastBody, setLastBody] = React.useState(null);
   const [hasSearched, setHasSearched] = React.useState(false);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
+  const requestSeqRef = React.useRef(0);
+  const lastQuerySnapshotRef = React.useRef({ text: '', types: undefined, conditions: [] });
   const restoredOnLoad = React.useRef(undefined);
   const cachedOnLoad = React.useRef(null);
   if (restoredOnLoad.current === undefined) {
@@ -163,18 +165,19 @@ export function HomeSearch() {
       .catch(() => {});
   };
 
-  const rememberResults = (request, trail, index, rows, nextBookmark) => {
+  const rememberResults = (request, trail, index, resultRows, nextBookmark, snapshot) => {
+    const source = snapshot ?? lastQuerySnapshotRef.current;
     const state = {
-      text: textRef.current,
-      types: typesRef.current,
-      conditions: conditionsRef.current,
+      text: source.text,
+      types: source.types,
+      conditions: source.conditions,
       request,
       trail,
       index,
     };
     writeLastHomeSearch(state);
     const key = serializeHomeSearch(state);
-    writeHomeSearchResults(key, { rows, trail, index, responseBookmark: nextBookmark });
+    writeHomeSearchResults(key, { rows: resultRows, trail, index, responseBookmark: nextBookmark });
   };
 
   React.useEffect(() => {
@@ -183,16 +186,24 @@ export function HomeSearch() {
       return undefined;
     }
     let cancelled = false;
+    const restoreSeq = requestSeqRef.current;
 
-    textRef.current = saved.text ?? '';
-    setText(saved.text ?? '');
-    if (saved.types?.length) {
-      typesRef.current = saved.types;
-      setTypes(saved.types);
-    }
+    const restoredText = saved.text ?? '';
+    const restoredTypes = saved.types?.length ? saved.types : undefined;
     const restoredConditions = saved.conditions ?? [];
+    textRef.current = restoredText;
+    setText(restoredText);
+    if (restoredTypes) {
+      typesRef.current = restoredTypes;
+      setTypes(restoredTypes);
+    }
     conditionsRef.current = restoredConditions;
     setConditions(restoredConditions);
+    lastQuerySnapshotRef.current = {
+      text: restoredText,
+      types: restoredTypes,
+      conditions: restoredConditions,
+    };
 
     (async () => {
       try {
@@ -200,7 +211,7 @@ export function HomeSearch() {
       } catch {
         // Chip labels fall back to the field name. The search is not run.
       }
-      if (cancelled) {
+      if (cancelled || requestSeqRef.current !== restoreSeq) {
         return;
       }
       const cached = cachedOnLoad.current;
@@ -227,6 +238,7 @@ export function HomeSearch() {
 
   const handleTextChange = (event) => {
     const value = event.target.value;
+    requestSeqRef.current += 1;
     setPinnedQuery(null);
     setActiveSaved(null);
     setNeedsUpdate(null);
@@ -239,16 +251,15 @@ export function HomeSearch() {
     }
   };
 
-  const built = React.useMemo(() => {
-    if (!catalog) {
-      return { ok: true, body: { text, limit: 25 } };
-    }
-    return buildStructuredRequest({ types, text, conditions }, catalog);
-  }, [catalog, types, text, conditions]);
+  const built = React.useMemo(
+    () => buildStructuredRequest({ types, text, conditions }, catalog),
+    [catalog, types, text, conditions]
+  );
 
   const searchDisabled = !built.ok || loading;
 
   const runSearch = async (bodyOverride) => {
+    const seq = ++requestSeqRef.current;
     setResultError(null);
     setNeedsUpdate(null);
 
@@ -256,9 +267,16 @@ export function HomeSearch() {
     try {
       cat = await ensureCatalog();
     } catch {
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       setHasSearched(true);
       setResultError('Search failed. Try adjusting your filters or try again later.');
       setRows([]);
+      return;
+    }
+
+    if (seq !== requestSeqRef.current) {
       return;
     }
 
@@ -314,15 +332,20 @@ export function HomeSearch() {
       }
     }
 
+    const snapshot = {
+      text: textRef.current,
+      types: typesRef.current,
+      conditions: conditionsRef.current,
+    };
+    lastQuerySnapshotRef.current = snapshot;
+
     setLoading(true);
     setLastBody(body);
     setHasSearched(true);
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
     writeLastHomeSearch({
-      text: textRef.current,
-      types: typesRef.current,
-      conditions: conditionsRef.current,
+      ...snapshot,
       request: body,
       trail: [undefined],
       index: 0,
@@ -330,6 +353,9 @@ export function HomeSearch() {
 
     try {
       const data = await api.postStructuredSearch(body);
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       const nextRows = data.rows ?? [];
       const nextBookmark = data.bookmark ?? null;
       setRows(nextRows);
@@ -337,8 +363,11 @@ export function HomeSearch() {
       setLastCatalogVersion(data.catalogVersion ?? null);
       setLastLimit(body.limit ?? 25);
       setResponseBookmark(nextBookmark);
-      rememberResults(body, [undefined], 0, nextRows, nextBookmark);
+      rememberResults(body, [undefined], 0, nextRows, nextBookmark, snapshot);
     } catch (error) {
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       if (error?.status === 400 && activeSaved) {
         setNeedsUpdate({
           valid: false,
@@ -352,7 +381,9 @@ export function HomeSearch() {
         setRows([]);
       }
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -365,21 +396,33 @@ export function HomeSearch() {
       setResultError(normalized.reasons[0] ?? 'Search failed. Try adjusting your filters or try again later.');
       return;
     }
+    const seq = ++requestSeqRef.current;
+    const snapshot = lastQuerySnapshotRef.current;
     setLoading(true);
     setResultError(null);
     try {
       const body = normalized.body;
       const data = await api.postStructuredSearch(body);
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       const nextRows = data.rows ?? [];
       const nextBookmark = data.bookmark ?? null;
+      setBookmarkTrail(trail);
+      setBookmarkIndex(index);
       setRows(nextRows);
       setResponseBookmark(nextBookmark);
       setLastSelector(data.selector ?? lastSelector);
-      rememberResults(lastBody, trail, index, nextRows, nextBookmark);
-    } catch (error) {
+      rememberResults(lastBody, trail, index, nextRows, nextBookmark, snapshot);
+    } catch {
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       setResultError('Search failed. Try adjusting your filters or try again later.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -388,23 +431,20 @@ export function HomeSearch() {
   };
 
   const handleNext = () => {
-    if (!responseBookmark) {
+    if (loading || !responseBookmark) {
       return;
     }
     const nextTrail = bookmarkTrail.slice(0, bookmarkIndex + 1);
     nextTrail.push(responseBookmark);
-    setBookmarkTrail(nextTrail);
     const nextIndex = bookmarkIndex + 1;
-    setBookmarkIndex(nextIndex);
     void runSearchWithBookmark(responseBookmark, nextTrail, nextIndex);
   };
 
   const handlePrevious = () => {
-    if (bookmarkIndex <= 0) {
+    if (loading || bookmarkIndex <= 0) {
       return;
     }
     const prevIndex = bookmarkIndex - 1;
-    setBookmarkIndex(prevIndex);
     void runSearchWithBookmark(bookmarkTrail[prevIndex], bookmarkTrail, prevIndex);
   };
 
@@ -425,6 +465,7 @@ export function HomeSearch() {
     } catch {
       return;
     }
+    requestSeqRef.current += 1;
     setLoadOpen(false);
     setActiveSaved(saved);
     setPinnedQuery(saved.query);
@@ -439,6 +480,7 @@ export function HomeSearch() {
     setNeedsUpdate(null);
     setResultError(null);
     setRows([]);
+    setLoading(false);
   };
 
   const handleDeleteSaved = (name) => {
@@ -450,9 +492,10 @@ export function HomeSearch() {
   };
 
   const handleSave = (name) => {
-    const request = pinnedQuery ?? built.body ?? { text, limit: 25 };
+    const request = pinnedQuery ?? lastBody ?? built.body ?? { types: ['Veteran', 'Guardian'], text, limit: 25 };
+    const savedText = pinnedQuery ? text : lastBody ? lastQuerySnapshotRef.current.text : text;
     saveSearch(name, {
-      text,
+      text: savedText,
       query: request,
       selector: lastSelector,
       catalogVersion: lastCatalogVersion,
@@ -461,6 +504,9 @@ export function HomeSearch() {
   };
 
   const handleClear = () => {
+    requestSeqRef.current += 1;
+    lastQuerySnapshotRef.current = { text: '', types: undefined, conditions: [] };
+    setLoading(false);
     setText('');
     textRef.current = '';
     setTypes(undefined);
@@ -473,6 +519,8 @@ export function HomeSearch() {
     setResultError(null);
     setNeedsUpdate(null);
     setLastBody(null);
+    setLastSelector(null);
+    setLastCatalogVersion(null);
     setHasSearched(false);
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
@@ -485,6 +533,7 @@ export function HomeSearch() {
     if (!activeSaved) {
       return;
     }
+    requestSeqRef.current += 1;
     const editTypes = activeSaved.query.types;
     const editConditions = activeSaved.query.conditions ?? [];
     const editText = activeSaved.text ?? '';
@@ -501,6 +550,9 @@ export function HomeSearch() {
   };
 
   const handleShowQuery = () => {
+    if (!lastSelector) {
+      return;
+    }
     saveLastQuery({ selector: lastSelector, limit: lastLimit });
     router.push(paths.main.tools.query);
   };
@@ -523,7 +575,14 @@ export function HomeSearch() {
       const prev = links[Math.max(index - 1, 0)];
       prev?.focus();
     }
-    if (event.key === 'Enter' && current?.getAttribute('href')) {
+    if (
+      event.key === 'Enter'
+      && !event.metaKey
+      && !event.ctrlKey
+      && !event.shiftKey
+      && !event.altKey
+      && current?.getAttribute('href')
+    ) {
       event.preventDefault();
       router.push(current.getAttribute('href'));
     }
@@ -539,6 +598,7 @@ export function HomeSearch() {
   };
 
   const handleAddFilter = (condition) => {
+    requestSeqRef.current += 1;
     setConditions((prev) => {
       const next = [...prev, condition];
       conditionsRef.current = next;
@@ -549,6 +609,7 @@ export function HomeSearch() {
   };
 
   const deleteType = (typeToRemove) => {
+    requestSeqRef.current += 1;
     setTypes((prev) => {
       const remaining = (prev ?? []).filter((entry) => entry !== typeToRemove);
       const next = remaining.length > 0 ? remaining : undefined;
@@ -560,6 +621,7 @@ export function HomeSearch() {
   };
 
   const deleteConditionAt = (index) => {
+    requestSeqRef.current += 1;
     setConditions((prev) => {
       const next = prev.filter((_, i) => i !== index);
       conditionsRef.current = next;
@@ -618,6 +680,7 @@ export function HomeSearch() {
               <OutlinedInput
                 fullWidth
                 placeholder="Search veterans and guardians…"
+                inputProps={{ 'aria-label': 'Search veterans and guardians' }}
                 value={text}
                 onChange={handleTextChange}
                 onFocus={handleFocus}
@@ -671,7 +734,7 @@ export function HomeSearch() {
                 onPrevious={handlePrevious}
                 hasNext={Boolean(responseBookmark)}
                 hasPrevious={bookmarkIndex > 0}
-                adhocEnabled={adhocEnabled}
+                adhocEnabled={adhocEnabled && Boolean(lastSelector)}
                 onShowQuery={handleShowQuery}
               />
             </Box>

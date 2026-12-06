@@ -1855,4 +1855,155 @@ describe('Home search', () => {
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     expect(api.getSearchCatalog).toHaveBeenCalledTimes(3);
   });
+
+  test('shows accurate chip labels for is_not and multi-value seeded searches', async () => {
+    render(<HomeSearch />);
+
+    await openAddFilter(user);
+    await pickOption(user, 'Field', 'Status');
+    await pickOption(user, 'Operator', 'is_not');
+    await pickOption(user, 'Value', 'Deceased');
+    await user.click(within(screen.getByRole('dialog', { name: 'Add filter' })).getByRole('button', { name: 'Add' }));
+    expect(chipByLabel('Status: is not Deceased')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    await user.click(within(dialog).getByRole('button', { name: namePattern(SEEDED_SEARCHES[1].name) }));
+    expect(chipByLabel('Veteran type: WWII, Korea')).toBeInTheDocument();
+  });
+
+  test('hides Show query when results are restored from cache without a selector', async () => {
+    const alex = structuredResultsFixture().rows[0];
+    api.postStructuredSearch.mockResolvedValueOnce(
+      structuredResultsFixture({ rows: [alex], bookmark: null, selector: { name: 'alex' } })
+    );
+    const view = render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('button', { name: 'Show query' })).toBeInTheDocument();
+
+    view.unmount();
+    render(<HomeSearch />);
+
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show query' })).not.toBeInTheDocument();
+  });
+
+  test('an in-flight search resolving after Clear search does not restore stale rows or sessionStorage', async () => {
+    let resolveSearch;
+    api.postStructuredSearch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSearch = resolve;
+      })
+    );
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+
+    resolveSearch(structuredResultsFixture());
+    await waitFor(() => {
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+  });
+
+  test('a failed Next page request does not advance pagination state', async () => {
+    const alex = structuredResultsFixture().rows[0];
+    api.postStructuredSearch
+      .mockResolvedValueOnce(structuredResultsFixture({ rows: [alex], bookmark: 'bookmark-page-2' }))
+      .mockRejectedValueOnce(new Error('temporary error'));
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(readLastHomeSearch()?.index).toBe(0);
+    expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
+  });
+
+  test('editing the box without re-searching does not corrupt pagination cache or Save Search', async () => {
+    const alex = structuredResultsFixture().rows[0];
+    const blair = structuredResultsFixture().rows[1];
+    const selector = { name: { $regex: '(?i)smith' } };
+    api.postStructuredSearch
+      .mockResolvedValueOnce(structuredResultsFixture({ rows: [alex], bookmark: 'bookmark-page-2', selector }))
+      .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: null, selector }));
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+
+    await user.clear(searchBox());
+    await user.type(searchBox(), 'one two three four five');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
+
+    expect(readLastHomeSearch()?.text).toBe('smith');
+
+    await user.click(screen.getByRole('button', { name: 'Save Search' }));
+    const saveDialog = screen.getByRole('dialog', { name: 'Save Search' });
+    await user.type(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Executed smith');
+    await user.click(within(saveDialog).getByRole('button', { name: 'Save' }));
+
+    const saved = getSavedSearches().find((item) => item.name === 'Executed smith');
+    expect(saved.text).toBe('smith');
+    expect(saved.query).toEqual({ types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 });
+    expect(saved.selector).toEqual(selector);
+  });
+
+  test('modifier Enter on a focused result link does not hijack native open-in-new-tab', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith{Enter}');
+    const veteran = await screen.findByRole('link', { name: /Alex Example/ });
+
+    veteran.focus();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  test('provides accessible labels on search input, Load Search delete buttons, and empty field filter state', async () => {
+    writeStored([
+      {
+        name: 'Stored example',
+        text: 'smith',
+        query: { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 },
+      },
+    ]);
+    render(<HomeSearch />);
+
+    expect(screen.getByRole('textbox', { name: /search veterans and guardians/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const loadDialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    const deleteButton = within(loadDialog).getByRole('button', { name: 'Delete saved search' });
+    expect(deleteButton).toHaveAccessibleDescription('Stored example');
+    await user.click(within(loadDialog).getByRole('button', { name: 'Close' }));
+
+    await openAddFilter(user);
+    const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
+      name: 'Search fields',
+    });
+    await user.type(fieldSearch, 'zzzz-no-match');
+    expect(screen.getByText('No matching fields')).toBeInTheDocument();
+  });
 });
