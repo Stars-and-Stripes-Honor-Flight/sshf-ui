@@ -722,4 +722,27 @@ describe('validateSavedSearch', () => {
 
     expect(result).toMatchObject({ valid: true, needsUpdate: false });
   });
+
+  test('an enum color label passes validation and an unknown label needs an update', () => {
+    const valid = validateSavedSearch(
+      saved({
+        types: ['Veteran', 'Guardian'],
+        conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
+        limit: 25,
+      }),
+      catalogFixture()
+    );
+    expect(valid).toMatchObject({ valid: true, needsUpdate: false });
+
+    const invalid = validateSavedSearch(
+      saved({
+        types: ['Veteran', 'Guardian'],
+        conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Purple' }],
+        limit: 25,
+      }),
+      catalogFixture()
+    );
+    expect(invalid.needsUpdate).toBe(true);
+    expect(invalid.reason).toEqual(expect.stringContaining('Alpha Purple'));
+  });
 });

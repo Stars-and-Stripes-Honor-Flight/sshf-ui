@@ -2,6 +2,9 @@
  * @jest-environment jsdom
  */
 
+import { HOME_SEARCH_LAST_KEY } from '@/lib/home-search-last-search';
+import { HOME_SEARCH_RESULTS_CACHE_KEY } from '@/lib/home-search-results-cache';
+
 import { authClient } from '../client';
 import { tokenManager } from '../tokenManager';
 
@@ -88,10 +91,12 @@ describe('token storage and silent refresh', () => {
     expect(localStorage.getItem(SESSION_KEY)).toBe('1');
   });
 
-  test('logout removes every stored credential and clears the refresh session', async () => {
+  test('logout removes every stored credential, clears the refresh session, and clears home search session cache', async () => {
     tokenManager.storeTokenData('access', 3600, { hasRefreshSession: true });
     localStorage.setItem(REFRESH_KEY, 'should-be-removed');
     sessionStorage.setItem(REFRESH_KEY, 'should-be-removed');
+    sessionStorage.setItem(HOME_SEARCH_LAST_KEY, JSON.stringify({ text: 'smith' }));
+    sessionStorage.setItem(HOME_SEARCH_RESULTS_CACHE_KEY, JSON.stringify({ key: 'k', rows: [] }));
 
     global.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
 
@@ -102,6 +107,8 @@ describe('token storage and silent refresh', () => {
     expect(localStorage.getItem(EXPIRY_KEY)).toBeNull();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
     expect(sessionStorage.getItem(REFRESH_KEY)).toBeNull();
+    expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
+    expect(sessionStorage.getItem(HOME_SEARCH_RESULTS_CACHE_KEY)).toBeNull();
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/auth/logout',
       expect.objectContaining({

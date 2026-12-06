@@ -13,7 +13,12 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 
-import { shapeCondition, STRUCTURED_SEARCH_OPERATORS } from '@/lib/home-search-parse';
+import {
+  enumOptionsForField,
+  isValidIsoDate,
+  shapeCondition,
+  STRUCTURED_SEARCH_OPERATORS,
+} from '@/lib/home-search-parse';
 
 function fieldsForTypes(catalog, types) {
   const selected = types?.length === 1 ? types[0] : null;
@@ -84,42 +89,70 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
     setMultiValue([]);
   }, [fieldName]);
 
+  React.useEffect(() => {
+    setValue('');
+    setValueTo('');
+    setMultiValue([]);
+  }, [operator]);
+
   const showValue = fieldDef && operator && operator !== 'is_empty' && operator !== 'is_not_empty';
   const isBetween = operator === 'between';
+  const isMulti =
+    fieldDef?.field === 'vet_type' && (operator === 'is' || operator === 'is_not');
+  const enumOptions = React.useMemo(
+    () => (fieldDef?.type === 'enum' ? enumOptionsForField(fieldDef, types) : []),
+    [fieldDef, types]
+  );
+
+  const isValidSingleValue = (raw) => {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) {
+      return false;
+    }
+    if (fieldDef?.type === 'number') {
+      return Number.isFinite(Number(trimmed));
+    }
+    if (fieldDef?.type === 'date') {
+      return isValidIsoDate(trimmed);
+    }
+    if (fieldDef?.type === 'boolean') {
+      return trimmed === 'true' || trimmed === 'false';
+    }
+    return true;
+  };
+
+  const canAdd = Boolean(
+    fieldDef
+      && operator
+      && (operator === 'is_empty'
+        || operator === 'is_not_empty'
+        || (isBetween && isValidSingleValue(value) && isValidSingleValue(valueTo))
+        || (showValue && !isBetween && fieldDef.type === 'enum' && (isMulti ? multiValue.length > 0 : Boolean(value)))
+        || (showValue && !isBetween && fieldDef.type !== 'enum' && isValidSingleValue(value)))
+  );
 
   const handleAdd = () => {
-    if (!fieldDef || !operator) {
+    if (!canAdd) {
       return;
     }
     let shaped;
     if (fieldDef.type === 'enum' && operator !== 'is_empty' && operator !== 'is_not_empty') {
-      const isMulti =
-        fieldDef.field === 'vet_type' && (operator === 'is' || operator === 'is_not');
-      const selectedValue = isMulti ? multiValue : [multiValue[0] ?? value];
+      const selectedValue = isMulti ? multiValue : [value];
       const resolved = selectedValue
         .filter(Boolean)
         .map((entry) => {
-          const option = fieldDef.options.find((item) => item.value === entry || item.label === entry);
+          const option = enumOptions.find((item) => item.value === entry || item.label === entry);
           return isMulti ? option?.value ?? entry : option?.label ?? option?.value ?? entry;
         });
       shaped = shapeCondition(fieldDef, { op: operator, value: isMulti ? resolved : resolved[0] });
     } else if (isBetween) {
-      shaped = shapeCondition(fieldDef, { op: operator, value, valueTo });
+      shaped = shapeCondition(fieldDef, { op: operator, value: value.trim(), valueTo: valueTo.trim() });
     } else {
-      shaped = shapeCondition(fieldDef, { op: operator, value });
+      shaped = shapeCondition(fieldDef, { op: operator, value: value.trim() });
     }
     onAdd(shaped);
     onClose();
   };
-
-  const canAdd =
-    fieldDef
-    && operator
-    && (operator === 'is_empty'
-      || operator === 'is_not_empty'
-      || (isBetween && value !== '' && valueTo !== '')
-      || (showValue && fieldDef.type !== 'enum' && value !== '')
-      || (showValue && fieldDef.type === 'enum' && (multiValue.length > 0 || value !== '')));
 
   const groups = visibleGroups(groupFields(availableFields), fieldQuery);
 
@@ -241,10 +274,18 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
               select
               fullWidth
               label="Value"
-              value={multiValue[0] ?? ''}
-              onChange={(event) => setMultiValue([event.target.value])}
+              value={isMulti ? multiValue : value}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (isMulti) {
+                  setMultiValue(typeof next === 'string' ? next.split(',') : next);
+                } else {
+                  setValue(next);
+                }
+              }}
+              SelectProps={{ multiple: isMulti }}
             >
-              {fieldDef.options.map((option) => (
+              {enumOptions.map((option) => (
                 <MenuItem key={option.value} value={option.value}>
                   {option.label}
                 </MenuItem>
@@ -252,9 +293,23 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
             </TextField>
           ) : null}
 
-          {showValue && !isBetween && fieldDef?.type !== 'enum' ? (
+          {showValue && !isBetween && fieldDef?.type === 'boolean' ? (
+            <TextField
+              select
+              fullWidth
+              label="Value"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            >
+              <MenuItem value="true">True</MenuItem>
+              <MenuItem value="false">False</MenuItem>
+            </TextField>
+          ) : null}
+
+          {showValue && !isBetween && fieldDef?.type !== 'enum' && fieldDef?.type !== 'boolean' ? (
             <TextField
               label="Value"
+              placeholder={fieldDef?.type === 'date' ? 'YYYY-MM-DD' : undefined}
               value={value}
               onChange={(event) => setValue(event.target.value)}
               fullWidth
@@ -264,7 +319,7 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={handleAdd} disabled={!fieldDef || !operator} variant="contained">
+        <Button onClick={handleAdd} disabled={!canAdd} variant="contained">
           Add
         </Button>
       </DialogActions>
