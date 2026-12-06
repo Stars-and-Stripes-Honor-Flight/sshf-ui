@@ -6,11 +6,12 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import ListItemText from '@mui/material/ListItemText';
+import InputAdornment from '@mui/material/InputAdornment';
 import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 
 import { shapeCondition } from '@/lib/home-search-parse';
 
@@ -29,12 +30,34 @@ function groupFields(fields) {
   return groups;
 }
 
+function visibleGroups(groups, query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return groups;
+  }
+  const visible = new Map();
+  for (const [group, fields] of groups) {
+    if (group.toLowerCase().includes(needle)) {
+      visible.set(group, fields);
+      continue;
+    }
+    const matches = fields.filter((field) => field.label.toLowerCase().includes(needle));
+    if (matches.length > 0) {
+      visible.set(group, matches);
+    }
+  }
+  return visible;
+}
+
 export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd }) {
   const [fieldName, setFieldName] = React.useState('');
   const [operator, setOperator] = React.useState('');
   const [value, setValue] = React.useState('');
   const [valueTo, setValueTo] = React.useState('');
   const [multiValue, setMultiValue] = React.useState([]);
+  const [fieldQuery, setFieldQuery] = React.useState('');
+  const [fieldListOpen, setFieldListOpen] = React.useState(false);
+  const fieldSearchRef = React.useRef(null);
 
   const availableFields = React.useMemo(
     () => (catalog ? fieldsForTypes(catalog, types) : []),
@@ -49,8 +72,16 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       setValue('');
       setValueTo('');
       setMultiValue([]);
+      setFieldQuery('');
+      setFieldListOpen(false);
     }
   }, [open]);
+
+  React.useEffect(() => {
+    if (fieldListOpen) {
+      fieldSearchRef.current?.focus();
+    }
+  }, [fieldListOpen]);
 
   React.useEffect(() => {
     setOperator('');
@@ -96,7 +127,13 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       || (showValue && fieldDef.type !== 'enum' && value !== '')
       || (showValue && fieldDef.type === 'enum' && (multiValue.length > 0 || value !== '')));
 
-  const groups = groupFields(availableFields);
+  const groups = visibleGroups(groupFields(availableFields), fieldQuery);
+
+  const keepFieldSearchKeys = (event) => {
+    if (event.key !== 'Escape') {
+      event.stopPropagation();
+    }
+  };
 
   return (
     <Dialog
@@ -115,7 +152,44 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
             label="Field"
             value={fieldName}
             onChange={(event) => setFieldName(event.target.value)}
+            SelectProps={{
+              onOpen: () => setFieldListOpen(true),
+              onClose: () => {
+                setFieldListOpen(false);
+                setFieldQuery('');
+              },
+              MenuProps: {
+                autoFocus: false,
+                disableAutoFocusItem: true,
+              },
+            }}
           >
+            <ListSubheader
+              disableSticky
+              sx={{ bgcolor: 'background.paper', lineHeight: 'unset', py: 1, px: 1 }}
+            >
+              <TextField
+                inputRef={fieldSearchRef}
+                autoFocus
+                size="small"
+                fullWidth
+                placeholder="Search fields"
+                inputProps={{ 'aria-label': 'Search fields' }}
+                value={fieldQuery}
+                onChange={(event) => setFieldQuery(event.target.value)}
+                onKeyDown={keepFieldSearchKeys}
+                onKeyUp={(event) => event.stopPropagation()}
+                onMouseDown={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <MagnifyingGlassIcon />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </ListSubheader>
             {[...groups.entries()].flatMap(([group, fields]) => [
               <ListSubheader key={`group-${group}`}>{group}</ListSubheader>,
               ...fields.map((field) => (

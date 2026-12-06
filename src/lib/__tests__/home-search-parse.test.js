@@ -420,6 +420,96 @@ describe('partitionSearchDraft', () => {
   });
 });
 
+describe('colon whitespace and case-insensitive keys', () => {
+  const catalog = catalogFixture();
+
+  test('a space after the colon still reads the value for aliases and full paths', () => {
+    expect(parsed('bus: Alpha Red', catalog).conditions).toEqual([
+      { field: 'flight.bus', op: 'is', value: 'Alpha Red' },
+    ]);
+    expect(parsed('status: Active', catalog).conditions).toEqual([
+      { field: 'flight.status', op: 'is', value: 'Active' },
+    ]);
+    expect(parsed('city: Grafton', catalog).conditions).toEqual([
+      { field: 'address.city', op: 'equals', value: 'Grafton' },
+    ]);
+    expect(parsed('address.city: Grafton', catalog).conditions).toEqual([
+      { field: 'address.city', op: 'contains', value: 'Grafton' },
+    ]);
+  });
+
+  test('enum values and labels match in any case and post the canonical form', () => {
+    expect(parsed('bus: alpha red', catalog).conditions).toEqual([
+      { field: 'flight.bus', op: 'is', value: 'Alpha Red' },
+    ]);
+    expect(parsed('bus: ALPHA4', catalog).conditions).toEqual([
+      { field: 'flight.bus', op: 'is', value: 'Alpha4' },
+    ]);
+    expect(parsed('status: active', catalog).conditions).toEqual([
+      { field: 'flight.status', op: 'is', value: 'Active' },
+    ]);
+    expect(parsed('bus: alpha red extra', catalog)).toMatchObject({
+      conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Red' }],
+      text: 'extra',
+    });
+  });
+
+  test('bus: Alpha red commits on the space after the color or on Enter', () => {
+    const spaced = partitionSearchDraft('bus: Alpha red ', catalog);
+    expect(spaced.conditions).toEqual([{ field: 'flight.bus', op: 'is', value: 'Alpha Red' }]);
+    expect(spaced.remainder).toBe('');
+
+    const flushed = partitionSearchDraft('bus: Alpha red', catalog, { flush: true });
+    expect(flushed.conditions).toEqual([{ field: 'flight.bus', op: 'is', value: 'Alpha Red' }]);
+    expect(flushed.remainder).toBe('');
+  });
+
+  test('alias keys and Vet match in any case, and an exact catalog path still parses', () => {
+    expect(partitionSearchDraft('Vet ', catalog).types).toEqual(['Veteran']);
+    expect(parsed('Bus: alpha4', catalog).conditions).toEqual([
+      { field: 'flight.bus', op: 'is', value: 'Alpha4' },
+    ]);
+    expect(parsed('CITY: Grafton', catalog).conditions).toEqual([
+      { field: 'address.city', op: 'equals', value: 'Grafton' },
+    ]);
+    expect(parsed('Flight:Nov-2026', catalog).conditions).toEqual([
+      { field: 'flight.id', op: 'contains', value: 'Nov-2026' },
+    ]);
+    expect(parsed('address.city: Grafton', catalog).conditions).toEqual([
+      { field: 'address.city', op: 'contains', value: 'Grafton' },
+    ]);
+  });
+
+  test('a space after the colon does not absorb the next key', () => {
+    const bus = parsed('bus: alpha status: active', catalog);
+    expect(bus.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Active' }]);
+    expect(bus.text).toBe('bus: alpha');
+
+    const city = parsed('city: Grafton status: Active', catalog);
+    expect(city.conditions).toEqual([
+      { field: 'address.city', op: 'equals', value: 'Grafton' },
+      { field: 'flight.status', op: 'is', value: 'Active' },
+    ]);
+    expect(city.text).toBe('');
+  });
+
+  test('a partial bus color stays typed when there is a space after the colon', () => {
+    const draft = partitionSearchDraft('bus: Alpha ', catalog);
+
+    expect(draft.conditions).toEqual([]);
+    expect(draft.remainder).toBe('bus: Alpha ');
+  });
+
+  test('a lowercase status still has to be valid for the selected record type', () => {
+    const veteran = partitionSearchDraft('status:copied ', catalog, { types: ['Veteran'] });
+    expect(veteran.conditions).toEqual([]);
+    expect(veteran.remainder).toBe('status:copied ');
+
+    const guardian = partitionSearchDraft('status:copied ', catalog, { types: ['Guardian'] });
+    expect(guardian.conditions).toEqual([{ field: 'flight.status', op: 'is', value: 'Copied' }]);
+  });
+});
+
 describe('shapeCondition', () => {
   test('between becomes a [min, max] pair of numbers or date strings', () => {
     expect(shapeCondition(catalogField('flight.booksOrdered'), { op: 'between', value: '1', valueTo: '4' })).toEqual({

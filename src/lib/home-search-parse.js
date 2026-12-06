@@ -51,10 +51,17 @@ function defaultOpForType(fieldType) {
   }
 }
 
+function fold(value) {
+  return String(value ?? '').toLowerCase();
+}
+
 function resolveFieldKey(key, fieldsByName) {
-  if (Object.hasOwn(ALIASES, key)) {
-    return ALIASES[key];
+  const alias = ALIASES[fold(key)];
+  if (alias) {
+    return alias;
   }
+  // Catalog paths keep their exact spelling. `flight.booksOrdered` is a field;
+  // `flight.booksordered` stays free text.
   if (fieldsByName.has(key)) {
     const fieldDef = fieldsByName.get(key);
     return { field: fieldDef.field, op: defaultOpForType(fieldDef.type) };
@@ -66,12 +73,11 @@ function isKeyToken(token, fieldsByName) {
   if (!token.includes(':')) {
     return false;
   }
-  const colon = token.indexOf(':');
-  const key = token.slice(0, colon);
-  if (Object.hasOwn(ALIASES, key)) {
-    return true;
+  const key = token.slice(0, token.indexOf(':'));
+  if (!key) {
+    return false;
   }
-  return fieldsByName.has(key);
+  return resolveFieldKey(key, fieldsByName) !== null;
 }
 
 function enumOptionsForField(fieldDef, types) {
@@ -86,11 +92,12 @@ function enumOptionsForField(fieldDef, types) {
 
 function matchEnumValue(fieldDef, raw, types) {
   const options = enumOptionsForField(fieldDef, types);
-  const byValue = options.find((option) => option.value === raw);
+  const folded = fold(raw);
+  const byValue = options.find((option) => fold(option.value) === folded);
   if (byValue) {
     return byValue.value;
   }
-  const byLabel = options.find((option) => option.label === raw);
+  const byLabel = options.find((option) => fold(option.label) === folded);
   if (byLabel) {
     return byLabel.label;
   }
@@ -98,14 +105,18 @@ function matchEnumValue(fieldDef, raw, types) {
 }
 
 function enumValueStillPossible(fieldDef, candidate) {
+  const folded = fold(candidate);
   const options = enumOptionsForField(fieldDef, undefined);
-  return options.some(
-    (option) =>
-      option.value === candidate
-      || option.label === candidate
-      || option.label.startsWith(candidate)
-      || (candidate.length > 0 && option.value.startsWith(candidate))
-  );
+  return options.some((option) => {
+    const value = fold(option.value);
+    const label = fold(option.label);
+    return (
+      value === folded
+      || label === folded
+      || label.startsWith(folded)
+      || (folded.length > 0 && value.startsWith(folded))
+    );
+  });
 }
 
 function collectFieldValue(tokens, startIndex, fieldsByName, key) {
@@ -122,7 +133,10 @@ function collectFieldValue(tokens, startIndex, fieldsByName, key) {
     while (next < tokens.length) {
       const candidate = parts.join(' ');
       const options = enumOptionsForField(fieldDef, undefined);
-      const isExact = options.some((option) => option.value === candidate || option.label === candidate);
+      const folded = fold(candidate);
+      const isExact = options.some(
+        (option) => fold(option.value) === folded || fold(option.label) === folded
+      );
       if (isExact) {
         break;
       }
@@ -209,7 +223,7 @@ function tryCondition(keyToken, fieldsByName, types) {
   if (coerced === null && fieldDef?.type !== 'text') {
     return null;
   }
-  if (fieldDef?.type === 'text' && valuePart === '' && !Object.hasOwn(ALIASES, key)) {
+  if (fieldDef?.type === 'text' && valuePart === '' && !Object.hasOwn(ALIASES, fold(key))) {
     return null;
   }
   const value = fieldDef?.type === 'text' ? valuePart : coerced;
@@ -247,6 +261,7 @@ function allEnumForms(fieldDef) {
  * A trailing space finishes a value only when another word cannot still belong
  * to it. Text runs until the next known key. An enum can still grow while the
  * candidate is a proper prefix of a longer option (`bus:Alpha ` → Alpha Green).
+ * Prefix checks ignore case, matching `matchEnumValue`.
  */
 function valueCanTakeAnotherWord(fieldDef, candidate) {
   if (!fieldDef) {
@@ -258,12 +273,15 @@ function valueCanTakeAnotherWord(fieldDef, candidate) {
   if (fieldDef.type !== 'enum') {
     return false;
   }
-  const prefix = `${candidate} `;
-  return allEnumForms(fieldDef).some((form) => form.startsWith(prefix));
+  const prefix = `${fold(candidate)} `;
+  return allEnumForms(fieldDef).some((form) => fold(form).startsWith(prefix));
 }
 
 function walkSegments(input, catalog, initialTypes) {
   const fieldsByName = catalogFieldMap(catalog);
+  // Whitespace after a colon is optional: `bus: Alpha` and `bus:Alpha` both
+  // start at the key token and keep reading words until the value is finished
+  // or the next token is a known key.
   const tokens = (input ?? '').trim().split(/\s+/).filter(Boolean);
   const segments = [];
   let types = initialTypes;
@@ -390,7 +408,11 @@ export function parseSearchText(input, catalog = null) {
  * following token the value did not absorb, Enter/Search (`flush`), or a
  * trailing space. A trailing space does not commit a value that can still
  * take another word (any text value, or an enum prefix such as `bus:Alpha`).
- * Invalid tokens stay in `remainder` exactly as typed.
+ * Alias keys and record-type keywords match in any case. Catalog paths keep
+ * their exact spelling. A space after the colon (`bus: Alpha red`) is the same
+ * token. The posted value is the canonical option code when the text matches a
+ * code, or the canonical label when it matches a label. Invalid tokens stay in
+ * `remainder` exactly as typed.
  */
 export function partitionSearchDraft(input, catalog = null, { flush = false, types: initialTypes } = {}) {
   const raw = input ?? '';

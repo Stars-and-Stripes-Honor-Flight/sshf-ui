@@ -341,6 +341,64 @@ describe('Home search', () => {
     });
   });
 
+  test('bus: Alpha red becomes the Alpha Red chip and posts the canonical label', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'bus: Alpha red ');
+
+    expect(await screen.findByText('Bus: Alpha Red')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Red' }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('a bus code and a status value match in any case', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'Bus:ALPHA4 ');
+
+    expect(await screen.findByText('Bus: Alpha Green')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.type(searchBox(), 'status: active ');
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [
+          { field: 'flight.bus', op: 'is', value: 'Alpha4' },
+          { field: 'flight.status', op: 'is', value: 'Active' },
+        ],
+        limit: 25,
+      });
+    });
+  });
+
+  test('CITY: Grafton commits on Enter and keeps the typed city', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'CITY: Grafton{Enter}');
+
+    expect(chipByLabel('City: Grafton')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        conditions: [{ field: 'address.city', op: 'equals', value: 'Grafton' }],
+        limit: 25,
+      });
+    });
+  });
+
   test('an invalid token stays in the box', async () => {
     render(<HomeSearch />);
 
@@ -417,6 +475,53 @@ describe('Home search', () => {
 
     await user.type(searchBox(), '{Enter}');
     expect(api.postStructuredSearch).not.toHaveBeenCalled();
+  });
+
+  test('the field list focuses its search box when it opens', async () => {
+    render(<HomeSearch />);
+
+    const dialog = await openAddFilter(user);
+    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+
+    const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
+      name: 'Search fields',
+    });
+    expect(fieldSearch).toHaveFocus();
+  });
+
+  test('the field list search matches headings and fields and clears back to the full list', async () => {
+    render(<HomeSearch />);
+
+    const dialog = await openAddFilter(user);
+    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+    const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
+      name: 'Search fields',
+    });
+
+    await user.type(fieldSearch, 'bus');
+    expect(screen.getByRole('option', { name: 'Bus' })).toBeInTheDocument();
+    expect(screen.getByText('Flight')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Training' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'City' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Address')).not.toBeInTheDocument();
+
+    await user.clear(fieldSearch);
+    await user.type(fieldSearch, 'flight');
+    expect(screen.getByRole('option', { name: 'Books ordered' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Bus' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'City' })).not.toBeInTheDocument();
+
+    await user.clear(fieldSearch);
+    await user.type(fieldSearch, 'ADDRESS');
+    expect(screen.getByRole('option', { name: 'City' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Phone day' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Bus' })).not.toBeInTheDocument();
+
+    await user.clear(fieldSearch);
+    expect(screen.getByRole('option', { name: 'Training' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'City' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Veteran type' })).toBeInTheDocument();
+    expect(screen.getByText('Address')).toBeInTheDocument();
   });
 
   test('Add filter lists fields by catalog group', async () => {
