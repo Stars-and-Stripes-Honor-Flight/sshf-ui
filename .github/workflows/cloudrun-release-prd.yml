@@ -51,18 +51,23 @@ jobs:
 
       - name: 'Resolve version'
         id: 'version'
+        # Tag and input arrive through env so they are never parsed as script
+        # text, and must pass the semver check before anything uses them.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          DISPATCH_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "${{ github.event_name }}" == "release" ]]; then
-            VERSION="${{ github.event.release.tag_name }}"
-            git checkout --force "$VERSION"
+          if [[ "$EVENT_NAME" == "release" ]]; then
+            VERSION="$RELEASE_TAG"
           else
-            VERSION="${{ inputs.version }}"
-            git checkout --force "$VERSION"
+            VERSION="$DISPATCH_VERSION"
           fi
           if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version '$VERSION' must be a semver tag like v1.2.3"
+            echo "::error::Version must be a semver tag like v1.2.3"
             exit 1
           fi
+          git checkout --force "$VERSION"
           # Cloud Run revision tags cannot contain dots.
           REVISION_TAG="${VERSION//./-}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
