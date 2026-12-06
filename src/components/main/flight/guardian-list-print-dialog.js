@@ -14,8 +14,9 @@ import { Printer as PrinterIcon } from '@phosphor-icons/react/dist/ssr/Printer';
 
 import { toast } from '@/components/core/toaster';
 import { LETTERS, selectGuardiansInLetterRange } from '@/components/main/flight/guardian-list-range';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
-export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flightDate }) {
+export function GuardianListPrintDialog({ open, onClose, openerRef, pairs, flightName, flightDate }) {
   const [fromLetter, setFromLetter] = React.useState('A');
   const [toLetter, setToLetter] = React.useState('Z');
   const [preparing, setPreparing] = React.useState(false);
@@ -60,8 +61,23 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
   const countLabel = `${count} ${count === 1 ? 'guardian' : 'guardians'}`;
   const omitted = selection.omittedUnlettered;
 
+  const handleClose = React.useCallback(() => {
+    if (preparing) return;
+    onClose();
+  }, [onClose, preparing]);
+
   return (
-    <Dialog open={open} onClose={() => !preparing && onClose()}>
+    <Dialog
+      open={open}
+      onClose={(_event, _reason) => handleClose()}
+      disableEscapeKeyDown={preparing}
+      transitionDuration={0}
+      TransitionProps={{
+        onExited: () => {
+          openerRef?.current?.focus?.();
+        },
+      }}
+    >
       <DialogTitle>Print guardian list</DialogTitle>
       <DialogContent sx={{ pt: 2 }}>
         <Stack spacing={2}>
@@ -71,7 +87,6 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
           <Stack direction="row" spacing={2}>
             <TextField
               select
-              size="small"
               label="From"
               value={fromLetter}
               onChange={(event) => setFromLetter(event.target.value)}
@@ -86,7 +101,6 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
             </TextField>
             <TextField
               select
-              size="small"
               label="To"
               value={toLetter}
               onChange={(event) => setToLetter(event.target.value)}
@@ -121,7 +135,7 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={preparing}>
+        <Button onClick={handleClose} disabled={preparing} autoFocus>
           Cancel
         </Button>
         <Button onClick={handlePrint} variant="contained" disabled={!canPrint}>
@@ -134,15 +148,23 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
 
 export function GuardianListPrintButton({ pairs, flightName, flightDate }) {
   const [open, setOpen] = React.useState(false);
+  const openerRef = React.useRef(null);
 
   return (
     <>
-      <Button variant="outlined" size="small" onClick={() => setOpen(true)} startIcon={<PrinterIcon size={16} />}>
+      <Button
+        ref={openerRef}
+        variant="outlined"
+        onClick={() => setOpen(true)}
+        startIcon={<PrinterIcon size={16} />}
+        sx={TOUCH_TARGET_SX}
+      >
         Print guardian list
       </Button>
       <GuardianListPrintDialog
         open={open}
         onClose={() => setOpen(false)}
+        openerRef={openerRef}
         pairs={pairs}
         flightName={flightName}
         flightDate={flightDate}

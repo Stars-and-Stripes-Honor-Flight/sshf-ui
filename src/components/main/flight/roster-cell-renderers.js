@@ -17,6 +17,9 @@ import { formatLegacyPhoneDisplay } from '@/lib/format-phone-number';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
 
 import { formatRosterBirthDate } from './roster-format';
+import { formatBusDisplay } from '@/lib/bus-display';
+import { ReadinessLabel } from '@/components/main/flight/roster-readiness';
+
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 
 /**
@@ -30,8 +33,8 @@ export function renderSeatCell(person, personType, handlers) {
     <EditableField
       value={person.seat || ''}
       onBlur={(newValue) => handleSeatChange(newValue, person.id, personType)}
-      placeholder="e.g., 04A"
-      maxWidth={112}
+      placeholder=""
+      maxWidth={96}
       minWidth={72}
       disabled={readOnly}
       inputProps={{
@@ -62,18 +65,27 @@ export function renderBusCell(person, personType, handlers) {
   }
 
   const isNone = person.bus === 'None' || !person.bus;
+  // Guardian bus follows the veteran's (handleBusChange updates both), so this is
+  // read-only. Same footprint as the veteran select, but neutral when unassigned:
+  // two red "None" chips per pair read as two alarms for one missing assignment.
   return (
     <Stack
       direction="row"
       spacing={0.5}
+      title="Guardian bus follows the veteran's bus"
       sx={{
         alignItems: 'center',
         display: 'flex',
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
+        boxSizing: 'border-box',
+        minWidth: 120,
+        minHeight: 32,
         padding: '4px 12px',
         borderRadius: '16px',
         width: 'fit-content',
+        border: '1px solid',
+        borderColor: isNone ? 'divider' : '#4caf50',
+        backgroundColor: isNone ? 'transparent' : '#c8e6c9',
+        color: isNone ? 'text.secondary' : '#1b5e20',
       }}
     >
       {isNone ? (
@@ -637,6 +649,8 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
       return renderBusCell(person, personType, handlers);
     case 'status':
       return personType === 'Veteran' ? renderStatusCell(pair) : null;
+    case 'readiness':
+      return personType === 'Veteran' ? <ReadinessLabel pair={pair} /> : null;
     case 'group':
       return renderGroupCell(person, personType);
     case 'flt_grp_med_exp':

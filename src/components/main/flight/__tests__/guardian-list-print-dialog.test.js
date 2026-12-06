@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -132,7 +132,10 @@ describe('GuardianListPrintDialog', () => {
 
     expect(toast.error).toHaveBeenCalledWith('Could not prepare the guardian list. Please try again.');
     expect(screen.queryByText(/secret detail/)).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Print guardian list' })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Print guardian list' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).queryByText(/secret detail/)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Print' })).toBeInTheDocument();
   });
 
   test('closes when Cancel is clicked', async () => {
