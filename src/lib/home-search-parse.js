@@ -3,6 +3,13 @@
  * the search catalog.
  */
 
+import {
+  StructuredSearchRequest,
+  structuredSearchRequestBookmarkMax,
+  structuredSearchRequestConditionsMax,
+  structuredSearchRequestTextMax,
+} from '@/schemas/generated/structuredSearchRequest.zod';
+
 const TYPE_KEYWORDS = {
   vet: 'Veteran',
   veteran: 'Veteran',
@@ -18,9 +25,15 @@ const ALIASES = {
 };
 
 const MAX_TEXT_WORDS = 4;
-const MAX_TEXT_CHARS = 200;
-const MAX_CONDITIONS = 25;
+const MAX_TEXT_CHARS = structuredSearchRequestTextMax;
+const MAX_CONDITIONS = structuredSearchRequestConditionsMax;
 const DEFAULT_LIMIT = 25;
+const RECORD_TYPES = StructuredSearchRequest.shape.types.unwrap().element.options;
+const STRUCTURED_OPERATORS = new Set(
+  StructuredSearchRequest.shape.conditions.unwrap().element.shape.op.options
+);
+
+export const STRUCTURED_SEARCH_OPERATORS = [...STRUCTURED_OPERATORS];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -354,6 +367,11 @@ function validationReasons({ types, text, conditions }, catalog) {
   if ((conditions?.length ?? 0) > MAX_CONDITIONS) {
     reasons.push(`At most ${MAX_CONDITIONS} filter conditions are allowed.`);
   }
+  for (const condition of conditions ?? []) {
+    if (!STRUCTURED_OPERATORS.has(condition.op)) {
+      reasons.push(`Operator ${condition.op} is not a supported search operator.`);
+    }
+  }
 
   const fieldsByName = catalogFieldMap(catalog);
   if (types?.length === 1) {
@@ -456,21 +474,61 @@ export function partitionSearchDraft(input, catalog = null, { flush = false, typ
   return result;
 }
 
+function requestTypes(types) {
+  const selected = (types ?? []).filter((type) => RECORD_TYPES.includes(type));
+  return selected.length ? selected : [...RECORD_TYPES];
+}
+
+function contractCondition(condition) {
+  const next = { field: condition.field, op: condition.op };
+  if (Object.hasOwn(condition, 'value')) {
+    next.value = condition.value;
+  }
+  return next;
+}
+
 export function buildStructuredRequest(parsed, catalog = null) {
   const reasons = validationReasons(parsed, catalog);
   if (reasons.length > 0) {
     return { ok: false, reasons };
   }
 
-  const body = { limit: DEFAULT_LIMIT };
-  if (parsed.types?.length) {
-    body.types = parsed.types;
-  }
+  const body = { types: requestTypes(parsed.types), limit: DEFAULT_LIMIT };
   if (parsed.text) {
     body.text = parsed.text;
   }
   if (parsed.conditions?.length) {
-    body.conditions = parsed.conditions;
+    body.conditions = parsed.conditions.map(contractCondition);
+  }
+  return { ok: true, body };
+}
+
+/**
+ * A body safe to POST: only StructuredSearchRequest properties, at least one
+ * record type, and a bookmark only when the caller is paging.
+ */
+export function structuredSearchPayload(source, bookmark) {
+  const built = buildStructuredRequest({
+    types: source?.types,
+    text: source?.text,
+    conditions: source?.conditions,
+  });
+  if (!built.ok) {
+    return built;
+  }
+
+  const body = { ...built.body };
+  if (typeof source?.limit === 'number' && source.limit >= 1 && source.limit <= 100) {
+    body.limit = source.limit;
+  }
+  if (bookmark !== undefined && bookmark !== null && bookmark !== '') {
+    if (typeof bookmark !== 'string' || bookmark.length > structuredSearchRequestBookmarkMax) {
+      return {
+        ok: false,
+        reasons: [`Pagination bookmark is limited to ${structuredSearchRequestBookmarkMax} characters.`],
+      };
+    }
+    body.bookmark = bookmark;
   }
   return { ok: true, body };
 }

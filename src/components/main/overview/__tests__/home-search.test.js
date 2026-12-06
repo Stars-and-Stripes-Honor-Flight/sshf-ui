@@ -221,7 +221,11 @@ describe('Home search', () => {
     await user.type(searchBox(), 'smith{Enter}');
 
     await waitFor(() => {
-      expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'smith',
+        limit: 25,
+      });
     });
   });
 
@@ -239,6 +243,7 @@ describe('Home search', () => {
 
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha4' }],
         limit: 25,
       });
@@ -286,6 +291,7 @@ describe('Home search', () => {
     expect(searchBox()).toHaveValue('');
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'address.city', op: 'equals', value: 'Sampleville' }],
         limit: 25,
       });
@@ -304,6 +310,7 @@ describe('Home search', () => {
     expect(searchBox()).toHaveValue('');
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.id', op: 'contains', value: 'Nov-2026' }],
         limit: 25,
       });
@@ -315,6 +322,7 @@ describe('Home search', () => {
     expect(chipByLabel('City: Sampleville')).toBeInTheDocument();
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenLastCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [
           { field: 'flight.id', op: 'contains', value: 'Nov-2026' },
           { field: 'address.city', op: 'contains', value: 'Sampleville' },
@@ -352,6 +360,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
         limit: 25,
       });
@@ -370,6 +379,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Red' }],
         limit: 25,
       });
@@ -391,6 +401,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [
           { field: 'flight.bus', op: 'is', value: 'Alpha4' },
           { field: 'flight.status', op: 'is', value: 'Active' },
@@ -410,6 +421,7 @@ describe('Home search', () => {
     expect(searchBox()).toHaveValue('');
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'address.city', op: 'equals', value: 'Grafton' }],
         limit: 25,
       });
@@ -430,7 +442,11 @@ describe('Home search', () => {
     expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('bus:Purple ');
     await waitFor(() => {
-      expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'bus:Purple ', limit: 25 });
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'bus:Purple ',
+        limit: 25,
+      });
     });
   });
 
@@ -450,7 +466,11 @@ describe('Home search', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
-      expect(api.postStructuredSearch).toHaveBeenCalledWith({ text: 'smith', limit: 25 });
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'smith',
+        limit: 25,
+      });
     });
   });
 
@@ -464,6 +484,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         text: 'smith',
         conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
         limit: 25,
@@ -476,8 +497,38 @@ describe('Home search', () => {
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
-      expect(api.postStructuredSearch).toHaveBeenLastCalledWith({ text: 'smith', limit: 25 });
+      expect(api.postStructuredSearch).toHaveBeenLastCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'smith',
+        limit: 25,
+      });
     });
+  });
+
+  test('does not post more than 200 characters and shows helper copy', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.paste('b'.repeat(201));
+
+    expect(searchBox()).toHaveValue('b'.repeat(201));
+    expect(screen.getByText(/200 characters/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
+
+    await user.keyboard('{Enter}');
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
+  });
+
+  test('does not post more than 25 conditions and shows helper copy', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.paste(Array.from({ length: 26 }, (_, index) => `flight:F${index}`).join(' '));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText(/25 filter conditions/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
   test('does not post more than 4 words and shows helper copy', async () => {
@@ -501,7 +552,7 @@ describe('Home search', () => {
 
     const list = await screen.findByRole('listbox');
     const fieldSearch = within(list).getByRole('textbox', { name: 'Search fields' });
-    expect(fieldSearch).toHaveFocus();
+    await waitFor(() => expect(fieldSearch).toHaveFocus());
     expect(within(list).getByRole('option', { name: 'Bus' })).toBeInTheDocument();
     expect(within(list).getByRole('option', { name: 'Training' })).toBeInTheDocument();
 
@@ -520,7 +571,7 @@ describe('Home search', () => {
     const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
       name: 'Search fields',
     });
-    expect(fieldSearch).toHaveFocus();
+    await waitFor(() => expect(fieldSearch).toHaveFocus());
   });
 
   test('the field list search matches headings and fields and clears back to the full list', async () => {
@@ -606,6 +657,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
         limit: 25,
       });
@@ -632,6 +684,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.booksOrdered', op: 'between', value: [1, 4] }],
         limit: 25,
       });
@@ -657,6 +710,7 @@ describe('Home search', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.id', op: 'is_empty' }],
         limit: 25,
       });
@@ -1138,10 +1192,10 @@ describe('Home search', () => {
 
     await screen.findByRole('link', { name: /Blair Example/ });
     expect(api.postStructuredSearch.mock.calls.map((call) => call[0])).toEqual([
-      { text: 'smith', limit: 25 },
-      { text: 'smith', limit: 25, bookmark: 'bookmark-page-2' },
-      { text: 'smith', limit: 25, bookmark: 'bookmark-page-3' },
-      { text: 'smith', limit: 25, bookmark: 'bookmark-page-2' },
+      { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 },
+      { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25, bookmark: 'bookmark-page-2' },
+      { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25, bookmark: 'bookmark-page-3' },
+      { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25, bookmark: 'bookmark-page-2' },
     ]);
   });
 
@@ -1170,7 +1224,11 @@ describe('Home search', () => {
 
     await screen.findByRole('link', { name: /Alex Example/ });
     expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
-    expect(api.postStructuredSearch).toHaveBeenLastCalledWith({ text: 'blair', limit: 25 });
+    expect(api.postStructuredSearch).toHaveBeenLastCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'blair',
+        limit: 25,
+      });
   });
 
   test('Show query saves the selector and limit and opens the ad-hoc tool', async () => {
@@ -1230,7 +1288,7 @@ describe('Home search', () => {
     expect(saved[0]).toMatchObject({
       name: 'Sample search',
       text: 'smith',
-      query: { text: 'smith', limit: 25 },
+      query: { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 },
       selector: results.selector,
       catalogVersion: results.catalogVersion,
     });
@@ -1434,7 +1492,11 @@ describe('Home search', () => {
     await waitFor(() => {
       expect(readLastHomeSearch()).toMatchObject({ text: 'smith', index: 0 });
     });
-    expect(readLastHomeSearch()?.request).toEqual({ text: 'smith', limit: 25 });
+    expect(readLastHomeSearch()?.request).toEqual({
+      types: ['Veteran', 'Guardian'],
+      text: 'smith',
+      limit: 25,
+    });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(localStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
     expect(localStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();

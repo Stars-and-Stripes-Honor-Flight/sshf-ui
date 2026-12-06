@@ -32,6 +32,7 @@ import {
   formatConditionChipLabel,
   formatTypeChipLabel,
   partitionSearchDraft,
+  structuredSearchPayload,
   validateSavedSearch,
 } from '@/lib/home-search-parse';
 import {
@@ -266,7 +267,18 @@ export function HomeSearch() {
           setRows([]);
           return;
         }
-        body = pinnedQuery;
+        const normalized = structuredSearchPayload(pinnedQuery);
+        if (!normalized.ok) {
+          setNeedsUpdate({
+            valid: false,
+            needsUpdate: true,
+            reason: normalized.reasons[0] ?? 'This saved search needs update.',
+          });
+          setLastBody({});
+          setRows([]);
+          return;
+        }
+        body = normalized.body;
       } else {
         applyParseSource(textRef.current, cat, { flush: true });
         const request = buildStructuredRequest(
@@ -329,10 +341,15 @@ export function HomeSearch() {
     if (!lastBody) {
       return;
     }
+    const normalized = structuredSearchPayload(lastBody, bookmark);
+    if (!normalized.ok) {
+      setResultError(normalized.reasons[0] ?? 'Search failed. Try adjusting your filters or try again later.');
+      return;
+    }
     setLoading(true);
     setResultError(null);
     try {
-      const body = { ...lastBody, bookmark };
+      const body = normalized.body;
       const data = await api.postStructuredSearch(body);
       const nextRows = data.rows ?? [];
       const nextBookmark = data.bookmark ?? null;
