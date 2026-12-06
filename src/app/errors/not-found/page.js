@@ -1,13 +1,12 @@
 import * as React from 'react';
-import RouterLink from 'next/link';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
+import { RouterButton } from '@/components/core/router-link';
 
 export const metadata = { title: `Not found | Errors | ${config.site.name}` };
 
@@ -41,9 +40,9 @@ export default function Page() {
             </Typography>
           </Stack>
           <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <Button component={RouterLink} href={paths.main.search.list} variant="contained">
+            <RouterButton href={paths.main.search.list} variant="contained">
               Back to Search
-            </Button>
+            </RouterButton>
           </Box>
         </Stack>
       </Container>
