@@ -1,6 +1,6 @@
 # AGENTS.md — SSHF UI
 
-Conventions for every AI agent on this repo (editor assistants, cloud agents, and similar). **Technical guardrails** live in [`.cursorrules`](.cursorrules), [`.cursor/index.mdc`](.cursor/index.mdc), and [`.cursor/rules/`](.cursor/rules/) — read those for stack, auth, API access, OpenAPI sync, and test patterns. This file covers **team workflow** only; it does not repeat rule-file content.
+Conventions for every AI agent on this repo (editor assistants, cloud agents, and similar). **Technical guardrails** live in [`.cursorrules`](.cursorrules), [`.cursor/index.mdc`](.cursor/index.mdc), and [`.cursor/rules/`](.cursor/rules/) — read those for stack, auth, API access, OpenAPI sync, and test patterns. **UI/UX standards** for new or changed screens and components live in [`docs/UI_STANDARDS.md`](docs/UI_STANDARDS.md) (enforced by [`.cursor/rules/ui-ux-standards.mdc`](.cursor/rules/ui-ux-standards.mdc)). This file covers **team workflow** only; it does not repeat rule-file content.
 
 Rule precedence when guidance overlaps: explicit maintainer/user instructions → [`.cursor/index.mdc`](.cursor/index.mdc) → [`.cursor/rules/index.mdc`](.cursor/rules/index.mdc) (see its conflict order).
 

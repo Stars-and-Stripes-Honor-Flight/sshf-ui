@@ -9,6 +9,7 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import { Controller } from 'react-hook-form';
 
 import { PhoneNumberInput } from '@/components/main/shared/phone-number-input';
+import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
 
 export function FormTextField({
   control,
@@ -17,6 +18,7 @@ export function FormTextField({
   error,
   required = false,
   fullWidth = true,
+  rules,
   type = 'text',
   multiline = false,
   rows = 1,
@@ -25,19 +27,36 @@ export function FormTextField({
   gridProps = {},
   disabled = false,
   phone = false,
+  size,
+  placeholder,
+  className,
+  sx,
   ...other
 }) {
-  // Combine inputProps from component
+  const gridSizeProps = normalizeGridProps(gridProps);
+  const multilineSx = multiline ? { '& textarea': { resize: 'vertical' } } : undefined;
+  const mergedSx = multilineSx ? (sx ? [multilineSx, sx] : multilineSx) : sx;
+  const resolvedInputProps =
+    multiline && !phone
+      ? {
+          ...inputProps,
+          style: { resize: 'vertical', ...(inputProps.style ?? {}) },
+        }
+      : inputProps;
+  const mergedInputPropsForField = InputProps
+    ? { ...resolvedInputProps, ...InputProps }
+    : resolvedInputProps;
+  const sizeProps = size !== undefined ? { size } : {};
+  const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
+
   return (
-    <Grid {...gridProps}>
+    <Grid {...gridSizeProps}>
       <Controller
         control={control}
         name={name}
+        rules={resolvedRules}
         render={({ field }) => {
-          // Extract ref from field to avoid passing it to OutlinedInput
           const { ref, ...fieldProps } = field;
-          // Merge InputProps with inputProps if InputProps is provided
-          const mergedInputProps = InputProps ? { ...inputProps, ...InputProps } : inputProps;
           return (
             <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
               <InputLabel required={required}>{label}</InputLabel>
@@ -46,15 +65,21 @@ export function FormTextField({
                   value={field.value ?? ''}
                   onChange={() => {}}
                   inputRef={ref}
+                  className={className}
+                  placeholder={placeholder}
                   inputComponent={PhoneNumberInput}
+                  sx={mergedSx}
                   inputProps={{
                     value: field.value ?? '',
                     onChange: field.onChange,
                     onBlur: field.onBlur,
                     name: field.name,
                     disabled,
-                    inputProps: mergedInputProps,
+                    placeholder,
+                    inputProps: mergedInputPropsForField,
                   }}
+                  {...sizeProps}
+                  {...other}
                 />
               ) : (
                 <OutlinedInput
@@ -63,7 +88,12 @@ export function FormTextField({
                   type={type}
                   multiline={multiline}
                   rows={rows}
-                  inputProps={mergedInputProps}
+                  className={className}
+                  placeholder={placeholder}
+                  inputProps={mergedInputPropsForField}
+                  sx={mergedSx}
+                  {...sizeProps}
+                  {...other}
                 />
               )}
               {error ? <FormHelperText>{error.message}</FormHelperText> : null}

@@ -30,6 +30,7 @@ jobs:
       run: npm test
       env:
         NODE_ENV: test
+        TZ: America/Chicago
 
   # info.version can stay the same while paths change, so this hashes the document.
   openapi-drift:

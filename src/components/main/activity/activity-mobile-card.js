@@ -3,12 +3,12 @@ import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Divider from '@mui/material/Divider';
 import Tooltip from '@mui/material/Tooltip';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { dayjs } from '@/lib/dayjs';
 import { paths } from '@/paths';
+import { isActivityChangeEmpty } from '@/lib/activity-change';
 
 const getIcon = (personType) => {
   if (personType === 'Veteran') {
@@ -34,12 +34,13 @@ export function ActivityMobileCard({ activity }) {
   const detailUrl = activity.type === 'Veteran' 
     ? paths.main.veterans.details(activity.id)
     : paths.main.guardians.details(activity.id);
+  const showChange = !isActivityChangeEmpty(activity.change);
+  const typeLabel = activity.type === 'Veteran' ? 'Veteran' : 'Guardian';
 
   return (
     <Card>
       <CardContent sx={{ '&:last-child': { pb: 2 } }}>
-        <Stack spacing={2}>
-          {/* Header with icon and name */}
+        <Stack spacing={1.5}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
             <Box 
               sx={{
@@ -55,7 +56,7 @@ export function ActivityMobileCard({ activity }) {
             >
               {getIcon(activity.type)}
             </Box>
-            <Stack spacing={0.5} sx={{ flex: 1 }}>
+            <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
               <a 
                 href={detailUrl}
                 style={{
@@ -71,49 +72,45 @@ export function ActivityMobileCard({ activity }) {
                 {activity.name}
               </a>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {activity.type === 'Veteran' ? 'Veteran' : 'Guardian'}
+                {typeLabel}
               </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'baseline',
+                  gap: 0.5,
+                  color: 'text.secondary',
+                  typography: 'body2',
+                  minWidth: 0,
+                }}
+              >
+                <Typography component="span" variant="inherit" color="inherit">
+                  {activity.recby}
+                </Typography>
+                <Typography
+                  component="span"
+                  variant="inherit"
+                  color="inherit"
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {' · '}
+                  {formattedDate}
+                </Typography>
+              </Box>
             </Stack>
           </Box>
 
-          <Divider />
-
-          {/* Change description */}
-          {activity.change && (
-            <>
-              <Stack spacing={0.5}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                  Change
-                </Typography>
-                <Typography variant="body2">
-                  {activity.change}
-                </Typography>
-              </Stack>
-              <Divider />
-            </>
-          )}
-
-          {/* Bottom info row */}
-          <Stack spacing={1}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <Stack spacing={0.25} sx={{ flex: 1 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                  Changed By
-                </Typography>
-                <Typography variant="body2">
-                  {activity.recby}
-                </Typography>
-              </Stack>
-              <Stack spacing={0.25} sx={{ flex: 1 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                  Date/Time
-                </Typography>
-                <Typography variant="caption">
-                  {formattedDate}
-                </Typography>
-              </Stack>
-            </Box>
-          </Stack>
+          {showChange ? (
+            <Stack spacing={0.5}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                Change
+              </Typography>
+              <Typography variant="body2">
+                {activity.change}
+              </Typography>
+            </Stack>
+          ) : null}
         </Stack>
       </CardContent>
     </Card>

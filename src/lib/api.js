@@ -123,7 +123,8 @@ class ApiClient {
 
       return response;
     } catch (error) {
-      console.error('API request error:', error);
+      const status = error?.status;
+      console.error('API request error', typeof status === 'number' ? status : 'unknown');
       throw error;
     }
   }
@@ -622,6 +623,44 @@ class ApiClient {
     }
   }
 
+  // Home dashboard aggregate (waitlist counts and upcoming flight summaries)
+  async getDashboard() {
+    try {
+      const response = await this.request('/dashboard', {
+        method: 'GET',
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to fetch dashboard: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async getSearchCatalog() {
+    try {
+      const response = await this.request('/search/catalog', {
+        method: 'GET',
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to fetch search catalog: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async postStructuredSearch(body) {
+    try {
+      const response = await this.request('/search/structured', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to run structured search: ${error.message}`);
+      throw error;
+    }
+  }
+
   // Get waitlist
   async getWaitlist({ type = 'veterans', offset = 0, limit = 100 } = {}) {
     try {
@@ -776,6 +815,18 @@ class ApiClient {
     }
   }
 
+  async getReviewApplicationPossibleMatches(id) {
+    try {
+      const response = await this.request(`/review/applications/${id}/possible-matches`, {
+        method: 'GET',
+      });
+      return await response.json();
+    } catch (error) {
+      toast.error(`Failed to fetch possible matches: ${error.message}`);
+      throw error;
+    }
+  }
+
   async updateReviewApplication(id, data) {
     try {
       const response = await this.request(`/review/applications/${id}`, {
@@ -846,6 +897,28 @@ class ApiClient {
     });
     const body = await response.json();
     return { status: response.status, body };
+  }
+
+  async listReports() {
+    const response = await this.request('/reports', {
+      method: 'GET',
+    });
+    return response.json();
+  }
+
+  async runReport(id, params = {}) {
+    const queryParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        queryParams.append(key, String(value));
+      }
+    });
+    const query = queryParams.toString();
+    const path = query ? `/reports/${encodeURIComponent(id)}?${query}` : `/reports/${encodeURIComponent(id)}`;
+    const response = await this.request(path, {
+      method: 'GET',
+    });
+    return response.json();
   }
 
   // Export tour lead as CSV

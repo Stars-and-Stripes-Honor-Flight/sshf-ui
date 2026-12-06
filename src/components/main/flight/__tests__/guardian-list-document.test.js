@@ -39,11 +39,11 @@ function checkMarks() {
 
 const longNotes = 'Bring the passport packet and the signed medical form. '.repeat(8).trim();
 
-function renderDocument(rows) {
+function renderDocument(rows, flightName = 'May 2026') {
   return render(
     <GuardianListDocument
       rows={rows}
-      flightName="May 2026"
+      flightName={flightName}
       flightDate="May 01, 2026"
       from="M"
       to="T"
@@ -53,6 +53,20 @@ function renderDocument(rows) {
 }
 
 describe('GuardianListDocument', () => {
+  test('sets a readable PDF title from the flight name and letter range', () => {
+    renderDocument([]);
+
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('May 2026 guardians M-T');
+  });
+
+  test('uses a fallback PDF title when the flight name is missing or blank', () => {
+    renderDocument([], '');
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('flight guardians M-T');
+
+    renderDocument([], '   ');
+    expect(propsFor(document.querySelector('[data-pdf="Document"]')).title).toBe('flight guardians M-T');
+  });
+
   test('keeps a body row together so notes cannot split onto the next page', () => {
     renderDocument([
       {

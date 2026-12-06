@@ -16,10 +16,14 @@ const createJestConfig = nextJest({
 
 /** @type {import('jest').Config} */
 const config = {
+  clearMocks: true,
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
+  // DOM render and grid-size helpers live next to their tests. They are not suites.
+  testPathIgnorePatterns: ['flight-packet-dom-render\\.js', 'grid-size\\.js', 'dashboard-fixture\\.js'],
+  setupFilesAfterEnv: ['<rootDir>/src/test/jest-setup.js'],
 };
 
 export default createJestConfig(config);

@@ -3,12 +3,13 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.0.0
+ * OpenAPI spec version: 2.1.0
  */
 import * as zod from 'zod';
 
 import {
   AddVeteransResult,
+  Dashboard,
   DocDiff,
   DocRevisionList,
   Flight,
@@ -18,19 +19,38 @@ import {
   FutureStatusActivateRequest,
   GenericDocumentWrite,
   Guardian,
+  PossibleMatches,
   QueryRequest,
   QueryResults,
   RecentActivityEntry,
+  ReportCatalog,
+  ReportResult,
   ReviewApplication,
   ReviewApplicationAcceptResult,
   ReviewApplicationIntake,
   ReviewApplicationList,
   ReviewApplicationStatusUpdate,
+  SearchCatalog,
   SearchResults,
+  StructuredSearchRequest,
+  StructuredSearchResults,
   UserPermissions,
   Veteran,
   WaitlistVeteranGroup
 } from './.';
+
+/**
+ * Returns waitlist veteran counts by stored vet_type and readiness
+ * summaries for every flight that is not marked completed. Waitlist
+ * counts use the existing waitlist_veterans view with include_docs.
+ * Per-flight people counts use flight_pairings with include_docs.
+ * Confirmed and seated read non-empty strings on the person document.
+ * Mail received and training complete read boolean true only.
+ * Responses are cached in process for 60 seconds per Cloud Run instance.
+ * @summary Home page dashboard aggregates
+ */
+export const GetDashboardResponse = Dashboard
+
 
 /**
  * Stores a new CouchDB document whose type is Flight, Guardian, or Veteran.
@@ -133,8 +153,7 @@ export const GetDocsIdDiffResponse = DocDiff
 
 
 /**
- * Proxies the CouchDB `flight-csv` list export and returns a CSV file.
- * This export accepts a flight name and an optional role filter.
+ * Returns a flight roster CSV for the selected flight and optional role filter.
  * The response is served as a downloadable CSV attachment.
  * @summary Export flight roster data as CSV
  */
@@ -149,8 +168,7 @@ export const GetExportsFlightResponse = zod.unknown()
 
 
 /**
- * Proxies the CouchDB `callcenterfollowup-csv` list export and returns
- * a CSV file for the selected flight.
+ * Returns a call center follow-up CSV for the selected flight.
  * @summary Export call center follow-up list as CSV
  */
 export const GetExportsCallcenterfollowupQueryParams = zod.object({
@@ -161,8 +179,7 @@ export const GetExportsCallcenterfollowupResponse = zod.unknown()
 
 
 /**
- * Proxies the CouchDB `tourlead-csv` list export and returns
- * a CSV file for the selected flight.
+ * Returns a tour lead CSV for the selected flight.
  * @summary Export tour lead data as CSV
  */
 export const GetExportsTourleadQueryParams = zod.object({
@@ -193,8 +210,9 @@ export const GetFlightsIdAssignmentsResponse = FlightAssignment
  * Adds a specified number of veterans from the waitlist to the flight.
  *
  * The selection follows these rules:
- * - Veterans are taken in order of application date
- * - When a veteran in a group is selected, all group members are added
+ * - Veterans are taken in waitlist order: WWII, then Korea, then Vietnam,
+ *   then all other conflicts by application date. When a veteran in a
+ *   group is selected, all group members are added regardless of tier.
  * - Veterans with paired guardians have their guardian added automatically
  * - Flight history entries are recorded for each assignment
  *
@@ -232,6 +250,8 @@ export const PostFlightsIdAssignmentsResponse = AddVeteransResult
  *   - Bus counts (None, Alpha1-5, Bravo1-5)
  *   - Tour counts (Alpha, Bravo, None)
  *   - Flight counts (excludes nofly entries)
+ *   - byType: the same bus, tour, and flight keys with Veteran, Guardian,
+ *     Crew, and Other counts per key (each group sums to the matching total)
  * - List of veteran-guardian pairs with seat/bus assignments
  * - Per-person call-center fields such as fm_number and assigned_to when present
  * - Per-person form fields used by gt-checkin, medical, and other flight forms
@@ -631,6 +651,28 @@ export const GetRecentActivityResponse = zod.array(GetRecentActivityResponseItem
 
 
 /**
+ * @summary List reports available to the caller
+ */
+export const GetReportsResponse = ReportCatalog
+
+
+/**
+ * Runs one report by id. For flight-packet, pass flightId as the flight
+ * document _id (the same id as GET /flights/{id}), not the flight name.
+ * @summary Run a registered report
+ */
+export const GetReportsIdParams = zod.object({
+  "id": zod.string().describe('Report id')
+})
+
+export const GetReportsIdQueryParams = zod.object({
+  "flightId": zod.string().describe('Flight document id for flight-packet')
+})
+
+export const GetReportsIdResponse = ReportResult
+
+
+/**
  * Called by the hf_appcollector Cloud Function with the raw website form payload. Requires a Google-signed service-account ID token whose email is listed in REVIEW_INTAKE_SERVICE_ACCOUNTS. Legacy credential fields (cburi, cbusr, cbpwd) and full_message are stripped before storage. The application is stored with app_status "New". Intake is permissive: only `type` (VeteranApp or GuardianApp) is required; incomplete form payloads are stored as-is for reviewers to fix in the UI. Logistics model validation runs only on accept.
  * @summary Submit a new application for review (website intake)
  */
@@ -705,6 +747,37 @@ export const PostReviewApplicationsIdAcceptBody = zod.object({
 })
 
 export const PostReviewApplicationsIdAcceptResponse = ReviewApplicationAcceptResult
+
+
+/**
+ * Loads the review application and searches the logistics and review databases by last name and phone using the match_by_last_name and match_by_phone views (up to 100 CouchDB rows per view key; additional candidates with the same key are not loaded). Returns scored matches at or above MATCH_PROMPT_THRESHOLD (default 50). Query parameters are ignored.
+ * @summary List probable duplicate matches for an application under review
+ */
+export const GetReviewApplicationsIdPossibleMatchesParams = zod.object({
+  "id": zod.string().describe('Review application document ID')
+})
+
+export const GetReviewApplicationsIdPossibleMatchesResponse = PossibleMatches
+
+
+/**
+ * Returns the searchable field catalog for Veteran and Guardian records,
+ * including operators, enum values, and a version hash for drift detection.
+ * This endpoint does not access the database.
+ * @summary Field catalog for structured search
+ */
+export const GetSearchCatalogResponse = SearchCatalog
+
+
+/**
+ * Compiles typed conditions and optional free text into a read-only Mango
+ * _find query. Results are shaped like GET /search rows with id, nickname,
+ * and a color bus label.
+ * @summary Structured Mango search for veterans and guardians
+ */
+export const PostSearchStructuredBody = StructuredSearchRequest
+
+export const PostSearchStructuredResponse = StructuredSearchResults
 
 
 /**
@@ -1016,9 +1089,11 @@ export const GetWaitlistVeteranGroupsResponse = zod.array(GetWaitlistVeteranGrou
 
 /**
  * Retrieves paginated waitlist entries from the database.
- * The veteran waitlist shows veterans waiting to be assigned to a flight.
+ * The veteran waitlist shows veterans waiting to be assigned to a flight,
+ * ordered as WWII, then Korea, then Vietnam, then all other conflicts by
+ * application date as defined by the database views.
  * The guardian waitlist shows unpaired guardians waiting to be matched with a veteran.
- * Results are returned in waitlist order as defined by the database views.
+ * Guardian results are returned in waitlist order as defined by the database views.
  * @summary Retrieve waitlist entries for veterans or guardians
  */
 export const getWaitlistQueryOffsetDefault = 0;

@@ -16,6 +16,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     listReviewApplications: jest.fn(),
+    getReviewApplicationPossibleMatches: jest.fn(),
   },
 }));
 
@@ -57,5 +58,16 @@ describe('ReviewApplicationsView', () => {
 
     await user.click(screen.getByText('John Public'));
     expect(mockPush).toHaveBeenCalledWith('/review/applications/detail?id=vet-app-1');
+  });
+
+  test('does not fetch or show possible duplicate matches', async () => {
+    render(<ReviewApplicationsView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('John Public')).toBeInTheDocument();
+    });
+
+    expect(api.getReviewApplicationPossibleMatches).not.toHaveBeenCalled();
+    expect(screen.queryByText(/possible duplicates/i)).not.toBeInTheDocument();
   });
 });

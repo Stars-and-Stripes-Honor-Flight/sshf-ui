@@ -3,12 +3,13 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.0.0
+ * OpenAPI spec version: 2.1.0
  */
 
 export * from './addVeteransResult.zod';
 export * from './assignmentPair.zod';
 export * from './assignmentPerson.zod';
+export * from './dashboard.zod';
 export * from './deleteDocsId200.zod';
 export * from './deleteGuardiansId200.zod';
 export * from './deleteGuardiansId503.zod';
@@ -24,9 +25,12 @@ export * from './flightAssignment.zod';
 export * from './flightDetailPair.zod';
 export * from './flightDetailPerson.zod';
 export * from './flightDetailResult.zod';
+export * from './flightDetailTypeCounts.zod';
 export * from './flightStatusBulkResult.zod';
 export * from './futureStatusActivateRequest.zod';
 export * from './genericDocumentWrite.zod';
+export * from './getDashboard500.zod';
+export * from './getDashboard503.zod';
 export * from './getDocsId200.zod';
 export * from './getDocsIdDiff400.zod';
 export * from './getDocsIdDiff404.zod';
@@ -49,7 +53,9 @@ export * from './getRecentActivity400.zod';
 export * from './getRecentActivity500.zod';
 export * from './getRecentActivity503.zod';
 export * from './getRecentActivityParams.zod';
+export * from './getReportsIdParams.zod';
 export * from './getReviewApplications400.zod';
+export * from './getReviewApplicationsIdPossibleMatches400.zod';
 export * from './getReviewApplicationsParams.zod';
 export * from './getSearch500.zod';
 export * from './getSearch503.zod';
@@ -100,6 +106,8 @@ export * from './patchVeteransIdSeat200.zod';
 export * from './patchVeteransIdSeat503.zod';
 export * from './patchVeteransIdSeatBody.zod';
 export * from './patchVeteransIdVaccinatedBody.zod';
+export * from './possibleMatch.zod';
+export * from './possibleMatches.zod';
 export * from './postDocs201.zod';
 export * from './postDocs400.zod';
 export * from './postDocs409.zod';
@@ -117,6 +125,9 @@ export * from './postReviewApplications400.zod';
 export * from './postReviewApplicationsIdAccept400.zod';
 export * from './postReviewApplicationsIdAccept409.zod';
 export * from './postReviewApplicationsIdAcceptBody.zod';
+export * from './postSearchStructured400.zod';
+export * from './postSearchStructured500.zod';
+export * from './postSearchStructured503.zod';
 export * from './postVeterans400.zod';
 export * from './postVeterans503.zod';
 export * from './putDocsId200.zod';
@@ -127,15 +138,20 @@ export * from './putVeteransId503.zod';
 export * from './queryRequest.zod';
 export * from './queryResults.zod';
 export * from './recentActivityEntry.zod';
+export * from './reportCatalog.zod';
+export * from './reportResult.zod';
 export * from './reviewApplication.zod';
 export * from './reviewApplicationAcceptResult.zod';
 export * from './reviewApplicationIntake.zod';
 export * from './reviewApplicationList.zod';
 export * from './reviewApplicationStatusUpdate.zod';
 export * from './reviewApplicationSummary.zod';
+export * from './searchCatalog.zod';
 export * from './searchRequest.zod';
 export * from './searchResult.zod';
 export * from './searchResults.zod';
+export * from './structuredSearchRequest.zod';
+export * from './structuredSearchResults.zod';
 export * from './unpairedVeteranResult.zod';
 export * from './unpairedVeteranResults.zod';
 export * from './userPermissions.zod';

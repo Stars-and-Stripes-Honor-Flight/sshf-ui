@@ -3,6 +3,20 @@ import { z } from 'zod';
 /** API contract schema from OpenAPI (see `npm run sync-schemas`). */
 export { Flight as flightApiSchema } from '@/schemas/generated';
 
+const STOP_LABEL_PATTERN = /^[A-Za-z0-9 ./&'-]+$/;
+
+const stopLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(16)
+  .regex(STOP_LABEL_PATTERN);
+
+const flightStopsSchema = z.object({
+  alpha: z.array(stopLabelSchema).max(10),
+  bravo: z.array(stopLabelSchema).max(10),
+});
+
 /** Form validation schema — may be stricter than the API contract; do not replace with flightApiSchema. */
 export const flightSchema = z.object({
   _id: z.string().optional(), // CouchDB ID
@@ -16,6 +30,7 @@ export const flightSchema = z.object({
   
   // Optional fields
   completed: z.boolean().default(false),
+  stops: flightStopsSchema.optional(),
   
   // Metadata
   metadata: z.object({

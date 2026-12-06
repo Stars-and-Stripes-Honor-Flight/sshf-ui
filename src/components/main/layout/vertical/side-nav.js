@@ -15,6 +15,8 @@ import { useSettings } from '@/hooks/use-settings';
 import { useNavItemsState } from '@/hooks/use-nav-items-state';
 import { Logo } from '@/components/core/logo';
 
+import { hoistSingleLeafGroup } from '@/components/main/layout/hoist-single-leaf';
+
 import { icons } from '../nav-icons';
 import { NavVersionLine } from '../nav-version';
 import { navColorStyles } from './styles';
@@ -53,12 +55,13 @@ export function SideNav({ color = 'evident', items = [] }) {
     >
       <Stack spacing={2} sx={{ p: 2 }}>
         <div>
-          <Box component={RouterLink} href={paths.main.search.list} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center'  }}>
+          <Box component={RouterLink} href={paths.home} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center'  }}>
             <Logo color={logoColor} height={210} width={210} />
           </Box>
         </div>
       </Stack>
       <Box
+        aria-label="Main"
         component="nav"
         sx={{
           flex: '1 1 auto',
@@ -75,11 +78,32 @@ export function SideNav({ color = 'evident', items = [] }) {
   );
 }
 
+function isFlatNavList(nodes) {
+  return (
+    nodes.length > 0 &&
+    nodes.every((node) => node.href && (!node.items || node.items.length === 0))
+  );
+}
+
 function renderNavGroups({ items, pathname }) {
+  if (isFlatNavList(items)) {
+    return (
+      <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {renderNavItems({ depth: 0, items, pathname })}
+      </Stack>
+    );
+  }
+
   const children = items.reduce((acc, curr) => {
+    const singleLeafSameTitle =
+      curr.items?.length === 1 &&
+      curr.items[0]?.title === curr.title &&
+      !curr.items[0]?.items &&
+      Boolean(curr.items[0]?.href);
+
     acc.push(
       <Stack component="li" key={curr.key} spacing={1.5}>
-        {curr.title ? (
+        {curr.title && !singleLeafSameTitle ? (
           <div>
             <Typography sx={{ color: 'var(--NavGroup-title-color)', fontSize: '0.875rem', fontWeight: 500 }}>
               {curr.title}
@@ -103,6 +127,21 @@ function renderNavGroups({ items, pathname }) {
 function renderNavItems({ depth = 0, items = [], pathname }) {
   const children = items.reduce((acc, curr) => {
     const { items: childItems, key, ...item } = curr;
+    const hoisted = hoistSingleLeafGroup(curr);
+    if (hoisted) {
+      const { key: hoistedKey, ...hoistedRest } = hoisted;
+      acc.push(
+        <NavItem
+          depth={depth}
+          forceOpen={false}
+          itemKey={hoistedKey}
+          key={hoistedKey}
+          pathname={pathname}
+          {...hoistedRest}
+        />
+      );
+      return acc;
+    }
 
     // Open all items with children by default
     const forceOpen = Boolean(childItems);
@@ -134,11 +173,12 @@ function NavItem({
   itemKey,
   label,
   matcher,
+  matchers,
   pathname,
   title,
 }) {
   const [open, setOpen] = useNavItemsState(itemKey, forceOpen);
-  const active = isNavItemActive({ disabled, external, href, matcher, pathname });
+  const active = isNavItemActive({ disabled, external, href, matcher, matchers, pathname });
   const Icon = icon ? icons[icon] : null;
   const ExpandIcon = open ? CaretDownIcon : CaretRightIcon;
   const isBranch = children && !href;
@@ -166,6 +206,7 @@ function NavItem({
                     href,
                     target: external ? '_blank' : undefined,
                     rel: external ? 'noreferrer' : undefined,
+                    ...(active ? { 'aria-current': 'page' } : {}),
                   }
                 : { role: 'button' }),
             })}
@@ -177,6 +218,8 @@ function NavItem({
           display: 'flex',
           flex: '0 0 auto',
           gap: 1,
+          minHeight: 44,
+          minWidth: 44,
           p: '6px 16px',
           position: 'relative',
           textDecoration: 'none',

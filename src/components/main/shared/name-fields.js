@@ -1,10 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import Grid from '@mui/material/Grid2';
 import { FormTextField } from './form-text-field';
 
-export function NameFields({ control, errors, showNickname = true, nicknameGridProps = { xs: 12, md: 4 }, disabled = false }) {
+export function NameFields({
+  control,
+  errors,
+  showNickname = true,
+  nicknameGridProps = { size: { xs: 12, md: 4 } },
+  disabled = false,
+}) {
   return (
     <>
       <FormTextField
@@ -12,9 +17,10 @@ export function NameFields({ control, errors, showNickname = true, nicknameGridP
         name="name.first"
         label="First Name"
         error={errors.name?.first}
+        rules={{ required: 'First name is required' }}
         required
         disabled={disabled}
-        gridProps={{ xs: 12, md: 4 }}
+        gridProps={{ size: { xs: 12, md: 4 } }}
       />
       <FormTextField
         control={control}
@@ -22,18 +28,19 @@ export function NameFields({ control, errors, showNickname = true, nicknameGridP
         label="Middle Name"
         error={errors.name?.middle}
         disabled={disabled}
-        gridProps={{ xs: 12, md: 4 }}
+        gridProps={{ size: { xs: 12, md: 4 } }}
       />
       <FormTextField
         control={control}
         name="name.last"
         label="Last Name"
         error={errors.name?.last}
+        rules={{ required: 'Last name is required' }}
         required
         disabled={disabled}
-        gridProps={{ xs: 12, md: 4 }}
+        gridProps={{ size: { xs: 12, md: 4 } }}
       />
-      {showNickname && (
+      {showNickname ? (
         <FormTextField
           control={control}
           name="name.nickname"
@@ -42,8 +49,7 @@ export function NameFields({ control, errors, showNickname = true, nicknameGridP
           disabled={disabled}
           gridProps={nicknameGridProps}
         />
-      )}
+      ) : null}
     </>
   );
 }
-

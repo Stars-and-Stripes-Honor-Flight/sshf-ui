@@ -53,6 +53,11 @@ describe('GuardianEditForm - Update Functionality', () => {
   const mockSearchVeterans = jest.fn();
   const mockHandleGoBack = jest.fn();
   
+  test('leaves room below the final field for the fixed Save bar on phones', () => {
+    const { container } = render(<GuardianEditForm guardian={mockGuardian} />);
+    expect(container.querySelector('form')).toHaveStyle({ paddingBottom: '128px' });
+  });
+
   // Mock guardian data with all required fields
   const mockGuardian = {
     _id: 'test-guardian-123',

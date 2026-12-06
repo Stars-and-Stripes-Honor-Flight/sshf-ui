@@ -9,7 +9,7 @@ let UserProvider;
 // eslint-disable-next-line import/no-mutable-exports -- Export based on config
 let UserContext;
 
-switch (config.auth.strategy) {
+switch (config.auth?.strategy ?? AuthStrategy.DOMAIN) {
   case AuthStrategy.DOMAIN:
     UserContext = DomainUserContext;
     UserProvider = DomainUserProvider;

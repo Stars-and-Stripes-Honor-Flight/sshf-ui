@@ -1,21 +1,25 @@
-export function isNavItemActive({ disabled, external, href, matcher, pathname }) {
+function ruleMatches(pathname, rule) {
+  if (rule.type === 'startsWith') {
+    return pathname.startsWith(rule.href);
+  }
+
+  if (rule.type === 'equals') {
+    return pathname === rule.href;
+  }
+
+  return false;
+}
+
+export function isNavItemActive({ disabled, external, href, matcher, matchers, pathname }) {
   if (disabled || !href || external) {
     return false;
   }
 
-  // Check href match first
   const hrefMatches = pathname === href;
+  const rules = matchers ?? (matcher ? [matcher] : []);
 
-  if (matcher) {
-    if (matcher.type === 'startsWith') {
-      return pathname.startsWith(matcher.href) || hrefMatches;
-    }
-
-    if (matcher.type === 'equals') {
-      return pathname === matcher.href || hrefMatches;
-    }
-
-    return hrefMatches;
+  if (rules.length > 0) {
+    return rules.some((rule) => ruleMatches(pathname, rule)) || hrefMatches;
   }
 
   return hrefMatches;

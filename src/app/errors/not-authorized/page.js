@@ -35,14 +35,14 @@ export default function Page() {
             />
           </Box>
           <Stack spacing={1} sx={{ textAlign: 'center' }}>
-            <Typography variant="h4">401: Authorization required</Typography>
+            <Typography variant="h4">401: Access required</Typography>
             <Typography color="text.secondary">
-              You either tried some shady route or you came here by mistake. Whichever it is, try using the navigation.
+              This page requires an authorized SSHF account. Sign in or return to Search.
             </Typography>
           </Stack>
           <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <Button component={RouterLink} href={paths.home} variant="contained">
-              Back to home
+            <Button component={RouterLink} href={paths.main.search.list} variant="contained">
+              Back to Search
             </Button>
           </Box>
         </Stack>

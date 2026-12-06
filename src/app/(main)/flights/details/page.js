@@ -68,7 +68,14 @@ import {
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
 import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
+import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
+import { FlightStopsCard } from '@/components/main/flight/flight-stops-card';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
+import { useNavigationBack } from '@/hooks/use-navigation-back';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
+import { ErrorState } from '@/components/core/error-state';
 import {
   loadFlightRosterControls,
   saveFlightRosterControls,
@@ -95,7 +102,27 @@ function FlightDetailsPage() {
   const [flightDocument, setFlightDocument] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
+  const [retryKey, setRetryKey] = React.useState(0);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
+  const [stopsDirty, setStopsDirty] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!canManageFlights || !flightDocument) {
+      setStopsDirty(false);
+    }
+  }, [canManageFlights, flightDocument]);
+
+  const baseHandleGoBack = useNavigationBack();
+  const {
+    unsavedChangesDialogOpen,
+    handleDiscardChanges,
+    handleCloseDialog,
+    entityType: unsavedEntityType,
+  } = useUnsavedChanges({
+    isDirty: stopsDirty,
+    onNavigate: baseHandleGoBack,
+    entityType: 'flight',
+  });
   
   // Filter states
   const [nameFilter, setNameFilter] = React.useState('');
@@ -133,6 +160,8 @@ function FlightDetailsPage() {
   }, [flightId, router]);
 
   React.useEffect(() => {
+    let ignore = false;
+
     const fetchFlightData = async () => {
       try {
         setLoading(true);
@@ -141,22 +170,39 @@ function FlightDetailsPage() {
           api.getFlightAssignments(flightId),
           api.getFlight(flightId),
         ]);
+        if (ignore) {
+          return;
+        }
+        setError(null);
         setFlightData(detailsData);
         setAssignmentData(assignmentData);
         setFlightDocument(flightRecord);
       } catch (err) {
+        if (ignore) {
+          return;
+        }
         console.error('Failed to fetch flight data:', err);
-        setError('Failed to load flight data. Please try again later.');
-        toast.error('Failed to load flight data. Please try again later.');
+        setError({
+          status: err.status,
+          message: err.status === 404
+            ? 'This flight is not in the system.'
+            : 'Something went wrong while loading this flight.',
+        });
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
 
     if (flightId) {
       fetchFlightData();
     }
-  }, [flightId]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [flightId, retryKey]);
 
   const handleAddAssignments = async () => {
     const count = parseInt(assignmentCount, 10);
@@ -544,16 +590,28 @@ function FlightDetailsPage() {
           )}
           
           {error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
-            </Alert>
+            <ErrorState
+              title={error.status === 404 ? 'Flight not found' : "Couldn't load this flight"}
+              message={error.message}
+              actionLabel="Retry"
+              onAction={error.status === 403 || error.status === 404 ? undefined : () => setRetryKey((key) => key + 1)}
+              actionDisabled={loading}
+              secondaryActionLabel="Back to Flights"
+              onSecondaryAction={() => router.push(paths.main.search.flights)}
+            />
           )}
           
           {!loading && !error && flight && (
             <>
               {/* Flight Header */}
               <div>
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1 }}>
+                <DetailBreadcrumb
+                  segments={[
+                    { label: 'Flights', href: paths.main.search.flights },
+                    { label: formatFlightNameForDisplay(flight.name) },
+                  ]}
+                />
+                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 1, mt: 1 }}>
                   <AirplaneTiltIcon size={32} weight="fill" />
                   <Box sx={{ flex: 1 }}>
                     <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 0.5 }}>
@@ -591,7 +649,7 @@ function FlightDetailsPage() {
                               <Button
                                 variant="outlined"
                                 size="small"
-                                disabled={!completeFlightEnabled}
+                                disabled={!completeFlightEnabled || stopsDirty}
                                 aria-describedby={
                                   completeFlightDateHelp ? completeFlightDateHelpId : undefined
                                 }
@@ -667,6 +725,15 @@ function FlightDetailsPage() {
                   </Card>
                 );
               })()}
+
+              {canManageFlights && flightDocument ? (
+                <FlightStopsCard
+                  flight={flightDocument}
+                  disabled={isCompleted}
+                  onSaved={setFlightDocument}
+                  onDirtyChange={setStopsDirty}
+                />
+              ) : null}
 
               {/* Assignments Section */}
               {assignmentData && (
@@ -872,6 +939,7 @@ function FlightDetailsPage() {
                   </Typography>
                   <Stack direction="row" spacing={1}>
                     <GuardianListPrintButton pairs={pairs} flightName={flight.name} flightDate={flight.flight_date} />
+                    {canExport && flightId ? <FlightPacketPrintButton flightId={flightId} /> : null}
                     {canWriteRecords && pairs.some(p => p.busMismatch) && (
                       <Button
                         variant="outlined"
@@ -1200,6 +1268,12 @@ function FlightDetailsPage() {
               </Stack>
             </>
           )}
+          <UnsavedChangesDialog
+            open={unsavedChangesDialogOpen}
+            onClose={handleCloseDialog}
+            onDiscard={handleDiscardChanges}
+            entityType={unsavedEntityType}
+          />
         </Stack>
       </Box>
     </Box>

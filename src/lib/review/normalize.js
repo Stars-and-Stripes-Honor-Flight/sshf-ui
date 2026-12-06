@@ -94,7 +94,14 @@ export function assembleBirthDateFromParts({ year, month, day }) {
 
 /** First-letter gender normalization (legacy acceptVetApp / acceptGrdApp). */
 export function normalizeGender(value) {
-  const first = typeof value === 'string' ? value.trim().charAt(0).toUpperCase() : '';
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed) {
+    return '';
+  }
+  const first = trimmed.charAt(0).toUpperCase();
   return first === 'F' ? 'F' : 'M';
 }
 
