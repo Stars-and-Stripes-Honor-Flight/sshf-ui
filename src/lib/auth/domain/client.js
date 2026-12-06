@@ -1,6 +1,7 @@
 'use client';
 
 import { api } from '@/lib/api';
+import { USER_DATA_STORAGE_KEY, clearSessionData, createSessionDataGuard } from '@/lib/session-data';
 import { tokenManager } from './tokenManager';
 import { accessFromPermissionsProbe } from './permissions-probe';
 
@@ -127,6 +128,8 @@ class AuthClient {
           return { data: null };
         }
 
+        const isSessionCurrent = createSessionDataGuard();
+
         // Fetch basic user info
         const userResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
           headers: {
@@ -171,14 +174,18 @@ class AuthClient {
           membershipProbeFailed: access.probeFailed,
         };
 
-        // Store the complete user data
-        localStorage.setItem('user-data', JSON.stringify(user));
+        // The session ended while the profile was loading; do not restore it.
+        if (!isSessionCurrent()) {
+          return { data: null };
+        }
+
+        localStorage.setItem(USER_DATA_STORAGE_KEY, JSON.stringify(user));
 
         return { data: user };
       } catch (error) {
         console.error('Error fetching user:', error);
         await tokenManager.clearTokens();
-        localStorage.removeItem('user-data');
+        clearSessionData();
         return { data: null };
       } finally {
         // Clear the cached promise so future calls can make new requests
@@ -191,7 +198,7 @@ class AuthClient {
 
   async signOut() {
     await tokenManager.clearTokens();
-    localStorage.removeItem('user-data');
+    clearSessionData();
     return {};
   }
 }

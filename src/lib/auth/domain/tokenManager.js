@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
+import { clearSessionData } from '@/lib/session-data';
 
 class TokenManager {
   constructor() {
@@ -104,6 +105,7 @@ class TokenManager {
     localStorage.removeItem(this.refreshSessionKey);
     sessionStorage.removeItem(this.refreshTokenKey);
     this.stopPeriodicRefresh();
+    clearSessionData();
   }
 
   async revokeRefreshSession() {

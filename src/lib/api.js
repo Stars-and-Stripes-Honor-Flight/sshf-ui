@@ -4,6 +4,7 @@ import { tokenManager } from '@/lib/auth/domain/tokenManager';
 import { friendlyForbiddenMessage } from '@/lib/auth/permissions';
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
+import { clearSessionData } from '@/lib/session-data';
 import { paths } from '@/paths';
 
 class ApiClient {
@@ -18,10 +19,8 @@ class ApiClient {
   handleUnauthorized() {
     try {
       void tokenManager.clearTokens();
-      // Clear user and flights data
+      clearSessionData();
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('user-data');
-        localStorage.removeItem('flights-list');
         // Redirect to login page
         window.location.href = paths.auth.domain.signIn;
       }

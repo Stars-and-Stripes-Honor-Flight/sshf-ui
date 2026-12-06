@@ -17,6 +17,7 @@ import {
   saveLastQuery,
   initializeQueriesIfEmpty,
 } from '@/lib/query-storage';
+import { createSessionDataGuard } from '@/lib/session-data';
 import { QueryEditor } from './query-editor';
 import { QueryResults } from './query-results';
 import { SavedQueries } from './saved-queries';
@@ -53,6 +54,7 @@ export function QueryView() {
   }, []);
 
   const executeQuery = async (queryBody) => {
+    const isSessionCurrent = createSessionDataGuard();
     try {
       setIsLoading(true);
       setResults(null);
@@ -63,7 +65,9 @@ export function QueryView() {
       setLastBookmark(response.bookmark);
       setLastSelector(queryBody.selector);
 
-      saveLastQuery(queryBody);
+      if (isSessionCurrent()) {
+        saveLastQuery(queryBody);
+      }
     } catch (error) {
       console.error('Query execution failed:', error);
       setResults(null);
