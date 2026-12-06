@@ -105,6 +105,7 @@ export function HomeSearch() {
   const [bookmarkTrail, setBookmarkTrail] = React.useState([undefined]);
   const [bookmarkIndex, setBookmarkIndex] = React.useState(0);
   const [lastBody, setLastBody] = React.useState(null);
+  const [hasSearched, setHasSearched] = React.useState(false);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
   const restoredOnLoad = React.useRef(undefined);
   const cachedOnLoad = React.useRef(null);
@@ -136,23 +137,30 @@ export function HomeSearch() {
       return catalogRef.current;
     }
     if (!catalogPromise.current) {
-      catalogPromise.current = api.getSearchCatalog().then((data) => {
-        catalogRef.current = data;
-        setCatalog(data);
-        return data;
-      });
+      catalogPromise.current = api
+        .getSearchCatalog()
+        .then((data) => {
+          catalogRef.current = data;
+          setCatalog(data);
+          return data;
+        })
+        .catch((error) => {
+          catalogPromise.current = null;
+          throw error;
+        });
     }
-    return catalogPromise.current.then((data) => {
-      const pending = textRef.current;
-      if (pending) {
-        applyParseSource(pending, data);
-      }
-      return data;
-    });
-  }, [applyParseSource]);
+    return catalogPromise.current;
+  }, []);
 
   const handleFocus = () => {
-    void ensureCatalog();
+    void ensureCatalog()
+      .then((data) => {
+        const pending = textRef.current;
+        if (pending && !pinnedQuery) {
+          applyParseSource(pending, data);
+        }
+      })
+      .catch(() => {});
   };
 
   const rememberResults = (request, trail, index, rows, nextBookmark) => {
@@ -206,6 +214,7 @@ export function HomeSearch() {
       if (saved.request) {
         setLastBody(saved.request);
         setLastLimit(saved.request.limit ?? 25);
+        setHasSearched(true);
       }
       setRows(cached.rows);
       setResponseBookmark(cached.responseBookmark ?? null);
@@ -240,15 +249,24 @@ export function HomeSearch() {
   const searchDisabled = !built.ok || loading;
 
   const runSearch = async (bodyOverride) => {
-    const cat = await ensureCatalog();
     setResultError(null);
     setNeedsUpdate(null);
+
+    let cat;
+    try {
+      cat = await ensureCatalog();
+    } catch {
+      setHasSearched(true);
+      setResultError('Search failed. Try adjusting your filters or try again later.');
+      setRows([]);
+      return;
+    }
 
     if (activeSaved) {
       const validation = validateSavedSearch(activeSaved, cat);
       if (!validation.valid) {
         setNeedsUpdate(validation);
-        setLastBody({});
+        setHasSearched(true);
         setRows([]);
         return;
       }
@@ -263,7 +281,7 @@ export function HomeSearch() {
         );
         if (!validation.valid) {
           setNeedsUpdate(validation);
-          setLastBody({});
+          setHasSearched(true);
           setRows([]);
           return;
         }
@@ -274,7 +292,7 @@ export function HomeSearch() {
             needsUpdate: true,
             reason: normalized.reasons[0] ?? 'This saved search needs update.',
           });
-          setLastBody({});
+          setHasSearched(true);
           setRows([]);
           return;
         }
@@ -298,6 +316,7 @@ export function HomeSearch() {
 
     setLoading(true);
     setLastBody(body);
+    setHasSearched(true);
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
     writeLastHomeSearch({
@@ -326,7 +345,7 @@ export function HomeSearch() {
           needsUpdate: true,
           reason: 'This saved search needs update.',
         });
-        setLastBody({});
+        setHasSearched(true);
         setRows([]);
       } else {
         setResultError('Search failed. Try adjusting your filters or try again later.');
@@ -390,24 +409,30 @@ export function HomeSearch() {
   };
 
   const openLoadDialog = async () => {
-    await ensureCatalog();
+    try {
+      await ensureCatalog();
+    } catch {
+      return;
+    }
     initializeSearchesIfEmpty();
     setSavedList(getSavedSearches());
     setLoadOpen(true);
   };
 
   const handleLoad = async (saved) => {
-    await ensureCatalog();
+    try {
+      await ensureCatalog();
+    } catch {
+      return;
+    }
     setLoadOpen(false);
     setActiveSaved(saved);
     setPinnedQuery(saved.query);
     setTypes(saved.query.types);
+    typesRef.current = saved.query.types;
     const loadedConditions = saved.query.conditions ?? [];
     setConditions(loadedConditions);
     conditionsRef.current = loadedConditions;
-    if (saved.query.types) {
-      typesRef.current = saved.query.types;
-    }
     const loadedText = saved.text ?? '';
     setText(loadedText);
     textRef.current = loadedText;
@@ -448,6 +473,7 @@ export function HomeSearch() {
     setResultError(null);
     setNeedsUpdate(null);
     setLastBody(null);
+    setHasSearched(false);
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
     setResponseBookmark(null);
@@ -459,13 +485,19 @@ export function HomeSearch() {
     if (!activeSaved) {
       return;
     }
-    setTypes(activeSaved.query.types);
-    setConditions(activeSaved.query.conditions ?? []);
+    const editTypes = activeSaved.query.types;
+    const editConditions = activeSaved.query.conditions ?? [];
     const editText = activeSaved.text ?? '';
-    setText(editText);
+    typesRef.current = editTypes;
+    setTypes(editTypes);
+    conditionsRef.current = editConditions;
+    setConditions(editConditions);
     textRef.current = editText;
+    setText(editText);
     setPinnedQuery(null);
+    setActiveSaved(null);
     setNeedsUpdate(null);
+    setHasSearched(false);
   };
 
   const handleShowQuery = () => {
@@ -498,8 +530,12 @@ export function HomeSearch() {
   };
 
   const openAddFilter = async () => {
-    await ensureCatalog();
-    setFilterOpen(true);
+    try {
+      await ensureCatalog();
+      setFilterOpen(true);
+    } catch {
+      // api.getSearchCatalog already surfaces an error toast.
+    }
   };
 
   const handleAddFilter = (condition) => {
@@ -512,9 +548,15 @@ export function HomeSearch() {
     setActiveSaved(null);
   };
 
-  const deleteType = () => {
-    setTypes(undefined);
+  const deleteType = (typeToRemove) => {
+    setTypes((prev) => {
+      const remaining = (prev ?? []).filter((entry) => entry !== typeToRemove);
+      const next = remaining.length > 0 ? remaining : undefined;
+      typesRef.current = next;
+      return next;
+    });
     setPinnedQuery(null);
+    setActiveSaved(null);
   };
 
   const deleteConditionAt = (index) => {
@@ -524,6 +566,7 @@ export function HomeSearch() {
       return next;
     });
     setPinnedQuery(null);
+    setActiveSaved(null);
   };
 
   const helperText =
@@ -531,7 +574,6 @@ export function HomeSearch() {
       ? ''
       : built.reasons.find((reason) => /word/i.test(reason)) ?? built.reasons[0];
 
-  const hasSearched = lastBody !== null;
   const catalogForUi = catalogRef.current ?? catalog;
 
   return (
@@ -549,16 +591,18 @@ export function HomeSearch() {
                   <Chip
                     key={type}
                     label={formatTypeChipLabel(type)}
-                    onDelete={deleteType}
+                    onDelete={() => deleteType(type)}
                   />
                 ))}
                 {conditions
+                  .map((condition, index) => ({ condition, index }))
                   .filter(
-                    (condition) =>
+                    ({ condition }) =>
                       !catalogForUi
+                      || (!pinnedQuery && !needsUpdate)
                       || catalogForUi.fields.some((field) => field.field === condition.field)
                   )
-                  .map((condition, index) => (
+                  .map(({ condition, index }) => (
                     <Chip
                       key={`${condition.field}-${index}`}
                       label={
@@ -599,12 +643,7 @@ export function HomeSearch() {
                 <Button variant="outlined" onClick={handleClear}>
                   Clear search
                 </Button>
-                <Button
-                  variant="outlined"
-                  onClick={() => {
-                    void ensureCatalog().then(() => setFilterOpen(true));
-                  }}
-                >
+                <Button variant="outlined" onClick={() => void openAddFilter()}>
                   Add filter
                 </Button>
                 <Button variant="outlined" onClick={() => void openLoadDialog()}>

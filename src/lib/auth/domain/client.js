@@ -1,6 +1,8 @@
 'use client';
 
 import { api } from '@/lib/api';
+import { clearLastHomeSearch } from '@/lib/home-search-last-search';
+import { clearHomeSearchResults } from '@/lib/home-search-results-cache';
 import { tokenManager } from './tokenManager';
 import { accessFromPermissionsProbe } from './permissions-probe';
 
@@ -192,6 +194,8 @@ class AuthClient {
   async signOut() {
     await tokenManager.clearTokens();
     localStorage.removeItem('user-data');
+    clearLastHomeSearch();
+    clearHomeSearchResults();
     return {};
   }
 }

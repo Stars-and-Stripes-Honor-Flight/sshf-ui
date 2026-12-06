@@ -93,7 +93,7 @@ function isKeyToken(token, fieldsByName) {
   return resolveFieldKey(key, fieldsByName) !== null;
 }
 
-function enumOptionsForField(fieldDef, types) {
+export function enumOptionsForField(fieldDef, types) {
   if (!fieldDef) {
     return [];
   }
@@ -101,6 +101,19 @@ function enumOptionsForField(fieldDef, types) {
     return fieldDef.optionsByRecordType[types[0]];
   }
   return fieldDef.options ?? [];
+}
+
+export function isValidIsoDate(raw) {
+  if (typeof raw !== 'string' || !DATE_RE.test(raw)) {
+    return false;
+  }
+  const [year, month, day] = raw.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day
+  );
 }
 
 function matchEnumValue(fieldDef, raw, types) {
@@ -195,16 +208,7 @@ function coerceTypedValue(fieldDef, raw, types) {
       return num;
     }
     case 'date': {
-      if (!DATE_RE.test(raw)) {
-        return null;
-      }
-      const [year, month, day] = raw.split('-').map(Number);
-      const date = new Date(Date.UTC(year, month - 1, day));
-      if (
-        date.getUTCFullYear() !== year
-        || date.getUTCMonth() !== month - 1
-        || date.getUTCDate() !== day
-      ) {
+      if (!isValidIsoDate(raw)) {
         return null;
       }
       return raw;
@@ -568,7 +572,7 @@ function validateConditionEnum(fieldDef, condition, types) {
   const options = enumOptionsForField(fieldDef, types);
   const values = Array.isArray(condition.value) ? condition.value : [condition.value];
   for (const entry of values) {
-    if (!options.some((option) => option.value === entry)) {
+    if (!options.some((option) => option.value === entry || option.label === entry)) {
       return entry;
     }
   }

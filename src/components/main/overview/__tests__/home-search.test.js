@@ -1586,4 +1586,273 @@ describe('Home search', () => {
     expect(localStorage.getItem('sshf-saved-home-searches')).toEqual(expect.any(String));
     expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
   });
+
+  test('saving and reloading a bus color search runs without needs update', async () => {
+    render(<HomeSearch />);
+
+    await openAddFilter(user);
+    await pickOption(user, 'Field', 'Bus');
+    await pickOption(user, 'Operator', 'is');
+    await pickOption(user, 'Value', 'Alpha Green');
+    await user.click(within(screen.getByRole('dialog', { name: 'Add filter' })).getByRole('button', { name: 'Add' }));
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await screen.findByRole('link', { name: /Alex Example/ });
+
+    await user.click(screen.getByRole('button', { name: 'Save Search' }));
+    const saveDialog = screen.getByRole('dialog', { name: 'Save Search' });
+    await user.type(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Green bus');
+    await user.click(within(saveDialog).getByRole('button', { name: 'Save' }));
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    api.postStructuredSearch.mockClear();
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const loadDialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    await user.click(within(loadDialog).getByRole('button', { name: namePattern('Green bus') }));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        conditions: [{ field: 'flight.bus', op: 'is', value: 'Alpha Green' }],
+        limit: 25,
+      });
+    });
+    expect(screen.queryByText(/needs update/i)).not.toBeInTheDocument();
+  });
+
+  test('Add filter disables Add until a valid value is entered for number, date, between, and enum', async () => {
+    render(<HomeSearch />);
+
+    const dialog = await openAddFilter(user);
+    const addButton = () => within(dialog).getByRole('button', { name: 'Add', hidden: true });
+    expect(addButton()).toBeDisabled();
+
+    await pickOption(user, 'Field', 'Books ordered');
+    await pickOption(user, 'Operator', 'equals');
+    expect(addButton()).toBeDisabled();
+
+    const valueInput = within(dialog).getByLabelText('Value');
+    await user.type(valueInput, 'abc');
+    expect(addButton()).toBeDisabled();
+    await user.clear(valueInput);
+    await user.type(valueInput, '2');
+    expect(addButton()).toBeEnabled();
+
+    await pickOption(user, 'Operator', 'between');
+    expect(addButton()).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('Minimum'), '1');
+    expect(addButton()).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('Maximum'), 'nope');
+    expect(addButton()).toBeDisabled();
+    await user.clear(within(dialog).getByLabelText('Maximum'));
+    await user.type(within(dialog).getByLabelText('Maximum'), '4');
+    expect(addButton()).toBeEnabled();
+
+    await pickOption(user, 'Field', 'Application date');
+    await pickOption(user, 'Operator', 'equals');
+    expect(addButton()).toBeDisabled();
+    const dateInput = within(dialog).getByLabelText('Value');
+    await user.type(dateInput, '11/02/2026');
+    expect(addButton()).toBeDisabled();
+    await user.clear(dateInput);
+    await user.type(dateInput, '2026-11-02');
+    expect(addButton()).toBeEnabled();
+
+    await pickOption(user, 'Field', 'Bus');
+    await pickOption(user, 'Operator', 'is');
+    expect(addButton()).toBeDisabled();
+    await pickOption(user, 'Value', 'Alpha Green');
+    expect(addButton()).toBeEnabled();
+  });
+
+  test('Add filter uses a True/False select for boolean fields and posts a JSON boolean', async () => {
+    render(<HomeSearch />);
+
+    const dialog = await openAddFilter(user);
+    await pickOption(user, 'Field', 'Waiver');
+    await pickOption(user, 'Operator', 'is');
+
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeDisabled();
+    await pickOption(user, 'Value', 'True');
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        conditions: [{ field: 'flight.waiver', op: 'is', value: true }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('Add filter hides Guardian-only Status options when Veteran is selected', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'vet ');
+    const dialog = await openAddFilter(user);
+    await pickOption(user, 'Field', 'Status');
+    await pickOption(user, 'Operator', 'is');
+
+    await user.click(within(dialog).getByRole('combobox', { name: 'Value' }));
+    expect(await screen.findByRole('option', { name: 'Active' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Copied' })).not.toBeInTheDocument();
+  });
+
+  test('Add filter allows multi-select on Veteran type and posts an array', async () => {
+    render(<HomeSearch />);
+
+    const dialog = await openAddFilter(user);
+    await pickOption(user, 'Field', 'Veteran type');
+    await pickOption(user, 'Operator', 'is');
+
+    await user.click(within(dialog).getByRole('combobox', { name: 'Value' }));
+    await user.click(await screen.findByRole('option', { name: 'WWII' }));
+    await user.click(screen.getByRole('option', { name: 'Korea' }));
+    await user.keyboard('{Escape}');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        conditions: [{ field: 'vet_type', op: 'is', value: ['WWII', 'Korea'] }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('Edit on a needs-update saved search lets the user remove the broken condition and re-run', async () => {
+    writeStored([
+      {
+        name: 'Stale search',
+        text: '',
+        query: {
+          types: ['Veteran'],
+          conditions: [
+            { field: 'flight.does_not_exist', op: 'is', value: 'Old' },
+            { field: 'flight.status', op: 'is', value: 'Active' },
+          ],
+          limit: 25,
+        },
+      },
+    ]);
+    render(<HomeSearch />);
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    await user.click(within(dialog).getByRole('button', { name: namePattern('Stale search') }));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText(/needs update/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(screen.queryByText(/needs update/i)).not.toBeInTheDocument();
+    expect(chipByLabel('flight.does_not_exist: Old')).toBeInTheDocument();
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+
+    await deleteChip(user, 'flight.does_not_exist: Old');
+    expect(screen.queryByText('flight.does_not_exist: Old')).not.toBeInTheDocument();
+    expect(chipByLabel('Status: Active')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran'],
+        conditions: [{ field: 'flight.status', op: 'is', value: 'Active' }],
+        limit: 25,
+      });
+    });
+  });
+
+  test('deleting a visible chip when an unknown condition precedes it removes the clicked chip', async () => {
+    writeStored([
+      {
+        name: 'Mixed search',
+        text: '',
+        query: {
+          types: ['Veteran'],
+          conditions: [
+            { field: 'flight.does_not_exist', op: 'is', value: 'Old' },
+            { field: 'flight.status', op: 'is', value: 'Active' },
+          ],
+          limit: 25,
+        },
+      },
+    ]);
+    render(<HomeSearch />);
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    await user.click(within(dialog).getByRole('button', { name: namePattern('Mixed search') }));
+
+    await deleteChip(user, 'Status: Active');
+    expect(screen.queryByText('Status: Active')).not.toBeInTheDocument();
+  });
+
+  test('deleting one type chip when both Veteran and Guardian are shown keeps the other', async () => {
+    writeStored([
+      {
+        name: 'Both types',
+        text: 'smith',
+        query: {
+          types: ['Veteran', 'Guardian'],
+          text: 'smith',
+          limit: 25,
+        },
+      },
+    ]);
+    render(<HomeSearch />);
+
+    await user.click(screen.getByRole('button', { name: 'Load Search' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Load Search' });
+    await user.click(within(dialog).getByRole('button', { name: namePattern('Both types') }));
+
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+    expect(chipByLabel('Guardian')).toBeInTheDocument();
+
+    await deleteChip(user, 'Guardian');
+    expect(screen.queryByText('Guardian')).not.toBeInTheDocument();
+    expect(chipByLabel('Veteran')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran'],
+        text: 'smith',
+        limit: 25,
+      });
+    });
+  });
+
+  test('a failed catalog fetch shows a safe error and recovers on retry', async () => {
+    api.getSearchCatalog
+      .mockRejectedValueOnce(new Error('Catalog 503 internal details'))
+      .mockRejectedValueOnce(new Error('Catalog 503 internal details'))
+      .mockResolvedValueOnce(catalogFixture());
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).not.toHaveTextContent('503 internal details');
+    expect(api.postStructuredSearch).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(api.postStructuredSearch).toHaveBeenCalledWith({
+        types: ['Veteran', 'Guardian'],
+        text: 'smith',
+        limit: 25,
+      });
+    });
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
+    expect(api.getSearchCatalog).toHaveBeenCalledTimes(3);
+  });
 });
