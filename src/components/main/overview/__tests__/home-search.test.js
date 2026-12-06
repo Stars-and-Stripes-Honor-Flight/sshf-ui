@@ -670,6 +670,43 @@ describe('Home search', () => {
     expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument();
   });
 
+  test('shows each result row flight id and flight status next to the name and bus', async () => {
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    const veteran = await screen.findByRole('link', { name: /Alex Example/ });
+    expect(within(veteran).getByText('Nov-2026')).toBeInTheDocument();
+    expect(within(veteran).getByText('Active')).toBeInTheDocument();
+    expect(within(veteran).getByText('Alpha Green')).toBeInTheDocument();
+
+    const guardian = screen.getByRole('link', { name: /Blair Example/ });
+    expect(within(guardian).getByText('Nov-2026')).toBeInTheDocument();
+    expect(within(guardian).getByText('Active')).toBeInTheDocument();
+    expect(within(guardian).getByText('Bravo Gold')).toBeInTheDocument();
+  });
+
+  test('shows a dash for a result row with no flight id and no flight status', async () => {
+    const row = {
+      ...structuredResultsFixture().rows[0],
+      flight: '-',
+      status: '-',
+      bus: '',
+    };
+    api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [row], bookmark: null }));
+    render(<HomeSearch />);
+
+    await user.click(searchBox());
+    await user.type(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    const veteran = await screen.findByRole('link', { name: /Alex Example/ });
+    expect(within(veteran).getAllByText('-')).toHaveLength(2);
+    expect(within(veteran).queryByText('Alpha Green')).not.toBeInTheDocument();
+  });
+
   test('shows an empty state whose clear action resets the box', async () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [], bookmark: null }));
     render(<HomeSearch />);
