@@ -19,6 +19,8 @@ import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr
 import { Users as UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 
+import { FLIGHT_STATS_EXPANDED_STORAGE_PREFIX } from '@/lib/session-data';
+
 const TYPE_COUNT_KEYS = ['Veteran', 'Guardian', 'Crew', 'Other'];
 const NONE_HIGHLIGHT_BACKGROUND = 'rgba(211, 47, 47, 0.08)';
 const NONE_HIGHLIGHT_COLOR = 'var(--mui-palette-error-main)';
@@ -187,7 +189,7 @@ function BreakdownSection({ title, icon: Icon, entries, byTypeSection }) {
  * @returns {JSX.Element}
  */
 export function FlightStatsSection({ stats, flightId }) {
-  const storageKey = `flight-stats-expanded-${flightId}`;
+  const storageKey = `${FLIGHT_STATS_EXPANDED_STORAGE_PREFIX}${flightId}`;
 
   // Initialize expanded state from sessionStorage, default to collapsed (false)
   const [expanded, setExpanded] = React.useState(() => {

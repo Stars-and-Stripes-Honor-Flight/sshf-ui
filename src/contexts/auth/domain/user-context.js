@@ -7,13 +7,13 @@ import { authClient } from '@/lib/auth/domain/client';
 import { PERMISSIONS, hasPermission } from '@/lib/auth/permissions';
 import { onPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { logger } from '@/lib/default-logger';
+import {
+  FLIGHTS_LIST_STORAGE_KEY,
+  clearSessionData,
+  createSessionDataGuard,
+} from '@/lib/session-data';
 
 export const UserContext = React.createContext(undefined);
-
-function clearCachedSession() {
-  localStorage.removeItem('user-data');
-  localStorage.removeItem('flights-list');
-}
 
 export function UserProvider({ children }) {
   const [state, setState] = React.useState({
@@ -37,7 +37,7 @@ export function UserProvider({ children }) {
         if (error) {
           logger.error(error);
         }
-        clearCachedSession();
+        clearSessionData();
         setState((prev) => ({
           ...prev,
           user: null,
@@ -55,19 +55,22 @@ export function UserProvider({ children }) {
       }));
 
       // Load flights into local storage only after authentication is confirmed and user data exists
+      const isSessionCurrent = createSessionDataGuard();
       try {
-        const existingFlights = localStorage.getItem('flights-list');
+        const existingFlights = localStorage.getItem(FLIGHTS_LIST_STORAGE_KEY);
         if (!existingFlights && data.id && hasPermission(data.permissions, PERMISSIONS.RECORDS_READ)) {
           const flights = await api.listFlights();
-          localStorage.setItem('flights-list', JSON.stringify(flights));
+          if (isSessionCurrent()) {
+            localStorage.setItem(FLIGHTS_LIST_STORAGE_KEY, JSON.stringify(flights));
+          }
         }
       } catch (err) {
         logger.error('Failed to load flights:', err);
-        localStorage.removeItem('flights-list');
+        localStorage.removeItem(FLIGHTS_LIST_STORAGE_KEY);
       }
     } catch (err) {
       logger.error(err);
-      clearCachedSession();
+      clearSessionData();
       setState((prev) => ({
         ...prev,
         user: null,
@@ -81,7 +84,7 @@ export function UserProvider({ children }) {
     try {
       const { data, error } = await authClient.getUser();
       if (error || !data) {
-        clearCachedSession();
+        clearSessionData();
         setState((prev) => ({
           ...prev,
           user: null,

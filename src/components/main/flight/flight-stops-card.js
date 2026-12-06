@@ -14,6 +14,7 @@ import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/Caret
 import { CaretUp as CaretUpIcon } from '@phosphor-icons/react/dist/ssr/CaretUp';
 
 import { api } from '@/lib/api';
+import { FLIGHT_STOPS_EXPANDED_STORAGE_PREFIX } from '@/lib/session-data';
 import { flightSchema } from '@/schemas/flight';
 import { toast } from '@/components/core/toaster';
 
@@ -188,7 +189,7 @@ function StopListEditor({
 
 export function FlightStopsCard({ flight, disabled, onSaved, onDirtyChange }) {
   const flightId = flight?._id;
-  const storageKey = `flight-stops-expanded-${flightId}`;
+  const storageKey = `${FLIGHT_STOPS_EXPANDED_STORAGE_PREFIX}${flightId}`;
 
   const [expanded, setExpanded] = React.useState(() => {
     if (typeof window === 'undefined' || !flightId) return false;

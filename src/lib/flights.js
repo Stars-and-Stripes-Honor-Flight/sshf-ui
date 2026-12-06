@@ -1,3 +1,5 @@
+import { FLIGHTS_LIST_STORAGE_KEY, createSessionDataGuard } from '@/lib/session-data';
+
 /**
  * Get flights from local storage
  * Returns the cached flights list or an empty array if not available
@@ -8,7 +10,7 @@ export const getFlights = () => {
   }
   
   try {
-    const flights = localStorage.getItem('flights-list');
+    const flights = localStorage.getItem(FLIGHTS_LIST_STORAGE_KEY);
     return flights ? JSON.parse(flights) : [];
   } catch (error) {
     console.error('Failed to parse flights from local storage:', error);
@@ -31,10 +33,13 @@ export const getFlightsSorted = () => {
  * Fetches fresh data from API
  */
 export const refreshFlights = async () => {
+  const isSessionCurrent = createSessionDataGuard();
   try {
     const { api } = await import('@/lib/api');
     const flights = await api.listFlights();
-    localStorage.setItem('flights-list', JSON.stringify(flights));
+    if (isSessionCurrent()) {
+      localStorage.setItem(FLIGHTS_LIST_STORAGE_KEY, JSON.stringify(flights));
+    }
     return flights;
   } catch (error) {
     console.error('Failed to refresh flights:', error);

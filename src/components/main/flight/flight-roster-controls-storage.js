@@ -4,6 +4,8 @@
 
 export const ROSTER_CONTROLS_SCHEMA_VERSION = 1;
 
+export const FLIGHT_ROSTER_CONTROLS_STORAGE_PREFIX = 'sshf.flightRosterControls.v1.';
+
 export const CREW_POSITION_OPTIONS = [
   'Bus Captain',
   'Tour Lead',
@@ -47,7 +49,7 @@ const SORT_BY_VALUES = new Set([
  * @returns {string}
  */
 export function getFlightRosterControlsStorageKey(flightId) {
-  return `sshf.flightRosterControls.v1.${flightId}`;
+  return `${FLIGHT_ROSTER_CONTROLS_STORAGE_PREFIX}${flightId}`;
 }
 
 /**

@@ -4,8 +4,11 @@
  * Never persists query results (PII/medical data).
  */
 
-const STORAGE_KEY = 'sshf-saved-mango-queries';
-const LAST_QUERY_KEY = 'sshf-last-mango-query';
+export const SAVED_QUERIES_STORAGE_KEY = 'sshf-saved-mango-queries';
+export const LAST_QUERY_STORAGE_KEY = 'sshf-last-mango-query';
+
+const STORAGE_KEY = SAVED_QUERIES_STORAGE_KEY;
+const LAST_QUERY_KEY = LAST_QUERY_STORAGE_KEY;
 
 /**
  * Try to use storage with fallback handling
