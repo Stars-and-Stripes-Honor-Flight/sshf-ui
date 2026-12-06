@@ -16,7 +16,12 @@ import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/di
 
 import { api } from '@/lib/api';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
-import { decodeHomeSearchState, homeSearchPath } from '@/lib/home-search-location';
+import { decodeHomeSearchState, encodeHomeSearchState, homeSearchPath } from '@/lib/home-search-location';
+import {
+  clearHomeSearchResults,
+  readHomeSearchResults,
+  writeHomeSearchResults,
+} from '@/lib/home-search-results-cache';
 import {
   buildStructuredRequest,
   formatConditionChipLabel,
@@ -98,9 +103,12 @@ export function HomeSearch() {
   const [responseBookmark, setResponseBookmark] = React.useState(null);
   const [locationReady, setLocationReady] = React.useState(false);
   const savedOnLoad = React.useRef(undefined);
+  const cachedOnLoad = React.useRef(null);
   const writtenPath = React.useRef(null);
   if (savedOnLoad.current === undefined) {
-    savedOnLoad.current = decodeHomeSearchState(searchParams?.get?.('q') ?? null);
+    const rawQuery = searchParams?.get?.('q') ?? null;
+    savedOnLoad.current = decodeHomeSearchState(rawQuery);
+    cachedOnLoad.current = readHomeSearchResults(rawQuery);
   }
 
   const applyParseSource = React.useCallback((rawInput, cat, { flush = false } = {}) => {
@@ -143,6 +151,18 @@ export function HomeSearch() {
     void ensureCatalog();
   };
 
+  const rememberResults = (request, trail, index, rows, responseBookmark) => {
+    const q = encodeHomeSearchState({
+      text: textRef.current,
+      types: typesRef.current,
+      conditions: conditionsRef.current,
+      request,
+      trail,
+      index,
+    });
+    writeHomeSearchResults(q, { rows, trail, index, responseBookmark });
+  };
+
   const restoreSavedSearch = React.useCallback(async (saved) => {
     const restoredText = saved.text ?? '';
     textRef.current = restoredText;
@@ -152,8 +172,11 @@ export function HomeSearch() {
     const restoredConditions = saved.conditions ?? [];
     conditionsRef.current = restoredConditions;
     setConditions(restoredConditions);
-    const trail = saved.trail?.length ? saved.trail : [undefined];
-    const index = saved.index ?? 0;
+    const cached = cachedOnLoad.current;
+    const trail = cached?.trail?.length
+      ? cached.trail
+      : (saved.trail?.length ? saved.trail : [undefined]);
+    const index = cached ? cached.index : (saved.index ?? 0);
     setBookmarkTrail(trail);
     setBookmarkIndex(index);
     if (!saved.request) {
@@ -168,6 +191,12 @@ export function HomeSearch() {
     setNeedsUpdate(null);
     try {
       await ensureCatalog();
+      if (cached) {
+        setRows(cached.rows);
+        setLastLimit(body.limit ?? 25);
+        setResponseBookmark(cached.responseBookmark ?? null);
+        return;
+      }
       const data = await api.postStructuredSearch(body);
       setRows(data.rows ?? []);
       setLastSelector(data.selector ?? null);
@@ -298,11 +327,14 @@ export function HomeSearch() {
 
     try {
       const data = await api.postStructuredSearch(body);
-      setRows(data.rows ?? []);
+      const nextRows = data.rows ?? [];
+      const nextBookmark = data.bookmark ?? null;
+      setRows(nextRows);
       setLastSelector(data.selector ?? null);
       setLastCatalogVersion(data.catalogVersion ?? null);
       setLastLimit(body.limit ?? 25);
-      setResponseBookmark(data.bookmark ?? null);
+      setResponseBookmark(nextBookmark);
+      rememberResults(body, [undefined], 0, nextRows, nextBookmark);
     } catch (error) {
       if (error?.status === 400 && activeSaved) {
         setNeedsUpdate({
@@ -321,7 +353,7 @@ export function HomeSearch() {
     }
   };
 
-  const runSearchWithBookmark = async (bookmark) => {
+  const runSearchWithBookmark = async (bookmark, trail, index) => {
     if (!lastBody) {
       return;
     }
@@ -330,9 +362,12 @@ export function HomeSearch() {
     try {
       const body = { ...lastBody, bookmark };
       const data = await api.postStructuredSearch(body);
-      setRows(data.rows ?? []);
-      setResponseBookmark(data.bookmark ?? null);
+      const nextRows = data.rows ?? [];
+      const nextBookmark = data.bookmark ?? null;
+      setRows(nextRows);
+      setResponseBookmark(nextBookmark);
       setLastSelector(data.selector ?? lastSelector);
+      rememberResults(lastBody, trail, index, nextRows, nextBookmark);
     } catch (error) {
       setResultError('Search failed. Try adjusting your filters or try again later.');
     } finally {
@@ -353,7 +388,7 @@ export function HomeSearch() {
     setBookmarkTrail(nextTrail);
     const nextIndex = bookmarkIndex + 1;
     setBookmarkIndex(nextIndex);
-    void runSearchWithBookmark(responseBookmark);
+    void runSearchWithBookmark(responseBookmark, nextTrail, nextIndex);
   };
 
   const handlePrevious = () => {
@@ -362,7 +397,7 @@ export function HomeSearch() {
     }
     const prevIndex = bookmarkIndex - 1;
     setBookmarkIndex(prevIndex);
-    void runSearchWithBookmark(bookmarkTrail[prevIndex]);
+    void runSearchWithBookmark(bookmarkTrail[prevIndex], bookmarkTrail, prevIndex);
   };
 
   const openLoadDialog = async () => {
@@ -427,6 +462,7 @@ export function HomeSearch() {
     setBookmarkTrail([undefined]);
     setBookmarkIndex(0);
     setResponseBookmark(null);
+    clearHomeSearchResults();
   };
 
   const handleEditNeedsUpdate = () => {
