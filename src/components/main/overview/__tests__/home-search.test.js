@@ -80,12 +80,16 @@ async function deleteChip(user, label) {
 
 async function openAddFilter(user) {
   await user.click(screen.getByRole('button', { name: 'Add filter' }));
-  return screen.findByRole('dialog', { name: 'Add filter' });
+  // The field menu is a modal, so the dialog behind it is aria-hidden while the list is open.
+  return screen.findByRole('dialog', { name: 'Add filter', hidden: true });
 }
 
 async function pickOption(user, comboboxName, optionName) {
-  const dialog = screen.getByRole('dialog', { name: 'Add filter' });
-  await user.click(within(dialog).getByRole('combobox', { name: comboboxName }));
+  const dialog = screen.getByRole('dialog', { name: 'Add filter', hidden: true });
+  const combobox = within(dialog).getByRole('combobox', { name: comboboxName, hidden: true });
+  if (combobox.getAttribute('aria-expanded') !== 'true') {
+    await user.click(combobox);
+  }
   await user.click(await screen.findByRole('option', { name: optionName }));
 }
 
@@ -490,11 +494,28 @@ describe('Home search', () => {
     expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
+  test('Add filter opens with the field list expanded and its search box focused', async () => {
+    render(<HomeSearch />);
+
+    await user.click(screen.getByRole('button', { name: 'Add filter' }));
+
+    const list = await screen.findByRole('listbox');
+    const fieldSearch = within(list).getByRole('textbox', { name: 'Search fields' });
+    expect(fieldSearch).toHaveFocus();
+    expect(within(list).getByRole('option', { name: 'Bus' })).toBeInTheDocument();
+    expect(within(list).getByRole('option', { name: 'Training' })).toBeInTheDocument();
+
+    await user.keyboard('bus');
+
+    expect(screen.getByRole('option', { name: 'Bus' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Training' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'City' })).not.toBeInTheDocument();
+  });
+
   test('the field list focuses its search box when it opens', async () => {
     render(<HomeSearch />);
 
-    const dialog = await openAddFilter(user);
-    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+    await openAddFilter(user);
 
     const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
       name: 'Search fields',
@@ -505,8 +526,7 @@ describe('Home search', () => {
   test('the field list search matches headings and fields and clears back to the full list', async () => {
     render(<HomeSearch />);
 
-    const dialog = await openAddFilter(user);
-    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+    await openAddFilter(user);
     const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
       name: 'Search fields',
     });
@@ -540,8 +560,7 @@ describe('Home search', () => {
   test('Add filter lists fields by catalog group', async () => {
     render(<HomeSearch />);
 
-    const dialog = await openAddFilter(user);
-    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+    await openAddFilter(user);
 
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     expect(screen.getByText('Address')).toBeInTheDocument();
@@ -557,8 +576,7 @@ describe('Home search', () => {
 
     await user.click(searchBox());
     await user.type(searchBox(), 'vet ');
-    const dialog = await openAddFilter(user);
-    await user.click(within(dialog).getByRole('combobox', { name: 'Field' }));
+    await openAddFilter(user);
 
     expect(await screen.findByRole('option', { name: 'Veteran type' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Bus' })).toBeInTheDocument();

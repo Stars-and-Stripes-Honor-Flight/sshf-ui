@@ -74,7 +74,9 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       setMultiValue([]);
       setFieldQuery('');
       setFieldListOpen(false);
+      return;
     }
+    setFieldListOpen(true);
   }, [open]);
 
   React.useEffect(() => {
@@ -153,6 +155,7 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
             value={fieldName}
             onChange={(event) => setFieldName(event.target.value)}
             SelectProps={{
+              open: fieldListOpen,
               onOpen: () => setFieldListOpen(true),
               onClose: () => {
                 setFieldListOpen(false);
