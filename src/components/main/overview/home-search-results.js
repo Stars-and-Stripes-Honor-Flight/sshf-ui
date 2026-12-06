@@ -18,6 +18,17 @@ function detailPath(row) {
     : paths.main.veterans.details(row.id);
 }
 
+function ResultDetail({ children }) {
+  if (!children) {
+    return null;
+  }
+  return (
+    <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+      {children}
+    </Typography>
+  );
+}
+
 function ResultRow({ row, onFocusLink }) {
   return (
     <Link
@@ -28,11 +39,9 @@ function ResultRow({ row, onFocusLink }) {
       <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
         {row.name}
       </Typography>
-      {row.bus ? (
-        <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-          {row.bus}
-        </Typography>
-      ) : null}
+      <ResultDetail>{row.flight}</ResultDetail>
+      <ResultDetail>{row.status}</ResultDetail>
+      <ResultDetail>{row.bus}</ResultDetail>
     </Link>
   );
 }

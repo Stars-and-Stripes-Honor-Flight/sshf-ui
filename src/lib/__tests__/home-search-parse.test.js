@@ -5,6 +5,7 @@ import {
   parseSearchText,
   partitionSearchDraft,
   shapeCondition,
+  structuredSearchPayload,
   validateSavedSearch,
 } from '../home-search-parse';
 
@@ -48,7 +49,7 @@ describe('home search text parser', () => {
     });
   });
 
-  test('a search with no record-type keyword omits types', () => {
+  test('a search with no record-type keyword still sends Veteran and Guardian', () => {
     const result = parsed('Smith');
 
     expect(result.types).toBeUndefined();
@@ -56,8 +57,51 @@ describe('home search text parser', () => {
     expect(result.conditions).toEqual([]);
     expect(built('Smith')).toEqual({
       ok: true,
-      body: { text: 'Smith', limit: 25 },
+      body: { types: ['Veteran', 'Guardian'], text: 'Smith', limit: 25 },
     });
+  });
+
+  test('the posted body keeps only contract fields and rejects an operator outside the enum', () => {
+    const catalog = catalogFixture();
+    expect(buildStructuredRequest({
+      types: ['Veteran'],
+      text: 'smith',
+      conditions: [{ field: 'flight.id', op: 'contains', value: 'Nov-2026', note: 'drop me' }],
+      selector: { name: 'nope' },
+      bookmark: 'not-on-a-new-search',
+    }, catalog)).toEqual({
+      ok: true,
+      body: {
+        types: ['Veteran'],
+        text: 'smith',
+        conditions: [{ field: 'flight.id', op: 'contains', value: 'Nov-2026' }],
+        limit: 25,
+      },
+    });
+
+    const badOp = buildStructuredRequest({
+      conditions: [{ field: 'flight.id', op: 'regex', value: 'Nov' }],
+    }, catalog);
+    expect(badOp.ok).toBe(false);
+    expect(badOp.body).toBeUndefined();
+    expect(badOp.reasons.join(' ')).toMatch(/regex/);
+  });
+
+  test('a paging payload adds both record types when none were stored and keeps a short bookmark', () => {
+    expect(structuredSearchPayload({ text: 'smith', limit: 25, extra: true }, 'bookmark-page-2')).toEqual({
+      ok: true,
+      body: {
+        types: ['Veteran', 'Guardian'],
+        text: 'smith',
+        limit: 25,
+        bookmark: 'bookmark-page-2',
+      },
+    });
+
+    const tooLong = structuredSearchPayload({ text: 'smith' }, 'x'.repeat(2001));
+    expect(tooLong.ok).toBe(false);
+    expect(tooLong.body).toBeUndefined();
+    expect(tooLong.reasons.join(' ')).toMatch(/2000/);
   });
 
   test('veterans is not a keyword prefix and stays in the free text', () => {
@@ -76,6 +120,7 @@ describe('home search text parser', () => {
     expect(built('flight:Nov-2026')).toEqual({
       ok: true,
       body: {
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.id', op: 'contains', value: 'Nov-2026' }],
         limit: 25,
       },
@@ -135,7 +180,7 @@ describe('home search text parser', () => {
     expect(result.validation.valid).toBe(true);
     expect(built('smith widget:blue')).toEqual({
       ok: true,
-      body: { text: 'smith widget:blue', limit: 25 },
+      body: { types: ['Veteran', 'Guardian'], text: 'smith widget:blue', limit: 25 },
     });
   });
 
@@ -266,7 +311,7 @@ describe('home search text parser', () => {
     const allowed = buildStructuredRequest({ conditions: conditions(25) }, catalog);
     expect(allowed).toEqual({
       ok: true,
-      body: { conditions: conditions(25), limit: 25 },
+      body: { types: ['Veteran', 'Guardian'], conditions: conditions(25), limit: 25 },
     });
 
     const blocked = buildStructuredRequest({ conditions: conditions(26) }, catalog);
@@ -315,6 +360,7 @@ describe('home search text parser', () => {
     expect(narrowedByServer).toEqual({
       ok: true,
       body: {
+        types: ['Veteran', 'Guardian'],
         conditions: [{ field: 'flight.training', op: 'is', value: 'Main' }],
         limit: 25,
       },

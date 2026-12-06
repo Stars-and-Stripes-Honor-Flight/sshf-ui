@@ -144,4 +144,25 @@ describe('structured search OpenAPI schemas', () => {
     expect(generated.StructuredSearchRequest.safeParse({ ...exampleRequest, limit: 101 }).success).toBe(false);
     expect(generated.StructuredSearchRequest.safeParse({ ...exampleRequest, types: ['Other'] }).success).toBe(false);
   });
+
+  test('rejects requests outside the stricter structured search contract', () => {
+    const schema = generated.StructuredSearchRequest;
+    expect(schema.safeParse({ types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 }).success).toBe(true);
+    expect(schema.safeParse({ types: [], text: 'smith' }).success).toBe(false);
+    expect(schema.safeParse({ types: ['Veteran'], text: 'a'.repeat(201) }).success).toBe(false);
+    expect(schema.safeParse({
+      types: ['Veteran'],
+      conditions: Array.from({ length: 26 }, (_, index) => ({
+        field: 'flight.id',
+        op: 'contains',
+        value: `F${index}`,
+      })),
+    }).success).toBe(false);
+    expect(schema.safeParse({
+      types: ['Veteran'],
+      conditions: [{ field: 'flight.id', op: 'regex', value: 'Nov' }],
+    }).success).toBe(false);
+    expect(schema.safeParse({ types: ['Veteran'], bookmark: 'x'.repeat(2001) }).success).toBe(false);
+    expect(schema.safeParse({ types: ['Veteran'], bookmark: 'x'.repeat(2000) }).success).toBe(true);
+  });
 });

@@ -7,21 +7,28 @@
  */
 import * as zod from 'zod';
 
+
+export const structuredSearchRequestTextMax = 200;
+
+export const structuredSearchRequestConditionsMax = 25;
+
 export const structuredSearchRequestLimitDefault = 25;
 export const structuredSearchRequestLimitMax = 100;
+
+export const structuredSearchRequestBookmarkMax = 2000;
 
 
 
 export const StructuredSearchRequest = zod.object({
-  "types": zod.array(zod.enum(['Veteran', 'Guardian'])).optional().describe('Record types to search (defaults to both)'),
-  "text": zod.string().optional().describe('Free-text tokens (name, email, phone) ANDed together'),
+  "types": zod.array(zod.enum(['Veteran', 'Guardian'])).min(1).optional().describe('Record types to search (defaults to both)'),
+  "text": zod.string().max(structuredSearchRequestTextMax).optional().describe('Free-text tokens (name, email, phone) ANDed together'),
   "conditions": zod.array(zod.object({
   "field": zod.string(),
-  "op": zod.string(),
+  "op": zod.enum(['equals', 'starts_with', 'contains', 'wildcard', 'before', 'after', 'between', 'is', 'is_not', 'is_empty', 'is_not_empty']),
   "value": zod.unknown().optional()
-})).optional(),
+})).max(structuredSearchRequestConditionsMax).optional(),
   "limit": zod.number().int().min(1).max(structuredSearchRequestLimitMax).default(structuredSearchRequestLimitDefault),
-  "bookmark": zod.string().optional().describe('Pagination bookmark from a previous structured search response')
+  "bookmark": zod.string().max(structuredSearchRequestBookmarkMax).optional().describe('Pagination bookmark from a previous structured search response')
 });
 
 export type StructuredSearchRequest = zod.input<typeof StructuredSearchRequest>;

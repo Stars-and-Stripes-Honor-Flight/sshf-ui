@@ -1,11 +1,16 @@
 /**
  * The latest home-search results page, kept in sessionStorage only.
- * One entry: a new search overwrites it. The key is the exact `q` value.
+ * One entry: a new search overwrites it. The key is the serialized last
+ * search, including page position. Never written to localStorage
+ * (results can contain PII and medical data).
  */
 
 export const HOME_SEARCH_RESULTS_CACHE_KEY = 'sshf-home-search-results';
 
 function readRaw() {
+  if (typeof window === 'undefined') {
+    return null;
+  }
   try {
     return sessionStorage.getItem(HOME_SEARCH_RESULTS_CACHE_KEY);
   } catch {
@@ -20,8 +25,8 @@ function trailFromStorage(value) {
   return value.map((entry) => (typeof entry === 'string' && entry ? entry : undefined));
 }
 
-export function readHomeSearchResults(q) {
-  if (!q || typeof q !== 'string') {
+export function readHomeSearchResults(key) {
+  if (!key || typeof key !== 'string') {
     return null;
   }
   const raw = readRaw();
@@ -30,7 +35,7 @@ export function readHomeSearchResults(q) {
   }
   try {
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.q !== q) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.key !== key) {
       return null;
     }
     if (!Array.isArray(parsed.rows)) {
@@ -52,8 +57,11 @@ export function readHomeSearchResults(q) {
   }
 }
 
-export function writeHomeSearchResults(q, page) {
-  if (!q || typeof q !== 'string' || !page || !Array.isArray(page.rows)) {
+export function writeHomeSearchResults(key, page) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  if (!key || typeof key !== 'string' || !page || !Array.isArray(page.rows)) {
     return;
   }
   const trail = Array.isArray(page.trail) && page.trail.length ? page.trail : [undefined];
@@ -61,7 +69,7 @@ export function writeHomeSearchResults(q, page) {
     sessionStorage.setItem(
       HOME_SEARCH_RESULTS_CACHE_KEY,
       JSON.stringify({
-        q,
+        key,
         rows: page.rows,
         trail: trail.map((entry) => entry ?? null),
         index: page.index ?? 0,
@@ -74,6 +82,9 @@ export function writeHomeSearchResults(q, page) {
 }
 
 export function clearHomeSearchResults() {
+  if (typeof window === 'undefined') {
+    return;
+  }
   try {
     sessionStorage.removeItem(HOME_SEARCH_RESULTS_CACHE_KEY);
   } catch {

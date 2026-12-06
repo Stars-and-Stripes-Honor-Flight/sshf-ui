@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 
-import { shapeCondition } from '@/lib/home-search-parse';
+import { shapeCondition, STRUCTURED_SEARCH_OPERATORS } from '@/lib/home-search-parse';
 
 function fieldsForTypes(catalog, types) {
   const selected = types?.length === 1 ? types[0] : null;
@@ -78,12 +78,6 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
   }, [open]);
 
   React.useEffect(() => {
-    if (fieldListOpen) {
-      fieldSearchRef.current?.focus();
-    }
-  }, [fieldListOpen]);
-
-  React.useEffect(() => {
     setOperator('');
     setValue('');
     setValueTo('');
@@ -142,6 +136,10 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
       fullWidth
       maxWidth="sm"
       aria-labelledby="home-add-filter-title"
+      disableAutoFocus
+      TransitionProps={{
+        onEntered: () => setFieldListOpen(true),
+      }}
     >
       <DialogTitle id="home-add-filter-title">Add filter</DialogTitle>
       <DialogContent>
@@ -153,6 +151,7 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
             value={fieldName}
             onChange={(event) => setFieldName(event.target.value)}
             SelectProps={{
+              open: fieldListOpen,
               onOpen: () => setFieldListOpen(true),
               onClose: () => {
                 setFieldListOpen(false);
@@ -161,6 +160,11 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
               MenuProps: {
                 autoFocus: false,
                 disableAutoFocusItem: true,
+                TransitionProps: {
+                  onEntered: () => {
+                    fieldSearchRef.current?.focus();
+                  },
+                },
               },
             }}
           >
@@ -170,7 +174,6 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
             >
               <TextField
                 inputRef={fieldSearchRef}
-                autoFocus
                 size="small"
                 fullWidth
                 placeholder="Search fields"
@@ -208,7 +211,7 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
               value={operator}
               onChange={(event) => setOperator(event.target.value)}
             >
-              {fieldDef.operators.map((op) => (
+              {fieldDef.operators.filter((op) => STRUCTURED_SEARCH_OPERATORS.includes(op)).map((op) => (
                 <MenuItem key={op} value={op}>
                   {op}
                 </MenuItem>
