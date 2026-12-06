@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -15,8 +15,17 @@ import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { Medal, Airplane, FirstAid, Headset } from '@phosphor-icons/react';
+import {
+  Airplane,
+  FirstAid,
+  Headset,
+  Medal,
+} from '@phosphor-icons/react';
+import { alpha } from '@mui/material/styles';
 import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
 import { HistoryButton } from '@/components/main/shared/history-button';
@@ -24,6 +33,7 @@ import { PersonalInformationCard } from '@/components/main/shared/personal-infor
 import { FormSelectField } from '@/components/main/shared/form-select-field';
 import { FormTextField } from '@/components/main/shared/form-text-field';
 import { FormCheckboxField } from '@/components/main/shared/form-checkbox-field';
+import { MOBILITY_LEVELS } from '@/constants/mobility-levels';
 import { howHeardAboutOptions } from '@/schemas/call';
 import { FlightGroupField } from './flight-group-field';
 
@@ -60,7 +70,197 @@ const shirtSizeOptions = [
   { value: '5XL', label: '5X-Large' }
 ];
 
+function MobilityLevelSelector({ control, name, label, error, disabled = false, compact = false }) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
+          <Typography component="span" variant="body2" sx={{ mb: 0.75, fontWeight: 600 }}>
+            {label}
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            value={field.value || ''}
+            onChange={(_event, nextValue) => {
+              if (nextValue !== null) field.onChange(nextValue);
+            }}
+            onBlur={field.onBlur}
+            onKeyDown={(event) => {
+              const currentButton = event.target.closest('button');
+              if (!currentButton) return;
+
+              const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+              const currentIndex = buttons.indexOf(currentButton);
+              if (currentIndex < 0) return;
+
+              let nextIndex;
+              if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                nextIndex = (currentIndex + 1) % buttons.length;
+              } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+              } else if (event.key === 'Home') {
+                nextIndex = 0;
+              } else if (event.key === 'End') {
+                nextIndex = buttons.length - 1;
+              } else {
+                return;
+              }
+
+              event.preventDefault();
+              buttons[nextIndex].focus();
+              buttons[nextIndex].click();
+            }}
+            aria-label={label}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+              '& .MuiToggleButtonGroup-grouped': {
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: '0 !important',
+                ml: '-1px',
+                '&:first-of-type': { ml: 0, borderRadius: '4px 0 0 4px !important' },
+                '&:last-of-type': { borderRadius: '0 4px 4px 0 !important' },
+              },
+            }}
+          >
+            {MOBILITY_LEVELS.map((option) => {
+              return (
+                <MobilityOptionButton
+                  key={option.value || 'unset'}
+                  value={option.value}
+                  option={option}
+                  label={label}
+                  compact={compact}
+                />
+              );
+            })}
+          </ToggleButtonGroup>
+          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
+        </FormControl>
+      )}
+    />
+  );
+}
+
+function MobilityOptionButton({ option, label, compact, ...buttonProps }) {
+  const Icon = option.icon;
+  const valueLabel = option.value || 'Not set';
+  const accentColor = option.accent === 'neutral' ? 'divider' : `${option.accent}.main`;
+  const accentTextColor = (theme) => option.accent === 'neutral'
+    ? theme.palette.text.primary
+    : theme.palette.mode === 'dark'
+      ? theme.palette[option.accent].light
+      : theme.palette[option.accent].dark;
+
+  return (
+    <Tooltip
+      title={
+        <Stack spacing={0.25}>
+          <Typography variant="caption" sx={{ fontWeight: 700 }}>
+            {`${option.value || 'Not set'} · ${option.label}`}
+          </Typography>
+          <Typography variant="caption">{option.meaning}</Typography>
+        </Stack>
+      }
+      arrow
+      describeChild
+      placement="top"
+      slotProps={{ tooltip: { sx: { maxWidth: 280, textAlign: 'left' } } }}
+    >
+      <ToggleButton
+        {...buttonProps}
+        aria-label={`${label} ${valueLabel}: ${option.label}. ${option.meaning}`}
+        sx={{
+          minWidth: 0,
+          minHeight: compact ? 44 : 52,
+          px: 0.5,
+          py: 0.75,
+          flexDirection: 'column',
+          gap: 0.25,
+          '&.Mui-selected': {
+            bgcolor: (theme) => option.accent === 'neutral'
+              ? theme.palette.action.selected
+              : alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.25 : 0.12),
+            borderColor: accentColor,
+            color: accentTextColor,
+            '&:hover': {
+              bgcolor: (theme) => option.accent === 'neutral'
+                ? theme.palette.action.selected
+                : alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.25 : 0.12),
+            },
+          },
+        }}
+      >
+        {Icon ? <Icon aria-hidden="true" size={compact ? 14 : 16} weight="bold" /> : null}
+        <Typography component="span" variant="subtitle2" sx={{ lineHeight: 1.1 }}>
+          {option.value || '—'}
+        </Typography>
+      </ToggleButton>
+    </Tooltip>
+  );
+}
+
+function MobilityLevelSummary({ value }) {
+  const option = MOBILITY_LEVELS.find((level) => level.value === value) || MOBILITY_LEVELS[0];
+  const Icon = option.icon;
+
+  if (!value) {
+    return (
+      <Box
+        role="status"
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.25, borderRadius: 1, bgcolor: 'action.hover' }}
+      >
+        <Typography variant="body2">No mobility level recorded yet.</Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      role="status"
+      aria-live="polite"
+      sx={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1,
+        p: 1.25,
+        borderRadius: 1,
+        bgcolor: (theme) => alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.2 : 0.1),
+        color: (theme) => theme.palette.mode === 'dark'
+          ? theme.palette[option.accent].light
+          : theme.palette[option.accent].dark,
+      }}
+    >
+      {Icon ? <Icon aria-hidden="true" size={20} weight="bold" /> : null}
+      <Typography variant="body2">
+        <Box component="strong">{`Level ${option.value} · ${option.label}. `}</Box>
+        {option.meaning}
+      </Typography>
+    </Box>
+  );
+}
+
+function MobilityLevelDifference({ level, altLevel }) {
+  if (!level || !altLevel || level === altLevel) return null;
+
+  const difference = Math.abs(Number(level) - Number(altLevel));
+  const formattedDifference = Number.isInteger(difference) ? difference : difference.toFixed(1);
+
+  return (
+    <Typography variant="caption" color="warning.dark" role="status">
+      {`Differs from Mobility Level by ${formattedDifference} — review before pairing.`}
+    </Typography>
+  );
+}
+
 export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, flightOptions, disabled = false }) {
+  const medicalLevel = useWatch({ control, name: 'medical.level' });
+  const thirdPartyLevel = useWatch({ control, name: 'medical.alt_level' });
+
   return (
     <Stack spacing={3}>
       <Typography 
@@ -151,119 +351,130 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
         <CardContent>
           <FormSectionHeader icon={FirstAid} title="Medical Information" />
           <Grid container spacing={2}>
-            <FormTextField
-              control={control}
-              name="medical.level"
-              label="Medical Level"
-              error={errors.medical?.level}
-              disabled={disabled}
-              inputProps={{ maxLength: 3 }}
-              gridProps={{ size: { xs: 12, md: 4 } }}
-            />
-            <FormTextField
-              control={control}
-              name="medical.alt_level"
-              label="3rd-Party Level"
-              error={errors.medical?.alt_level}
-              disabled={disabled}
-              inputProps={{ maxLength: 3 }}
-              gridProps={{ size: { xs: 12, md: 4 } }}
-            />
-            <FormSelectField
-              control={control}
-              name="medical.food_restriction"
-              label="Food Restriction"
-              error={errors.medical?.food_restriction}
-              disabled={disabled}
-              options={[
-                { value: 'None', label: 'None' },
-                { value: 'Gluten Free', label: 'Gluten Free' },
-                { value: 'Vegetarian', label: 'Vegetarian' },
-                { value: 'Vegan', label: 'Vegan' },
-              ]}
-              gridProps={{ size: { xs: 12, md: 3 } }}
-            />
             <Grid size={12}>
-              <Box
-                data-testid="medical-toggle-well"
-                sx={{
-                  backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
-                  borderRadius: 1,
-                  p: 2,
-                }}
-              >
-                <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
-                  Mobility Equipment
-                </Typography>
-                <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
-                  <FormCheckboxField control={control} name="medical.usesCane" label="Cane" disabled={disabled} />
-                  <FormCheckboxField control={control} name="medical.usesWalker" label="Walker" disabled={disabled} />
-                  <FormCheckboxField
+              <Stack spacing={1.5}>
+                <MobilityLevelSelector
+                  control={control}
+                  name="medical.level"
+                  label="Mobility Level"
+                  error={errors.medical?.level}
+                  disabled={disabled}
+                />
+                <MobilityLevelSummary value={medicalLevel || ''} />
+                <Divider />
+                <Grid container spacing={2} alignItems="end">
+                  <Grid size={{ xs: 12, md: 7 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      3rd-Party Level · from medical form
+                    </Typography>
+                    <MobilityLevelSelector
+                      control={control}
+                      name="medical.alt_level"
+                      label="3rd-Party Level"
+                      error={errors.medical?.alt_level}
+                      disabled={disabled}
+                      compact
+                    />
+                  </Grid>
+                  <FormSelectField
                     control={control}
-                    name="medical.usesWheelchair"
-                    label="Wheelchair"
+                    name="medical.food_restriction"
+                    label="Food Restriction"
+                    error={errors.medical?.food_restriction}
                     disabled={disabled}
+                    options={[
+                      { value: 'None', label: 'None' },
+                      { value: 'Gluten Free', label: 'Gluten Free' },
+                      { value: 'Vegetarian', label: 'Vegetarian' },
+                      { value: 'Vegan', label: 'Vegan' },
+                    ]}
+                    gridProps={{ size: { xs: 12, md: 5 } }}
                   />
-                  <FormCheckboxField control={control} name="medical.usesScooter" label="Scooter" disabled={disabled} />
-                  <FormCheckboxField
-                    control={control}
-                    name="medical.isWheelchairBound"
-                    label="Wheelchair Bound (unable to transfer)"
-                    disabled={disabled}
-                  />
-                  <FormCheckboxField
-                    control={control}
-                    name="medical.requiresOxygen"
-                    label="Requires Oxygen"
-                    disabled={disabled}
-                  />
-                </Stack>
-                <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
-                  Forms &amp; Clearances
-                </Typography>
-                <Stack direction="row" spacing={2} flexWrap="wrap">
-                  <FormCheckboxField
-                    control={control}
-                    name="medical.examRequired"
-                    label="Medical Exam Required"
-                    disabled={disabled}
-                  />
-                  <Controller
-                    control={control}
-                    name="medical.release"
-                    render={({ field }) => (
-                      <Checkbox
-                        {...field}
-                        checked={Boolean(field.value)}
-                        disabled={disabled}
-                        sx={{ display: 'none' }}
-                        tabIndex={-1}
-                      />
-                    )}
-                  />
-                  <FormCheckboxField
-                    control={control}
-                    name="medical.form"
-                    label="Medical Form Received"
-                    disabled={disabled}
-                  />
-                </Stack>
-              </Box>
+                </Grid>
+                <MobilityLevelDifference level={medicalLevel} altLevel={thirdPartyLevel} />
+              </Stack>
             </Grid>
             <Grid size={12}>
-              <Divider />
+              <Stack spacing={2}>
+                <Box
+                  data-testid="medical-toggle-well"
+                  sx={{
+                    backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
+                    borderRadius: 1,
+                    p: 2,
+                  }}
+                >
+                  <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
+                    Mobility Equipment
+                  </Typography>
+                  <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
+                    <FormCheckboxField control={control} name="medical.usesCane" label="Cane" disabled={disabled} />
+                    <FormCheckboxField control={control} name="medical.usesWalker" label="Walker" disabled={disabled} />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.usesWheelchair"
+                      label="Wheelchair"
+                      disabled={disabled}
+                    />
+                    <FormCheckboxField control={control} name="medical.usesScooter" label="Scooter" disabled={disabled} />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.isWheelchairBound"
+                      label="Wheelchair Bound (unable to transfer)"
+                      disabled={disabled}
+                    />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.requiresOxygen"
+                      label="Requires Oxygen"
+                      disabled={disabled}
+                    />
+                  </Stack>
+                  <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
+                    Forms &amp; Clearances
+                  </Typography>
+                  <Stack direction="row" spacing={2} flexWrap="wrap">
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.examRequired"
+                      label="Medical Exam Required"
+                      disabled={disabled}
+                    />
+                    <Controller
+                      control={control}
+                      name="medical.release"
+                      render={({ field }) => (
+                        <Checkbox
+                          {...field}
+                          checked={Boolean(field.value)}
+                          disabled={disabled}
+                          sx={{ display: 'none' }}
+                          tabIndex={-1}
+                        />
+                      )}
+                    />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.form"
+                      label="Medical Form Received"
+                      disabled={disabled}
+                    />
+                  </Stack>
+                </Box>
+                <Divider />
+                <FormTextField
+                  control={control}
+                  name="medical.review"
+                  label="Medical Notes"
+                  error={errors.medical?.review}
+                  multiline
+                  rows={3}
+                  disabled={disabled}
+                  placeholder="Add medical notes…"
+                  gridProps={{ size: { xs: 12, md: 12 } }}
+                />
+              </Stack>
             </Grid>
-            <FormTextField
-              control={control}
-              name="medical.review"
-              label="Medical Notes"
-              error={errors.medical?.review}
-              multiline
-              rows={3}
-              disabled={disabled}
-              placeholder="Add medical notes…"
-              gridProps={{ size: { xs: 12, md: 12 } }}
-            />
             <Controller
               control={control}
               name="medical.limitations"
