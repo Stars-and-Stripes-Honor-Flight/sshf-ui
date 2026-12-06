@@ -112,7 +112,14 @@ function statusHeader() {
 }
 
 function completeFlightButton() {
-  return within(statusHeader()).getByRole('button', { name: COMPLETE_FLIGHT });
+  const tabs = screen.getByRole('tablist', { name: 'Flight details sections' });
+  const matches = screen.getAllByRole('button', { name: COMPLETE_FLIGHT, hidden: true });
+  expect(matches).toHaveLength(1);
+  expect(matches[0].compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  screen.getAllByRole('tabpanel', { hidden: true }).forEach((panel) => {
+    expect(within(panel).queryByRole('button', { name: COMPLETE_FLIGHT, hidden: true })).not.toBeInTheDocument();
+  });
+  return matches[0];
 }
 
 function explanationText(button) {

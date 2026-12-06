@@ -58,7 +58,7 @@ describe('flight-roster-controls-storage', () => {
           planeFilter: 'all',
           assignedCallerFilter: 'Jane Doe',
           sortBy: 'seat',
-          noGuardianOnly: false,
+          issueTypeFilter: '',
           trainingTypeFilter: [],
           trainingGuardiansFocus: true,
           missingMailOnly: false,
@@ -146,16 +146,19 @@ describe('flight-roster-controls-storage', () => {
       expect(loaded.trainingGuardiansFocus).toBe(true);
     });
 
-    test('round-trips the No guardian filter', () => {
+    test('round-trips issueTypeFilter and does not persist noGuardianOnly', () => {
       saveFlightRosterControls('flight-1', {
         ...DEFAULT_ROSTER_CONTROLS,
-        noGuardianOnly: true,
+        issueTypeFilter: 'Grd Training',
       });
 
-      expect(loadFlightRosterControls('flight-1').noGuardianOnly).toBe(true);
+      expect(loadFlightRosterControls('flight-1').issueTypeFilter).toBe('Grd Training');
+      const raw = JSON.parse(localStorage.getItem(getFlightRosterControlsStorageKey('flight-1')));
+      expect(raw.issueTypeFilter).toBe('Grd Training');
+      expect(raw).not.toHaveProperty('noGuardianOnly');
     });
 
-    test('defaults noGuardianOnly to false for legacy saved controls', () => {
+    test('defaults issueTypeFilter to empty for legacy saved controls', () => {
       localStorage.setItem(
         getFlightRosterControlsStorageKey('legacy'),
         JSON.stringify({
@@ -168,10 +171,22 @@ describe('flight-roster-controls-storage', () => {
         })
       );
 
-      expect(loadFlightRosterControls('legacy').noGuardianOnly).toBe(false);
+      expect(loadFlightRosterControls('legacy').issueTypeFilter).toBe('');
     });
 
-    test('coerces a non-boolean noGuardianOnly value to false', () => {
+    test('migrates stored noGuardianOnly true to issueTypeFilter No Guardian', () => {
+      localStorage.setItem(
+        getFlightRosterControlsStorageKey('flight-migrate'),
+        JSON.stringify({
+          version: ROSTER_CONTROLS_SCHEMA_VERSION,
+          noGuardianOnly: true,
+        })
+      );
+
+      expect(loadFlightRosterControls('flight-migrate').issueTypeFilter).toBe('No Guardian');
+    });
+
+    test('does not migrate a non-boolean noGuardianOnly value', () => {
       localStorage.setItem(
         getFlightRosterControlsStorageKey('flight-bad-flag'),
         JSON.stringify({
@@ -181,7 +196,19 @@ describe('flight-roster-controls-storage', () => {
         })
       );
 
-      expect(loadFlightRosterControls('flight-bad-flag').noGuardianOnly).toBe(false);
+      expect(loadFlightRosterControls('flight-bad-flag').issueTypeFilter).toBe('');
+    });
+
+    test('coerces a non-string issueTypeFilter to empty', () => {
+      localStorage.setItem(
+        getFlightRosterControlsStorageKey('flight-bad-type'),
+        JSON.stringify({
+          version: ROSTER_CONTROLS_SCHEMA_VERSION,
+          issueTypeFilter: true,
+        })
+      );
+
+      expect(loadFlightRosterControls('flight-bad-type').issueTypeFilter).toBe('');
     });
 
     test('persists flight group sort option', () => {
@@ -312,7 +339,7 @@ describe('flight-roster-controls-storage', () => {
       );
 
       expect(loadFlightRosterControls('legacy-mail').missingMailOnly).toBe(false);
-      expect(loadFlightRosterControls('legacy-mail').noGuardianOnly).toBe(true);
+      expect(loadFlightRosterControls('legacy-mail').issueTypeFilter).toBe('No Guardian');
     });
 
     test('round-trips missingMailOnly per flight', () => {

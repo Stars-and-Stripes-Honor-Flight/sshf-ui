@@ -73,9 +73,19 @@ export const COLUMN_CONFIGS = {
  * @param {boolean} [guardiansFocus=false] - Keep the guardian-only training labels
  * @returns {Array} Array of column definitions
  */
-export function getColumnConfig(preset, guardiansFocus = false) {
+export function getColumnConfig(preset, guardiansFocus = false, options = {}) {
+  const { compactRoster = false } = options;
+
   if (preset !== ACTIVITY_PRESETS.TRAINING) {
-    return COLUMN_CONFIGS[preset] || COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS];
+    let columns = COLUMN_CONFIGS[preset] || COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS];
+    if (preset === ACTIVITY_PRESETS.OPS && compactRoster) {
+      columns = columns.map((column) =>
+        column.id === 'status'
+          ? { ...column, id: 'readiness', label: 'Readiness' }
+          : column
+      );
+    }
+    return columns;
   }
 
   const columns = COLUMN_CONFIGS[ACTIVITY_PRESETS.TRAINING];

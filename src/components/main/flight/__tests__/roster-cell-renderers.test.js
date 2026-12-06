@@ -705,7 +705,7 @@ describe('training roster cells (issue #212)', () => {
     expect(screen.queryByRole('checkbox', { name: 'Mail call adoption' })).not.toBeInTheDocument();
   });
 
-  test('shows editable waiver and see doc checkboxes for guardians only', async () => {
+  test('shows editable waiver and see medical checkboxes for guardians only', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <div>
