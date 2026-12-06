@@ -114,7 +114,8 @@ export const getSavedSearches = () => {
       return null;
     }
     try {
-      return JSON.parse(data);
+      const parsed = JSON.parse(data);
+      return Array.isArray(parsed) ? parsed : null;
     } catch {
       return null;
     }
@@ -130,7 +131,8 @@ export const getSavedSearches = () => {
       return null;
     }
     try {
-      return JSON.parse(data);
+      const parsed = JSON.parse(data);
+      return Array.isArray(parsed) ? parsed : null;
     } catch {
       return null;
     }

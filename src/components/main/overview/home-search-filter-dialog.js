@@ -157,7 +157,7 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
   const groups = visibleGroups(groupFields(availableFields), fieldQuery);
 
   const keepFieldSearchKeys = (event) => {
-    if (event.key !== 'Escape') {
+    if (event.key !== 'Escape' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
       event.stopPropagation();
     }
   };
@@ -226,14 +226,18 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
                 }}
               />
             </ListSubheader>
-            {[...groups.entries()].flatMap(([group, fields]) => [
-              <ListSubheader key={`group-${group}`}>{group}</ListSubheader>,
-              ...fields.map((field) => (
-                <MenuItem key={field.field} value={field.field}>
-                  {field.label}
-                </MenuItem>
-              )),
-            ])}
+            {groups.size === 0 ? (
+              <MenuItem disabled>No matching fields</MenuItem>
+            ) : (
+              [...groups.entries()].flatMap(([group, fields]) => [
+                <ListSubheader key={`group-${group}`}>{group}</ListSubheader>,
+                ...fields.map((field) => (
+                  <MenuItem key={field.field} value={field.field}>
+                    {field.label}
+                  </MenuItem>
+                )),
+              ])
+            )}
           </TextField>
 
           {fieldDef ? (
