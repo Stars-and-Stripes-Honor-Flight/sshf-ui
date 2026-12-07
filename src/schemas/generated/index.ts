@@ -132,6 +132,7 @@ export * from './postVeterans400.zod';
 export * from './postVeterans503.zod';
 export * from './putDocsId200.zod';
 export * from './putFlightsId503.zod';
+export * from './putGuardiansId400.zod';
 export * from './putGuardiansId503.zod';
 export * from './putReviewApplicationsId400.zod';
 export * from './putVeteransId503.zod';

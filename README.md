@@ -3,6 +3,7 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 ## Getting Started
 
 1. Copy the example env file and fill in a local `GOOGLE_CLIENT_SECRET` if you
+
    need the OAuth sign-in flow:
 
 ```bash
@@ -92,16 +93,15 @@ Key generated models include `Veteran`, `Guardian`, `Flight`, flight-detail/assi
 
 New and changed screens follow [`docs/UI_STANDARDS.md`](docs/UI_STANDARDS.md): navigation, list toolbars, sticky-header tables, detail-form layout, reports, mobile (390px), states, and accessibility. It names the shared components to reuse and ends with a per-screen checklist. Cursor agents get a short version through `.cursor/rules/ui-ux-standards.mdc` whenever they edit files under `src/app/` or `src/components/`.
 
-
 ## Deployment
 
 This project deploys to Google Cloud Run via GitHub Actions:
 
 - **Development** — merge to `main` runs `.github/workflows/cloudrun-source.yml`
-  (source deploy into `sshf-ui-dev`).
+(source deploy into `sshf-ui-dev`).
 - **Production** — publishing a GitHub Release `vX.Y.Z` runs
-  `.github/workflows/cloudrun-release-prd.yml` (source deploy into
-  `sshf-ui-prd` behind a `production` environment approval gate).
+`.github/workflows/cloudrun-release-prd.yml` (source deploy into
+`sshf-ui-prd` behind a `production` environment approval gate).
 
 Because Next.js inlines `NEXT_PUBLIC_*` at build time, each environment builds
 from source with its own GitHub Actions variables. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
