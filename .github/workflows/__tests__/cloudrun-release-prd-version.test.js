@@ -11,7 +11,7 @@
  * release tag or manual version is still pasted into the script.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -353,9 +353,19 @@ function envFromExpressions(envMap, bindings) {
   return env;
 }
 
+const tempDirs = [];
+
+function makeTempDir(prefix) {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+const posixTest = process.platform === 'win32' ? test.skip : test;
+
 function runVersionStep(eventName, version) {
   const { workflow, job, step } = loadWorkflow();
-  const directory = mkdtempSync(path.join(tmpdir(), 'sshf-version-'));
+  const directory = makeTempDir('sshf-version-');
   const marker = path.join(directory, 'marker');
   const wifCapture = path.join(directory, 'wif-captured');
   const oidcCapture = path.join(directory, 'oidc-captured');
@@ -414,6 +424,12 @@ function commandSubstitutionVersion(marker, wifCapture, oidcCapture) {
 }
 
 describe('production Cloud Run release version', () => {
+  afterAll(() => {
+    while (tempDirs.length > 0) {
+      rmSync(tempDirs.pop(), { recursive: true, force: true });
+    }
+  });
+
   test('does not paste the release tag or manual version into any run script', () => {
     const { jobs } = loadWorkflow();
     const pasted = [];
@@ -438,8 +454,8 @@ describe('production Cloud Run release version', () => {
     expect(envText).toContain('github.event.release.tag_name');
   });
 
-  test('a dispatch version that closes the quotes does not run and does not check out', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sshf-payload-'));
+  posixTest('a dispatch version that closes the quotes does not run and does not check out', () => {
+    const directory = makeTempDir('sshf-payload-');
     const marker = path.join(directory, 'marker');
     const wifCapture = path.join(directory, 'wif-captured');
     const oidcCapture = path.join(directory, 'oidc-captured');
@@ -454,8 +470,8 @@ describe('production Cloud Run release version', () => {
     expect(ran.script).not.toContain(marker);
   });
 
-  test('a release tag that is a legal git ref does not run a command substitution', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sshf-payload-'));
+  posixTest('a release tag that is a legal git ref does not run a command substitution', () => {
+    const directory = makeTempDir('sshf-payload-');
     const marker = path.join(directory, 'marker');
     const wifCapture = path.join(directory, 'wif-captured');
     const oidcCapture = path.join(directory, 'oidc-captured');
@@ -473,8 +489,8 @@ describe('production Cloud Run release version', () => {
     expect(ran.script).not.toContain(marker);
   });
 
-  test('the same quote break is rejected when it is the release tag', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sshf-payload-'));
+  posixTest('the same quote break is rejected when it is the release tag', () => {
+    const directory = makeTempDir('sshf-payload-');
     const marker = path.join(directory, 'marker');
     const wifCapture = path.join(directory, 'wif-captured');
     const oidcCapture = path.join(directory, 'oidc-captured');
@@ -489,8 +505,8 @@ describe('production Cloud Run release version', () => {
     expect(ran.status).not.toBe(0);
   });
 
-  test('the same command substitution is rejected when it is the manual version', () => {
-    const directory = mkdtempSync(path.join(tmpdir(), 'sshf-payload-'));
+  posixTest('the same command substitution is rejected when it is the manual version', () => {
+    const directory = makeTempDir('sshf-payload-');
     const marker = path.join(directory, 'marker');
     const wifCapture = path.join(directory, 'wif-captured');
     const oidcCapture = path.join(directory, 'oidc-captured');
@@ -503,7 +519,7 @@ describe('production Cloud Run release version', () => {
     expect(ran.status).not.toBe(0);
   });
 
-  test('an invalid version fails before git checkout on both entry points', () => {
+  posixTest('an invalid version fails before git checkout on both entry points', () => {
     for (const eventName of ['release', 'workflow_dispatch']) {
       const ran = runVersionStep(eventName, 'not-a-version');
       expect(ran.gitLog).toBe('');
@@ -512,7 +528,7 @@ describe('production Cloud Run release version', () => {
     }
   });
 
-  test('a semver tag is checked out and recorded after the check', () => {
+  posixTest('a semver tag is checked out and recorded after the check', () => {
     for (const eventName of ['release', 'workflow_dispatch']) {
       const ran = runVersionStep(eventName, 'v1.2.3');
       expect(ran.status).toBe(0);
