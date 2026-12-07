@@ -3,6 +3,7 @@
 import { api } from '@/lib/api';
 import { clearLastHomeSearch } from '@/lib/home-search-last-search';
 import { clearHomeSearchResults } from '@/lib/home-search-results-cache';
+import { SAME_ORIGIN_AUTH_HEADERS } from '@/lib/auth/same-origin-request';
 import { tokenManager } from './tokenManager';
 import { accessFromPermissionsProbe } from './permissions-probe';
 
@@ -59,6 +60,7 @@ class AuthClient {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          ...SAME_ORIGIN_AUTH_HEADERS,
         },
         body: JSON.stringify({ code }),
       });

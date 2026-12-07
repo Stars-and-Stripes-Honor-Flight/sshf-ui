@@ -2,8 +2,13 @@ import { NextResponse } from 'next/server';
 
 import { setRefreshCookie } from '@/lib/auth/refresh-cookie';
 import { readSafeOAuthErrorReason } from '@/lib/auth/safe-oauth-error';
+import { isSameOriginAuthRequest } from '@/lib/auth/same-origin-request';
 
 export async function POST(request) {
+  if (!isSameOriginAuthRequest(request)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   try {
     const { code } = await request.json();
 

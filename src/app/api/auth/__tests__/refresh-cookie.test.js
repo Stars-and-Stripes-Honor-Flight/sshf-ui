@@ -9,6 +9,11 @@ import { POST as refresh } from '../refresh/route';
 import { POST as exchange } from '../token/route';
 
 const REFRESH_COOKIE = 'sshf_refresh_token';
+const SAME_ORIGIN_HEADERS = {
+  origin: 'http://localhost',
+  'sec-fetch-site': 'same-origin',
+  'x-sshf-auth-request': '1',
+};
 
 function cookieHeader(response) {
   return response.headers.get('set-cookie') || '';
@@ -53,7 +58,7 @@ describe('auth refresh cookie', () => {
     const request = new NextRequest('http://localhost/api/auth/token', {
       method: 'POST',
       body: JSON.stringify({ code: 'auth-code' }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...SAME_ORIGIN_HEADERS, 'Content-Type': 'application/json' },
     });
 
     const response = await exchange(request);
@@ -82,6 +87,7 @@ describe('auth refresh cookie', () => {
       method: 'POST',
       body: JSON.stringify({}),
       headers: {
+        ...SAME_ORIGIN_HEADERS,
         'Content-Type': 'application/json',
         cookie: `${REFRESH_COOKIE}=cookie-refresh-token`,
       },
@@ -102,7 +108,7 @@ describe('auth refresh cookie', () => {
   test('logout clears the refresh cookie', async () => {
     const request = new NextRequest('http://localhost/api/auth/logout', {
       method: 'POST',
-      headers: { cookie: `${REFRESH_COOKIE}=cookie-refresh-token` },
+      headers: { ...SAME_ORIGIN_HEADERS, cookie: `${REFRESH_COOKIE}=cookie-refresh-token` },
     });
 
     const response = await logout(request);
@@ -124,6 +130,7 @@ describe('auth refresh cookie', () => {
       method: 'POST',
       body: JSON.stringify({ refreshToken: 'body-token-must-be-ignored' }),
       headers: {
+        ...SAME_ORIGIN_HEADERS,
         'Content-Type': 'application/json',
         cookie: `${REFRESH_COOKIE}=cookie-refresh-token`,
       },

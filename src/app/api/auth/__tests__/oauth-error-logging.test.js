@@ -8,6 +8,11 @@ import { POST as refresh } from '../refresh/route';
 import { POST as exchange } from '../token/route';
 
 const REFRESH_COOKIE = 'sshf_refresh_token';
+const SAME_ORIGIN_HEADERS = {
+  origin: 'http://localhost',
+  'sec-fetch-site': 'same-origin',
+  'x-sshf-auth-request': '1',
+};
 const CLIENT_SECRET = 'test-client-secret';
 const AUTH_CODE = 'test-auth-code';
 const REFRESH_TOKEN = 'test-refresh-token';
@@ -92,7 +97,7 @@ describe('Google OAuth error logging', () => {
     const request = new NextRequest('http://localhost/api/auth/token', {
       method: 'POST',
       body: JSON.stringify({ code: AUTH_CODE }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...SAME_ORIGIN_HEADERS, 'Content-Type': 'application/json' },
     });
 
     const response = await exchange(request);
@@ -122,6 +127,7 @@ describe('Google OAuth error logging', () => {
     const request = new NextRequest('http://localhost/api/auth/refresh', {
       method: 'POST',
       headers: {
+        ...SAME_ORIGIN_HEADERS,
         cookie: `${REFRESH_COOKIE}=${REFRESH_TOKEN}`,
       },
     });
@@ -153,7 +159,7 @@ describe('Google OAuth error logging', () => {
     const request = new NextRequest('http://localhost/api/auth/token', {
       method: 'POST',
       body: JSON.stringify({ code: AUTH_CODE }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...SAME_ORIGIN_HEADERS, 'Content-Type': 'application/json' },
     });
 
     const response = await exchange(request);
@@ -173,7 +179,7 @@ describe('Google OAuth error logging', () => {
 
     const request = new NextRequest('http://localhost/api/auth/refresh', {
       method: 'POST',
-      headers: { cookie: `${REFRESH_COOKIE}=${REFRESH_TOKEN}` },
+      headers: { ...SAME_ORIGIN_HEADERS, cookie: `${REFRESH_COOKIE}=${REFRESH_TOKEN}` },
     });
 
     const response = await refresh(request);
@@ -206,14 +212,14 @@ describe('Google OAuth error logging', () => {
     const exchangeRequest = new NextRequest('http://localhost/api/auth/token', {
       method: 'POST',
       body: JSON.stringify({ code: AUTH_CODE }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...SAME_ORIGIN_HEADERS, 'Content-Type': 'application/json' },
     });
     const exchangeResponse = await exchange(exchangeRequest);
     expect(exchangeResponse.status).toBe(200);
 
     const refreshRequest = new NextRequest('http://localhost/api/auth/refresh', {
       method: 'POST',
-      headers: { cookie: `${REFRESH_COOKIE}=${REFRESH_TOKEN}` },
+      headers: { ...SAME_ORIGIN_HEADERS, cookie: `${REFRESH_COOKIE}=${REFRESH_TOKEN}` },
     });
     const refreshResponse = await refresh(refreshRequest);
     expect(refreshResponse.status).toBe(200);
