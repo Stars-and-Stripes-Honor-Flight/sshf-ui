@@ -25,8 +25,22 @@ jest.mock('@/components/core/toaster', () => ({
 }));
 
 jest.mock('@/components/core/logo', () => ({
-  DynamicLogo: () => <div data-testid="auth-progress-logo" />,
+  DynamicLogo: ({ height, width }) => (
+    <div data-testid="auth-progress-logo" data-height={height} data-width={width} />
+  ),
 }));
+
+describe('SignInForm layout', () => {
+  test('renders the welcome heading and sign-in instructions', () => {
+    render(<SignInForm />);
+
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByText(/sign in with your sshf google account to manage veterans, guardians, and flights/i)).toBeInTheDocument();
+    expect(screen.getByTestId('auth-progress-logo')).toHaveAttribute('data-height', '120');
+    expect(screen.getByTestId('auth-progress-logo')).toHaveAttribute('data-width', '120');
+    expect(screen.queryByRole('link', { name: /stars and stripes/i })).not.toBeInTheDocument();
+  });
+});
 
 describe('SignInForm auth progress', () => {
   beforeEach(() => {

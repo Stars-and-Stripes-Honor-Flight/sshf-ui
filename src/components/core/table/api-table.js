@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import PropTypes from 'prop-types';
 
 import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { 
     Divider, 
@@ -23,7 +22,8 @@ import {
     Button } from '@mui/material';
 
 
-import { toast } from '@/components/core/toaster';
+import { ErrorState } from '@/components/core/error-state';
+import { EmptyState } from '@/components/core/empty-state';
 import { DataTable } from '@/components/core/data-table';
 import { TextFilterButton } from '@/components/core/table/text-filter';
 import { ComboFilterButton } from '@/components/core/table/combo-filter';
@@ -42,12 +42,15 @@ const isActiveFilterValue = (filter) => {
   if (filter.property === 'phoneNum') {
     return isValidPhoneSearchTerm(filter.value);
   }
+  if (filter.property === 'status') {
+    return filter.value != undefined && filter.value !== '' && filter.value !== 'All' && filter.value !== 'Active';
+  }
 
   return filter.value != undefined && filter.value !== '';
 };
 
 
-let LoadingOrEmptyMessage = ({ rows, entityFriendlyName, columns, tablePageData, isLoading }) => {
+let LoadingOrEmptyMessage = ({ rows, entityFriendlyName, columns, tablePageData, isLoading, filtered, onClearFilters }) => {
     if (isLoading) {
         let skeletonRows = [];
         let skeletons = [];
@@ -89,11 +92,11 @@ let LoadingOrEmptyMessage = ({ rows, entityFriendlyName, columns, tablePageData,
     }
     return (
         !rows.length ? (
-            <Box sx={{ p: 3 }}>
-                <Typography color="text.secondary" sx={{ textAlign: 'center' }} variant="body2">
-                    No {entityFriendlyName} Found
-                </Typography>
-            </Box>
+            <EmptyState
+                message={filtered ? 'No results match these filters.' : 'No results found.'}
+                actionLabel={filtered ? 'Clear filters' : undefined}
+                onAction={filtered ? onClearFilters : undefined}
+            />
         ) : null
     )
 }
@@ -220,6 +223,9 @@ export function ApiTable({
     urlParams = "",
     hidePagination = false,
     mobileCardView = null,
+    hideFilters = false,
+    onRowsChange = () => {},
+    stickyHeader = false,
 }) 
 {
 
@@ -258,6 +264,7 @@ export function ApiTable({
         count: 100
     });
     const [isLoading, setIsLoading] = React.useState(false);
+    const [loadError, setLoadError] = React.useState(null);
     const [tableTabs, setTableTabs] = React.useState(tabs);
     const [currentTab, setCurrentTab] = React.useState(tableTabs[0]?.value || '');
     const [tabFilter, setTabFilter] = React.useState(tableTabs[0]?.filter || '');
@@ -371,15 +378,21 @@ export function ApiTable({
                 let tempPageData = { ...tablePageData };
                 tempPageData.count = response.total_rows;
                 setTablePageData(tempPageData);
+                setLoadError(null);
                 setRows(mappedData);
             } else {
-                toast.error(`Something went wrong! Or we could not find this ${entityFriendlyName} Record`);
+                setLoadError({ status: null, message: "Couldn't load these results." });
+                setRows([]);
             }
             
             setIsLoading(false);
         } catch (error) {
             console.error('Error fetching data:', error);
-            toast.error(`Error fetching data: ${error.message}`);
+            setLoadError({
+                status: error.status,
+                message: "Couldn't load these results.",
+            });
+            setRows([]);
             setIsLoading(false);
         }
     };
@@ -523,28 +536,75 @@ export function ApiTable({
         fetchData();
     }, [tablePageData.page, tablePageData.rowsPerPage, tabFilter, readyToFetch, searchParamsString]);
 
+    React.useEffect(() => {
+        onRowsChange(rows.length);
+    }, [rows, onRowsChange]);
+
+    const filtered = filtersWithUrlValues.some((filter) => {
+        const value = searchParams.get(filter.property);
+        if (filter.property === 'status') {
+            return value != null && value !== '' && value !== 'All' && value !== 'Active';
+        }
+        return value != null && value !== '';
+    });
+
+    const canRetry = loadError?.status !== 403 && loadError?.status !== 404;
 
     return (
         <React.Fragment>
             <TableTabs tableTabs={tableTabs} handleTabChange={handleTabChange} currentTab={currentTab} />
-            <FiltersAndSorts filters={filtersWithUrlValues} sorts={userSorts} handleChange={handleChange} handleClearFilters={handleClearFilters}/>
-            
-            {/* Show card view on mobile if provided, otherwise show table */}
-            {isMobile && mobileCardView ? (
+            {hideFilters ? null : (
+              <FiltersAndSorts
+                filters={filtersWithUrlValues}
+                sorts={userSorts}
+                handleChange={handleChange}
+                handleClearFilters={handleClearFilters}
+              />
+            )}
+
+            {loadError ? (
                 <>
-                    {isLoading ? (
-                        <Box sx={{ p: 3, padding: 0 }}>
-                            <LinearProgress />
-                        </Box>
-                    ) : (
-                        React.cloneElement(mobileCardView, { rows })
-                    )}
+                    <Box sx={{ p: 2 }}>
+                        {isLoading ? <LinearProgress sx={{ mb: 1 }} /> : null}
+                        <ErrorState
+                            message="Couldn't load these results."
+                            actionLabel="Try again"
+                            onAction={canRetry ? fetchEntity : undefined}
+                            actionDisabled={isLoading}
+                        />
+                    </Box>
+                    {isMobile && mobileCardView ? React.cloneElement(mobileCardView, { rows: [] }) : null}
+                </>
+            ) : isLoading ? (
+                isMobile && mobileCardView ? (
+                    <Box sx={{ p: 3, padding: 0 }}>
+                        <LinearProgress />
+                    </Box>
+                ) : (
+                    <Box sx={{ overflowX: 'auto' }}>
+                        <LoadingOrEmptyMessage rows={rows} entityFriendlyName={entityFriendlyName} columns={columns} tablePageData={tablePageData} isLoading />
+                    </Box>
+                )
+            ) : rows.length === 0 ? (
+                <>
+                    <EmptyState
+                        message={filtered ? 'No results match these filters.' : 'No results found.'}
+                        actionLabel={filtered ? 'Clear filters' : undefined}
+                        onAction={filtered ? handleClearFilters : undefined}
+                    />
+                    {isMobile && mobileCardView ? React.cloneElement(mobileCardView, { rows: [] }) : null}
+                </>
+            ) : (
+            isMobile && mobileCardView ? (
+                <>
+                    {React.cloneElement(mobileCardView, { rows })}
                 </>
             ) : (
                 <Box sx={{ overflowX: 'auto' }}>
                     <DataTable 
                         columns={columns} 
                         rows={rows}
+                        stickyHeader={stickyHeader}
                         hover={true}
                         onClick={(event, row) => {
                             // Navigate to detail page based on row type
@@ -557,11 +617,10 @@ export function ApiTable({
                             }
                         }}
                     />
-                    <LoadingOrEmptyMessage rows={rows} entityFriendlyName={entityFriendlyName} columns={columns} tablePageData={tablePageData} isLoading={isLoading}/>
                 </Box>
-            )}
+            ))}
             
-            {!hidePagination && (
+            {!hidePagination && !loadError && rows.length > 0 && (
                 <>
                     <Divider/>
                     <TablePagination       

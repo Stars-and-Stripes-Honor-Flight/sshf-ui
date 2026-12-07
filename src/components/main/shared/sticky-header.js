@@ -57,7 +57,7 @@ export function StickyHeader({
           borderColor: 'divider',
           boxShadow: (theme) => theme.shadows[4],
           px: 3,
-          py: 2,
+          py: { xs: 1, sm: 2 },
           ...stickyHeaderBarSurfaceSx(showEnvironmentBanner),
         }}
       >

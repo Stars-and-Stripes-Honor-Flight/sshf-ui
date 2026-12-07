@@ -1,8 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
@@ -52,24 +49,6 @@ function waitlistGroup({ href } = {}) {
   ];
 }
 
-function layoutSources() {
-  const root = path.resolve(__dirname, '..');
-  const files = [];
-  const visit = (dir) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === '__tests__') continue;
-        visit(full);
-      } else if (entry.name.endsWith('.js')) {
-        files.push(full);
-      }
-    }
-  };
-  visit(root);
-  return files.map((file) => ({ file, source: fs.readFileSync(file, 'utf8') }));
-}
-
 describe('single-leaf nav hoisting', () => {
   test('shows the real Waitlist group as one link in the side nav and the phone menu', () => {
     const items = visibleItems();
@@ -99,18 +78,25 @@ describe('single-leaf nav hoisting', () => {
     expect(screen.getAllByText('Waitlist')).toHaveLength(2);
   });
 
-  test('side nav and mobile nav share one hoistSingleLeafGroup helper', () => {
-    const sources = layoutSources();
-    const owners = sources.filter(({ source }) => source.includes('function hoistSingleLeafGroup'));
+  test('the live nav does not show a group heading plus a child for the primary links', () => {
+    process.env.NEXT_PUBLIC_FEATURE_ADHOC_QUERY = 'true';
+    render(<SideNav items={visibleItems()} />);
+    const nav = screen.getByRole('navigation');
 
-    expect(owners.map(({ file }) => path.basename(file))).toEqual(['hoist-single-leaf.js']);
+    for (const label of [
+      'Veterans & Guardians',
+      'Flights',
+      'Waitlist',
+      'Application Review',
+      'Activity Log',
+      'Reports',
+      'Ad-hoc Query',
+    ]) {
+      expect(within(nav).getAllByText(label)).toHaveLength(1);
+      expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
+    }
 
-    const side = fs.readFileSync(path.join(__dirname, '../vertical/side-nav.js'), 'utf8');
-    const mobile = fs.readFileSync(path.join(__dirname, '../mobile-nav.js'), 'utf8');
-    const importedBy = (source) =>
-      source.match(/import\s*\{[^}]*\bhoistSingleLeafGroup\b[^}]*\}\s*from\s*['"]([^'"]+)['"]/);
-
-    expect(importedBy(side)?.[1]).toBe(importedBy(mobile)?.[1]);
-    expect(importedBy(side)?.[1]).toMatch(/hoist-single-leaf/);
+    expect(within(nav).queryByText('General')).not.toBeInTheDocument();
+    expect(within(nav).queryByText('Settings')).not.toBeInTheDocument();
   });
 });

@@ -18,9 +18,9 @@ export function ListPageLayout({ title, description, children, headerActions = n
     <Box sx={listPageContentSx}>
       <Stack spacing={4}>
         <Stack
-          direction="row"
-          spacing={3}
-          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between' }}
         >
           <div>
             <Typography variant="h4">{title}</Typography>
@@ -30,7 +30,20 @@ export function ListPageLayout({ title, description, children, headerActions = n
               </Typography>
             ) : null}
           </div>
-          {headerActions}
+          {headerActions ? (
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 2,
+                justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+              }}
+            >
+              {headerActions}
+            </Stack>
+          ) : null}
         </Stack>
         {children}
       </Stack>

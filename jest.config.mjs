@@ -21,8 +21,9 @@ const config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  // The flight-packet DOM render helper lives next to its tests. It is not a suite.
-  testPathIgnorePatterns: ['flight-packet-dom-render\\.js'],
+  // DOM render and grid-size helpers live next to their tests. They are not suites.
+  testPathIgnorePatterns: ['flight-packet-dom-render\\.js', 'grid-size\\.js', 'dashboard-fixture\\.js'],
+  setupFilesAfterEnv: ['<rootDir>/src/test/jest-setup.js'],
 };
 
 export default createJestConfig(config);

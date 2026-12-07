@@ -31,6 +31,7 @@ export function FormSectionHeader({ icon: Icon, title }) {
         )}
         <Typography 
           variant="h6"
+          tabIndex={-1}
           sx={{ fontWeight: 'bold' }}
         >
           {title}

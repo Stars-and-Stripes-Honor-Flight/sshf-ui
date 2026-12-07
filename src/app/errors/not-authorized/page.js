@@ -1,13 +1,12 @@
 import * as React from 'react';
-import RouterLink from 'next/link';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
+import { RouterButton } from '@/components/core/router-link';
 
 export const metadata = { title: `Not authorized | Errors | ${config.site.name}` };
 
@@ -35,15 +34,15 @@ export default function Page() {
             />
           </Box>
           <Stack spacing={1} sx={{ textAlign: 'center' }}>
-            <Typography variant="h4">401: Authorization required</Typography>
+            <Typography variant="h4">401: Access required</Typography>
             <Typography color="text.secondary">
-              You either tried some shady route or you came here by mistake. Whichever it is, try using the navigation.
+              This page requires an authorized SSHF account. Sign in or return to Search.
             </Typography>
           </Stack>
           <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-            <Button component={RouterLink} href={paths.home} variant="contained">
-              Back to home
-            </Button>
+            <RouterButton href={paths.main.search.list} variant="contained">
+              Back to Search
+            </RouterButton>
           </Box>
         </Stack>
       </Container>

@@ -780,8 +780,8 @@
             "type": "object",
             "properties": {
               "received": {
-                "type": "string",
-                "description": "Date mail call was received. Changes are recorded in call.history.",
+                "type": "boolean",
+                "description": "Whether mail call was received. Changes are recorded in call.history.",
                 "x-historyTracked": {
                   "historyArray": "call.history",
                   "displayName": "mail call received"
@@ -2300,7 +2300,7 @@
           },
           "stats": {
             "type": "object",
-            "description": "Statistics for the flight",
+            "description": "Combined person counts (buses, tours, flight) and the same keys split\nby category in byType. Each byType value sums to the matching total.\n",
             "properties": {
               "buses": {
                 "type": "object",
@@ -2368,6 +2368,81 @@
                   },
                   "None": {
                     "type": "integer"
+                  }
+                }
+              },
+              "byType": {
+                "type": "object",
+                "description": "Category counts for the same keys as buses, tours, and flight.\nEvery key is present. Each count object always includes Veteran,\nGuardian, Crew, and Other, using 0 when that category is empty.\nThose four counts sum to the combined total for that key.\nVeteran is type Veteran. Guardian is type Guardian whose\ncrew.crew_position is missing or an empty string. Crew is type\nGuardian whose crew.crew_position is a non-empty string, including\na legacy value outside the crew-position list. Whitespace is not\ntrimmed. Other is any other type. A person id counts once within\na bus, and the first row supplies the category. The same id on\ntwo buses counts on each bus. flight omits nofly people; buses\nand tours still include them. Guardian crew comes from the person\ndocument (flight_pairings is loaded with include_docs). The view\nvalue does not emit crew.\n",
+                "properties": {
+                  "buses": {
+                    "type": "object",
+                    "description": "Category counts per bus. Keys match stats.buses.",
+                    "properties": {
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha1": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha2": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha3": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha4": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Alpha5": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo1": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo2": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo3": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo4": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo5": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
+                  },
+                  "tours": {
+                    "type": "object",
+                    "description": "Category counts per tour. Alpha is Alpha1 through Alpha5,\nBravo is Bravo1 through Bravo5, and None is the None bus.\n",
+                    "properties": {
+                      "Alpha": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
+                  },
+                  "flight": {
+                    "type": "object",
+                    "description": "Category counts per tour for people who are not nofly.\nKeys match stats.flight.\n",
+                    "properties": {
+                      "Alpha": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "Bravo": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      },
+                      "None": {
+                        "$ref": "#/components/schemas/FlightDetailTypeCounts"
+                      }
+                    }
                   }
                 }
               }
@@ -2602,6 +2677,39 @@
                 "description": "Push-to-talk username"
               }
             }
+          }
+        }
+      },
+      "FlightDetailTypeCounts": {
+        "type": "object",
+        "description": "Person counts for one bus, tour, or flight key. All four keys are always\npresent and sum to the matching combined total.\n",
+        "additionalProperties": false,
+        "required": [
+          "Veteran",
+          "Guardian",
+          "Crew",
+          "Other"
+        ],
+        "properties": {
+          "Veteran": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Veteran"
+          },
+          "Guardian": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Guardian and whose crew.crew_position is missing\nor an empty string\n"
+          },
+          "Crew": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is Guardian and whose crew.crew_position is a\nnon-empty string\n"
+          },
+          "Other": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "People whose type is neither Veteran nor Guardian"
           }
         }
       },
@@ -3894,6 +4002,401 @@
           "warnings",
           "sections"
         ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "required": [
+          "generated_at",
+          "waitlist",
+          "flights"
+        ],
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time this payload was built on the API instance"
+          },
+          "waitlist": {
+            "type": "object",
+            "required": [
+              "veterans"
+            ],
+            "properties": {
+              "veterans": {
+                "type": "object",
+                "description": "Veteran waitlist counts keyed by stored vet_type",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "flights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "flight_date",
+                "capacity",
+                "available_seats",
+                "veterans",
+                "guardians",
+                "crew"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Flight document ID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Flight name"
+                },
+                "flight_date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Flight date in YYYY-MM-DD format"
+                },
+                "capacity": {
+                  "type": "integer",
+                  "description": "Flight capacity"
+                },
+                "available_seats": {
+                  "type": "integer",
+                  "description": "Capacity minus assigned veterans, guardians, and crew"
+                },
+                "veterans": {
+                  "type": "object",
+                  "required": [
+                    "assigned",
+                    "confirmed",
+                    "seated",
+                    "mail_received"
+                  ],
+                  "properties": {
+                    "assigned": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "confirmed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "seated": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "mail_received": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "guardians": {
+                  "type": "object",
+                  "required": [
+                    "assigned",
+                    "confirmed",
+                    "seated",
+                    "training_complete"
+                  ],
+                  "properties": {
+                    "assigned": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "confirmed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "seated": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "training_complete": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "crew": {
+                  "type": "object",
+                  "required": [
+                    "assigned",
+                    "confirmed",
+                    "seated",
+                    "training_complete"
+                  ],
+                  "properties": {
+                    "assigned": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "confirmed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "seated": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "training_complete": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SearchCatalog": {
+        "type": "object",
+        "required": [
+          "version",
+          "operatorsByType",
+          "fields"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "SHA-256 hash of the catalog payload for drift detection"
+          },
+          "operatorsByType": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "label",
+                "group",
+                "type",
+                "recordTypes",
+                "operators"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "enum",
+                    "boolean"
+                  ]
+                },
+                "recordTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "Veteran",
+                      "Guardian"
+                    ]
+                  }
+                },
+                "operators": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "long": {
+                  "type": "boolean"
+                },
+                "caseSensitive": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "optionsByRecordType": {
+                  "type": "object",
+                  "nullable": true,
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "StructuredSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "types": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "Veteran",
+                "Guardian"
+              ]
+            },
+            "description": "Record types to search (defaults to both)"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Free-text tokens (name, email, phone) ANDed together"
+          },
+          "conditions": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "op"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "equals",
+                    "starts_with",
+                    "contains",
+                    "wildcard",
+                    "before",
+                    "after",
+                    "between",
+                    "is",
+                    "is_not",
+                    "is_empty",
+                    "is_not_empty"
+                  ]
+                },
+                "value": {}
+              }
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "bookmark": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Pagination bookmark from a previous structured search response"
+          }
+        }
+      },
+      "StructuredSearchResults": {
+        "type": "object",
+        "required": [
+          "rows",
+          "bookmark",
+          "selector",
+          "catalogVersion"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nickname": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "appdate": {
+                  "type": "string"
+                },
+                "flight": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "bus": {
+                  "type": "string"
+                },
+                "pairing": {
+                  "type": "string"
+                },
+                "pairingId": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bookmark": {
+            "type": "string",
+            "nullable": true
+          },
+          "selector": {
+            "type": "object"
+          },
+          "catalogVersion": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -3907,6 +4410,69 @@
     }
   ],
   "paths": {
+    "/dashboard": {
+      "get": {
+        "summary": "Home page dashboard aggregates",
+        "description": "Returns waitlist veteran counts by stored vet_type and readiness\nsummaries for every flight that is not marked completed. Waitlist\ncounts use the existing waitlist_veterans view with include_docs.\nPer-flight people counts use flight_pairings with include_docs.\nConfirmed and seated read non-empty strings on the person document.\nMail received and training complete read boolean true only.\nResponses are cached in process for 60 seconds per Cloud Run instance.\n",
+        "tags": [
+          "Dashboard"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "records:read",
+        "responses": {
+          "200": {
+            "description": "Dashboard payload retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database session error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/docs": {
       "post": {
         "summary": "Create an allowlisted logistics document",
@@ -4814,7 +5380,7 @@
     "/flights/{id}/detail": {
       "get": {
         "summary": "Retrieve flight detail data with seat and bus assignments",
-        "description": "Retrieves detailed seat and bus assignment data for a specified flight including:\n- Flight metadata (name, capacity, date)\n- Statistics:\n  - Bus counts (None, Alpha1-5, Bravo1-5)\n  - Tour counts (Alpha, Bravo, None)\n  - Flight counts (excludes nofly entries)\n- List of veteran-guardian pairs with seat/bus assignments\n- Per-person call-center fields such as fm_number and assigned_to when present\n- Per-person form fields used by gt-checkin, medical, and other flight forms\n- Guardian training as the training type only. A trailing medical-level\n  suffix (` [A]` through ` [D]`) from the flight_pairings view is removed\n  here. medical_level remains a separate field. The Couch view is unchanged.\n\nEach pair includes mismatch flags:\n- busMismatch: true if people in the pair have different bus assignments\n- missingPairedPerson: true if a paired person is not on this flight\n\nGuardians paired with multiple veterans are deduplicated within each pair.\n",
+        "description": "Retrieves detailed seat and bus assignment data for a specified flight including:\n- Flight metadata (name, capacity, date)\n- Statistics:\n  - Bus counts (None, Alpha1-5, Bravo1-5)\n  - Tour counts (Alpha, Bravo, None)\n  - Flight counts (excludes nofly entries)\n  - byType: the same bus, tour, and flight keys with Veteran, Guardian,\n    Crew, and Other counts per key (each group sums to the matching total)\n- List of veteran-guardian pairs with seat/bus assignments\n- Per-person call-center fields such as fm_number and assigned_to when present\n- Per-person form fields used by gt-checkin, medical, and other flight forms\n- Guardian training as the training type only. A trailing medical-level\n  suffix (` [A]` through ` [D]`) from the flight_pairings view is removed\n  here. medical_level remains a separate field. The Couch view is unchanged.\n\nEach pair includes mismatch flags:\n- busMismatch: true if people in the pair have different bus assignments\n- missingPairedPerson: true if a paired person is not on this flight\n\nGuardians paired with multiple veterans are deduplicated within each pair.\n",
         "tags": [
           "Flight Detail"
         ],
@@ -7523,6 +8089,130 @@
           },
           "503": {
             "description": "Database session unavailable"
+          }
+        }
+      }
+    },
+    "/search/catalog": {
+      "get": {
+        "summary": "Field catalog for structured search",
+        "description": "Returns the searchable field catalog for Veteran and Guardian records,\nincluding operators, enum values, and a version hash for drift detection.\nThis endpoint does not access the database.\n",
+        "tags": [
+          "Search"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "records:read",
+        "responses": {
+          "200": {
+            "description": "Search catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient permissions"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/search/structured": {
+      "post": {
+        "summary": "Structured Mango search for veterans and guardians",
+        "description": "Compiles typed conditions and optional free text into a read-only Mango\n_find query. Results are shaped like GET /search rows with id, nickname,\nand a color bus label.\n",
+        "tags": [
+          "Search"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "records:read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuredSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructuredSearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient permissions"
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database session error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

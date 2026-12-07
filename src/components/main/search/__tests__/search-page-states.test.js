@@ -1,0 +1,200 @@
+import React from 'react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockSearchParamsGet = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useSearchParams: () => ({
+    get: mockSearchParamsGet,
+    toString: () => '',
+  }),
+}));
+
+jest.mock('@/lib/api', () => ({
+  api: {
+    search: jest.fn(),
+  },
+}));
+
+jest.mock('@/lib/flights', () => ({
+  getFlights: () => [],
+  formatFlightNameForDisplay: (name) => name,
+  ensureFlightPrefix: (name) => name,
+}));
+
+jest.mock('@/components/core/toaster', () => ({
+  toast: {
+    success: jest.fn(),
+    error: jest.fn(),
+    warning: jest.fn(),
+  },
+}));
+
+import { api } from '@/lib/api';
+import { toast } from '@/components/core/toaster';
+import { SearchPageView } from '@/components/main/search/search-page-view';
+import { renderWithUser } from '@/test/render-with-user';
+
+function stubMatchMedia(matches) {
+  window.matchMedia = jest.fn().mockImplementation((query) => ({
+    matches,
+    media: query,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  }));
+}
+
+function failure(status) {
+  const error = new Error('ECONNREFUSED 10.0.0.8');
+  if (status) {
+    error.status = status;
+  }
+  return error;
+}
+
+const quinnResult = {
+  rows: [
+    {
+      id: 'person-quinn',
+      value: {
+        id: 'person-quinn',
+        name: 'Casey',
+        lastname: 'Quinn',
+        type: 'Veteran',
+        phone: '555-0100',
+        flight: 'None',
+        status: 'Active',
+        pairing: 'None',
+        appdate: '2024-03-01',
+      },
+    },
+  ],
+  total_rows: 1,
+};
+
+describe('Search page error and empty states (#336)', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    mockReplace.mockClear();
+    mockSearchParamsGet.mockImplementation(() => null);
+    api.search.mockReset();
+    toast.error.mockClear();
+    stubMatchMedia(false);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    console.error.mockRestore();
+  });
+
+  test.each([
+    ['desktop', false],
+    ['phone', true],
+  ])('keeps a load failure visible as an inline alert on %s', async (_label, matches) => {
+    stubMatchMedia(matches);
+    api.search.mockRejectedValue(failure(500));
+
+    renderWithUser(<SearchPageView />);
+
+    const alert = await screen.findByRole('alert', { name: /couldn.?t load/i });
+    expect(alert).toHaveClass('MuiAlert-colorError');
+    expect(alert).not.toHaveAttribute('aria-label');
+    expect(alert).toHaveAttribute('aria-labelledby');
+    expect(within(alert).queryByText(/ECONNREFUSED/)).not.toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test('retries and clears the alert when the next search succeeds', async () => {
+    const user = userEvent.setup();
+    api.search.mockRejectedValueOnce(failure(500)).mockResolvedValueOnce(quinnResult);
+
+    renderWithUser(<SearchPageView />);
+
+    const alert = await screen.findByRole('alert', { name: /couldn.?t load/i });
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('link', { name: /Casey/i })).toBeInTheDocument();
+    expect(api.search).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test.each([403, 404])('does not offer Try again for a %s response', async (status) => {
+    api.search.mockRejectedValue(failure(status));
+    renderWithUser(<SearchPageView />);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['desktop', false],
+    ['phone', true],
+  ])('offers Clear filters inside the empty state on %s when a last name matches nobody', async (_label, matches) => {
+    stubMatchMedia(matches);
+    const user = userEvent.setup();
+    mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
+    api.search.mockResolvedValue({ rows: [], total_rows: 0 });
+
+    renderWithUser(<SearchPageView />);
+
+    const empty = await screen.findByRole('status', { name: /No .* match these filters/i });
+    expect(empty).not.toHaveAttribute('aria-label');
+    expect(empty).toHaveAttribute('aria-labelledby');
+    await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    expect(mockPush.mock.calls.at(-1)[0]).not.toContain('lastName');
+  });
+
+  test('shows an unfiltered empty state with no Clear filters', async () => {
+    api.search.mockResolvedValue({ rows: [], total_rows: 0 });
+    renderWithUser(<SearchPageView />);
+
+    const empty = await screen.findByRole('status', { name: /no results/i });
+    expect(empty).not.toHaveTextContent(/match these filters/i);
+    expect(within(empty).queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  test('treats the default Active status as unfiltered', async () => {
+    mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Active' : null));
+    api.search.mockResolvedValue({ rows: [], total_rows: 0 });
+    renderWithUser(<SearchPageView />);
+
+    const empty = await screen.findByRole('status', { name: /no results/i });
+    expect(empty).not.toHaveTextContent(/match these filters/i);
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  test('keeps the empty state hidden while search is loading', async () => {
+    let resolveSearch;
+    api.search.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+    );
+    renderWithUser(<SearchPageView />);
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    resolveSearch({ rows: [], total_rows: 0 });
+
+    expect(await screen.findByRole('status', { name: /no results/i })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+});

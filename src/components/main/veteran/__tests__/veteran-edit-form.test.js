@@ -262,6 +262,19 @@ describe('VeteranEditForm - Update Functionality', () => {
     });
   });
 
+  test('matches the mobility level color in the veteran header without an icon', () => {
+    const veteran = {
+      ...mockVeteran,
+      medical: { ...mockVeteran.medical, level: '3.5' },
+    };
+
+    render(<VeteranEditForm veteran={veteran} />);
+
+    const levelChip = screen.getByText('Medical Level: 3.5').closest('.MuiChip-root');
+    expect(levelChip).toHaveClass('MuiChip-colorError');
+    expect(levelChip.querySelector('svg')).not.toBeInTheDocument();
+  });
+
   test('includes all required fields in API call', async () => {
     const user = userEvent.setup();
     render(<VeteranEditForm veteran={mockVeteran} />);

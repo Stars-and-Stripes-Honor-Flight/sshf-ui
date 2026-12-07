@@ -12,6 +12,7 @@ export function AddressFields({
   showPhoneEve = false,
   showPhoneMbl = true,
   showEmail = true,
+  disabled = false,
 }) {
   return (
     <>
@@ -21,7 +22,8 @@ export function AddressFields({
         label="Street Address"
         error={errors[prefix]?.street}
         required
-        gridProps={{ xs: 12 }}
+        disabled={disabled}
+        gridProps={{ size: { xs: 12, md: 12 } }}
       />
       <FormTextField
         control={control}
@@ -29,24 +31,27 @@ export function AddressFields({
         label="City"
         error={errors[prefix]?.city}
         required
-        gridProps={{ xs: 12, md: 6 }}
+        disabled={disabled}
+        gridProps={{ size: { xs: 12, md: 6 } }}
       />
-      {showCounty && (
+      {showCounty ? (
         <FormTextField
           control={control}
           name={`${prefix}.county`}
           label="County"
           error={errors[prefix]?.county}
-          gridProps={{ xs: 12, md: 6 }}
+          disabled={disabled}
+          gridProps={{ size: { xs: 12, md: 6 } }}
         />
-      )}
+      ) : null}
       <FormTextField
         control={control}
         name={`${prefix}.state`}
         label="State"
         error={errors[prefix]?.state}
         required
-        gridProps={{ xs: 12, md: showCounty ? 6 : 3 }}
+        disabled={disabled}
+        gridProps={{ size: { xs: 12, md: 3 } }}
       />
       <FormTextField
         control={control}
@@ -54,7 +59,14 @@ export function AddressFields({
         label="ZIP Code"
         error={errors[prefix]?.zip}
         required
-        gridProps={{ xs: 12, md: showCounty ? 6 : 3 }}
+        rules={{
+          pattern: {
+            value: /^\d{5}(-\d{4})?$/,
+            message: 'Enter a valid ZIP Code.',
+          },
+        }}
+        disabled={disabled}
+        gridProps={{ size: { xs: 12, md: 3 } }}
       />
       <FormTextField
         control={control}
@@ -63,38 +75,42 @@ export function AddressFields({
         error={errors[prefix]?.phone_day}
         required
         phone
-        gridProps={{ xs: 12, md: showPhoneEve || showPhoneMbl ? 4 : 6 }}
+        disabled={disabled}
+        gridProps={{ size: { xs: 12, md: showPhoneEve || showPhoneMbl ? 4 : 6 } }}
       />
-      {showPhoneEve && (
+      {showPhoneEve ? (
         <FormTextField
           control={control}
           name={`${prefix}.phone_eve`}
           label="Evening Phone"
           error={errors[prefix]?.phone_eve}
           phone
-          gridProps={{ xs: 12, md: 4 }}
+          disabled={disabled}
+          gridProps={{ size: { xs: 12, md: 4 } }}
         />
-      )}
-      {showPhoneMbl && (
+      ) : null}
+      {showPhoneMbl ? (
         <FormTextField
           control={control}
           name={`${prefix}.phone_mbl`}
           label="Mobile Phone"
           error={errors[prefix]?.phone_mbl}
           phone
-          gridProps={{ xs: 12, md: showPhoneEve ? 4 : 6 }}
+          disabled={disabled}
+          gridProps={{ size: { xs: 12, md: showPhoneEve ? 4 : 6 } }}
         />
-      )}
-      {showEmail && (
+      ) : null}
+      {showEmail ? (
         <FormTextField
           control={control}
           name={`${prefix}.email`}
           label="Email"
           error={errors[prefix]?.email}
           type="email"
-          gridProps={{ xs: 12, md: 6 }}
+          disabled={disabled}
+          gridProps={{ size: { xs: 12, md: 6 } }}
         />
-      )}
+      ) : null}
     </>
   );
 }

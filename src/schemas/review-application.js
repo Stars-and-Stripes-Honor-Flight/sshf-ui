@@ -78,6 +78,21 @@ export const reviewApplicationFormSchema = z.object({
     .optional(),
 });
 
+/** Map empty selects to undefined so optional enums pass zod validation. */
+export function normalizeReviewFormValuesForValidation(values) {
+  return {
+    ...values,
+    gender: values.gender === '' ? undefined : values.gender,
+    vet_type: values.vet_type === '' ? undefined : values.vet_type,
+    shirt: values.shirt
+      ? {
+          ...values.shirt,
+          size: values.shirt.size === '' ? undefined : values.shirt.size,
+        }
+      : values.shirt,
+  };
+}
+
 export function applicationToFormDefaults(application) {
   return {
     _id: application._id,
@@ -106,9 +121,9 @@ export function applicationToFormDefaults(application) {
       email: application.address?.email || '',
     },
     birth_date: application.birth_date || '',
-    gender: application.gender || 'M',
+    gender: application.gender ?? '',
     shirt: {
-      size: application.shirt?.size || 'None',
+      size: application.shirt?.size ?? '',
     },
     emerg_contact: {
       name: application.emerg_contact?.name || '',
@@ -117,7 +132,7 @@ export function applicationToFormDefaults(application) {
         email: application.emerg_contact?.address?.email || '',
       },
     },
-    vet_type: application.vet_type || 'WWII',
+    vet_type: application.vet_type ?? '',
     service: {
       branch: application.service?.branch ?? '',
       dates: application.service?.dates || '',

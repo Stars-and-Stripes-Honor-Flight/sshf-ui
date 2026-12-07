@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Divider from '@mui/material/Divider';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
@@ -12,16 +15,48 @@ import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { Medal, Airplane, FirstAid, Headset } from '@phosphor-icons/react';
+import {
+  Airplane,
+  FirstAid,
+  Headset,
+  Medal,
+} from '@phosphor-icons/react';
+import { alpha } from '@mui/material/styles';
 import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
 import { HistoryButton } from '@/components/main/shared/history-button';
 import { PersonalInformationCard } from '@/components/main/shared/personal-information-card';
 import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { FormTextField } from '@/components/main/shared/form-text-field';
 import { FormCheckboxField } from '@/components/main/shared/form-checkbox-field';
+import { MOBILITY_LEVELS } from '@/constants/mobility-levels';
 import { howHeardAboutOptions } from '@/schemas/call';
 import { FlightGroupField } from './flight-group-field';
+
+const branchOptions = [
+  { value: '', label: 'Select a branch' },
+  { value: 'Army', label: 'Army' },
+  { value: 'Air Force', label: 'Air Force' },
+  { value: 'Navy', label: 'Navy' },
+  { value: 'Marines', label: 'Marines' },
+  { value: 'Coast Guard', label: 'Coast Guard' },
+];
+
+const warEraOptions = [
+  { value: '', label: 'Select war era' },
+  { value: 'WWII', label: 'WWII' },
+  { value: 'Korea', label: 'Korea' },
+  { value: 'Vietnam', label: 'Vietnam' },
+  { value: 'Cold War', label: 'Cold War' },
+  { value: 'Gulf War', label: 'Gulf War' },
+  { value: 'Afghanistan', label: 'Afghanistan' },
+  { value: 'Iraq', label: 'Iraq' },
+  { value: 'Other', label: 'Other' },
+];
 
 const shirtSizeOptions = [
   { value: '', label: 'Select size' },
@@ -35,15 +70,208 @@ const shirtSizeOptions = [
   { value: '5XL', label: '5X-Large' }
 ];
 
+function MobilityLevelSelector({ control, name, label, error, disabled = false, compact = false }) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
+          <Typography component="span" variant="body2" sx={{ mb: 0.75, fontWeight: 600 }}>
+            {label}
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            value={field.value || ''}
+            onChange={(_event, nextValue) => {
+              if (nextValue !== null) field.onChange(nextValue);
+            }}
+            onBlur={field.onBlur}
+            onKeyDown={(event) => {
+              const currentButton = event.target.closest('button');
+              if (!currentButton) return;
+
+              const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+              const currentIndex = buttons.indexOf(currentButton);
+              if (currentIndex < 0) return;
+
+              let nextIndex;
+              if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                nextIndex = (currentIndex + 1) % buttons.length;
+              } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+              } else if (event.key === 'Home') {
+                nextIndex = 0;
+              } else if (event.key === 'End') {
+                nextIndex = buttons.length - 1;
+              } else {
+                return;
+              }
+
+              event.preventDefault();
+              buttons[nextIndex].focus();
+              buttons[nextIndex].click();
+            }}
+            aria-label={label}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+              '& .MuiToggleButtonGroup-grouped': {
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: '0 !important',
+                ml: '-1px',
+                '&:first-of-type': { ml: 0, borderRadius: '4px 0 0 4px !important' },
+                '&:last-of-type': { borderRadius: '0 4px 4px 0 !important' },
+              },
+            }}
+          >
+            {MOBILITY_LEVELS.map((option) => {
+              return (
+                <MobilityOptionButton
+                  key={option.value || 'unset'}
+                  value={option.value}
+                  option={option}
+                  label={label}
+                  compact={compact}
+                />
+              );
+            })}
+          </ToggleButtonGroup>
+          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
+        </FormControl>
+      )}
+    />
+  );
+}
+
+function MobilityOptionButton({ option, label, compact, ...buttonProps }) {
+  const Icon = option.icon;
+  const valueLabel = option.value || 'Not set';
+  const accentColor = option.accent === 'neutral' ? 'divider' : `${option.accent}.main`;
+  const accentTextColor = (theme) => option.accent === 'neutral'
+    ? theme.palette.text.primary
+    : theme.palette.mode === 'dark'
+      ? theme.palette[option.accent].light
+      : theme.palette[option.accent].dark;
+
+  return (
+    <Tooltip
+      title={
+        <Stack spacing={0.25}>
+          <Typography variant="caption" sx={{ fontWeight: 700 }}>
+            {`${option.value || 'Not set'} · ${option.label}`}
+          </Typography>
+          <Typography variant="caption">{option.meaning}</Typography>
+        </Stack>
+      }
+      arrow
+      describeChild
+      placement="top"
+      slotProps={{ tooltip: { sx: { maxWidth: 280, textAlign: 'left' } } }}
+    >
+      <ToggleButton
+        {...buttonProps}
+        aria-label={`${label} ${valueLabel}: ${option.label}. ${option.meaning}`}
+        sx={{
+          minWidth: 0,
+          minHeight: compact ? 44 : 52,
+          px: 0.5,
+          py: 0.75,
+          flexDirection: 'column',
+          gap: 0.25,
+          '&.Mui-selected': {
+            bgcolor: (theme) => option.accent === 'neutral'
+              ? theme.palette.action.selected
+              : alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.25 : 0.12),
+            borderColor: accentColor,
+            color: accentTextColor,
+            '&:hover': {
+              bgcolor: (theme) => option.accent === 'neutral'
+                ? theme.palette.action.selected
+                : alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.25 : 0.12),
+            },
+          },
+        }}
+      >
+        {Icon ? <Icon aria-hidden="true" size={compact ? 14 : 16} weight="bold" /> : null}
+        <Typography component="span" variant="subtitle2" sx={{ lineHeight: 1.1 }}>
+          {option.value || '—'}
+        </Typography>
+      </ToggleButton>
+    </Tooltip>
+  );
+}
+
+function MobilityLevelSummary({ value }) {
+  const option = MOBILITY_LEVELS.find((level) => level.value === value) || MOBILITY_LEVELS[0];
+  const Icon = option.icon;
+
+  if (!value) {
+    return (
+      <Box
+        role="status"
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.25, borderRadius: 1, bgcolor: 'action.hover' }}
+      >
+        <Typography variant="body2">No mobility level recorded yet.</Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      role="status"
+      aria-live="polite"
+      sx={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1,
+        p: 1.25,
+        borderRadius: 1,
+        bgcolor: (theme) => alpha(theme.palette[option.accent].main, theme.palette.mode === 'dark' ? 0.2 : 0.1),
+        color: (theme) => theme.palette.mode === 'dark'
+          ? theme.palette[option.accent].light
+          : theme.palette[option.accent].dark,
+      }}
+    >
+      {Icon ? <Icon aria-hidden="true" size={20} weight="bold" /> : null}
+      <Typography variant="body2">
+        <Box component="strong">{`Level ${option.value} · ${option.label}. `}</Box>
+        {option.meaning}
+      </Typography>
+    </Box>
+  );
+}
+
+function MobilityLevelDifference({ level, altLevel }) {
+  if (!level || !altLevel || level === altLevel) return null;
+
+  const difference = Math.abs(Number(level) - Number(altLevel));
+  const formattedDifference = Number.isInteger(difference) ? difference : difference.toFixed(1);
+
+  return (
+    <Typography variant="caption" color="warning.dark" role="status">
+      {`Differs from Mobility Level by ${formattedDifference} — review before pairing.`}
+    </Typography>
+  );
+}
+
 export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, flightOptions, disabled = false }) {
+  const medicalLevel = useWatch({ control, name: 'medical.level' });
+  const thirdPartyLevel = useWatch({ control, name: 'medical.alt_level' });
+
   return (
     <Stack spacing={3}>
       <Typography 
         variant="h5" 
+        id="essential-section"
+        tabIndex={-1}
         sx={{ 
           fontWeight: 'bold',
           color: 'primary.main',
-          px: 2 
+          px: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Essential Information
@@ -58,234 +286,210 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
       />
 
       {/* Service Information Card */}
-      <Card elevation={2}>
+      <Card variant="outlined">
         <CardContent>
-          <FormSectionHeader 
-            icon={Medal} 
-            title="Service Information" 
-          />
-          <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
-              <Controller
-                control={control}
-                name="service.branch"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.service?.branch)} fullWidth disabled={disabled}>
-                    <InputLabel required>Branch</InputLabel>
-                    <Select {...field}>
-                      <Option value="">Select a branch</Option>
-                      <Option value="Army">Army</Option>
-                      <Option value="Air Force">Air Force</Option>
-                      <Option value="Navy">Navy</Option>
-                      <Option value="Marines">Marines</Option>
-                      <Option value="Coast Guard">Coast Guard</Option>
-                    </Select>
-                    {errors.service?.branch ? <FormHelperText>{errors.service.branch.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
+          <FormSectionHeader icon={Medal} title="Service Information" />
+          <Grid container spacing={2}>
+            <FormSelectField
+              control={control}
+              name="service.branch"
+              label="Branch"
+              error={errors.service?.branch}
+              required
+              disabled={disabled}
+              options={branchOptions}
+              gridProps={{ size: { xs: 12, md: 3 } }}
+            />
+            <FormTextField
+              control={control}
+              name="service.rank"
+              label="Rank"
+              error={errors.service?.rank}
+              required
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 5 } }}
+            />
+            <FormTextField
+              control={control}
+              name="service.dates"
+              label="Service Dates"
+              error={errors.service?.dates}
+              required
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 5 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="vet_type"
+              label="War Era"
+              error={errors.vet_type}
+              required
+              disabled={disabled}
+              options={warEraOptions}
+              gridProps={{ size: { xs: 12, md: 3 } }}
+            />
+            <Grid size={12}>
+              <Divider />
             </Grid>
-            <Grid xs={12} md={6}>
-              <Controller
-                control={control}
-                name="service.rank"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.service?.rank)} fullWidth disabled={disabled}>
-                    <InputLabel required>Rank</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.service?.rank ? <FormHelperText>{errors.service.rank.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <Controller
-                control={control}
-                name="service.dates"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.service?.dates)} fullWidth disabled={disabled}>
-                    <InputLabel required>Service Dates</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.service?.dates ? <FormHelperText>{errors.service.dates.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <Controller
-                control={control}
-                name="vet_type"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.vet_type)} fullWidth disabled={disabled}>
-                    <InputLabel required>War Era</InputLabel>
-                    <Select {...field}>
-                      <Option value="">Select war era</Option>
-                      <Option value="WWII">WWII</Option>
-                      <Option value="Korea">Korea</Option>
-                      <Option value="Vietnam">Vietnam</Option>
-                      <Option value="Cold War">Cold War</Option>
-                      <Option value="Gulf War">Gulf War</Option>
-                      <Option value="Afghanistan">Afghanistan</Option>
-                      <Option value="Iraq">Iraq</Option>
-                      <Option value="Other">Other</Option>
-                    </Select>
-                    {errors.vet_type ? <FormHelperText>{errors.vet_type.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="service.activity"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.service?.activity)} fullWidth disabled={disabled}>
-                    <InputLabel>Activities During Military Service</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.service?.activity ? <FormHelperText>{errors.service.activity.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="service.activity"
+              label="Activities During Military Service"
+              error={errors.service?.activity}
+              multiline
+              rows={3}
+              disabled={disabled}
+              placeholder="Add activities during military service…"
+              gridProps={{ size: { xs: 12, md: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
 
       {/* Medical Information Card */}
-      <Card id="medical-section" elevation={2}>
+      <Card id="medical-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
-          <FormSectionHeader 
-            icon={FirstAid} 
-            title="Medical Information" 
-          />
-          <Grid container spacing={3}>
-            <Grid xs={12} md={4}>
-              <Controller
-                control={control}
-                name="medical.level"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.level)} fullWidth disabled={disabled}>
-                    <InputLabel>Medical Level</InputLabel>
-                    <OutlinedInput {...field} inputProps={{ maxLength: 3 }} />
-                    {errors.medical?.level ? <FormHelperText>{errors.medical.level.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={4}>
-              <Controller
-                control={control}
-                name="medical.alt_level"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.alt_level)} fullWidth disabled={disabled}>
-                    <InputLabel>3rd-Party Level</InputLabel>
-                    <OutlinedInput {...field} inputProps={{ maxLength: 3 }} />
-                    {errors.medical?.alt_level ? <FormHelperText>{errors.medical.alt_level.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12} md={4}>
-              <Controller
-                control={control}
-                name="medical.food_restriction"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.food_restriction)} fullWidth disabled={disabled}>
-                    <InputLabel>Food Restriction</InputLabel>
-                    <Select {...field}>
-                      <Option value="None">None</Option>
-                      <Option value="Gluten Free">Gluten Free</Option>
-                      <Option value="Vegetarian">Vegetarian</Option>
-                      <Option value="Vegan">Vegan</Option>
-                    </Select>
-                    {errors.medical?.food_restriction ? <FormHelperText>{errors.medical.food_restriction.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid xs={12}>
-              <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 'medium' }}>
-                Mobility Equipment Used:
-              </Typography>
-              <Stack direction="row" spacing={2} flexWrap="wrap">
-                <FormCheckboxField control={control} name="medical.usesCane" label="Cane" disabled={disabled} />
-                <FormCheckboxField control={control} name="medical.usesWalker" label="Walker" disabled={disabled} />
-                <FormCheckboxField
+          <FormSectionHeader icon={FirstAid} title="Medical Information" />
+          <Grid container spacing={2}>
+            <Grid size={12}>
+              <Stack spacing={1.5}>
+                <MobilityLevelSelector
                   control={control}
-                  name="medical.usesWheelchair"
-                  label="Wheelchair"
+                  name="medical.level"
+                  label="Mobility Level"
+                  error={errors.medical?.level}
                   disabled={disabled}
                 />
-                <FormCheckboxField control={control} name="medical.usesScooter" label="Scooter" disabled={disabled} />
+                <MobilityLevelSummary value={medicalLevel || ''} />
+                <Divider />
+                <Grid container spacing={2} alignItems="end">
+                  <Grid size={{ xs: 12, md: 7 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      3rd-Party Level · from medical form
+                    </Typography>
+                    <MobilityLevelSelector
+                      control={control}
+                      name="medical.alt_level"
+                      label="3rd-Party Level"
+                      error={errors.medical?.alt_level}
+                      disabled={disabled}
+                      compact
+                    />
+                  </Grid>
+                  <FormSelectField
+                    control={control}
+                    name="medical.food_restriction"
+                    label="Food Restriction"
+                    error={errors.medical?.food_restriction}
+                    disabled={disabled}
+                    options={[
+                      { value: 'None', label: 'None' },
+                      { value: 'Gluten Free', label: 'Gluten Free' },
+                      { value: 'Vegetarian', label: 'Vegetarian' },
+                      { value: 'Vegan', label: 'Vegan' },
+                    ]}
+                    gridProps={{ size: { xs: 12, md: 5 } }}
+                  />
+                </Grid>
+                <MobilityLevelDifference level={medicalLevel} altLevel={thirdPartyLevel} />
               </Stack>
             </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.isWheelchairBound"
-                label="Wheelchair Bound (unable to transfer)"
-                disabled={disabled}
-              />
+            <Grid size={12}>
+              <Stack spacing={2}>
+                <Box
+                  data-testid="medical-toggle-well"
+                  sx={{
+                    backgroundColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#f9fafb',
+                    borderRadius: 1,
+                    p: 2,
+                  }}
+                >
+                  <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
+                    Mobility Equipment
+                  </Typography>
+                  <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
+                    <FormCheckboxField control={control} name="medical.usesCane" label="Cane" disabled={disabled} />
+                    <FormCheckboxField control={control} name="medical.usesWalker" label="Walker" disabled={disabled} />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.usesWheelchair"
+                      label="Wheelchair"
+                      disabled={disabled}
+                    />
+                    <FormCheckboxField control={control} name="medical.usesScooter" label="Scooter" disabled={disabled} />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.isWheelchairBound"
+                      label="Wheelchair Bound (unable to transfer)"
+                      disabled={disabled}
+                    />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.requiresOxygen"
+                      label="Requires Oxygen"
+                      disabled={disabled}
+                    />
+                  </Stack>
+                  <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 'medium' }}>
+                    Forms &amp; Clearances
+                  </Typography>
+                  <Stack direction="row" spacing={2} flexWrap="wrap">
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.examRequired"
+                      label="Medical Exam Required"
+                      disabled={disabled}
+                    />
+                    <Controller
+                      control={control}
+                      name="medical.release"
+                      render={({ field }) => (
+                        <Checkbox
+                          {...field}
+                          checked={Boolean(field.value)}
+                          disabled={disabled}
+                          sx={{ display: 'none' }}
+                          tabIndex={-1}
+                        />
+                      )}
+                    />
+                    <FormCheckboxField
+                      control={control}
+                      name="medical.form"
+                      label="Medical Form Received"
+                      disabled={disabled}
+                    />
+                  </Stack>
+                </Box>
+                <Divider />
+                <FormTextField
+                  control={control}
+                  name="medical.review"
+                  label="Medical Notes"
+                  error={errors.medical?.review}
+                  multiline
+                  rows={3}
+                  disabled={disabled}
+                  placeholder="Add medical notes…"
+                  gridProps={{ size: { xs: 12, md: 12 } }}
+                />
+              </Stack>
             </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.requiresOxygen"
-                label="Requires Oxygen"
-                disabled={disabled}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.examRequired"
-                label="Medical Exam Required"
-                disabled={disabled}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.release"
-                label="Medical Waiver Received"
-                disabled={disabled}
-              />
-            </Grid>
-            <Grid xs={12} md={6}>
-              <FormCheckboxField
-                control={control}
-                name="medical.form"
-                label="Medical Form Received"
-                disabled={disabled}
-              />
-            </Grid>
-            <Grid xs={12}>
-              <Controller
-                control={control}
-                name="medical.review"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.review)} fullWidth disabled={disabled}>
-                    <InputLabel>Medical Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.medical?.review ? <FormHelperText>{errors.medical.review.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            {/* Hidden field for medical limitations */}
             <Controller
               control={control}
               name="medical.limitations"
-              render={({ field }) => (
-                <input type="hidden" {...field} />
-              )}
+              render={({ field }) => <input type="hidden" {...field} />}
             />
           </Grid>
         </CardContent>
       </Card>
 
       {/* Call Center Information Card */}
-      <Card elevation={2}>
+      <Card
+        id="call-center-section"
+        variant="outlined"
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
+      >
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -298,8 +502,8 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               onOpenHistory={onOpenHistory}
             />
           </Stack>
-          <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="call.assigned_to"
@@ -319,9 +523,9 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               error={errors.call?.how_heard_about}
               options={howHeardAboutOptions}
               disabled={disabled}
-              gridProps={{ xs: 12, md: 6 }}
+              gridProps={{ size: { xs: 12, md: 6 } }}
             />
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="call.notes"
@@ -334,7 +538,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_date"
@@ -347,7 +551,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.confirmed_by"
@@ -360,7 +564,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="call.mail_sent"
@@ -368,7 +572,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}
                 name="call.email_sent"
@@ -381,7 +585,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
       </Card>
 
       {/* Flight Status Card */}
-      <Card id="flight-section" elevation={2}>
+      <Card id="flight-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 
@@ -394,15 +598,16 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               onOpenHistory={onOpenHistory}
             />
           </Stack>
-          <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.status"
+                rules={{ required: 'Status is required' }}
                 render={({ field }) => (
                   <FormControl error={Boolean(errors.flight?.status)} fullWidth>
                     <InputLabel required>Status</InputLabel>
-                    <Select {...field}>
+                    <Select {...field} SelectDisplayProps={{ 'data-form-field-name': 'flight.status' }}>
                       <Option value="Active">Active</Option>
                       <Option value="Flown">Flown</Option>
                       <Option value="Deceased">Deceased</Option>
@@ -416,14 +621,14 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <FlightGroupField
                 control={control}
                 error={errors.flight?.group}
                 disabled={disabled}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.id"
@@ -447,7 +652,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.seat"
@@ -460,7 +665,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="flight.bus"
@@ -485,7 +690,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Controller
                 control={control}
                 name="flight.status_note"
@@ -498,7 +703,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                 )}
               />
             </Grid>
-            <Grid xs={12}>
+            <Grid size={12}>
               <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 'medium' }}>
                 Flight Requirements:
               </Typography>
@@ -509,11 +714,18 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
                   label="Liability Waiver Received"
                   disabled={disabled}
                 />
-                <FormCheckboxField
+                <Controller
                   control={control}
                   name="flight.mediaWaiver"
-                  label="Media Waiver Received"
-                  disabled={disabled}
+                  render={({ field }) => (
+                    <Checkbox
+                      {...field}
+                      checked={Boolean(field.value)}
+                      disabled={disabled}
+                      sx={{ display: 'none' }}
+                      tabIndex={-1}
+                    />
+                  )}
                 />
                 <FormCheckboxField
                   control={control}
