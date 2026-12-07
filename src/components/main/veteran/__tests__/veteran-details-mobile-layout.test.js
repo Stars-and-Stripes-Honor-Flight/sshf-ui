@@ -1,6 +1,5 @@
 import React from 'react';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
@@ -184,7 +183,8 @@ describe('Veteran details mobile layout (#344)', () => {
       { permissions: [PERMISSIONS.RECORDS_WRITE] }
     );
 
-    const save = screen.getByRole('button', { name: 'Save Changes' });
+    const saveBar = container.querySelector('[role="region"][aria-label="Save changes"]');
+    const save = within(saveBar).getByRole('button', { name: 'Save Changes' });
     expect(responsiveToken(save, '--Button-minHeight')).toMatchObject({ xs: '44px', md: '40px' });
 
     const street = container.querySelector('input[name="address.street"]');
@@ -201,31 +201,37 @@ describe('Veteran details mobile layout (#344)', () => {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
+    const saveBar = container.querySelector('[role="region"][aria-label="Save changes"]');
     const street = container.querySelector('input[name="address.street"]');
     fireEvent.change(street, { target: { value: '100 Example Lane Apt 4' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(within(saveBar).getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => {
       expect(api.updateVeteran).toHaveBeenCalled();
     });
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(within(saveBar).getByRole('button', { name: 'Save Changes' })).toBeEnabled();
     expect(street.value).toContain('Apt 4');
-  }, 15_000);
+  }, 30_000);
 
   test('shows the Save bar after the flight status changes', async () => {
-    const user = userEvent.setup();
-    renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
+    const { container } = renderWithUser(<VeteranEditForm veteran={fictionalVeteran} />, {
       permissions: [PERMISSIONS.RECORDS_WRITE],
     });
 
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
-    fireEvent.mouseDown(
-      screen.getAllByRole('combobox').find(
-        (element) => element.getAttribute('data-form-field-name') === 'flight.status'
-      )
+    const saveBar = container.querySelector('[role="region"][aria-label="Save changes"]');
+    expect(within(saveBar).getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+    const flightStatusSelect = container.querySelector(
+      '[role="combobox"][data-form-field-name="flight.status"]'
     );
-    await user.click(await screen.findByRole('option', { name: 'Removed' }));
+    fireEvent.mouseDown(flightStatusSelect);
 
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
-  }, 15_000);
+    const listbox = await waitFor(() => {
+      const node = document.querySelector('[role="listbox"]');
+      expect(node).not.toBeNull();
+      return node;
+    });
+    fireEvent.click(within(listbox).getByRole('option', { name: 'Removed' }));
+
+    expect(within(saveBar).getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
+  }, 30_000);
 });

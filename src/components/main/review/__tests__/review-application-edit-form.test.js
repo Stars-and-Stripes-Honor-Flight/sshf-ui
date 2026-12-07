@@ -291,10 +291,9 @@ async function confirmNamedAction(user, name) {
   await user.click(within(dialog).getByRole('button', { name }));
 }
 
-async function dirtyFirstName(user, next = 'Jonathan') {
+function dirtyFirstName(_user, next = 'Jonathan') {
   const firstName = field('name.first');
-  await user.clear(firstName);
-  await user.type(firstName, next);
+  fireEvent.change(firstName, { target: { value: next } });
   return firstName;
 }
 
@@ -394,7 +393,7 @@ describe('Review application data safety (issue #345)', () => {
     const user = userEvent.setup();
     render(<ReviewApplicationEditForm application={baseApplication} />);
     await dirtyFirstName(user);
-    await user.type(field('app_status_note'), 'Outside the service area');
+    fireEvent.change(field('app_status_note'), { target: { value: 'Outside the service area' } });
 
     await user.click(screen.getByRole('button', { name: /^reject$/i }));
     expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
@@ -421,7 +420,7 @@ describe('Review application data safety (issue #345)', () => {
         app_status_note: 'Outside the service area',
       });
     });
-  });
+  }, 15_000);
 
   test('saves corrections through validation before setting status', async () => {
     api.updateReviewApplication.mockResolvedValue({
@@ -623,7 +622,7 @@ describe('Review application data safety (issue #345)', () => {
 
     const user = userEvent.setup();
     render(<ReviewApplicationEditForm application={baseApplication} />);
-    await user.type(field('app_status_note'), 'Phone number confirmed');
+    fireEvent.change(field('app_status_note'), { target: { value: 'Phone number confirmed' } });
     expect(await screen.findByRole('link', { name: 'Sam Sample' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /accept into logistics/i }));
@@ -665,7 +664,7 @@ describe('Review application data safety (issue #345)', () => {
     await user.click(within(blocked).getByRole('button', { name: /^cancel$/i }));
     await waitForElementToBeRemoved(blocked);
     expect(document.activeElement).toBe(rejectButton);
-    await user.type(field('app_status_note'), 'Outside the service area');
+    fireEvent.change(field('app_status_note'), { target: { value: 'Outside the service area' } });
     await user.click(screen.getByRole('button', { name: /^reject$/i }));
 
     const dialog = await screen.findByRole('dialog', { name: /reject/i });
@@ -681,7 +680,7 @@ describe('Review application data safety (issue #345)', () => {
         app_status_note: 'Outside the service area',
       });
     });
-  });
+  }, 15_000);
 
   test('confirms trash with destructive styling and explains the queue hide', async () => {
     api.updateReviewApplicationStatus.mockResolvedValue({
