@@ -34,11 +34,19 @@ function expectedOrigins(request) {
     origins.add(urlOrigin);
   }
 
-  const host = firstHeaderValue(request.headers, 'x-forwarded-host') || firstHeaderValue(request.headers, 'host');
-  if (host) {
-    const proto =
-      firstHeaderValue(request.headers, 'x-forwarded-proto') || (urlOrigin ? new URL(urlOrigin).protocol.slice(0, -1) : '');
-    if (proto === 'http' || proto === 'https') {
+  const proto = (
+    firstHeaderValue(request.headers, 'x-forwarded-proto')
+    || (urlOrigin ? new URL(urlOrigin).protocol.slice(0, -1) : '')
+  ).toLowerCase();
+
+  if (proto === 'http' || proto === 'https') {
+    for (const host of [
+      firstHeaderValue(request.headers, 'x-forwarded-host'),
+      firstHeaderValue(request.headers, 'host'),
+    ]) {
+      if (!host) {
+        continue;
+      }
       const forwardedOrigin = originOf(`${proto}://${host}`);
       if (forwardedOrigin) {
         origins.add(forwardedOrigin);

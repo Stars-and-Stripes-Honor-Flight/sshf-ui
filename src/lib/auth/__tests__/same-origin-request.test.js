@@ -43,6 +43,31 @@ describe('isSameOriginAuthRequest', () => {
     expect(isSameOriginAuthRequest(request)).toBe(true);
   });
 
+  test('accepts uppercase X-Forwarded-Proto behind a reverse proxy', () => {
+    const request = requestAt('http://0.0.0.0:8080/api/auth/refresh', {
+      host: 'sshf-ui.example.run.app',
+      'x-forwarded-proto': 'HTTPS',
+      origin: PUBLIC_ORIGIN,
+      'sec-fetch-site': 'same-origin',
+      ...SAME_ORIGIN_AUTH_HEADERS,
+    });
+
+    expect(isSameOriginAuthRequest(request)).toBe(true);
+  });
+
+  test('accepts matching Host when X-Forwarded-Host is an internal hop', () => {
+    const request = requestAt('http://0.0.0.0:8080/api/auth/refresh', {
+      host: 'sshf-ui.example.run.app',
+      'x-forwarded-host': 'internal-gateway.local',
+      'x-forwarded-proto': 'https',
+      origin: PUBLIC_ORIGIN,
+      'sec-fetch-site': 'same-origin',
+      ...SAME_ORIGIN_AUTH_HEADERS,
+    });
+
+    expect(isSameOriginAuthRequest(request)).toBe(true);
+  });
+
   test('rejects a public-origin call that omits Sec-Fetch-Site', () => {
     const request = requestAt('http://0.0.0.0:8080/api/auth/refresh', {
       host: 'sshf-ui.example.run.app',
