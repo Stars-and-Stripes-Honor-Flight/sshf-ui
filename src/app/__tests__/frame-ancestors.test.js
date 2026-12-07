@@ -50,7 +50,7 @@ describe('document responses forbid framing', () => {
     const nextBin = path.join(repoRoot, 'node_modules', 'next', 'dist', 'bin', 'next');
     child = spawn(process.execPath, [nextBin, 'dev', '-H', '127.0.0.1', '-p', String(port)], {
       cwd: repoRoot,
-      detached: true,
+      detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         ...process.env,

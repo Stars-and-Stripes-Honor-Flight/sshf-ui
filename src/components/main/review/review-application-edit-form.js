@@ -270,6 +270,8 @@ export function ReviewApplicationEditForm({
   const pendingValidationFocusRef = React.useRef(null);
   const pendingUnsavedMultiFieldValidationRef = React.useRef(false);
   const retryReturnFocusRef = React.useRef(null);
+  const prevApplicationIdRef = React.useRef(initialApplication._id);
+  const dialogTargetIdRef = React.useRef(null);
   const possibleMatchesFetch = useReviewApplicationPossibleMatches(application);
   const { matches: possibleMatches, loading: possibleMatchesLoading, loadFailed: possibleMatchesLoadFailed } =
     possibleMatchesFetch;
@@ -326,6 +328,17 @@ export function ReviewApplicationEditForm({
   React.useEffect(() => {
     setApplication(initialApplication);
     reset(applicationToFormDefaults(initialApplication));
+    if (prevApplicationIdRef.current !== initialApplication._id) {
+      prevApplicationIdRef.current = initialApplication._id;
+      dialogTargetIdRef.current = null;
+      setStatusDialog(null);
+      setUnsavedCorrectionsOpen(false);
+      setPendingStatus(null);
+      setValidatedFormValues(null);
+      setLastAcceptResult(null);
+      setBanner(null);
+      setValidationSummary(null);
+    }
   }, [initialApplication, reset]);
 
   React.useEffect(() => {
@@ -484,10 +497,12 @@ export function ReviewApplicationEditForm({
 
   const continueStatusAfterCorrections = (nextStatus) => {
     if (nextStatus === 'Rejected') {
+      dialogTargetIdRef.current = application._id;
       setStatusDialog('reject');
       return;
     }
     if (nextStatus === 'Trash') {
+      dialogTargetIdRef.current = application._id;
       setStatusDialog('trash');
       return;
     }
@@ -629,6 +644,7 @@ export function ReviewApplicationEditForm({
     setValidationSummary(null);
     handleSubmit(
       (formValues) => {
+        dialogTargetIdRef.current = application._id;
         setValidatedFormValues(formValues);
         setStatusDialog(isAccepted ? 'resync' : 'accept');
       },
@@ -640,6 +656,7 @@ export function ReviewApplicationEditForm({
   };
 
   const handleStatusDialogClose = () => {
+    dialogTargetIdRef.current = null;
     setStatusDialog((current) => {
       if (current === 'reject') {
         rejectTriggerRef.current?.focus();
@@ -650,6 +667,14 @@ export function ReviewApplicationEditForm({
   };
 
   const handleStatusDialogConfirm = async () => {
+    const targetId = dialogTargetIdRef.current;
+    dialogTargetIdRef.current = null;
+    if (targetId && targetId !== application._id) {
+      setStatusDialog(null);
+      setValidatedFormValues(null);
+      return;
+    }
+
     if (statusDialog === 'accept' || statusDialog === 'resync') {
       const formValues = validatedFormValues;
       setStatusDialog(null);
