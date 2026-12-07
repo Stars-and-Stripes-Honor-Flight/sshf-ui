@@ -20,6 +20,7 @@ export function DataTable({
   rows,
   selectable,
   selected,
+  stickyHeader = false,
   uniqueRowId,
   ...props
 }) {
@@ -31,7 +32,20 @@ export function DataTable({
       <TableHead sx={{ ...(hideHead && { visibility: 'collapse', '--TableCell-borderWidth': 0 }) }}>
         <TableRow>
           {selectable ? (
-            <TableCell padding="checkbox" sx={{ width: '40px', minWidth: '40px', maxWidth: '40px' }}>
+            <TableCell
+              padding="checkbox"
+              sx={{
+                width: '40px',
+                minWidth: '40px',
+                maxWidth: '40px',
+                ...(stickyHeader && {
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 2,
+                  backgroundColor: 'background.paper',
+                }),
+              }}
+            >
               <Checkbox
                 checked={selectedAll}
                 indeterminate={selectedSome}
@@ -52,6 +66,14 @@ export function DataTable({
                 width: column.width,
                 minWidth: column.width,
                 maxWidth: column.width,
+                ...(stickyHeader && {
+                  position: 'sticky',
+                  top: 0,
+                  zIndex: 2,
+                  backgroundColor: 'background.paper',
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                }),
                 ...(column.align && { textAlign: column.align }),
               }}
             >

@@ -66,8 +66,8 @@ export const veteranSchema = z.object({
 
   // Medical Info
   medical: z.object({
-    level: z.string().regex(/^[1-5](\.[0-9])?$/),
-    alt_level: z.string().regex(/^[1-5](\.[0-9])?$/),
+    level: z.union([z.literal(''), z.enum(['1', '2', '3', '3.5', '4'])]),
+    alt_level: z.union([z.literal(''), z.enum(['1', '2', '3', '3.5', '4'])]),
     food_restriction: z.enum(['None', 'Gluten Free', 'Vegetarian', 'Vegan']),
     usesCane: z.boolean(),
     usesWalker: z.boolean(),

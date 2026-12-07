@@ -5,15 +5,19 @@ const ADHOC_QUERY_NAV_KEY = 'tools:query';
 
 function filterNavNode(node, can) {
   if (Array.isArray(node.items)) {
+    if (node.href && node.items.length === 0) {
+      const permission = NAV_LEAF_PERMISSION[node.key];
+      if (!permission || !can(permission)) {
+        return null;
+      }
+      return node;
+    }
+
     const items = node.items.map((child) => filterNavNode(child, can)).filter(Boolean);
     if (items.length === 0) {
       return null;
     }
     return { ...node, items };
-  }
-
-  if (node.key === 'settings') {
-    return node;
   }
 
   const permission = NAV_LEAF_PERMISSION[node.key];
@@ -38,7 +42,7 @@ function filterAdhocQueryNode(node, adhocQueryEnabled) {
     return null;
   }
 
-  if (!Array.isArray(node.items)) {
+  if (!Array.isArray(node.items) || (node.href && node.items.length === 0)) {
     return node;
   }
 

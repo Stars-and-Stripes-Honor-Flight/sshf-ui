@@ -17,5 +17,15 @@ export const MuiTablePagination = {
       select: { size: 'small', variant: 'outlined' },
     },
   },
-  styleOverrides: { input: { marginRight: '16px', padding: 0 } },
+  styleOverrides: {
+    input: { marginRight: '16px', padding: 0 },
+    root: {
+      '& .MuiTablePagination-actions .MuiIconButton-root': {
+        '--IconButton-size': '44px',
+        '@media (min-width: 900px)': {
+          '--IconButton-size': '40px',
+        },
+      },
+    },
+  },
 };

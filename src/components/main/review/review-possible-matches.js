@@ -7,9 +7,7 @@ import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
-import { usePermissions } from '@/hooks/use-permissions';
-import { api } from '@/lib/api';
-import { PERMISSIONS } from '@/lib/auth/permissions';
+import { useReviewApplicationPossibleMatches } from '@/hooks/use-review-application-possible-matches';
 import { paths } from '@/paths';
 
 function formatMatchType(type) {
@@ -36,63 +34,16 @@ function matchHref(match) {
   return paths.main.veterans.details(match.id);
 }
 
-function shouldFetchPossibleMatches(appStatus) {
-  if (appStatus === 'Accepted' || appStatus === 'Rejected' || appStatus === 'Trash') {
-    return false;
-  }
-  if (appStatus === 'New' || appStatus === 'Hold' || appStatus == null) {
-    return true;
-  }
-  return false;
-}
-
-export function ReviewPossibleMatches({ application }) {
-  const { can } = usePermissions();
-  const canReview = can(PERMISSIONS.APPLICATIONS_REVIEW);
-  const [matches, setMatches] = React.useState([]);
-  const [loading, setLoading] = React.useState(false);
+export function ReviewPossibleMatches({ application, fetchState }) {
+  const internal = useReviewApplicationPossibleMatches(application, { enabled: !fetchState });
+  const { matches, loading, loadFailed } = fetchState ?? internal;
   const [dismissed, setDismissed] = React.useState(false);
 
   const applicationId = application?._id;
-  const appStatus = application?.app_status;
 
   React.useEffect(() => {
     setDismissed(false);
   }, [applicationId]);
-
-  React.useEffect(() => {
-    if (!canReview || !applicationId || !shouldFetchPossibleMatches(appStatus)) {
-      setMatches([]);
-      setLoading(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-
-    const load = async () => {
-      try {
-        const data = await api.getReviewApplicationPossibleMatches(applicationId);
-        if (!cancelled) {
-          setMatches(Array.isArray(data?.matches) ? data.matches : []);
-        }
-      } catch {
-        if (!cancelled) {
-          setMatches([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [applicationId, appStatus, canReview]);
 
   if (loading || dismissed || matches.length === 0) {
     return null;
@@ -132,6 +83,19 @@ export function ReviewPossibleMatches({ application }) {
           </Box>
         ))}
       </Box>
+    </Alert>
+  );
+}
+
+export function ReviewPossibleMatchesLoadFailedAlert({ visible }) {
+  if (!visible) {
+    return null;
+  }
+
+  return (
+    <Alert severity="warning" role="alert">
+      Could not load possible duplicate matches. You can still review this application, but duplicate checks
+      may be incomplete.
     </Alert>
   );
 }

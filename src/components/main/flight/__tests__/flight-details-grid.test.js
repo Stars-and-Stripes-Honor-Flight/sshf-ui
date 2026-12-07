@@ -746,7 +746,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(screen.queryByRole('columnheader', { name: 'Training' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Training notes' })).not.toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Waivers' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'See Doc' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'See Medical' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Seat' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Gender' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Bus' })).not.toBeInTheDocument();
@@ -775,8 +775,8 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(within(guardianRow).getByRole('textbox', { name: 'Training notes' })).toHaveValue('Virtual training');
     expect(within(guardianRow).getByRole('checkbox', { name: 'Waiver' })).toBeEnabled();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
-    expect(within(guardianRow).getByRole('checkbox', { name: 'See doc' })).toBeEnabled();
-    expect(within(guardianRow).getByRole('checkbox', { name: 'See doc' })).not.toBeChecked();
+    expect(within(guardianRow).getByRole('checkbox', { name: 'See medical' })).toBeEnabled();
+    expect(within(guardianRow).getByRole('checkbox', { name: 'See medical' })).not.toBeChecked();
   });
 
   test('persists middle name, mobile, training complete, and training notes', async () => {
@@ -858,7 +858,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
 
     const guardianRow = screen.getByRole('link', { name: 'Tracy Stouffer' }).closest('tr');
     await user.click(within(guardianRow).getByRole('checkbox', { name: 'Waiver' }));
-    await user.click(within(guardianRow).getByRole('checkbox', { name: 'See doc' }));
+    await user.click(within(guardianRow).getByRole('checkbox', { name: 'See medical' }));
 
     expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_received: true });
     expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_adopt: true });
@@ -935,7 +935,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Training complete' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'See doc' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'See medical' })).toBeDisabled();
   });
 });
 

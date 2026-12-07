@@ -59,12 +59,15 @@ export function FlightExportMenu({ flightName, onExporting, disabled = false, st
   return (
     <>
       <IconButton
-        size="small"
+        size="medium"
         onClick={handleMenuOpen}
         disabled={disabled || isExporting}
         title="Export flight data"
         aria-label="Export flight data"
-        sx={{ flexShrink: 0 }}
+        sx={{
+          flexShrink: 0,
+          '--IconButton-size': { xs: '44px', md: '40px' },
+        }}
       >
         <DownloadIcon size={20} />
       </IconButton>

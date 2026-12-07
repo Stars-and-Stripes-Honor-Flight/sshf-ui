@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import '@testing-library/jest-dom';
+import { generatedCssFor } from '@/components/main/shared/__tests__/grid-size';
 import { guardianSchema } from '@/schemas/guardian';
 import { ContactInfoSection } from '../contact-info-section';
 
@@ -89,6 +90,21 @@ describe('ContactInfoSection', () => {
 
     expect(container.querySelector('input[name="emerg_contact.name"]')).toBeInTheDocument();
     expect(container.querySelector('input[name="emerg_contact.relation"]')).toBeInTheDocument();
+  });
+
+  test('gives the emergency-contact jump target responsive scroll margins', () => {
+    const { container } = render(
+      <TestWrapper>
+        <ContactInfoSection
+          errors={{}}
+          guardian={mockGuardian}
+          onManagePairing={mockOnManagePairing}
+        />
+      </TestWrapper>
+    );
+    const css = generatedCssFor(container.querySelector('#emergency-contact-section'));
+    expect(css).toMatch(/scroll-margin-top:\s*136px/);
+    expect(css).toMatch(/scroll-margin-top:\s*132px/);
   });
 
   test('displays error messages for contact fields', () => {

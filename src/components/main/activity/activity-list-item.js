@@ -6,6 +6,7 @@ import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { dayjs } from '@/lib/dayjs';
 import { paths } from '@/paths';
+import { isActivityChangeEmpty } from '@/lib/activity-change';
 
 const getDurationIcon = (personType) => {
   if (personType === 'Veteran') {
@@ -26,7 +27,7 @@ const getDurationIcon = (personType) => {
   );
 };
 
-export function ActivityListItem({ activity }) {
+export function ActivityListItem({ activity, showChangeColumn = true }) {
   const formattedDate = dayjs(activity.recdate).format('MMM D, YYYY h:mm A');
   const detailUrl = activity.type === 'Veteran' 
     ? paths.main.veterans.details(activity.id)
@@ -63,9 +64,11 @@ export function ActivityListItem({ activity }) {
           {activity.name}
         </a>
       </TableCell>
-      <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        {activity.change || '—'}
-      </TableCell>
+      {showChangeColumn ? (
+        <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {isActivityChangeEmpty(activity.change) ? '—' : activity.change}
+        </TableCell>
+      ) : null}
       <TableCell>{activity.recby}</TableCell>
       <TableCell>{formattedDate}</TableCell>
     </TableRow>

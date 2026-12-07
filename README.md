@@ -88,6 +88,10 @@ To add stricter form rules later, wrap or extend the generated schema (`.extend`
 
 Key generated models include `Veteran`, `Guardian`, `Flight`, flight-detail/assignment DTOs, and search/error schemas.
 
+## UI/UX standards
+
+New and changed screens follow [`docs/UI_STANDARDS.md`](docs/UI_STANDARDS.md): navigation, list toolbars, sticky-header tables, detail-form layout, reports, mobile (390px), states, and accessibility. It names the shared components to reuse and ends with a per-screen checklist. Cursor agents get a short version through `.cursor/rules/ui-ux-standards.mdc` whenever they edit files under `src/app/` or `src/components/`.
+
 
 ## Deployment
 

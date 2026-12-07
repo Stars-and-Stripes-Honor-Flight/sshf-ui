@@ -23,6 +23,7 @@ import { HistoryButton } from '@/components/main/shared/history-button';
 export function PairingInformationCard({
   control,
   errors,
+  sx,
   cardId,
   cardRef,
   title,
@@ -79,6 +80,7 @@ export function PairingInformationCard({
       id={cardId} 
       elevation={2} 
       ref={cardRef}
+      sx={sx}
     >
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>

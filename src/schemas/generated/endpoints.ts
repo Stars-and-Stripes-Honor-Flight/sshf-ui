@@ -9,6 +9,7 @@ import * as zod from 'zod';
 
 import {
   AddVeteransResult,
+  Dashboard,
   DocDiff,
   DocRevisionList,
   Flight,
@@ -29,11 +30,27 @@ import {
   ReviewApplicationIntake,
   ReviewApplicationList,
   ReviewApplicationStatusUpdate,
+  SearchCatalog,
   SearchResults,
+  StructuredSearchRequest,
+  StructuredSearchResults,
   UserPermissions,
   Veteran,
   WaitlistVeteranGroup
 } from './.';
+
+/**
+ * Returns waitlist veteran counts by stored vet_type and readiness
+ * summaries for every flight that is not marked completed. Waitlist
+ * counts use the existing waitlist_veterans view with include_docs.
+ * Per-flight people counts use flight_pairings with include_docs.
+ * Confirmed and seated read non-empty strings on the person document.
+ * Mail received and training complete read boolean true only.
+ * Responses are cached in process for 60 seconds per Cloud Run instance.
+ * @summary Home page dashboard aggregates
+ */
+export const GetDashboardResponse = Dashboard
+
 
 /**
  * Stores a new CouchDB document whose type is Flight, Guardian, or Veteran.
@@ -233,6 +250,8 @@ export const PostFlightsIdAssignmentsResponse = AddVeteransResult
  *   - Bus counts (None, Alpha1-5, Bravo1-5)
  *   - Tour counts (Alpha, Bravo, None)
  *   - Flight counts (excludes nofly entries)
+ *   - byType: the same bus, tour, and flight keys with Veteran, Guardian,
+ *     Crew, and Other counts per key (each group sums to the matching total)
  * - List of veteran-guardian pairs with seat/bus assignments
  * - Per-person call-center fields such as fm_number and assigned_to when present
  * - Per-person form fields used by gt-checkin, medical, and other flight forms
@@ -739,6 +758,26 @@ export const GetReviewApplicationsIdPossibleMatchesParams = zod.object({
 })
 
 export const GetReviewApplicationsIdPossibleMatchesResponse = PossibleMatches
+
+
+/**
+ * Returns the searchable field catalog for Veteran and Guardian records,
+ * including operators, enum values, and a version hash for drift detection.
+ * This endpoint does not access the database.
+ * @summary Field catalog for structured search
+ */
+export const GetSearchCatalogResponse = SearchCatalog
+
+
+/**
+ * Compiles typed conditions and optional free text into a read-only Mango
+ * _find query. Results are shaped like GET /search rows with id, nickname,
+ * and a color bus label.
+ * @summary Structured Mango search for veterans and guardians
+ */
+export const PostSearchStructuredBody = StructuredSearchRequest
+
+export const PostSearchStructuredResponse = StructuredSearchResults
 
 
 /**

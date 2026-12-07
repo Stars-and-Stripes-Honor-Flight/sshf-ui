@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
@@ -44,11 +45,14 @@ export function ContactInfoSection({
     <Stack spacing={3}>
       <Typography
         variant="h5"
+        id="contact-section"
+        tabIndex={-1}
         sx={{
           fontWeight: 'bold',
           color: 'primary.main',
           px: 2,
           pt: 2,
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Contact Information
@@ -58,11 +62,15 @@ export function ContactInfoSection({
       <AddressInformationCard control={control} errors={errors} emailGridProps={{ xs: 12 }} disabled={disabled} />
 
       {/* Emergency Contact Card */}
-      <Card id="emergency-contact-section" elevation={2}>
+      <Card
+        id="emergency-contact-section"
+        elevation={2}
+        sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
+      >
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.name"
@@ -75,7 +83,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.relation"
@@ -90,7 +98,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.phone"
@@ -105,7 +113,7 @@ export function ContactInfoSection({
                 )}
               />
             </Grid>
-            <Grid xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Controller
                 control={control}
                 name="emerg_contact.address.email"
@@ -125,22 +133,25 @@ export function ContactInfoSection({
       </Card>
 
       {/* Veteran Pairing Information Card */}
-      <PairingInformationCard
-        control={control}
-        errors={errors}
-        cardId="veteran-pairings"
-        cardRef={veteranPairingsRef}
-        title="Veteran Pairing Information"
-        icon={Users}
-        pairingType="veteran"
-        preferenceNotesFieldName="veteran.pref_notes"
-        preferenceNotesPlaceholder="Veteran Preference Notes"
-        onManagePairing={disabled ? undefined : onManagePairing}
-        onOpenHistory={onOpenHistory}
-        showHiddenFields={false}
-        entity={entityWithFormState}
-        disabled={disabled}
-      />
+      <Box id="pairing-section" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
+        <PairingInformationCard
+          control={control}
+          errors={errors}
+          cardId="veteran-pairings"
+          cardRef={veteranPairingsRef}
+          sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
+          title="Veteran Pairing Information"
+          icon={Users}
+          pairingType="veteran"
+          preferenceNotesFieldName="veteran.pref_notes"
+          preferenceNotesPlaceholder="Veteran Preference Notes"
+          onManagePairing={disabled ? undefined : onManagePairing}
+          onOpenHistory={onOpenHistory}
+          showHiddenFields={false}
+          entity={entityWithFormState}
+          disabled={disabled}
+        />
+      </Box>
     </Stack>
   );
 }
