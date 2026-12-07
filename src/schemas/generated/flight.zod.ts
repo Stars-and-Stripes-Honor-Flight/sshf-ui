@@ -16,7 +16,7 @@ export const Flight = zod.object({
   "_id": zod.string().optional().describe('Document ID'),
   "_rev": zod.string().optional().describe('Document revision'),
   "type": zod.enum(['Flight']).describe('Document type, must be "Flight"'),
-  "name": zod.string().min(1).describe('Flight name (required, non-empty)'),
+  "name": zod.string().min(1).describe('Flight name (required, non-empty). "None" is reserved for people not assigned to a flight; create and update return 400 for it.'),
   "flight_date": zod.string().regex(flightFlightDateRegExp).describe('Flight date in YYYY-MM-DD format'),
   "capacity": zod.number().int().min(1).describe('Flight capacity (required, positive integer)'),
   "completed": zod.boolean().default(flightCompletedDefault).describe('Whether the flight is completed'),

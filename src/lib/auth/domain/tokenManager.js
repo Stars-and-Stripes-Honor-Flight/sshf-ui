@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
+import { SAME_ORIGIN_AUTH_HEADERS } from '@/lib/auth/same-origin-request';
 
 class TokenManager {
   constructor() {
@@ -114,6 +115,7 @@ class TokenManager {
         method: 'POST',
         credentials: 'include',
         keepalive: true,
+        headers: { ...SAME_ORIGIN_AUTH_HEADERS },
       });
     } catch {
       console.error('Failed to clear refresh session');
@@ -153,6 +155,7 @@ class TokenManager {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          ...SAME_ORIGIN_AUTH_HEADERS,
         },
         body: JSON.stringify({}),
       });

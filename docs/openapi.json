@@ -346,7 +346,7 @@
               },
               "group": {
                 "type": "string",
-                "description": "Flight group. Must be a string (falsy values are stored as an empty string); arrays, objects, and other non-string values are rejected with 400. Changes are recorded in flight.history.",
+                "description": "Flight group. Must be a string (falsy values are stored as an empty string); arrays, objects, and other non-string values are rejected with 400. Names that match a built-in Object.prototype member (for example toString, constructor, or __proto__), after trimming, are rejected with 400. Changes are recorded in flight.history.",
                 "x-historyTracked": {
                   "historyArray": "flight.history",
                   "displayName": "group"
@@ -1870,7 +1870,12 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "description": "Flight name (required, non-empty)"
+            "not": {
+              "enum": [
+                "None"
+              ]
+            },
+            "description": "Flight name (required, non-empty). \"None\" is reserved for people not assigned to a flight; create and update return 400 for it."
           },
           "flight_date": {
             "type": "string",
