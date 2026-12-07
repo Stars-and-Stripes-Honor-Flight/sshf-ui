@@ -731,3 +731,332 @@ describe('VeteranEditForm - Flown/Deceased lock', () => {
     expect(document.querySelector('[name="apparel.shirt_size"]')).toHaveValue('None');
   });
 });
+
+describe('VeteranEditForm - Contact Address Copy (#351)', () => {
+  jest.setTimeout(15000);
+
+  const mockHandleGoBack = jest.fn();
+
+  const createCopyTestVeteran = (overrides = {}) => ({
+    _id: 'vet-copy-351',
+    _rev: '1-copy351rev',
+    type: 'Veteran',
+    name: { first: 'Riley', middle: 'Q', last: 'Sample', nickname: '' },
+    address: {
+      street: '123 Main St',
+      city: 'Anytown',
+      state: 'WI',
+      zip: '53703',
+      county: 'Example County',
+      phone_day: '555-555-0100',
+      phone_mbl: '555-555-0101',
+      phone_eve: '555-555-0102',
+      email: 'riley.sample@example.com',
+      ...overrides.address,
+    },
+    service: { branch: 'Army', rank: 'E5', dates: '1965-1970', activity: 'Infantry' },
+    vet_type: 'Vietnam',
+    birth_date: '1945-01-01',
+    gender: 'M',
+    app_date: '2024-01-01',
+    medical: {
+      level: '2',
+      alt_level: '',
+      food_restriction: 'None',
+      limitations: '',
+      review: '',
+      usesCane: false,
+      usesWalker: false,
+      usesWheelchair: false,
+      usesScooter: false,
+      isWheelchairBound: false,
+      requiresOxygen: false,
+      examRequired: false,
+      release: false,
+      form: false,
+    },
+    flight: {
+      status: 'Active',
+      id: '',
+      group: '',
+      bus: '',
+      seat: '',
+      waiver: false,
+      status_note: '',
+      confirmed_date: '',
+      confirmed_by: '',
+      mediaWaiver: false,
+      vaccinated: false,
+      infection_test: false,
+      nofly: false,
+      history: [],
+      ...overrides.flight,
+    },
+    emerg_contact: {
+      name: 'Pat Sample',
+      relation: 'Spouse',
+      address: {
+        street: '',
+        city: '',
+        state: '',
+        zip: '',
+        phone: '',
+        phone_mbl: '',
+        email: '',
+        ...overrides.emerg_contact?.address,
+      },
+      ...overrides.emerg_contact,
+    },
+    alt_contact: {
+      name: 'Alex Sample',
+      relation: 'Sibling',
+      address: {
+        street: '',
+        city: '',
+        state: '',
+        zip: '',
+        phone: '',
+        phone_mbl: '',
+        email: '',
+        ...overrides.alt_contact?.address,
+      },
+      ...overrides.alt_contact,
+    },
+    guardian: { name: '', id: '', pref_notes: '', history: [] },
+    mail_call: {
+      name: '',
+      relation: '',
+      notes: '',
+      received: false,
+      adopt: false,
+      address: { phone: '', email: '' },
+    },
+    call: {
+      assigned_to: '',
+      notes: '',
+      fm_number: '',
+      how_heard_about: 'Unknown',
+      mail_sent: false,
+      email_sent: false,
+      history: [],
+    },
+    shirt: { size: '' },
+    apparel: {
+      jacket_size: 'None',
+      delivery: 'None',
+      item: '',
+      shirt_size: 'None',
+      date: '',
+      by: '',
+      notes: '',
+    },
+    media_newspaper_ok: 'No',
+    media_interview_ok: 'No',
+    accommodations: {
+      hotel_name: '',
+      room_type: 'None',
+      arrival_date: '',
+      departure_date: '',
+      notes: '',
+      arrival_time: '',
+      arrival_flight: '',
+      attend_banquette: false,
+      banquette_guest: '',
+      departure_time: '',
+      departure_flight: '',
+    },
+    homecoming: { destination: '' },
+    metadata: {
+      created_at: '2024-01-01T00:00:00Z',
+      created_by: 'System',
+      updated_at: '2024-01-01T00:00:00Z',
+      updated_by: 'System',
+    },
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCan.mockImplementation(() => true);
+    sessionStorage.clear();
+    useRouter.mockReturnValue({ push: jest.fn(), back: jest.fn() });
+    useNavigationBack.mockReturnValue(mockHandleGoBack);
+    api.updateVeteran = jest.fn().mockResolvedValue(createCopyTestVeteran({ _rev: '2-saved' }));
+    api.getVeteran = jest.fn();
+    api.searchVeterans = jest.fn();
+  });
+
+  test('copies unsaved veteran address edits to Emergency Contact, marks form dirty, and makes no API call', async () => {
+    const user = userEvent.setup();
+    const onNavigationReady = jest.fn();
+    const veteran = createCopyTestVeteran();
+
+    render(<VeteranEditForm veteran={veteran} onNavigationReady={onNavigationReady} />);
+
+    const vetStreet = document.querySelector('input[name="address.street"]');
+    await user.clear(vetStreet);
+    await user.type(vetStreet, '456 Elm St');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+    );
+
+    expect(api.updateVeteran).not.toHaveBeenCalled();
+    expect(document.querySelector('input[name="emerg_contact.address.street"]')).toHaveValue('456 Elm St');
+    expect(document.querySelector('input[name="emerg_contact.address.city"]')).toHaveValue('Anytown');
+    expect(document.querySelector('input[name="emerg_contact.address.phone"]')).toHaveValue('555-555-0100');
+
+    await waitFor(() => {
+      expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
+    });
+  });
+
+  test('leaves form clean and makes no API call when target already equals mapped source fields', async () => {
+    const user = userEvent.setup();
+    const onNavigationReady = jest.fn();
+    const veteran = createCopyTestVeteran({
+      emerg_contact: {
+        name: 'Pat Sample',
+        relation: 'Spouse',
+        address: {
+          street: '123 Main St',
+          city: 'Anytown',
+          state: 'WI',
+          zip: '53703',
+          phone: '555-555-0100',
+          phone_mbl: '555-555-0101',
+          email: '',
+        },
+      },
+    });
+
+    render(<VeteranEditForm veteran={veteran} onNavigationReady={onNavigationReady} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.updateVeteran).not.toHaveBeenCalled();
+    expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: false });
+  });
+
+  test('saves copied values and preserves unrelated fields on Save Changes', async () => {
+    const user = userEvent.setup();
+    const veteran = createCopyTestVeteran({
+      emerg_contact: {
+        name: 'Pat Sample',
+        relation: 'Spouse',
+        address: {
+          street: '',
+          city: '',
+          state: '',
+          zip: '',
+          phone: '',
+          phone_mbl: '',
+          email: 'pat.sample@example.com',
+        },
+      },
+      alt_contact: {
+        name: 'Alex Sample',
+        relation: 'Sibling',
+        address: {
+          street: '999 Old Ave',
+          city: '',
+          state: '',
+          zip: '',
+          phone: '',
+          phone_mbl: '',
+          email: '',
+        },
+      },
+    });
+
+    render(<VeteranEditForm veteran={veteran} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Replace existing contact address?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Replace' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(api.updateVeteran).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(api.updateVeteran).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = api.updateVeteran.mock.calls[0][1];
+    expect(payload.emerg_contact).toEqual({
+      name: 'Pat Sample',
+      relation: 'Spouse',
+      address: {
+        street: '123 Main St',
+        city: 'Anytown',
+        state: 'WI',
+        zip: '53703',
+        phone: '555-555-0100',
+        phone_mbl: '555-555-0101',
+        email: 'pat.sample@example.com',
+      },
+    });
+    expect(payload.alt_contact).toEqual({
+      name: 'Alex Sample',
+      relation: 'Sibling',
+      address: {
+        street: '123 Main St',
+        city: 'Anytown',
+        state: 'WI',
+        zip: '53703',
+        phone: '555-555-0100',
+        phone_mbl: '555-555-0101',
+        email: 'pat.sample@example.com',
+      },
+    });
+    expect(payload.name).toEqual(veteran.name);
+    expect(payload.service).toEqual(veteran.service);
+    expect(payload.address).toEqual(veteran.address);
+  });
+
+  test('hides all copy buttons when user lacks records:write permission', () => {
+    mockCan.mockImplementation((permission) => permission !== 'records:write');
+    render(<VeteranEditForm veteran={createCopyTestVeteran()} />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Copy veteran address to emergency contact' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copy veteran address to alternate contact' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+    ).not.toBeInTheDocument();
+  });
+
+  test.each(['Flown', 'Deceased'])(
+    'renders copy buttons disabled when veteran status is %s',
+    (status) => {
+      const veteran = createCopyTestVeteran({ flight: { status } });
+      render(<VeteranEditForm veteran={veteran} />);
+
+      expect(
+        screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+      ).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Copy veteran address to alternate contact' })
+      ).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+      ).toBeDisabled();
+    }
+  );
+});
