@@ -17,6 +17,8 @@ const createJestConfig = nextJest({
 /** @type {import('jest').Config} */
 const config = {
   clearMocks: true,
+  // Avoid oversubscribing jsdom workers on local multi-core runs; CI overrides via --maxWorkers=2.
+  maxWorkers: '50%',
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

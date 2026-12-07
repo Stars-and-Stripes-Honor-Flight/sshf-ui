@@ -8,11 +8,17 @@
 import * as zod from 'zod';
 
 export const getRecentActivityParamsOffsetDefault = 0;
+export const getRecentActivityParamsOffsetMin = 0;
+export const getRecentActivityParamsOffsetMax = 1000;
+
 export const getRecentActivityParamsLimitDefault = 20;
+export const getRecentActivityParamsLimitMax = 100;
+
+
 export const GetRecentActivityParams = zod.object({
   "type": zod.enum(['modified', 'added', 'call', 'flight', 'pairing']),
-  "offset": zod.number().int().default(getRecentActivityParamsOffsetDefault),
-  "limit": zod.number().int().default(getRecentActivityParamsLimitDefault)
+  "offset": zod.number().int().min(getRecentActivityParamsOffsetMin).max(getRecentActivityParamsOffsetMax).default(getRecentActivityParamsOffsetDefault),
+  "limit": zod.number().int().min(1).max(getRecentActivityParamsLimitMax).default(getRecentActivityParamsLimitDefault)
 })
 
 export type GetRecentActivityParams = zod.input<typeof GetRecentActivityParams>;

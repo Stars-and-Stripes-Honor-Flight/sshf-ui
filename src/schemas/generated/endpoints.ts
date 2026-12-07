@@ -154,7 +154,9 @@ export const GetDocsIdDiffResponse = DocDiff
 
 /**
  * Returns a flight roster CSV for the selected flight and optional role filter.
- * The response is served as a downloadable CSV attachment.
+ * The response is served as a downloadable CSV attachment. Text cells escape
+ * embedded double quotes (RFC 4180) and prefix leading spreadsheet formula
+ * characters (`=`, `+`, `-`, `@`) with a single quote.
  * @summary Export flight roster data as CSV
  */
 export const getExportsFlightQueryFilterDefault = `All`;
@@ -168,7 +170,9 @@ export const GetExportsFlightResponse = zod.unknown()
 
 
 /**
- * Returns a call center follow-up CSV for the selected flight.
+ * Returns a call center follow-up CSV for the selected flight. Text cells
+ * escape embedded double quotes (RFC 4180) and prefix leading spreadsheet
+ * formula characters (`=`, `+`, `-`, `@`) with a single quote.
  * @summary Export call center follow-up list as CSV
  */
 export const GetExportsCallcenterfollowupQueryParams = zod.object({
@@ -179,11 +183,15 @@ export const GetExportsCallcenterfollowupResponse = zod.unknown()
 
 
 /**
- * Returns a tour lead CSV for the selected flight.
+ * Returns a tour lead CSV for the selected flight. flightName must equal
+ * the name of an existing flight exactly (after trimming); prefixes are
+ * not matched. Only people on that flight are read, in pages of 500 rows.
+ * Text cells escape embedded double quotes (RFC 4180) and prefix leading
+ * spreadsheet formula characters (`=`, `+`, `-`, `@`) with a single quote.
  * @summary Export tour lead data as CSV
  */
 export const GetExportsTourleadQueryParams = zod.object({
-  "flightName": zod.string().optional().describe('Flight name to export.')
+  "flightName": zod.string().optional().describe('Exact name of an existing flight to export.')
 })
 
 export const GetExportsTourleadResponse = zod.unknown()
@@ -638,12 +646,18 @@ export const PostQueryResponse = QueryResults
  * @summary Retrieve recent activity entries
  */
 export const getRecentActivityQueryOffsetDefault = 0;
+export const getRecentActivityQueryOffsetMin = 0;
+export const getRecentActivityQueryOffsetMax = 1000;
+
 export const getRecentActivityQueryLimitDefault = 20;
+export const getRecentActivityQueryLimitMax = 100;
+
+
 
 export const GetRecentActivityQueryParams = zod.object({
   "type": zod.enum(['modified', 'added', 'call', 'flight', 'pairing']).describe('Type of recent activity to retrieve:\n- modified: Recently modified records\n- added: Recently added records\n- call: Recent call changes\n- flight: Recent flight changes\n- pairing: Recent pairing changes\n'),
-  "offset": zod.number().int().default(getRecentActivityQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip)'),
-  "limit": zod.number().int().default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return')
+  "offset": zod.number().int().min(getRecentActivityQueryOffsetMin).max(getRecentActivityQueryOffsetMax).default(getRecentActivityQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0.'),
+  "limit": zod.number().int().min(1).max(getRecentActivityQueryLimitMax).default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.')
 })
 
 export const GetRecentActivityResponseItem = RecentActivityEntry
@@ -787,11 +801,13 @@ export const PostSearchStructuredResponse = StructuredSearchResults
  * @summary Search for veterans and guardians
  */
 export const getSearchQueryLimitDefault = 25;
+export const getSearchQueryLimitMax = 100;
+
 export const getSearchQueryStatusDefault = `Active`;
 export const getSearchQueryFlightDefault = `All`;
 
 export const GetSearchQueryParams = zod.object({
-  "limit": zod.number().int().default(getSearchQueryLimitDefault).describe('Maximum number of results to return'),
+  "limit": zod.number().int().min(1).max(getSearchQueryLimitMax).default(getSearchQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.'),
   "lastname": zod.string().optional().describe('Last name prefix to search for (partial match). Apostrophes, periods, and spaces are removed before querying so the term matches the name index. Case is unchanged. Ignored when phone_num is provided.'),
   "phone_num": zod.string().optional().describe('Phone number search term. Non-digits are ignored; requires at least 3 numeric digits.'),
   "status": zod.enum(['All', 'Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(getSearchQueryStatusDefault).describe('Status filter for the search'),
@@ -866,12 +882,15 @@ export const DeleteVeteransIdResponse = zod.object({
 export const getVeteransSearchQueryPairedDefault = false;
 export const getVeteransSearchQueryStatusDefault = `Active`;
 export const getVeteransSearchQueryLimitDefault = 25;
+export const getVeteransSearchQueryLimitMax = 100;
+
+
 
 export const GetVeteransSearchQueryParams = zod.object({
   "paired": zod.boolean().default(getVeteransSearchQueryPairedDefault).describe('Whether to search for paired veterans (currently not implemented)'),
   "status": zod.enum(['Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(getVeteransSearchQueryStatusDefault).describe('Flight status filter for the search'),
   "lastname": zod.string().optional().describe('Last name prefix. Uppercased to match unpaired_veterans_by_last_name.\nSpaces and punctuation are kept, so "Le Roy" and "le roy" share a key\nand "LeRoy" does not.\n'),
-  "limit": zod.number().int().default(getVeteransSearchQueryLimitDefault).describe('Maximum number of results to return')
+  "limit": zod.number().int().min(1).max(getVeteransSearchQueryLimitMax).default(getVeteransSearchQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.')
 })
 
 export const GetVeteransSearchResponseItem = zod.object({
@@ -1081,6 +1100,7 @@ export const PatchVeteransIdApparelNotesResponse = zod.unknown()
  * Retrieves active veterans that have a flight group assignment and
  * returns them grouped by group number.
  * Group keys are sorted ascending in the API response.
+ * View rows whose group key is not a non-empty string are omitted.
  * @summary Retrieve active veteran groups from waitlist
  */
 export const GetWaitlistVeteranGroupsResponseItem = WaitlistVeteranGroup
@@ -1097,12 +1117,18 @@ export const GetWaitlistVeteranGroupsResponse = zod.array(GetWaitlistVeteranGrou
  * @summary Retrieve waitlist entries for veterans or guardians
  */
 export const getWaitlistQueryOffsetDefault = 0;
+export const getWaitlistQueryOffsetMin = 0;
+export const getWaitlistQueryOffsetMax = 1000;
+
 export const getWaitlistQueryLimitDefault = 20;
+export const getWaitlistQueryLimitMax = 100;
+
+
 
 export const GetWaitlistQueryParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']).describe('Type of waitlist to retrieve'),
-  "offset": zod.number().int().default(getWaitlistQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip)'),
-  "limit": zod.number().int().default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return')
+  "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0.'),
+  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.')
 })
 
 export const GetWaitlistResponseItem = zod.union([Veteran,Guardian])

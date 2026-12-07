@@ -10,11 +10,14 @@ import * as zod from 'zod';
 export const getVeteransSearchParamsPairedDefault = false;
 export const getVeteransSearchParamsStatusDefault = `Active`;
 export const getVeteransSearchParamsLimitDefault = 25;
+export const getVeteransSearchParamsLimitMax = 100;
+
+
 export const GetVeteransSearchParams = zod.object({
   "paired": zod.boolean().default(getVeteransSearchParamsPairedDefault),
   "status": zod.enum(['Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(getVeteransSearchParamsStatusDefault),
   "lastname": zod.string().optional(),
-  "limit": zod.number().int().default(getVeteransSearchParamsLimitDefault)
+  "limit": zod.number().int().min(1).max(getVeteransSearchParamsLimitMax).default(getVeteransSearchParamsLimitDefault)
 })
 
 export type GetVeteransSearchParams = zod.input<typeof GetVeteransSearchParams>;

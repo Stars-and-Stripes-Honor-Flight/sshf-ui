@@ -346,7 +346,7 @@
               },
               "group": {
                 "type": "string",
-                "description": "Flight group. Changes are recorded in flight.history.",
+                "description": "Flight group. Must be a string (falsy values are stored as an empty string); arrays, objects, and other non-string values are rejected with 400. Changes are recorded in flight.history.",
                 "x-historyTracked": {
                   "historyArray": "flight.history",
                   "displayName": "group"
@@ -4954,7 +4954,7 @@
     "/exports/flight": {
       "get": {
         "summary": "Export flight roster data as CSV",
-        "description": "Returns a flight roster CSV for the selected flight and optional role filter.\nThe response is served as a downloadable CSV attachment.\n",
+        "description": "Returns a flight roster CSV for the selected flight and optional role filter.\nThe response is served as a downloadable CSV attachment. Text cells escape\nembedded double quotes (RFC 4180) and prefix leading spreadsheet formula\ncharacters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5044,7 +5044,7 @@
     "/exports/callcenterfollowup": {
       "get": {
         "summary": "Export call center follow-up list as CSV",
-        "description": "Returns a call center follow-up CSV for the selected flight.\n",
+        "description": "Returns a call center follow-up CSV for the selected flight. Text cells\nescape embedded double quotes (RFC 4180) and prefix leading spreadsheet\nformula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5119,7 +5119,7 @@
     "/exports/tourlead": {
       "get": {
         "summary": "Export tour lead data as CSV",
-        "description": "Returns a tour lead CSV for the selected flight.\n",
+        "description": "Returns a tour lead CSV for the selected flight. flightName must equal\nthe name of an existing flight exactly (after trimming); prefixes are\nnot matched. Only people on that flight are read, in pages of 500 rows.\nText cells escape embedded double quotes (RFC 4180) and prefix leading\nspreadsheet formula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5137,7 +5137,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Flight name to export."
+            "description": "Exact name of an existing flight to export."
           }
         ],
         "responses": {
@@ -5167,6 +5167,16 @@
           },
           "403": {
             "description": "Forbidden - missing required permission"
+          },
+          "404": {
+            "description": "No flight has the given name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "500": {
             "description": "Failed to retrieve export data",
@@ -6064,7 +6074,7 @@
         },
         "responses": {
           "200": {
-            "description": "Guardian record updated successfully. When veteran.pairings array is modified, the affected veteran records are automatically updated to reflect the pairing changes. History entries are added to both guardian and veteran records.",
+            "description": "Guardian record updated successfully. When veteran.pairings array is modified, the affected veteran records are automatically updated to reflect the pairing changes. History entries are added to both guardian and veteran records. One save may add or remove at most 10 veteran pairings in total (repeated ids count once per entry).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6074,7 +6084,19 @@
             }
           },
           "400": {
-            "description": "Invalid document id, invalid guardian data, or document is not a guardian record"
+            "description": "Invalid document id, invalid guardian data, document is not a guardian record, or the save would add or remove more than 10 veteran pairings (\"A guardian save may add or remove at most 10 veteran pairings\"). No veteran or guardian record is written when the pairing limit is exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7352,18 +7374,22 @@
             "name": "offset",
             "schema": {
               "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
               "default": 0
             },
-            "description": "Zero-based offset for pagination (number of records to skip)"
+            "description": "Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0."
           },
           {
             "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
               "default": 20
             },
-            "description": "Maximum number of results to return"
+            "description": "Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default."
           }
         ],
         "responses": {
@@ -8236,9 +8262,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
               "default": 25
             },
-            "description": "Maximum number of results to return"
+            "description": "Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default."
           },
           {
             "in": "query",
@@ -8750,9 +8778,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
               "default": 25
             },
-            "description": "Maximum number of results to return"
+            "description": "Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default."
           }
         ],
         "responses": {
@@ -9694,7 +9724,7 @@
     "/waitlist/veteran-groups": {
       "get": {
         "summary": "Retrieve active veteran groups from waitlist",
-        "description": "Retrieves active veterans that have a flight group assignment and\nreturns them grouped by group number.\nGroup keys are sorted ascending in the API response.\n",
+        "description": "Retrieves active veterans that have a flight group assignment and\nreturns them grouped by group number.\nGroup keys are sorted ascending in the API response.\nView rows whose group key is not a non-empty string are omitted.\n",
         "tags": [
           "Waitlist"
         ],
@@ -9804,18 +9834,22 @@
             "name": "offset",
             "schema": {
               "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
               "default": 0
             },
-            "description": "Zero-based offset for pagination (number of records to skip)"
+            "description": "Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0."
           },
           {
             "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
               "default": 20
             },
-            "description": "Maximum number of results to return"
+            "description": "Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default."
           }
         ],
         "responses": {

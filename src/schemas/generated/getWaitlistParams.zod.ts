@@ -8,11 +8,17 @@
 import * as zod from 'zod';
 
 export const getWaitlistParamsOffsetDefault = 0;
+export const getWaitlistParamsOffsetMin = 0;
+export const getWaitlistParamsOffsetMax = 1000;
+
 export const getWaitlistParamsLimitDefault = 20;
+export const getWaitlistParamsLimitMax = 100;
+
+
 export const GetWaitlistParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']),
-  "offset": zod.number().int().default(getWaitlistParamsOffsetDefault),
-  "limit": zod.number().int().default(getWaitlistParamsLimitDefault)
+  "offset": zod.number().int().min(getWaitlistParamsOffsetMin).max(getWaitlistParamsOffsetMax).default(getWaitlistParamsOffsetDefault),
+  "limit": zod.number().int().min(1).max(getWaitlistParamsLimitMax).default(getWaitlistParamsLimitDefault)
 })
 
 export type GetWaitlistParams = zod.input<typeof GetWaitlistParams>;
