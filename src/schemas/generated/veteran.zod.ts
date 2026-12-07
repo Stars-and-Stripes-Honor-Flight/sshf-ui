@@ -103,7 +103,7 @@ export const Veteran = zod.object({
   "flight": zod.object({
   "id": zod.string().default(veteranFlightIdDefault).describe('Flight ID. Changes are recorded in flight.history.'),
   "status": zod.enum(['All', 'Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(veteranFlightStatusDefault).describe('Current flight status. Changes are recorded in flight.history.'),
-  "group": zod.string().optional().describe('Flight group. Changes are recorded in flight.history.'),
+  "group": zod.string().optional().describe('Flight group. Must be a string (falsy values are stored as an empty string); arrays, objects, and other non-string values are rejected with 400. Changes are recorded in flight.history.'),
   "bus": zod.enum(['None', 'Alpha1', 'Alpha2', 'Alpha3', 'Alpha4', 'Alpha5', 'Bravo1', 'Bravo2', 'Bravo3', 'Bravo4', 'Bravo5']).default(veteranFlightBusDefault).describe('Assigned bus. Changes are recorded in flight.history.'),
   "seat": zod.string().optional().describe('Assigned seat. Changes are recorded in flight.history.'),
   "confirmed_date": zod.string().optional().describe('Date the flight was confirmed. Changes are recorded in flight.history.'),
