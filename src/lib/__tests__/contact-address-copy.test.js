@@ -499,7 +499,7 @@ describe('contact-address-copy helper (#351)', () => {
       },
     };
 
-    const snapshot = structuredClone(formValues);
+    const snapshot = JSON.parse(JSON.stringify(formValues));
     deepFreeze(formValues);
 
     const plan1 = planContactAddressCopy(CONTACT_COPY_ACTIONS.VETERAN_TO_EMERGENCY, formValues);

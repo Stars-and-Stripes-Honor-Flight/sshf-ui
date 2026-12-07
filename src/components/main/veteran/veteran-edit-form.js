@@ -299,6 +299,8 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
     handleSubmit,
     formState: { errors, isDirty },
     watch,
+    getValues,
+    setValue,
     reset,
     setFocus,
   } = useForm({
@@ -685,6 +687,10 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
               guardianPairingRef={guardianPairingRef}
               onManagePairing={undefined}
               watch={watch}
+              getValues={getValues}
+              setValue={setValue}
+              setFocus={setFocus}
+              canWrite={canWriteRecords}
               disabled={isFormDisabled}
             />
 
