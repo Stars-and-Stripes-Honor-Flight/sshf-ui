@@ -647,17 +647,17 @@ export const PostQueryResponse = QueryResults
  */
 export const getRecentActivityQueryOffsetDefault = 0;
 export const getRecentActivityQueryOffsetMin = 0;
-export const getRecentActivityQueryOffsetMax = 1000;
+export const getRecentActivityQueryOffsetMax = 10000;
 
 export const getRecentActivityQueryLimitDefault = 20;
-export const getRecentActivityQueryLimitMax = 100;
+export const getRecentActivityQueryLimitMax = 101;
 
 
 
 export const GetRecentActivityQueryParams = zod.object({
   "type": zod.enum(['modified', 'added', 'call', 'flight', 'pairing']).describe('Type of recent activity to retrieve:\n- modified: Recently modified records\n- added: Recently added records\n- call: Recent call changes\n- flight: Recent flight changes\n- pairing: Recent pairing changes\n'),
-  "offset": zod.number().int().min(getRecentActivityQueryOffsetMin).max(getRecentActivityQueryOffsetMax).default(getRecentActivityQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0.'),
-  "limit": zod.number().int().min(1).max(getRecentActivityQueryLimitMax).default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.')
+  "offset": zod.number().int().min(getRecentActivityQueryOffsetMin).max(getRecentActivityQueryOffsetMax).default(getRecentActivityQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
+  "limit": zod.number().int().min(1).max(getRecentActivityQueryLimitMax).default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.')
 })
 
 export const GetRecentActivityResponseItem = RecentActivityEntry
@@ -1118,17 +1118,17 @@ export const GetWaitlistVeteranGroupsResponse = zod.array(GetWaitlistVeteranGrou
  */
 export const getWaitlistQueryOffsetDefault = 0;
 export const getWaitlistQueryOffsetMin = 0;
-export const getWaitlistQueryOffsetMax = 1000;
+export const getWaitlistQueryOffsetMax = 10000;
 
 export const getWaitlistQueryLimitDefault = 20;
-export const getWaitlistQueryLimitMax = 100;
+export const getWaitlistQueryLimitMax = 101;
 
 
 
 export const GetWaitlistQueryParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']).describe('Type of waitlist to retrieve'),
-  "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 1000 are clamped to 1000. Non-numeric or negative values default to 0.'),
-  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.')
+  "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
+  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.')
 })
 
 export const GetWaitlistResponseItem = zod.union([Veteran,Guardian])

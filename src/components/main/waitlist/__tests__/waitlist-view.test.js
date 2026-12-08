@@ -7,6 +7,7 @@ import '@testing-library/jest-dom';
 import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { api } from '@/lib/api';
+import { getWaitlistParamsLimitMax } from '@/schemas/generated/getWaitlistParams.zod';
 import { WaitlistView } from '@/components/main/waitlist/waitlist-view';
 
 const mockReplace = jest.fn();
@@ -147,19 +148,19 @@ describe('WaitlistView', () => {
     installMatchMedia(false);
   });
 
-  test('requests a page size of 99 (fetches 100 to detect more pages)', async () => {
+  test('requests a page size of 100 (fetches 101 to detect more pages)', async () => {
     render(<WaitlistView />);
 
     await waitFor(() => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
         offset: 0,
-        limit: 100,
+        limit: 101,
       });
     });
   });
 
-  test('never requests a waitlist limit above the API maximum of 100', async () => {
+  test('never requests a waitlist limit above the OpenAPI maximum', async () => {
     mockSearchParamsGet.mockImplementation((key) => {
       if (key === 'page') return '5';
       if (key === 'type') return 'guardians';
@@ -173,11 +174,11 @@ describe('WaitlistView', () => {
     });
 
     for (const [request] of api.getWaitlist.mock.calls) {
-      expect(request.limit).toBeLessThanOrEqual(100);
+      expect(request.limit).toBeLessThanOrEqual(getWaitlistParamsLimitMax);
     }
   });
 
-  test('uses offset of 99 per page when page param is set', async () => {
+  test('uses offset of 100 per page when page param is set', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'page' ? '1' : null));
 
     render(<WaitlistView />);
@@ -185,8 +186,8 @@ describe('WaitlistView', () => {
     await waitFor(() => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
-        offset: 99,
-        limit: 100,
+        offset: 100,
+        limit: 101,
       });
     });
   });
@@ -200,7 +201,7 @@ describe('WaitlistView', () => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
         offset: 0,
-        limit: 100,
+        limit: 101,
       });
     });
 
@@ -217,7 +218,7 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     expect(await screen.findByText('James Weimer')).toBeInTheDocument();
-    for (const range of screen.getAllByText('1–99')) {
+    for (const range of screen.getAllByText('1–100')) {
       expect(range).toBeInTheDocument();
     }
     for (const nextPage of screen.getAllByRole('button', { name: /Go to next page/i })) {
@@ -263,8 +264,8 @@ describe('WaitlistView', () => {
 
     render(<WaitlistView />);
 
-    expect(await screen.findByText('100')).toBeInTheDocument();
-    expect(screen.getByText('101')).toBeInTheDocument();
+    expect(await screen.findByText('101')).toBeInTheDocument();
+    expect(screen.getByText('102')).toBeInTheDocument();
   });
 
   test('shows a status chip only for non-Active entries', async () => {
@@ -298,8 +299,8 @@ describe('WaitlistView', () => {
     expect(anchor.contains(bottom)).toBe(false);
     expect(isBefore(top, anchor)).toBe(true);
     expect(isBefore(anchor, bottom)).toBe(true);
-    expect(within(top).getByText('1–99')).toBeInTheDocument();
-    expect(within(bottom).getByText('1–99')).toBeInTheDocument();
+    expect(within(top).getByText('1–100')).toBeInTheDocument();
+    expect(within(bottom).getByText('1–100')).toBeInTheDocument();
     expect(pageButton(top, PREVIOUS_PAGE)).toBeDisabled();
     expect(pageButton(bottom, PREVIOUS_PAGE)).toBeDisabled();
     expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
@@ -359,8 +360,8 @@ describe('WaitlistView', () => {
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
       let { top, bottom } = pageRegions();
-      expect(within(top).getByText('100–198')).toBeInTheDocument();
-      expect(within(bottom).getByText('100–198')).toBeInTheDocument();
+      expect(within(top).getByText('101–200')).toBeInTheDocument();
+      expect(within(bottom).getByText('101–200')).toBeInTheDocument();
       expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
       expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
       expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
@@ -376,8 +377,8 @@ describe('WaitlistView', () => {
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
       ({ top, bottom } = pageRegions());
-      expect(within(top).getByText('199–297')).toBeInTheDocument();
-      expect(within(bottom).getByText('199–297')).toBeInTheDocument();
+      expect(within(top).getByText('201–300')).toBeInTheDocument();
+      expect(within(bottom).getByText('201–300')).toBeInTheDocument();
       expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
       expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
       expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
@@ -404,9 +405,9 @@ describe('WaitlistView', () => {
 
     expect(isBefore(top, empty)).toBe(true);
     expect(isBefore(empty, bottom)).toBe(true);
-    // An empty page 1 still counts the offset, so the current label is 100–99.
-    expect(within(top).getByText('100–99')).toBeInTheDocument();
-    expect(within(bottom).getByText('100–99')).toBeInTheDocument();
+    // An empty page 1 still counts the offset, so the current label is 101–100.
+    expect(within(top).getByText('101–100')).toBeInTheDocument();
+    expect(within(bottom).getByText('101–100')).toBeInTheDocument();
     expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
     expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
     expect(pageButton(top, NEXT_PAGE)).toBeDisabled();
