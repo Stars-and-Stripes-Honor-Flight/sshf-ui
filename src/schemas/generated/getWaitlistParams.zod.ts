@@ -9,10 +9,10 @@ import * as zod from 'zod';
 
 export const getWaitlistParamsOffsetDefault = 0;
 export const getWaitlistParamsOffsetMin = 0;
-export const getWaitlistParamsOffsetMax = 1000;
+export const getWaitlistParamsOffsetMax = 10000;
 
 export const getWaitlistParamsLimitDefault = 20;
-export const getWaitlistParamsLimitMax = 100;
+export const getWaitlistParamsLimitMax = 101;
 
 
 export const GetWaitlistParams = zod.object({

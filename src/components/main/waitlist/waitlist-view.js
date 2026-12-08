@@ -24,7 +24,7 @@ import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-c
 import { ErrorState } from '@/components/core/error-state';
 import { EmptyState } from '@/components/core/empty-state';
 
-const DEFAULT_PAGE_SIZE = 99;
+const DEFAULT_PAGE_SIZE = 100;
 
 const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
   actions: {

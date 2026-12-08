@@ -9,10 +9,10 @@ import * as zod from 'zod';
 
 export const getRecentActivityParamsOffsetDefault = 0;
 export const getRecentActivityParamsOffsetMin = 0;
-export const getRecentActivityParamsOffsetMax = 1000;
+export const getRecentActivityParamsOffsetMax = 10000;
 
 export const getRecentActivityParamsLimitDefault = 20;
-export const getRecentActivityParamsLimitMax = 100;
+export const getRecentActivityParamsLimitMax = 101;
 
 
 export const GetRecentActivityParams = zod.object({

@@ -229,7 +229,7 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
     await renderLoadedWaitlist();
     const callsBeforeConfirm = api.getWaitlist.mock.calls.length;
     const initialRequest = api.getWaitlist.mock.calls[0][0];
-    expect(initialRequest).toMatchObject({ type: 'guardians', offset: 198 });
+    expect(initialRequest).toMatchObject({ type: 'guardians', offset: 200 });
     const { user, dialog } = await openActivateDialog('Future-PostRestriction');
 
     await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
