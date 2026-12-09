@@ -2,7 +2,9 @@ name: Release to Cloud Run Production
 
 # Next.js inlines NEXT_PUBLIC_* at build time, so production cannot promote a
 # digests from the dev image. This workflow source-builds the tagged commit
-# into sshf-ui-prd with production build variables.
+# into sshf-ui-prd with production build variables. The annotated tag is
+# resolved to a commit SHA before the production approval gate, and only that
+# SHA is checked out and deployed after approval.
 
 on:
   release:
@@ -15,40 +17,22 @@ on:
 
 concurrency: production-deploy
 
-env:
-  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  SERVICE_NAME: ${{ secrets.GCP_SERVICE_NAME }}
-  REGION: ${{ secrets.GCP_REGION }}
-  WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-  SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-  # Runtime SA email (not secret). Set as a production environment variable.
-  RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
-  # Production client build values from the "production" environment Variables.
-  NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
-  NEXT_PUBLIC_ENVIRONMENT: ${{ vars.NEXT_PUBLIC_ENVIRONMENT }}
-  NEXT_PUBLIC_FEATURE_ADHOC_QUERY: ${{ vars.NEXT_PUBLIC_FEATURE_ADHOC_QUERY }}
-  # Hard-coded known-bad value for the smoke-test negative check.
-  DEV_API_URL: https://sshf-api-330507742215.us-central1.run.app
-
 jobs:
-  release:
+  # Pins the release to one commit before the production approval gate. This
+  # job has no environment, no GCP secrets, and no id-token permission, and it
+  # never runs code from the repository tree.
+  resolve:
     runs-on: 'ubuntu-latest'
-    # Requires the "production" GitHub environment (approval gate +
-    # environment-scoped GCP_* secrets pointing at sshf-ui-prd).
-    environment: 'production'
 
     permissions:
       contents: 'read'
-      id-token: 'write'
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      revision_tag: ${{ steps.version.outputs.revision_tag }}
+      sha: ${{ steps.commit.outputs.sha }}
 
     steps:
-      - name: 'Checkout release tag'
-        uses: 'actions/checkout@v4'
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-
       - name: 'Resolve version'
         id: 'version'
         # Tag and input arrive through env so they are never parsed as script
@@ -67,14 +51,115 @@ jobs:
             echo "::error::Version must be a semver tag like v1.2.3"
             exit 1
           fi
-          git checkout --force "$VERSION"
           # Cloud Run revision tags cannot contain dots.
           REVISION_TAG="${VERSION//./-}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "revision_tag=$REVISION_TAG" >> "$GITHUB_OUTPUT"
 
+      - name: 'Checkout'
+        uses: 'actions/checkout@v4'
+
+      - name: 'Resolve annotated tag to commit'
+        id: 'commit'
+        # Only an annotated tag under refs/tags is accepted; a branch or a
+        # lightweight tag with the same name is rejected. A published release
+        # must still point at the commit GitHub recorded for the event.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          CANDIDATE="refs/release-candidate/${VERSION}"
+          git fetch --no-tags --no-recurse-submodules origin "+refs/tags/${VERSION}:${CANDIDATE}"
+          TAG_TYPE=$(git cat-file -t "$CANDIDATE")
+          if [[ "$TAG_TYPE" != "tag" ]]; then
+            echo "::error::${VERSION} must be an annotated tag"
+            exit 1
+          fi
+          TAG_NAME=$(git for-each-ref --format='%(tag)' "$CANDIDATE")
+          if [[ "$TAG_NAME" != "$VERSION" ]]; then
+            echo "::error::Tag object name does not match ${VERSION}"
+            exit 1
+          fi
+          SHA=$(git rev-parse --verify "${CANDIDATE}^{commit}")
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve ${VERSION} to a commit"
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == "release" && "$SHA" != "$EVENT_SHA" ]]; then
+            echo "::error::${VERSION} no longer points at the released commit"
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Release ${VERSION} pinned to ${SHA}"
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo "Release \`${VERSION}\` pinned to commit \`${SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  release:
+    needs: resolve
+    runs-on: 'ubuntu-latest'
+    # Requires the "production" GitHub environment (approval gate +
+    # environment-scoped GCP_* secrets pointing at sshf-ui-prd).
+    environment: 'production'
+
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      SERVICE_NAME: ${{ secrets.GCP_SERVICE_NAME }}
+      REGION: ${{ secrets.GCP_REGION }}
+      WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      # Runtime SA email (not secret). Set as a production environment variable.
+      RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      # Production client build values from the "production" environment Variables.
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+      NEXT_PUBLIC_ENVIRONMENT: ${{ vars.NEXT_PUBLIC_ENVIRONMENT }}
+      NEXT_PUBLIC_FEATURE_ADHOC_QUERY: ${{ vars.NEXT_PUBLIC_FEATURE_ADHOC_QUERY }}
+      # Hard-coded known-bad value for the smoke-test negative check.
+      DEV_API_URL: https://sshf-api-330507742215.us-central1.run.app
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+      RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+
+    steps:
+      # Kept inline (same list as scripts/check-build-env.mjs) so no code from
+      # the release tree runs while production credentials are in the job.
       - name: 'Validate client build environment'
-        run: node scripts/check-build-env.mjs
+        run: |
+          MISSING=()
+          for NAME in NEXT_PUBLIC_API_URL NEXT_PUBLIC_GOOGLE_CLIENT_ID NEXT_PUBLIC_ENVIRONMENT; do
+            VALUE="${!NAME:-}"
+            if [[ -z "${VALUE//[[:space:]]/}" ]]; then
+              MISSING+=("$NAME")
+            fi
+          done
+          if (( ${#MISSING[@]} > 0 )); then
+            echo "::error::Missing required build environment variables: ${MISSING[*]}"
+            exit 1
+          fi
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Release commit was not resolved"
+            exit 1
+          fi
+          echo "All required build environment variables are set."
+
+      - name: 'Checkout pinned release commit'
+        uses: 'actions/checkout@v4'
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: 'Verify checked-out commit'
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [[ "$HEAD_SHA" != "$RELEASE_SHA" ]]; then
+            echo "::error::Checked out ${HEAD_SHA}, expected ${RELEASE_SHA}"
+            exit 1
+          fi
 
       - id: 'auth'
         name: 'Authenticate to Google Cloud'
@@ -137,7 +222,7 @@ jobs:
           region: '${{ env.REGION }}'
           source: './'
           no_traffic: true
-          tag: '${{ steps.version.outputs.revision_tag }}'
+          tag: '${{ needs.resolve.outputs.revision_tag }}'
           secrets: |
             GOOGLE_CLIENT_SECRET=${{ secrets.GCP_SECRET_NAME }}:latest
           flags: '--service-account=${{ env.RUNTIME_SERVICE_ACCOUNT }} --update-build-env-vars=NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }},NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ env.NEXT_PUBLIC_GOOGLE_CLIENT_ID }},NEXT_PUBLIC_ENVIRONMENT=${{ env.NEXT_PUBLIC_ENVIRONMENT }},NEXT_PUBLIC_FEATURE_ADHOC_QUERY=${{ env.NEXT_PUBLIC_FEATURE_ADHOC_QUERY }}'
@@ -146,7 +231,7 @@ jobs:
         id: 'smoke_url'
         run: |
           if [[ "${{ steps.service.outputs.exists }}" == "true" ]]; then
-            TAG="${{ steps.version.outputs.revision_tag }}"
+            TAG="${{ needs.resolve.outputs.revision_tag }}"
             SMOKE_URL=$(gcloud run services describe "${SERVICE_NAME}" \
               --region "${REGION}" --project "${PROJECT_ID}" --format json \
               | jq -r --arg t "$TAG" '.status.traffic[] | select(.tag==$t) | .url')
@@ -220,7 +305,7 @@ jobs:
 
       - name: 'Show output'
         run: |-
-          echo "Released ${{ steps.version.outputs.version }} to production"
+          echo "Released ${RELEASE_VERSION} (${RELEASE_SHA}) to production"
           if [[ "${{ steps.service.outputs.exists }}" == "true" ]]; then
             echo "${{ steps.deploy_update.outputs.url }}"
           else

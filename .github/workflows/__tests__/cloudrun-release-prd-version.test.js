@@ -528,11 +528,11 @@ describe('production Cloud Run release version', () => {
     }
   });
 
-  posixTest('a semver tag is checked out and recorded after the check', () => {
+  posixTest('a semver tag is recorded after the check without checking out the name', () => {
     for (const eventName of ['release', 'workflow_dispatch']) {
       const ran = runVersionStep(eventName, 'v1.2.3');
       expect(ran.status).toBe(0);
-      expect(ran.gitLog.trim()).toBe('checkout --force v1.2.3');
+      expect(ran.gitLog).toBe('');
       expect(ran.githubOutput).toContain('version=v1.2.3');
       expect(ran.githubOutput).toContain('revision_tag=v1-2-3');
       expect(ran.markerExists).toBe(false);
