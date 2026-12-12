@@ -26,8 +26,6 @@ import {
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
 
-const ROSTER_STICKY_Z_INDEX = 6;
-
 export function FlightRosterSection({
   pairs,
   flightId,
@@ -175,9 +173,6 @@ export function FlightRosterSection({
             data-roster-sticky-chrome="true"
             sx={{
               ...(isDesktopRoster && {
-                position: 'sticky',
-                top: 'var(--MainNav-height)',
-                zIndex: ROSTER_STICKY_Z_INDEX,
                 bgcolor: 'background.paper',
                 borderBottom: 1,
                 borderColor: 'divider',

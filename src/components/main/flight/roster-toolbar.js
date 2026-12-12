@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
@@ -105,35 +104,49 @@ export function RosterToolbar({
     activeSecondaryFilterCount > 0 ? `Filters, ${activeSecondaryFilterCount} active` : 'Filters';
 
   const filtersButton = (
-    <Badge
-      badgeContent={activeSecondaryFilterCount > 0 ? activeSecondaryFilterCount : null}
-      color="primary"
+    <Button
+      variant="outlined"
+      onClick={onOpenFilters}
+      aria-haspopup="dialog"
+      aria-expanded={filtersOpen}
+      aria-controls={filtersOpen ? 'roster-filters-surface' : undefined}
+      aria-label={filtersAccessibleName}
+      startIcon={<SlidersIcon size={18} />}
       sx={{
         width: { xs: 'auto', md: 'auto' },
-        flex: { xs: '0 0 auto', md: '0 0 auto' },
-        '& .MuiBadge-badge': { fontSize: '0.7rem', minWidth: 18, height: 18 },
+        flexShrink: 0,
+        borderColor: activeSecondaryFilterCount > 0 ? 'primary.main' : 'divider',
+        bgcolor: activeSecondaryFilterCount > 0 ? 'primary.50' : 'transparent',
+        whiteSpace: 'nowrap',
+        ...TOUCH_TARGET_SX,
       }}
     >
-      <Button
-        variant="outlined"
-        onClick={onOpenFilters}
-        aria-haspopup="dialog"
-        aria-expanded={filtersOpen}
-        aria-controls={filtersOpen ? 'roster-filters-surface' : undefined}
-        aria-label={filtersAccessibleName}
-        startIcon={<SlidersIcon size={18} />}
-        sx={{
-          width: { xs: 'auto', md: 'auto' },
-          flexShrink: 0,
-          borderColor: activeSecondaryFilterCount > 0 ? 'primary.main' : 'divider',
-          bgcolor: activeSecondaryFilterCount > 0 ? 'primary.50' : 'transparent',
-          whiteSpace: 'nowrap',
-          ...TOUCH_TARGET_SX,
-        }}
-      >
-        {activeSecondaryFilterCount > 0 ? `Filters (${activeSecondaryFilterCount})` : 'Filters'}
-      </Button>
-    </Badge>
+      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+        Filters
+        {activeSecondaryFilterCount > 0 ? (
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: 20,
+              height: 20,
+              px: 0.75,
+              borderRadius: 999,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              lineHeight: 1,
+            }}
+          >
+            {activeSecondaryFilterCount}
+          </Box>
+        ) : null}
+      </Box>
+    </Button>
   );
 
   const issuesAllGroup = (

@@ -152,16 +152,37 @@ function FiltersBody({
               </Select>
             </FormControl>
             <FormControl fullWidth sx={TOUCH_TARGET_SX}>
+              <InputLabel id="roster-filters-passengers-mobile-label">Passengers</InputLabel>
+              <Select
+                labelId="roster-filters-passengers-mobile-label"
+                label="Passengers"
+                value={crewFilter === 'any' ? 'any' : crewFilter === 'all' ? 'all' : 'all'}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === 'all') onCrewFilterChange('all');
+                  else if (value === 'any') onCrewFilterChange('any');
+                }}
+                inputProps={{ 'aria-label': 'Passengers' }}
+              >
+                <MenuItem value="all">All Passengers</MenuItem>
+                <MenuItem value="any">Any crew</MenuItem>
+              </Select>
+            </FormControl>
+          </Stack>
+          <Stack direction="row" spacing={2}>
+            <FormControl fullWidth sx={TOUCH_TARGET_SX}>
               <InputLabel id="roster-filters-crew-mobile-label">Crew</InputLabel>
               <Select
                 labelId="roster-filters-crew-mobile-label"
                 label="Crew"
-                value={crewFilter}
-                onChange={(e) => onCrewFilterChange(e.target.value)}
+                value={CREW_POSITION_OPTIONS.includes(crewFilter) ? crewFilter : 'all'}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  onCrewFilterChange(value === 'all' ? 'all' : value);
+                }}
                 inputProps={{ 'aria-label': 'Crew' }}
               >
-                <MenuItem value="all">All Passengers</MenuItem>
-                <MenuItem value="any">Any crew</MenuItem>
+                <MenuItem value="all">All crew positions</MenuItem>
                 {CREW_POSITION_OPTIONS.map((position) => (
                   <MenuItem key={position} value={position}>
                     {position}
@@ -169,8 +190,6 @@ function FiltersBody({
                 ))}
               </Select>
             </FormControl>
-          </Stack>
-          <Stack direction="row" spacing={2}>
             {showPlaneFilter ? (
               <FormControl fullWidth sx={TOUCH_TARGET_SX}>
                 <InputLabel id="roster-filters-plane-label">Plane</InputLabel>
@@ -187,25 +206,27 @@ function FiltersBody({
                   <MenuItem value="None">None</MenuItem>
                 </Select>
               </FormControl>
-            ) : null}
-            <FormControl fullWidth sx={TOUCH_TARGET_SX}>
-              <InputLabel id="roster-filters-caller-label">Caller</InputLabel>
-              <Select
-                labelId="roster-filters-caller-label"
-                label="Caller"
-                value={assignedCallerFilter}
-                onChange={(e) => onAssignedCallerFilterChange(e.target.value)}
-                inputProps={{ 'aria-label': 'Caller' }}
-              >
-                <MenuItem value="all">All callers</MenuItem>
-                {callers.map((caller) => (
-                  <MenuItem key={caller} value={caller}>
-                    {caller}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            ) : (
+              <Box sx={{ flex: 1 }} />
+            )}
           </Stack>
+          <FormControl fullWidth sx={TOUCH_TARGET_SX}>
+            <InputLabel id="roster-filters-caller-label">Caller</InputLabel>
+            <Select
+              labelId="roster-filters-caller-label"
+              label="Caller"
+              value={assignedCallerFilter}
+              onChange={(e) => onAssignedCallerFilterChange(e.target.value)}
+              inputProps={{ 'aria-label': 'Caller' }}
+            >
+              <MenuItem value="all">All callers</MenuItem>
+              {callers.map((caller) => (
+                <MenuItem key={caller} value={caller}>
+                  {caller}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
         </Stack>
       ) : (
         <Box
@@ -399,15 +420,14 @@ export function RosterFiltersPanel({
         open={open}
         onClose={handleClose}
         ModalProps={{ keepMounted: true }}
-        slotProps={{
-          paper: {
-            sx: {
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              maxHeight: '85dvh',
-              display: 'flex',
-              flexDirection: 'column',
-            },
+        PaperProps={{
+          sx: {
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            maxHeight: '85dvh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
           },
         }}
       >
@@ -417,8 +437,26 @@ export function RosterFiltersPanel({
           aria-modal="true"
           aria-labelledby="roster-filters-title"
           data-presentation="bottom-sheet"
-          sx={{ display: 'flex', flexDirection: 'column', maxHeight: '85dvh', outline: 'none' }}
+          sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, outline: 'none' }}
         >
+          <Box
+            sx={{
+              pt: 1,
+              pb: 0.5,
+              flexShrink: 0,
+              display: 'flex',
+              justifyContent: 'center',
+            }}
+          >
+            <Box
+              sx={{
+                width: 40,
+                height: 4,
+                borderRadius: 2,
+                bgcolor: 'divider',
+              }}
+            />
+          </Box>
           <Box
             sx={{
               px: 2,
@@ -443,17 +481,6 @@ export function RosterFiltersPanel({
               <XIcon size={20} />
             </IconButton>
           </Box>
-          <Box
-            sx={{
-              width: 40,
-              height: 4,
-              borderRadius: 2,
-              bgcolor: 'divider',
-              mx: 'auto',
-              mt: 1,
-              flexShrink: 0,
-            }}
-          />
           <Box sx={{ flex: 1, overflow: 'auto', px: 2, py: 2 }}>
             <FiltersBody {...bodyProps} />
           </Box>

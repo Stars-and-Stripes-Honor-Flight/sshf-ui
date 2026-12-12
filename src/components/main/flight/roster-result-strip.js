@@ -33,6 +33,9 @@ export function RemovableFilterChip({ label, onRemove }) {
         py: 0.25,
         minHeight: { xs: 44, md: 32 },
         fontSize: '0.875rem',
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        maxWidth: { xs: 'min(100%, 280px)', md: 'none' },
         ...TOUCH_TARGET_SX,
       }}
     >
@@ -210,7 +213,18 @@ export function RosterResultStrip({
           justifyContent: 'space-between',
         }}
       >
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, flex: 1, minWidth: 0 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            flexWrap: { xs: 'nowrap', md: 'wrap' },
+            gap: 1,
+            flex: 1,
+            minWidth: 0,
+            overflowX: { xs: 'auto', md: 'visible' },
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
           {hasActiveFilters
             ? chips.map((chip) => (
                 <RemovableFilterChip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
