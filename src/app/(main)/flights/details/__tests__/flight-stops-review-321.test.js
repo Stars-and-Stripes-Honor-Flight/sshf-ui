@@ -12,6 +12,8 @@ import '@testing-library/jest-dom';
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 
+import { openStopsAndStatsTab } from '../test-fixtures/flight-details-navigation';
+
 import Page from '../page';
 
 const BLANK_HELP = 'Enter a stop label.';
@@ -105,6 +107,7 @@ async function renderLoadedPage() {
 }
 
 async function expandStops(user) {
+  await openStopsAndStatsTab(user);
   const header = await screen.findByRole('button', { name: 'Stops' });
   if (header.getAttribute('aria-expanded') !== 'true') {
     await user.click(header);

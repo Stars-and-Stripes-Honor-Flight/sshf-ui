@@ -132,12 +132,19 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
   );
 }
 
-export function GuardianListPrintButton({ pairs, flightName, flightDate }) {
+export function GuardianListPrintButton({ pairs, flightName, flightDate, buttonSx, triggerId }) {
   const [open, setOpen] = React.useState(false);
 
   return (
     <>
-      <Button variant="outlined" size="small" onClick={() => setOpen(true)} startIcon={<PrinterIcon size={16} />}>
+      <Button
+        id={triggerId}
+        variant="outlined"
+        size="small"
+        onClick={() => setOpen(true)}
+        startIcon={<PrinterIcon size={16} />}
+        sx={buttonSx}
+      >
         Print guardian list
       </Button>
       <GuardianListPrintDialog

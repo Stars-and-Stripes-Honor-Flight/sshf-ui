@@ -9,6 +9,8 @@ import { ACTIVITY_PRESET_STORAGE_KEY, ACTIVITY_PRESETS } from '@/components/main
 import { openFlightPacketPdf } from '@/components/main/reports/flight-packet-pdf';
 import { api } from '@/lib/api';
 
+import { openAssignmentsTab } from '../test-fixtures/flight-details-navigation';
+
 import Page from '../page';
 
 jest.mock('next/navigation', () => ({
@@ -126,11 +128,6 @@ const crew = {
   people: [guardian({ id: 'grd-crew', name_first: 'Casey', name_last: 'Crew' })],
 };
 
-function countInCard(label) {
-  const card = screen.getByText(label).parentElement;
-  return within(card).getByRole('heading', { level: 6 }).textContent;
-}
-
 describe('Flight details roster — unpaired veterans (issue #214)', () => {
   beforeEach(() => {
     mockCan.mockImplementation(() => true);
@@ -180,7 +177,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     expect(within(nedRow).getByText('OK')).toBeInTheDocument();
     expect(within(nedRow).queryByText('No Guardian')).not.toBeInTheDocument();
 
-    expect(countInCard('Needs Attention')).toBe('1');
+    expect(screen.getByText('Showing all 4 pairs')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'No guardian' }));
 
@@ -188,7 +185,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     expect(screen.queryByRole('link', { name: 'Pat Paired' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ned District' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Casey Crew' })).not.toBeInTheDocument();
-    expect(countInCard('In current view')).toBe('1');
+    expect(screen.getByText('Showing 1 of 4 pairs')).toBeInTheDocument();
 
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
@@ -767,6 +764,7 @@ describe('Flight details — fix bus mismatches', () => {
   async function openFixDialog(user) {
     render(<Page />);
     expect(await screen.findByRole('link', { name: 'Vic Alpha' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /Assignments & Bus Check/ }));
     await user.click(screen.getByRole('button', { name: 'Fix Bus Mismatches' }));
     expect(await screen.findByRole('heading', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
   }
@@ -926,7 +924,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
 
     expect(screen.queryByRole('link', { name: 'Al Alpha' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
-    expect(countInCard('In current view')).toBe('1');
+    expect(screen.getByText('Showing 1 of 3 pairs')).toBeInTheDocument();
 
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
@@ -1199,7 +1197,9 @@ describe('Flight details permission gating', () => {
     mockCan.mockImplementation(() => true);
     render(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Add Veterans from Waitlist' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export flight data' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeEnabled();
   });
@@ -1304,9 +1304,11 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
   });
 
   test('disables the waitlist button when the flight document completed is true', async () => {
+    const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
     render(<Page />);
+    await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeDisabled();
@@ -1314,9 +1316,11 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
   });
 
   test('disables the waitlist button when the flight document completed is legacy string true', async () => {
+    const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: 'true' }));
 
     render(<Page />);
+    await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeDisabled();
@@ -1328,6 +1332,7 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
     render(<Page />);
+    await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
     expect(button).toBeEnabled();
