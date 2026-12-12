@@ -22,6 +22,7 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
+import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const TOGGLE_GROUP_SX = {
@@ -95,6 +96,8 @@ export function RosterToolbar({
   onOpenFilters,
   filtersOpen = false,
   activeSecondaryFilterCount = 0,
+  noGuardianOnly,
+  onNoGuardianOnlyChange,
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -266,8 +269,9 @@ export function RosterToolbar({
           {issuesAllGroup}
           {searchField}
 
-          <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center' }}>
-            {busSelect}
+          <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>{busSelect}</Box>
+            <RosterNoGuardianToggle active={noGuardianOnly} onChange={onNoGuardianOnlyChange} />
             {filtersButton}
           </Stack>
         </Stack>
@@ -326,6 +330,7 @@ export function RosterToolbar({
         <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
           {searchField}
           {busSelect}
+          <RosterNoGuardianToggle active={noGuardianOnly} onChange={onNoGuardianOnlyChange} />
           {filtersButton}
         </Stack>
       </Stack>

@@ -3,7 +3,7 @@
  *
  * Desktop (md and up) is two deliberate rows, at every desktop width:
  *   Row 1: View switcher, then Issues | All.
- *   Row 2: search (flex 1), Bus, Filters, with the result strip
+ *   Row 2: search (flex 1), Bus, No guardian, Filters, with view context + result strip below
  *   (Showing / Clear and the No guardian chip) on that row or directly under it.
  * Both rows sit in the sticky toolbar region. The section tabs do not.
  * Mobile (xs) keeps today's stacked controls.
@@ -125,6 +125,7 @@ function viewControls(bar) {
     bus: within(bar).getByRole('combobox', { name: 'Bus' }),
     sort: within(bar).getByRole('combobox', { name: 'Sort by' }),
     filters: within(bar).getByRole('button', { name: /^Filters/ }),
+    noGuardian: within(bar).getByRole('button', { name: 'No guardian' }),
   };
 }
 
@@ -317,12 +318,13 @@ function assertLabelFits(root, fitPx) {
   expect(fits || !tightMax).toBe(true);
 }
 
-/** Row 1 holds View + Issues|All. Row 2 holds search, Bus, and Filters. */
+/** Row 1 holds View + Issues|All. Row 2 holds search, Bus, No guardian, and Filters. */
 function desktopRows(bar) {
-  const { view, scope, sort, search, bus, filters } = viewControls(bar);
-  const viewRow = exclusiveContainer([view, scope, sort], [search, bus, filters]);
-  const filterRow = exclusiveContainer([search, bus, filters], [view, scope, sort]);
-  return { view, scope, sort, search, bus, filters, viewRow, filterRow };
+  const { view, scope, sort, search, bus, filters, noGuardian } = viewControls(bar);
+  const filterRowControls = [search, bus, filters, noGuardian];
+  const viewRow = exclusiveContainer([view, scope, sort], filterRowControls);
+  const filterRow = exclusiveContainer(filterRowControls, [view, scope, sort]);
+  return { view, scope, sort, search, bus, filters, noGuardian, viewRow, filterRow };
 }
 
 describe('Flight Details roster toolbar (#340)', () => {
@@ -491,6 +493,16 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(toolbarControlCount()).toBe(before);
     expect(within(toolbar()).queryByRole('combobox', { name: 'Training type' })).not.toBeInTheDocument();
     expect(within(toolbar()).queryByRole('button', { name: 'Guardians focus' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Training view filters' })).getByRole('combobox', {
+        name: 'Training type',
+      })
+    ).toBeInTheDocument();
+
+    await user.click(within(toolbar()).getByRole('button', { name: 'Mail Call' }));
+    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
     expect(within(toolbar()).queryByRole('button', { name: 'Missing mail only' })).not.toBeInTheDocument();
   });
 
@@ -517,14 +529,14 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
-  test('No guardian applies from the filters sheet, shows a removable chip, and clears with Clear all', async () => {
+  test('No guardian applies from the toolbar toggle, shows a removable chip, and clears with Clear all', async () => {
     const user = userEvent.setup();
     await renderLoaded();
 
-    await user.click(within(toolbar()).getByRole('button', { name: /^Filters/ }));
-    const filters = await screen.findByRole('dialog', { name: 'Filters' });
-    await user.click(within(filters).getByRole('checkbox', { name: 'No guardian' }));
-    await user.click(within(filters).getByRole('button', { name: 'Done' }));
+    const noGuardian = within(toolbar()).getByRole('button', { name: 'No guardian' });
+    expect(noGuardian).toHaveAttribute('aria-pressed', 'false');
+    await user.click(noGuardian);
+    expect(noGuardian).toHaveAttribute('aria-pressed', 'true');
 
     expect(screen.getByText(/Showing 2 of 4 pairs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove filter No guardian' })).toBeInTheDocument();
@@ -535,6 +547,17 @@ describe('Flight Details roster toolbar (#340)', () => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
       expect(saved.noGuardianOnly).toBe(false);
     });
+  });
+
+  test('does not count No guardian toward the Filters badge', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(1440);
+
+    const filtersButton = within(toolbar()).getByRole('button', { name: 'Filters' });
+    expect(filtersButton).not.toHaveTextContent(/\d/);
+
+    await user.click(within(toolbar()).getByRole('button', { name: 'No guardian' }));
+    expect(within(toolbar()).getByRole('button', { name: 'Filters' })).not.toHaveTextContent(/\d/);
   });
 
   test('shows a Showing count and a Clear control that resets filters', async () => {

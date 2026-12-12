@@ -16,27 +16,19 @@ export const ROSTER_SORT_OPTIONS = [
  * @param {Object} params
  * @returns {number}
  */
+/** Counts active selections among the 5 basic Filters popover/sheet fields only. */
 export function countSecondaryRosterFilters({
   crewFilter,
   assignedCallerFilter,
   planeFilter,
   showPlaneFilter,
   statusFilter,
-  noGuardianOnly,
-  activityPreset,
-  trainingTypeFilter,
-  missingMailOnly,
-  trainingGuardiansFocus,
 }) {
   let count = 0;
   if (crewFilter !== 'all') count += 1;
   if (assignedCallerFilter !== 'all') count += 1;
   if (showPlaneFilter && planeFilter !== 'all') count += 1;
   if (statusFilter === 'ok' || statusFilter === 'nofly') count += 1;
-  if (noGuardianOnly) count += 1;
-  if (activityPreset === ACTIVITY_PRESETS.TRAINING && trainingTypeFilter.length > 0) count += 1;
-  if (activityPreset === ACTIVITY_PRESETS.TRAINING && !trainingGuardiansFocus) count += 1;
-  if (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly) count += 1;
   return count;
 }
 
@@ -50,13 +42,23 @@ export function rosterHasActiveDisplayFilters({
   busFilter,
   secondaryFilterCount,
   noGuardianOnly,
+  activityPreset,
+  trainingTypeFilter,
+  missingMailOnly,
+  trainingGuardiansFocus,
 }) {
+  const viewSpecificActive =
+    (activityPreset === ACTIVITY_PRESETS.TRAINING &&
+      (trainingTypeFilter.length > 0 || !trainingGuardiansFocus)) ||
+    (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly);
+
   return (
     nameFilter.trim() !== '' ||
     statusFilter === 'issues' ||
     busFilter !== 'all' ||
     noGuardianOnly ||
-    secondaryFilterCount > 0
+    secondaryFilterCount > 0 ||
+    viewSpecificActive
   );
 }
 

@@ -3,11 +3,9 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
 import FormControl from '@mui/material/FormControl';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
@@ -19,15 +17,12 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
-import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { CREW_POSITION_OPTIONS } from '@/components/main/flight/flight-roster-controls-storage';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
-
 function FiltersBody({
   isBottomSheet,
-  activityPreset,
   statusFilter,
   onStatusFilterChange,
   scopeIsIssues,
@@ -39,15 +34,6 @@ function FiltersBody({
   showPlaneFilter,
   planeFilter,
   onPlaneFilterChange,
-  noGuardianOnly,
-  onNoGuardianOnlyChange,
-  trainingTypeFilter,
-  onTrainingTypeFilterChange,
-  trainingTypeOptions,
-  trainingGuardiansFocus,
-  onTrainingGuardiansFocusChange,
-  missingMailOnly,
-  onMissingMailOnlyChange,
   sortBy,
   onSortByChange,
 }) {
@@ -73,66 +59,6 @@ function FiltersBody({
           </Select>
         </FormControl>
       ) : null}
-
-      {activityPreset === ACTIVITY_PRESETS.TRAINING || activityPreset === ACTIVITY_PRESETS.MAIL_CALL ? (
-        <Box>
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-            View options
-          </Typography>
-          <Stack spacing={2}>
-            {activityPreset === ACTIVITY_PRESETS.TRAINING ? (
-              <>
-                <FormControl fullWidth sx={TOUCH_TARGET_SX}>
-                  <InputLabel id="roster-filters-training-type-label">Training type</InputLabel>
-                  <Select
-                    labelId="roster-filters-training-type-label"
-                    label="Training type"
-                    multiple
-                    value={trainingTypeFilter}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      onTrainingTypeFilterChange(typeof value === 'string' ? value.split(',') : value);
-                    }}
-                    renderValue={(selected) => (selected.length === 0 ? 'All types' : selected.join(', '))}
-                    inputProps={{ 'aria-label': 'Training type' }}
-                  >
-                    {trainingTypeOptions.map((type) => (
-                      <MenuItem key={type} value={type}>
-                        {type}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={trainingGuardiansFocus}
-                      onChange={(e) => onTrainingGuardiansFocusChange(e.target.checked)}
-                    />
-                  }
-                  label="Guardians focus"
-                />
-              </>
-            ) : null}
-            {activityPreset === ACTIVITY_PRESETS.MAIL_CALL ? (
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={missingMailOnly}
-                    onChange={(e) => onMissingMailOnlyChange(e.target.checked)}
-                  />
-                }
-                label="Missing mail only"
-              />
-            ) : null}
-          </Stack>
-          <Divider sx={{ my: 2 }} />
-        </Box>
-      ) : null}
-
-      <Typography variant="subtitle2" color="text.secondary">
-        All views
-      </Typography>
 
       {isBottomSheet ? (
         <Stack spacing={2}>
@@ -236,8 +162,7 @@ function FiltersBody({
             gap: 2,
           }}
         >
-          <FormControl fullWidth sx={TOUCH_TARGET_SX}
-          >
+          <FormControl fullWidth sx={TOUCH_TARGET_SX}>
             <InputLabel id="roster-filters-status-label">Status</InputLabel>
             <Select
               labelId="roster-filters-status-label"
@@ -251,8 +176,7 @@ function FiltersBody({
               <MenuItem value="nofly">No Fly</MenuItem>
             </Select>
           </FormControl>
-          <FormControl fullWidth sx={TOUCH_TARGET_SX}
-          >
+          <FormControl fullWidth sx={TOUCH_TARGET_SX}>
             <InputLabel id="roster-filters-passengers-label">Passengers</InputLabel>
             <Select
               labelId="roster-filters-passengers-label"
@@ -269,8 +193,7 @@ function FiltersBody({
               <MenuItem value="any">Any crew</MenuItem>
             </Select>
           </FormControl>
-          <FormControl fullWidth sx={TOUCH_TARGET_SX}
-          >
+          <FormControl fullWidth sx={TOUCH_TARGET_SX}>
             <InputLabel id="roster-filters-crew-label">Crew</InputLabel>
             <Select
               labelId="roster-filters-crew-label"
@@ -291,8 +214,7 @@ function FiltersBody({
             </Select>
           </FormControl>
           {showPlaneFilter ? (
-            <FormControl fullWidth sx={TOUCH_TARGET_SX}
-          >
+            <FormControl fullWidth sx={TOUCH_TARGET_SX}>
               <InputLabel id="roster-filters-plane-label">Plane</InputLabel>
               <Select
                 labelId="roster-filters-plane-label"
@@ -329,13 +251,6 @@ function FiltersBody({
           </FormControl>
         </Box>
       )}
-
-      <FormControlLabel
-        control={
-          <Checkbox checked={noGuardianOnly} onChange={(e) => onNoGuardianOnlyChange(e.target.checked)} />
-        }
-        label="No guardian"
-      />
     </Stack>
   );
 }
@@ -359,16 +274,6 @@ export function RosterFiltersPanel({
   showPlaneFilter,
   planeFilter,
   onPlaneFilterChange,
-  activityPreset,
-  trainingTypeFilter,
-  onTrainingTypeFilterChange,
-  trainingTypeOptions,
-  trainingGuardiansFocus,
-  onTrainingGuardiansFocusChange,
-  missingMailOnly,
-  onMissingMailOnlyChange,
-  noGuardianOnly,
-  onNoGuardianOnlyChange,
   sortBy,
   onSortByChange,
 }) {
@@ -377,7 +282,6 @@ export function RosterFiltersPanel({
 
   const bodyProps = {
     isBottomSheet,
-    activityPreset,
     statusFilter,
     onStatusFilterChange,
     scopeIsIssues,
@@ -389,15 +293,6 @@ export function RosterFiltersPanel({
     showPlaneFilter,
     planeFilter,
     onPlaneFilterChange,
-    noGuardianOnly,
-    onNoGuardianOnlyChange,
-    trainingTypeFilter,
-    onTrainingTypeFilterChange,
-    trainingTypeOptions,
-    trainingGuardiansFocus,
-    onTrainingGuardiansFocusChange,
-    missingMailOnly,
-    onMissingMailOnlyChange,
     sortBy,
     onSortByChange,
   };

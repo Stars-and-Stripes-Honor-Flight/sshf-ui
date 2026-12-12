@@ -62,9 +62,17 @@ export async function chooseAllPairs(user) {
 }
 
 export async function toggleNoGuardian(user) {
-  const filters = await openRosterFilters(user);
-  await user.click(within(filters).getByRole('checkbox', { name: 'No guardian' }));
-  await closeRosterFilters(user);
+  ensureDesktopRosterViewport();
+  const toggle = within(rosterToolbar()).getByRole('button', { name: 'No guardian' });
+  await user.click(toggle);
+}
+
+export function trainingViewContext() {
+  return screen.getByRole('region', { name: 'Training view filters' });
+}
+
+export function mailCallViewContext() {
+  return screen.getByRole('region', { name: 'Mail Call view filters' });
 }
 
 export async function setCrewFilter(user, optionName) {
@@ -121,18 +129,16 @@ export async function setPlaneFilter(user, planeOption) {
 }
 
 export async function setGuardiansFocus(user, enabled) {
-  const filters = await openRosterFilters(user);
-  const checkbox = within(filters).getByRole('checkbox', { name: 'Guardians focus' });
-  if (checkbox.checked !== enabled) {
-    await user.click(checkbox);
+  const button = within(trainingViewContext()).getByRole('button', { name: 'Guardians focus' });
+  const pressed = button.getAttribute('aria-pressed') === 'true';
+  if (pressed !== enabled) {
+    await user.click(button);
   }
-  await closeRosterFilters(user);
 }
 
 export async function toggleMissingMailOnly(user) {
-  const filters = await openRosterFilters(user);
-  await user.click(within(filters).getByRole('checkbox', { name: 'Missing mail only' }));
-  await closeRosterFilters(user);
+  const button = within(mailCallViewContext()).getByRole('button', { name: 'Missing mail only' });
+  await user.click(button);
 }
 
 export async function openCrewFilterOptions(user) {

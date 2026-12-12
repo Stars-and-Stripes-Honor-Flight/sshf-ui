@@ -408,14 +408,13 @@ describe('Flight details roster — training preset (issue #212)', () => {
     expect(screen.getByRole('link', { name: 'Wendy Web' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
 
-    const trainingFilters = await openRosterFilters(user);
-    await user.click(within(trainingFilters).getByRole('combobox', { name: 'Training type' }));
+    const trainingContext = screen.getByRole('region', { name: 'Training view filters' });
+    await user.click(within(trainingContext).getByRole('combobox', { name: 'Training type' }));
     expect(await screen.findByRole('option', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Web' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Alt' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('option', { name: 'Web' }));
     await user.keyboard('{Escape}');
-    await closeRosterFilters(user);
 
     expect(screen.queryByRole('link', { name: 'Gail Main' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wendy Web' })).toBeInTheDocument();
@@ -2123,16 +2122,13 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const user = userEvent.setup();
     render(<Page />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
-    const filtersBefore = await openRosterFilters(user);
-    expect(within(filtersBefore).queryByRole('checkbox', { name: 'Missing mail only' })).not.toBeInTheDocument();
-    await closeRosterFilters(user);
+    expect(screen.queryByRole('region', { name: 'Mail Call view filters' })).not.toBeInTheDocument();
 
     await chooseColumns(user, 'Mail Call');
-    const mailFilters = await openRosterFilters(user);
-    const toggle = within(mailFilters).getByRole('checkbox', { name: 'Missing mail only' });
-    expect(toggle).not.toBeChecked();
+    const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
+    const toggle = within(mailContext).getByRole('button', { name: 'Missing mail only' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await user.click(toggle);
-    await closeRosterFilters(user);
 
     expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
@@ -2147,9 +2143,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     });
 
     await chooseColumns(user, 'Ops');
-    const opsFilters = await openRosterFilters(user);
-    expect(within(opsFilters).queryByRole('checkbox', { name: 'Missing mail only' })).not.toBeInTheDocument();
-    await closeRosterFilters(user);
+    expect(screen.queryByRole('region', { name: 'Mail Call view filters' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214')).missingMailOnly).toBe(true);
@@ -2193,9 +2187,11 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Casey Crew' })).not.toBeInTheDocument();
-    const mailFilters = await openRosterFilters(user);
-    expect(within(mailFilters).getByRole('checkbox', { name: 'Missing mail only' })).toBeChecked();
-    await closeRosterFilters(user);
+    const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
+    expect(within(mailContext).getByRole('button', { name: 'Missing mail only' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214')).missingMailOnly).toBe(true);
   });
 });

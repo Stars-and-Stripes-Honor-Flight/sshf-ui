@@ -10,6 +10,7 @@ import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid'
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import { RosterViewContextBar } from '@/components/main/flight/roster-view-context-bar';
 import {
   countRosterScopePairs,
   countSecondaryRosterFilters,
@@ -114,11 +115,6 @@ export function FlightRosterSection({
     planeFilter,
     showPlaneFilter,
     statusFilter,
-    noGuardianOnly,
-    activityPreset,
-    trainingTypeFilter,
-    missingMailOnly,
-    trainingGuardiansFocus,
   });
 
   const hasActiveFilters = rosterHasActiveDisplayFilters({
@@ -127,6 +123,10 @@ export function FlightRosterSection({
     busFilter,
     secondaryFilterCount,
     noGuardianOnly,
+    activityPreset,
+    trainingTypeFilter,
+    missingMailOnly,
+    trainingGuardiansFocus,
   });
 
   const handleOpenFilters = React.useCallback((event) => {
@@ -191,6 +191,19 @@ export function FlightRosterSection({
               filtersOpen={filtersOpen}
               onOpenFilters={handleOpenFilters}
               activeSecondaryFilterCount={secondaryFilterCount}
+              noGuardianOnly={noGuardianOnly}
+              onNoGuardianOnlyChange={setNoGuardianOnly}
+            />
+
+            <RosterViewContextBar
+              activityPreset={activityPreset}
+              trainingTypeFilter={trainingTypeFilter}
+              onTrainingTypeFilterChange={setTrainingTypeFilter}
+              trainingTypeOptions={trainingTypeOptions}
+              trainingGuardiansFocus={trainingGuardiansFocus}
+              onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
+              missingMailOnly={missingMailOnly}
+              onMissingMailOnlyChange={setMissingMailOnly}
             />
 
             <RosterResultStrip
@@ -252,16 +265,6 @@ export function FlightRosterSection({
           showPlaneFilter={showPlaneFilter}
           planeFilter={planeFilter}
           onPlaneFilterChange={setPlaneFilter}
-          activityPreset={activityPreset}
-          trainingTypeFilter={trainingTypeFilter}
-          onTrainingTypeFilterChange={setTrainingTypeFilter}
-          trainingTypeOptions={trainingTypeOptions}
-          trainingGuardiansFocus={trainingGuardiansFocus}
-          onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
-          missingMailOnly={missingMailOnly}
-          onMissingMailOnlyChange={setMissingMailOnly}
-          noGuardianOnly={noGuardianOnly}
-          onNoGuardianOnlyChange={setNoGuardianOnly}
           sortBy={sortBy}
           onSortByChange={setSortBy}
         />

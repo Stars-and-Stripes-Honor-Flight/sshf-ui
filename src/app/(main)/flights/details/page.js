@@ -385,10 +385,6 @@ function FlightDetailsPage() {
     setCrewFilter('all');
     setPlaneFilter('all');
     setAssignedCallerFilter('all');
-    setNoGuardianOnly(false);
-    setTrainingTypeFilter([]);
-    setTrainingGuardiansFocus(true);
-    setMissingMailOnly(false);
     if (statusFilter !== 'issues') {
       setStatusFilter('all');
     }
