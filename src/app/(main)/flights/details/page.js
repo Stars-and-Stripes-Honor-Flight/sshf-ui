@@ -381,6 +381,19 @@ function FlightDetailsPage() {
     };
   }, [flightId]);
 
+  const handleResetSecondaryRosterFilters = React.useCallback(() => {
+    setCrewFilter('all');
+    setPlaneFilter('all');
+    setAssignedCallerFilter('all');
+    setNoGuardianOnly(false);
+    setTrainingTypeFilter([]);
+    setTrainingGuardiansFocus(true);
+    setMissingMailOnly(false);
+    if (statusFilter !== 'issues') {
+      setStatusFilter('all');
+    }
+  }, [statusFilter]);
+
   const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
     try {
       // Handle seat updates using dedicated endpoints
@@ -624,6 +637,8 @@ function FlightDetailsPage() {
                     activityPreset={activityPreset}
                     setActivityPreset={setActivityPreset}
                     onResetRosterFilters={handleResetRosterFilters}
+                    onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
+                    detailsLoading={false}
                     onUpdatePerson={handleUpdatePerson}
                     onPairingComplete={handlePairingComplete}
                   />

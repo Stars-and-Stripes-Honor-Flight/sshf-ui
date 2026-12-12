@@ -1,20 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
-import { ACTIVITY_PRESETS, ACTIVITY_PRESET_LABELS } from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
+import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
+import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
+import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import {
+  countRosterScopePairs,
+  countSecondaryRosterFilters,
+  rosterHasActiveDisplayFilters,
+} from '@/components/main/flight/roster-toolbar-helpers';
 import {
   filterPairs,
   sortPairs,
@@ -22,33 +25,8 @@ import {
   getTrainingTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
-import { CREW_POSITION_OPTIONS } from '@/components/main/flight/flight-roster-controls-storage';
 
-function rosterFiltersActive({
-  nameFilter,
-  statusFilter,
-  busFilter,
-  crewFilter,
-  planeFilter,
-  effectivePlaneFilter,
-  assignedCallerFilter,
-  noGuardianOnly,
-  activityPreset,
-  trainingTypeFilter,
-  missingMailOnly,
-}) {
-  return (
-    nameFilter.trim() !== '' ||
-    statusFilter !== 'all' ||
-    busFilter !== 'all' ||
-    crewFilter !== 'all' ||
-    (effectivePlaneFilter !== 'all' && planeFilter !== 'all') ||
-    assignedCallerFilter !== 'all' ||
-    noGuardianOnly ||
-    (activityPreset === ACTIVITY_PRESETS.TRAINING && trainingTypeFilter.length > 0) ||
-    (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly)
-  );
-}
+const ROSTER_STICKY_Z_INDEX = 6;
 
 export function FlightRosterSection({
   pairs,
@@ -56,6 +34,7 @@ export function FlightRosterSection({
   flightName,
   canWriteRecords,
   isCompleted,
+  detailsLoading = false,
   nameFilter,
   setNameFilter,
   statusFilter,
@@ -81,11 +60,31 @@ export function FlightRosterSection({
   activityPreset,
   setActivityPreset,
   onResetRosterFilters,
+  onResetSecondaryRosterFilters,
   onUpdatePerson,
   onPairingComplete,
 }) {
+  const theme = useTheme();
+  const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
+  const filtersButtonRef = React.useRef(null);
+  const stickyChromeRef = React.useRef(null);
+
   const showPlaneFilter = flightHasBothPlanes(pairs);
   const effectivePlaneFilter = showPlaneFilter ? planeFilter : 'all';
+
+  const allBuses = React.useMemo(
+    () =>
+      Array.from(
+        new Set(pairs.flatMap((p) => p.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None'))
+      ).sort(),
+    [pairs]
+  );
+
+  const callers = React.useMemo(() => getUniqueAssignedCallers(pairs), [pairs]);
+  const trainingTypeOptions = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
+  const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
   const filteredPairs = React.useMemo(
     () =>
@@ -117,243 +116,166 @@ export function FlightRosterSection({
 
   const sortedPairs = React.useMemo(() => sortPairs(filteredPairs, sortBy), [filteredPairs, sortBy]);
 
-  const filtersActive = rosterFiltersActive({
-    nameFilter,
-    statusFilter,
-    busFilter,
+  const secondaryFilterCount = countSecondaryRosterFilters({
     crewFilter,
-    planeFilter,
-    effectivePlaneFilter,
     assignedCallerFilter,
+    planeFilter,
+    showPlaneFilter,
+    statusFilter,
     noGuardianOnly,
     activityPreset,
     trainingTypeFilter,
     missingMailOnly,
+    trainingGuardiansFocus,
   });
 
-  const showingLine = filtersActive
-    ? `Showing ${filteredPairs.length} of ${pairs.length} pairs`
-    : `Showing all ${pairs.length} pairs`;
+  const hasActiveFilters = rosterHasActiveDisplayFilters({
+    nameFilter,
+    statusFilter,
+    busFilter,
+    secondaryFilterCount,
+    noGuardianOnly,
+  });
 
-  const allBuses = React.useMemo(
-    () =>
-      Array.from(
-        new Set(pairs.flatMap((p) => p.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None'))
-      ).sort(),
-    [pairs]
+  const handleOpenFilters = React.useCallback((event) => {
+    setFiltersAnchorEl(event.currentTarget);
+    filtersButtonRef.current = event.currentTarget;
+    setFiltersOpen(true);
+  }, []);
+
+  const handleCloseFilters = React.useCallback(() => {
+    setFiltersOpen(false);
+  }, []);
+
+  const handleStatusFilterChange = React.useCallback(
+    (value) => {
+      setStatusFilter(value);
+    },
+    [setStatusFilter]
   );
 
-  const allCallers = React.useMemo(() => getUniqueAssignedCallers(pairs), [pairs]);
-  const trainingTypeOptions = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
+  const chipClearHandlers = {
+    onBusFilterClear: () => setBusFilter('all'),
+    onCrewFilterClear: () => setCrewFilter('all'),
+    onCallerFilterClear: () => setAssignedCallerFilter('all'),
+    onPlaneFilterClear: () => setPlaneFilter('all'),
+    onStatusFilterClear: () => setStatusFilter(statusFilter === 'issues' ? 'issues' : 'all'),
+    onNoGuardianClear: () => setNoGuardianOnly(false),
+    onTrainingTypeClear: () => setTrainingTypeFilter([]),
+    onMissingMailClear: () => setMissingMailOnly(false),
+    onGuardiansFocusClear: () => setTrainingGuardiansFocus(true),
+  };
 
   return (
     <Card>
-      <CardContent>
-        <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
-            {showingLine}
-          </Typography>
+      <CardContent sx={{ px: { xs: 2, md: 2 }, py: 2 }}>
+        <Stack spacing={1}>
+          <Box
+            ref={stickyChromeRef}
+            data-roster-sticky-chrome="true"
+            sx={{
+              ...(isDesktopRoster && {
+                position: 'sticky',
+                top: 'var(--MainNav-height)',
+                zIndex: ROSTER_STICKY_Z_INDEX,
+                bgcolor: 'background.paper',
+                borderBottom: 1,
+                borderColor: 'divider',
+                pb: 1,
+                mx: -2,
+                px: 2,
+                pt: 0.5,
+              }),
+            }}
+          >
+            <RosterToolbar
+              activityPreset={activityPreset}
+              onActivityPresetChange={setActivityPreset}
+              statusFilter={statusFilter}
+              onStatusFilterChange={handleStatusFilterChange}
+              issuesCount={issuesCount}
+              allCount={allCount}
+              nameFilter={nameFilter}
+              onNameFilterChange={setNameFilter}
+              busFilter={busFilter}
+              onBusFilterChange={setBusFilter}
+              busOptions={allBuses}
+              sortBy={sortBy}
+              onSortByChange={setSortBy}
+              filtersOpen={filtersOpen}
+              onOpenFilters={handleOpenFilters}
+              activeSecondaryFilterCount={secondaryFilterCount}
+            />
 
-          <Stack spacing={2}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, minWidth: 'fit-content' }}>
-                Roster controls
-              </Typography>
-              <TextField
-                select
-                size="small"
-                label="Columns"
-                value={activityPreset}
-                onChange={(e) => setActivityPreset(e.target.value)}
-                sx={{ minWidth: 140 }}
-              >
-                {Object.values(ACTIVITY_PRESETS).map((preset) => (
-                  <MenuItem key={preset} value={preset}>
-                    {ACTIVITY_PRESET_LABELS[preset]}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                size="small"
-                label="Sort by"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                sx={{ minWidth: 140 }}
-              >
-                <MenuItem value="name">Veteran name A–Z</MenuItem>
-                <MenuItem value="guardianName">Guardian last name A–Z</MenuItem>
-                <MenuItem value="bus">Bus</MenuItem>
-                <MenuItem value="assignment">Assignment</MenuItem>
-                <MenuItem value="group">Flight group</MenuItem>
-                <MenuItem value="medExprnc">Med Exp.</MenuItem>
-                <MenuItem value="status">Status</MenuItem>
-                <MenuItem value="seat">Seat</MenuItem>
-              </TextField>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={onResetRosterFilters}
-                sx={{
-                  alignSelf: { xs: 'stretch', sm: 'center' },
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                Reset filters
-              </Button>
-            </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              {activityPreset === ACTIVITY_PRESETS.TRAINING && (
-                <>
-                  <Chip
-                    label="Guardians focus"
-                    clickable
-                    color={trainingGuardiansFocus ? 'primary' : 'default'}
-                    variant={trainingGuardiansFocus ? 'filled' : 'outlined'}
-                    aria-pressed={trainingGuardiansFocus}
-                    onClick={() => setTrainingGuardiansFocus((current) => !current)}
-                    sx={{ alignSelf: 'center' }}
-                  />
-                  <TextField
-                    select
-                    size="small"
-                    label="Training type"
-                    value={trainingTypeFilter}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setTrainingTypeFilter(typeof value === 'string' ? value.split(',') : value);
-                    }}
-                    SelectProps={{
-                      multiple: true,
-                      displayEmpty: true,
-                      renderValue: (selected) => (selected.length === 0 ? 'All types' : selected.join(', ')),
-                    }}
-                    sx={{ minWidth: 180 }}
-                  >
-                    {trainingTypeOptions.map((type) => (
-                      <MenuItem key={type} value={type}>
-                        {type}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </>
-              )}
-              {activityPreset === ACTIVITY_PRESETS.MAIL_CALL && (
-                <Chip
-                  label="Missing mail only"
-                  clickable
-                  color={missingMailOnly ? 'primary' : 'default'}
-                  variant={missingMailOnly ? 'filled' : 'outlined'}
-                  aria-pressed={missingMailOnly}
-                  onClick={() => setMissingMailOnly((current) => !current)}
-                  sx={{ alignSelf: 'center' }}
-                />
-              )}
-              <TextField
-                placeholder="Search by name, phone, or city..."
-                size="small"
-                value={nameFilter}
-                onChange={(e) => setNameFilter(e.target.value)}
-                sx={{ flex: 1, minWidth: 200 }}
-                InputProps={{
-                  endAdornment: nameFilter ? (
-                    <InputAdornment position="end">
-                      <IconButton size="small" aria-label="Clear search" onClick={() => setNameFilter('')} edge="end">
-                        <XIcon size={16} />
-                      </IconButton>
-                    </InputAdornment>
-                  ) : null,
-                }}
-              />
-              <TextField select size="small" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} sx={{ minWidth: 140 }}>
-                <MenuItem value="all">All Statuses</MenuItem>
-                <MenuItem value="ok">OK Only</MenuItem>
-                <MenuItem value="issues">Issues Only</MenuItem>
-                <MenuItem value="nofly">No Fly</MenuItem>
-              </TextField>
-              <Chip
-                label="No guardian"
-                clickable
-                color={noGuardianOnly ? 'primary' : 'default'}
-                variant={noGuardianOnly ? 'filled' : 'outlined'}
-                aria-pressed={noGuardianOnly}
-                onClick={() => setNoGuardianOnly((current) => !current)}
-                sx={{ alignSelf: 'center' }}
-              />
-              <TextField select size="small" value={busFilter} onChange={(e) => setBusFilter(e.target.value)} sx={{ minWidth: 140 }}>
-                <MenuItem value="all">All Buses</MenuItem>
-                {allBuses.map((bus) => (
-                  <MenuItem key={bus} value={bus}>
-                    {bus}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                size="small"
-                value={crewFilter}
-                onChange={(e) => setCrewFilter(e.target.value)}
-                sx={{ minWidth: 140 }}
-                inputProps={{
-                  'aria-label': 'Crew',
-                }}
-              >
-                <MenuItem value="all">All Passengers</MenuItem>
-                <MenuItem value="any">Any crew</MenuItem>
-                {CREW_POSITION_OPTIONS.map((position) => (
-                  <MenuItem key={position} value={position}>
-                    {position}
-                  </MenuItem>
-                ))}
-              </TextField>
-              {showPlaneFilter && (
-                <TextField
-                  select
-                  size="small"
-                  value={planeFilter}
-                  onChange={(e) => setPlaneFilter(e.target.value)}
-                  sx={{ minWidth: 140 }}
-                  inputProps={{
-                    'aria-label': 'Plane',
-                  }}
-                >
-                  <MenuItem value="all">All Planes</MenuItem>
-                  <MenuItem value="Alpha">Alpha</MenuItem>
-                  <MenuItem value="Bravo">Bravo</MenuItem>
-                  <MenuItem value="None">None</MenuItem>
-                </TextField>
-              )}
-              <TextField
-                select
-                size="small"
-                value={assignedCallerFilter}
-                onChange={(e) => setAssignedCallerFilter(e.target.value)}
-                sx={{ minWidth: 140 }}
-              >
-                <MenuItem value="all">All callers</MenuItem>
-                {allCallers.map((caller) => (
-                  <MenuItem key={caller} value={caller}>
-                    {caller}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Stack>
-          </Stack>
+            <RosterResultStrip
+              filteredCount={filteredPairs.length}
+              totalCount={pairs.length}
+              hasActiveFilters={hasActiveFilters}
+              onClearAll={onResetRosterFilters}
+              busFilter={busFilter}
+              statusFilter={statusFilter}
+              showPlaneFilter={showPlaneFilter}
+              planeFilter={planeFilter}
+              noGuardianOnly={noGuardianOnly}
+              activityPreset={activityPreset}
+              trainingTypeFilter={trainingTypeFilter}
+              missingMailOnly={missingMailOnly}
+              trainingGuardiansFocus={trainingGuardiansFocus}
+              crewFilter={crewFilter}
+              assignedCallerFilter={assignedCallerFilter}
+              {...chipClearHandlers}
+            />
+          </Box>
 
-          <FlightDetailsGrid
-            pairs={sortedPairs}
-            onUpdate={onUpdatePerson}
-            nameFilter={nameFilter}
-            statusFilter={statusFilter}
-            busFilter={busFilter}
-            onPairingComplete={onPairingComplete}
-            flightId={flightId}
-            flightName={flightName}
-            activityPreset={activityPreset}
-            guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-            readOnly={!canWriteRecords || isCompleted}
-          />
+          {detailsLoading ? null : (
+            <FlightDetailsGrid
+              pairs={sortedPairs}
+              onUpdate={onUpdatePerson}
+              nameFilter={nameFilter}
+              statusFilter={statusFilter}
+              busFilter={busFilter}
+              onPairingComplete={onPairingComplete}
+              flightId={flightId}
+              flightName={flightName}
+              activityPreset={activityPreset}
+              guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+              readOnly={!canWriteRecords || isCompleted}
+            />
+          )}
         </Stack>
+
+        <RosterFiltersPanel
+          open={filtersOpen}
+          anchorEl={filtersAnchorEl}
+          onClose={handleCloseFilters}
+          filtersButtonRef={filtersButtonRef}
+          filteredCount={filteredPairs.length}
+          activeSecondaryFilterCount={secondaryFilterCount}
+          onResetSecondary={onResetSecondaryRosterFilters}
+          scopeIsIssues={statusFilter === 'issues'}
+          statusFilter={statusFilter}
+          onStatusFilterChange={handleStatusFilterChange}
+          crewFilter={crewFilter}
+          onCrewFilterChange={setCrewFilter}
+          assignedCallerFilter={assignedCallerFilter}
+          onAssignedCallerFilterChange={setAssignedCallerFilter}
+          callers={callers}
+          showPlaneFilter={showPlaneFilter}
+          planeFilter={planeFilter}
+          onPlaneFilterChange={setPlaneFilter}
+          activityPreset={activityPreset}
+          trainingTypeFilter={trainingTypeFilter}
+          onTrainingTypeFilterChange={setTrainingTypeFilter}
+          trainingTypeOptions={trainingTypeOptions}
+          trainingGuardiansFocus={trainingGuardiansFocus}
+          onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
+          missingMailOnly={missingMailOnly}
+          onMissingMailOnlyChange={setMissingMailOnly}
+          noGuardianOnly={noGuardianOnly}
+          onNoGuardianOnlyChange={setNoGuardianOnly}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+        />
       </CardContent>
     </Card>
   );
