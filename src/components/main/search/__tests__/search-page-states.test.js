@@ -80,6 +80,40 @@ const quinnResult = {
   total_rows: 1,
 };
 
+const exactAndSimilarResults = {
+  rows: [
+    {
+      id: 'person-casey-quinn',
+      value: {
+        id: 'person-casey-quinn',
+        name: 'Casey',
+        lastname: 'Quinn',
+        type: 'Veteran',
+        phone: '555-0100',
+        flight: 'None',
+        status: 'Active',
+        pairing: 'None',
+        appdate: '2024-03-01',
+      },
+    },
+    {
+      id: 'person-alex-qinn',
+      value: {
+        id: 'person-alex-qinn',
+        name: 'Alex',
+        lastname: 'Qinn',
+        type: 'Guardian',
+        phone: '555-0101',
+        flight: 'None',
+        status: 'Active',
+        pairing: 'None',
+        appdate: '2024-03-02',
+      },
+    },
+  ],
+  total_rows: 2,
+};
+
 describe('Search page error and empty states (#336)', () => {
   beforeEach(() => {
     mockPush.mockClear();
@@ -196,5 +230,45 @@ describe('Search page error and empty states (#336)', () => {
 
     expect(await screen.findByRole('status', { name: /no results/i })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  test('groups exact results before similar results and lets volunteers hide similar matches', async () => {
+    const user = userEvent.setup();
+    mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
+    api.search.mockResolvedValue(exactAndSimilarResults);
+
+    renderWithUser(<SearchPageView />);
+
+    expect(await screen.findByText('1 exact · 1 similar matches')).toBeInTheDocument();
+    expect(screen.getByText('Similar matches (1)')).toBeInTheDocument();
+    expect(screen.getByText('Close spelling or phonetic matches')).toBeInTheDocument();
+    expect(screen.getByText('Similar')).toBeInTheDocument();
+    expect(screen.getByText('Quinn', { selector: 'strong' })).toBeInTheDocument();
+    const tableRows = screen.getAllByRole('row');
+    expect(tableRows.findIndex((row) => row.textContent.includes('Casey Quinn'))).toBeLessThan(
+      tableRows.findIndex((row) => row.textContent.includes('Alex Qinn'))
+    );
+
+    const exactOnlyToggle = screen.getByRole('button', { name: /Exact only/i });
+    expect(exactOnlyToggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(exactOnlyToggle);
+
+    expect(exactOnlyToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Similar matches (1)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Alex')).not.toBeInTheDocument();
+  });
+
+  test('shows a fallback banner when every returned result is similar', async () => {
+    mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
+    api.search.mockResolvedValue({
+      rows: [exactAndSimilarResults.rows[1]],
+      total_rows: 1,
+    });
+
+    renderWithUser(<SearchPageView />);
+
+    expect(
+      await screen.findByText("No exact matches for 'Quinn' — showing 1 similar matches")
+    ).toBeInTheDocument();
   });
 });
