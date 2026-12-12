@@ -59,6 +59,7 @@ export function FlightRosterSection({
   onResetSecondaryRosterFilters,
   onUpdatePerson,
   onPairingComplete,
+  onRosterSheetDirtyChange,
 }) {
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
@@ -241,6 +242,7 @@ export function FlightRosterSection({
                 activityPreset={activityPreset}
                 guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
                 readOnly={!canWriteRecords || isCompleted}
+                onRosterSheetDirtyChange={onRosterSheetDirtyChange}
               />
             )}
           </Box>

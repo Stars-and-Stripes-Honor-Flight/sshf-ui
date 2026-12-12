@@ -35,7 +35,7 @@ describe('column-configs', () => {
   });
 
   describe('COLUMN_CONFIGS', () => {
-    test('ops preset places Flight Group and Crew before Med Lvl, which stays immediately left of Status', () => {
+    test('ops preset places Group and Crew before Med Lvl, which stays immediately left of Status', () => {
       const opsColumns = COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS];
       expect(opsColumns.map((column) => column.id)).toEqual([
         'seat',
@@ -48,7 +48,7 @@ describe('column-configs', () => {
       expect(opsColumns.map((column) => column.label)).toEqual([
         'Seat',
         'Bus',
-        'Flight Group',
+        'Group',
         'Crew',
         'Med Lvl',
         'Status',
@@ -109,9 +109,17 @@ describe('column-configs', () => {
   });
 
   describe('getColumnConfig', () => {
-    test('returns ops config for ops preset', () => {
+    test('returns ops config for ops preset with Readiness replacing Status', () => {
       const config = getColumnConfig(ACTIVITY_PRESETS.OPS);
-      expect(config).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
+      expect(config.map((column) => column.id)).toEqual([
+        'seat',
+        'bus',
+        'group',
+        'crew',
+        'med_lvl',
+        'readiness',
+      ]);
+      expect(config.find((column) => column.id === 'readiness')?.label).toBe('Readiness');
     });
 
     test('returns caller config for caller preset', () => {
@@ -148,8 +156,9 @@ describe('column-configs', () => {
     });
 
     test('does not relabel non-training presets when guardians focus is passed', () => {
-      expect(getColumnConfig(ACTIVITY_PRESETS.OPS, false)).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
-      expect(getColumnConfig(ACTIVITY_PRESETS.OPS, true)).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
+      const opsReadiness = getColumnConfig(ACTIVITY_PRESETS.OPS, false);
+      expect(opsReadiness.some((column) => column.id === 'readiness')).toBe(true);
+      expect(getColumnConfig(ACTIVITY_PRESETS.OPS, true).find((column) => column.id === 'readiness')?.minWidth).toBe(168);
       expect(getColumnConfig('invalid', false)).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
     });
 

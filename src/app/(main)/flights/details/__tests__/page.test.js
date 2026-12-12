@@ -190,15 +190,15 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     expect(screen.getByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
 
     const umaRow = screen.getByRole('link', { name: 'Uma Unpaired' }).closest('tr');
-    expect(within(umaRow).getByText('No Guardian')).toBeInTheDocument();
-    expect(within(umaRow).queryByText('OK')).not.toBeInTheDocument();
+    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
+    expect(within(umaRow).queryByText('Ready')).not.toBeInTheDocument();
 
     const patRow = screen.getByRole('link', { name: 'Pat Paired' }).closest('tr');
-    expect(within(patRow).getByText('OK')).toBeInTheDocument();
+    expect(within(patRow).getByText('Ready')).toBeInTheDocument();
 
     const nedRow = screen.getByRole('link', { name: 'Ned District' }).closest('tr');
-    expect(within(nedRow).getByText('OK')).toBeInTheDocument();
-    expect(within(nedRow).queryByText('No Guardian')).not.toBeInTheDocument();
+    expect(within(nedRow).getByText('Ready')).toBeInTheDocument();
+    expect(within(nedRow).queryByText('Needs guardian')).not.toBeInTheDocument();
 
     expect(screen.getByText('Showing all 4 pairs')).toBeInTheDocument();
 
@@ -248,7 +248,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     );
 
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
-    expect(screen.getByText('No Guardian')).toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
 
     async function waitUntilRenderIdle() {
       let previous = -1;
@@ -278,7 +278,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
 
     const afterToggle = await waitUntilRenderIdle();
     expect(afterToggle).toBeGreaterThanOrEqual(settled);
-    expect(screen.getByText('No Guardian')).toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
   });
 });
 
@@ -1055,13 +1055,13 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     render(<Page />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Flight Group' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Group' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Crew' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Flt Grp / Med Exp' })).not.toBeInTheDocument();
     expect(screen.queryByText('Nurse')).not.toBeInTheDocument();
 
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent.trim());
-    const groupIndex = headers.indexOf('Flight Group');
+    const groupIndex = headers.indexOf('Group');
     const crewIndex = headers.indexOf('Crew');
     const annRow = screen.getByRole('link', { name: 'Ann Alpha' }).closest('tr');
     const ginaRow = screen.getByRole('link', { name: 'Gina Alpha' }).closest('tr');
@@ -1989,7 +1989,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await chooseColumns(user, 'Ops');
     const updatedRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     expect(within(updatedRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(updatedRow).getByText('OK')).toBeInTheDocument();
+    expect(within(updatedRow).getByText('Ready')).toBeInTheDocument();
 
     await chooseIssuesOnly(user);
     expect(screen.queryByRole('link', { name: 'Zoe Zeta' })).not.toBeInTheDocument();
@@ -2071,10 +2071,10 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const umaRow = screen.getByRole('link', { name: 'Uma Solo' }).closest('tr');
 
     expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('OK')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
     expect(within(annRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
     expect(within(umaRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(umaRow).getByText('No Guardian')).toBeInTheDocument();
+    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
   });
 
   test('Issues Only includes a trained veteran who is missing mail', async () => {
@@ -2114,7 +2114,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
     expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('OK')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 

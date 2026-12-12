@@ -71,6 +71,7 @@ function FlightDetailsPage() {
   const [retryKey, setRetryKey] = React.useState(0);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
   const [stopsDirty, setStopsDirty] = React.useState(false);
+  const [rosterSheetDirty, setRosterSheetDirty] = React.useState(false);
 
   React.useEffect(() => {
     if (!canManageFlights || !flightDocument) {
@@ -85,9 +86,9 @@ function FlightDetailsPage() {
     handleCloseDialog,
     entityType: unsavedEntityType,
   } = useUnsavedChanges({
-    isDirty: stopsDirty,
+    isDirty: stopsDirty || rosterSheetDirty,
     onNavigate: baseHandleGoBack,
-    entityType: 'flight',
+    entityType: rosterSheetDirty ? 'roster entry' : 'flight',
   });
   
   // Filter states
@@ -637,6 +638,7 @@ function FlightDetailsPage() {
                     detailsLoading={false}
                     onUpdatePerson={handleUpdatePerson}
                     onPairingComplete={handlePairingComplete}
+                    onRosterSheetDirtyChange={setRosterSheetDirty}
                   />
                 }
                 assignmentsPanel={

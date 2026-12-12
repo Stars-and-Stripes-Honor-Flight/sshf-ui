@@ -104,7 +104,7 @@ describe('renderBusCell', () => {
     render(renderBusCell({ bus: 'Alpha3' }, 'Guardian', baseHandlers));
 
     expect(screen.queryByTestId('bus-selector')).not.toBeInTheDocument();
-    expect(screen.getByText('Alpha3')).toBeInTheDocument();
+    expect(screen.getByText('Alpha Blue')).toBeInTheDocument();
   });
 });
 

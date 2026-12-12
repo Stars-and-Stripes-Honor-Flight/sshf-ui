@@ -14,10 +14,12 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
 import { formatLegacyPhoneDisplay } from '@/lib/format-phone-number';
+import { formatBusDisplay, getBusSwatch } from '@/lib/bus-display';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
 
 import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
+import { ReadinessChipsCell } from './roster-readiness';
 
 /**
  * Render seat cell (editable for veteran and guardian)
@@ -62,31 +64,38 @@ export function renderBusCell(person, personType, handlers) {
   }
 
   const isNone = person.bus === 'None' || !person.bus;
+  const swatch = getBusSwatch(person.bus);
+  const label = isNone ? 'None' : formatBusDisplay(person.bus);
   return (
     <Stack
       direction="row"
-      spacing={0.5}
+      spacing={0.75}
       sx={{
         alignItems: 'center',
-        display: 'flex',
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
-        padding: '4px 12px',
-        borderRadius: '16px',
-        width: 'fit-content',
+        display: 'inline-flex',
+        maxWidth: '100%',
+        minWidth: 0,
       }}
+      title="Guardian bus follows the veteran's bus"
     >
-      {isNone ? (
-        <>
-          <XIcon size={14} weight="bold" />
-          <span>None</span>
-        </>
-      ) : (
-        <>
-          <BusIcon size={14} weight="fill" />
-          <span>{person.bus}</span>
-        </>
-      )}
+      {swatch ? (
+        <Box
+          component="span"
+          aria-hidden
+          sx={{
+            width: 10,
+            height: 10,
+            borderRadius: '2px',
+            bgcolor: swatch.hex,
+            border: swatch.colorName === 'White' ? '1px solid rgba(0,0,0,0.2)' : 'none',
+            flexShrink: 0,
+          }}
+        />
+      ) : null}
+      {isNone ? <XIcon size={14} weight="bold" /> : <BusIcon size={14} weight="fill" />}
+      <Typography variant="body2" component="span" noWrap sx={{ minWidth: 0 }}>
+        {label}
+      </Typography>
     </Stack>
   );
 }
@@ -637,6 +646,8 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
       return renderBusCell(person, personType, handlers);
     case 'status':
       return personType === 'Veteran' ? renderStatusCell(pair) : null;
+    case 'readiness':
+      return personType === 'Veteran' ? <ReadinessChipsCell pair={pair} /> : null;
     case 'group':
       return renderGroupCell(person, personType);
     case 'flt_grp_med_exp':

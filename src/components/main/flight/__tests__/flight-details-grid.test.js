@@ -325,7 +325,7 @@ describe('FlightDetailsGrid - ops flight group column (issue #165)', () => {
     );
 
     expect(screen.getByText('Alpha Flight')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Flight Group' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Group' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Crew' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Flt Grp / Med Exp' })).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('Karyn')).not.toBeInTheDocument();
@@ -359,10 +359,10 @@ describe('FlightDetailsGrid - Med Lvl column (issue #264)', () => {
       'Veteran/Guardian',
       'Seat',
       'Bus',
-      'Flight Group',
+      'Group',
       'Crew',
       'Med Lvl',
-      'Status',
+      'Readiness',
     ]);
 
     const medLvlIndex = headers.indexOf('Med Lvl');
@@ -399,7 +399,7 @@ describe('FlightDetailsGrid - Med Lvl column (issue #264)', () => {
   });
 });
 
-describe('FlightDetailsGrid - issue #141: OK status with validation issues', () => {
+describe('FlightDetailsGrid - issue #141: Readiness with validation issues', () => {
   test('never shows OK status chip when pair has bus mismatch', () => {
     const pair = buildPair({ veteranAssignedTo: 'Karyn', guardianAssignedTo: 'Karyn' });
     pair.busMismatch = true;
@@ -416,8 +416,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Bus Mismatch', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Bus mismatch')).toBeInTheDocument();
   });
 
   test('never shows OK status chip when pair has missing paired person', () => {
@@ -436,8 +436,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Missing Person', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Missing Person')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran not confirmed', () => {
@@ -458,8 +458,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Not Confirmed')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran missing medical form', () => {
@@ -480,8 +480,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Medical Form', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Medical Form')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran missing medical level', () => {
@@ -502,8 +502,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Medical Level', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Medical Level')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran has no bus', () => {
@@ -524,8 +524,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet No Bus', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet No Bus')).toBeInTheDocument();
   });
 
   test('never shows OK when guardian not confirmed', () => {
@@ -546,8 +546,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Grd Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Grd Not Confirmed')).toBeInTheDocument();
   });
 
   test('never shows OK when guardian training incomplete', () => {
@@ -568,8 +568,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Grd Training', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Grd Training')).toBeInTheDocument();
   });
 
   test('shows No Guardian instead of OK when the veteran has no guardian pairing', () => {
@@ -588,8 +588,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('No Guardian', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add guardian/i })).toBeInTheDocument();
   });
 
@@ -609,8 +609,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.getByText('OK', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.queryByText('No Guardian', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('Needs guardian')).not.toBeInTheDocument();
   });
 
   test('shows OK status only when pair has no validation issues', () => {
@@ -639,9 +639,9 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.getByText('OK', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.queryByText('Bus Mismatch', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Missing Person', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('Bus mismatch')).not.toBeInTheDocument();
+    expect(screen.queryByText('Missing Person')).not.toBeInTheDocument();
   });
 
   test('shows multiple issue chips when pair has multiple validation issues', () => {
@@ -663,11 +663,11 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Bus Mismatch', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Missing Person', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Vet Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Grd Training', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Bus mismatch')).toBeInTheDocument();
+    expect(screen.getByText('Missing Person')).toBeInTheDocument();
+    expect(screen.getByText('Vet Not Confirmed')).toBeInTheDocument();
+    expect(screen.getByText('Grd Training')).toBeInTheDocument();
   });
 });
 
@@ -1520,10 +1520,10 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
     const umaRow = screen.getByRole('link', { name: 'Uma Solo' }).closest('tr');
     expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('OK')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
     expect(within(annRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
     expect(within(umaRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(umaRow).getByText('No Guardian')).toBeInTheDocument();
+    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
   });
 });
 

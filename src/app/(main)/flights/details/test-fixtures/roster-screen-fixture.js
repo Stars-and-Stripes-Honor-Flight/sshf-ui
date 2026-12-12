@@ -2,6 +2,24 @@
  * Fictional roster used by the Flight Details TDD suites (#330).
  */
 
+import { cleanup } from '@testing-library/react';
+
+/** Clear DOM, browser storage, and mock call history between roster screen tests. */
+export function resetRosterTestIsolation() {
+  cleanup();
+  try {
+    localStorage.clear();
+  } catch {
+    // jsdom may not expose storage in some setups
+  }
+  try {
+    sessionStorage.clear();
+  } catch {
+    // same
+  }
+  jest.clearAllMocks();
+}
+
 export function veteran(overrides) {
   return {
     type: 'Veteran',

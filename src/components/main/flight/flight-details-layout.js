@@ -123,12 +123,14 @@ export function FlightDetailsLayout({
           id={TAB_ID_ROSTER}
           aria-controls={PANEL_ID_ROSTER}
           value={SECTION_ROSTER}
+          aria-label="Roster"
           label={<TabLabel text="Roster" pill={rosterCount} />}
         />
         <Tab
           id={TAB_ID_ASSIGNMENTS}
           aria-controls={PANEL_ID_ASSIGNMENTS}
           value={SECTION_ASSIGNMENTS}
+          aria-label="Assignments & Bus Check"
           label={
             <TabLabel
               text="Assignments & Bus Check"
@@ -141,6 +143,7 @@ export function FlightDetailsLayout({
           id={TAB_ID_STOPS_STATS}
           aria-controls={PANEL_ID_STOPS_STATS}
           value={SECTION_STOPS_STATS}
+          aria-label="Stops & Stats"
           label="Stops & Stats"
         />
       </Tabs>
