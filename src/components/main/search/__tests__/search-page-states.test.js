@@ -273,6 +273,7 @@ describe('Search page error and empty states (#336)', () => {
   });
 
   test('shows a fallback banner when every returned result is similar', async () => {
+    const user = userEvent.setup();
     mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
     api.search.mockResolvedValue({
       rows: [exactAndSimilarResults.rows[1]],
@@ -284,5 +285,21 @@ describe('Search page error and empty states (#336)', () => {
     expect(
       await screen.findByText("No exact matches for 'Quinn' — showing 1 similar matches")
     ).toBeInTheDocument();
+    expect(await screen.findByText('1 results')).toBeInTheDocument();
+
+    const exactOnlyToggle = screen.getByRole('button', { name: /Exact only/i });
+    await user.click(exactOnlyToggle);
+
+    expect(await screen.findByText('0 results')).toBeInTheDocument();
+    expect(
+      screen.getByText("No exact matches for 'Quinn' — Exact only is on. Turn it off to see 1 similar match.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await user.click(exactOnlyToggle);
+
+    expect(screen.getByText("No exact matches for 'Quinn' — showing 1 similar matches")).toBeInTheDocument();
+    expect(await screen.findByText('1 results')).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });

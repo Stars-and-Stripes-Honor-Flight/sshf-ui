@@ -289,6 +289,8 @@ export function ApiTable({
     }, [rows, searchMatchQuery, searchMatchType]);
 
     const hasSimilarResults = isVeteransAndGuardiansSearch && Boolean(searchMatchQuery) && similarMatches.length > 0;
+    const visibleResultCount =
+        isVeteransAndGuardiansSearch && searchMatchQuery && exactOnly ? exactMatches.length : rows.length;
 
     const displayedRows = React.useMemo(() => {
         if (!searchMatchQuery || !isVeteransAndGuardiansSearch) {
@@ -591,8 +593,8 @@ export function ApiTable({
     }, [tablePageData.page, tablePageData.rowsPerPage, tabFilter, readyToFetch, searchParamsString]);
 
     React.useEffect(() => {
-        onRowsChange(rows.length);
-    }, [rows, onRowsChange]);
+        onRowsChange(visibleResultCount);
+    }, [onRowsChange, visibleResultCount]);
 
     const filtered = filtersWithUrlValues.some((filter) => {
         const value = searchParams.get(filter.property);
@@ -667,7 +669,16 @@ export function ApiTable({
                     }}
                 >
                     <Typography variant="body2" color="text.secondary">
-                        No exact matches for &apos;{searchMatchQuery}&apos; — showing {similarMatches.length} similar matches
+                        {exactOnly ? (
+                            <>
+                                No exact matches for &apos;{searchMatchQuery}&apos; — Exact only is on. Turn it off to see{' '}
+                                {similarMatches.length} {similarMatches.length === 1 ? 'similar match' : 'similar matches'}.
+                            </>
+                        ) : (
+                            <>
+                                No exact matches for &apos;{searchMatchQuery}&apos; — showing {similarMatches.length} similar matches
+                            </>
+                        )}
                     </Typography>
                 </Box>
             ) : null}
@@ -704,7 +715,7 @@ export function ApiTable({
                     />
                     {isMobile && mobileCardView ? React.cloneElement(mobileCardView, { rows: [] }) : null}
                 </>
-            ) : (
+            ) : displayedRows.length === 0 ? null : (
             isMobile && mobileCardView ? (
                 <>
                 {React.cloneElement(mobileCardView, { rows: displayedRows })}
