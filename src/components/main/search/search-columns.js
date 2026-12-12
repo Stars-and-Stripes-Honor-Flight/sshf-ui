@@ -13,6 +13,8 @@ import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { paths } from '@/paths';
+import { getSearchResultName } from '@/lib/search-match';
+import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 
 // Status color mapping to match edit screens
 const getStatusColor = (status) => {
@@ -82,21 +84,38 @@ export const searchColumns = [
             const detailUrl = row.type === 'Veteran' 
                 ? paths.main.veterans.details(row.id)
                 : paths.main.guardians.details(row.id);
+            const name = row.searchQuery ? getSearchResultName(row) : row.name;
             
             return (
-                <a 
-                    href={detailUrl}
-                    style={{
-                        color: 'var(--mui-palette-primary-main)',
-                        fontWeight: '500',
-                        textDecoration: 'none',
-                        cursor: 'pointer'
-                    }}
-                    onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-                    onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
-                >
-                    {row.name}
-                </a>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <a
+                        href={detailUrl}
+                        style={{
+                            color: 'var(--mui-palette-primary-main)',
+                            fontWeight: '500',
+                            textDecoration: 'none',
+                            cursor: 'pointer'
+                        }}
+                        onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
+                        onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+                    >
+                        {row.searchMatch === 'exact' ? (
+                            <SearchMatchHighlight
+                                text={name}
+                                query={row.searchQuery}
+                                searchType={row.searchType}
+                            />
+                        ) : name}
+                    </a>
+                    {row.searchMatch === 'similar' ? (
+                        <Chip
+                            label="Similar"
+                            size="small"
+                            variant="outlined"
+                            sx={{ color: 'text.secondary', borderColor: 'divider', fontWeight: 500 }}
+                        />
+                    ) : null}
+                </Stack>
             );
         }
     },
@@ -104,9 +123,16 @@ export const searchColumns = [
         field: 'phone',
         name: 'Phone',
         width: '140px',
-        formatter: (row) => (
-            <Typography variant="body2">{row.phone || '—'}</Typography>
-        ),
+        formatter: (row) => {
+            const phone = row.phone || '—';
+            return (
+                <Typography variant="body2">
+                    {row.searchMatch === 'exact' && row.searchType === 'phone' ? (
+                        <SearchMatchHighlight text={phone} query={row.searchQuery} searchType="phone" />
+                    ) : phone}
+                </Typography>
+            );
+        },
     },
     { 
         field: 'flight',

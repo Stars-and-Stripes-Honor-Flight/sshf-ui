@@ -22,6 +22,7 @@ export function DataTable({
   selected,
   stickyHeader = false,
   uniqueRowId,
+  renderRowDivider,
   ...props
 }) {
   const selectedSome = (selected?.size ?? 0) > 0 && (selected?.size ?? 0) < rows.length;
@@ -86,6 +87,20 @@ export function DataTable({
         {rows.map((row, index) => {
           const rowId = row.id ? row.id : uniqueRowId?.(row);
           const rowSelected = rowId ? selected?.has(rowId) : false;
+          const rowDivider = renderRowDivider?.(row, index);
+
+          if (rowDivider) {
+            return (
+              <TableRow key={rowId || `divider-${index}`}>
+                <TableCell
+                  colSpan={columns.length + (selectable ? 1 : 0)}
+                  sx={{ p: 0, backgroundColor: '#f8fafc' }}
+                >
+                  {rowDivider}
+                </TableCell>
+              </TableRow>
+            );
+          }
 
           return (
             <TableRow

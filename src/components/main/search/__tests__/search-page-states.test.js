@@ -258,6 +258,20 @@ describe('Search page error and empty states (#336)', () => {
     expect(screen.queryByText('Alex')).not.toBeInTheDocument();
   });
 
+  test('keeps grouped results and a 44px Exact only target in the mobile card view', async () => {
+    stubMatchMedia(true);
+    mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
+    api.search.mockResolvedValue(exactAndSimilarResults);
+
+    renderWithUser(<SearchPageView />);
+
+    const exactOnlyToggle = await screen.findByRole('button', { name: /Exact only/i });
+    expect(exactOnlyToggle).toHaveStyle({ height: '44px' });
+    expect(screen.getByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
+    expect(screen.getByText('Similar matches (1)')).toBeInTheDocument();
+    expect(screen.getByText('Similar')).toBeInTheDocument();
+  });
+
   test('shows a fallback banner when every returned result is similar', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
     api.search.mockResolvedValue({

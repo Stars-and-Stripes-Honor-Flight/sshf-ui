@@ -17,6 +17,8 @@ import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
+import { getSearchResultName } from '@/lib/search-match';
+import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 
 // Navigate to details page
 const handleCardClick = (isVeteran, detailUrl, veteranId) => {
@@ -61,10 +63,35 @@ export function SearchCardView({ rows }) {
   return (
     <Stack spacing={2} sx={{ p: 2 }}>
       {rows.map((row) => {
+        if (row.searchSectionDivider) {
+          return (
+            <Box
+              key={row.id}
+              sx={{
+                width: '100%',
+                px: 1.5,
+                py: 1,
+                backgroundColor: '#f8fafc',
+                borderTop: 1,
+                borderBottom: 1,
+                borderColor: 'divider',
+              }}
+            >
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                Similar matches ({row.similarCount})
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Close spelling or phonetic matches
+              </Typography>
+            </Box>
+          );
+        }
+
         const isVeteran = row.type === "Veteran";
         const detailUrl = isVeteran
           ? paths.main.veterans.details(row.id)
           : paths.main.guardians.details(row.id);
+        const name = row.searchQuery ? getSearchResultName(row) : `${row.name} ${row.lastname || ''}`.trim();
         
         // If veteranId is present and clicking on a guardian, it's already in session storage
         // (stored when navigating from veteran page or from search with veteranId)
@@ -118,14 +145,35 @@ export function SearchCardView({ rows }) {
                       sx={{ 
                         fontWeight: 600, 
                         color: 'primary.main',
-                        textDecoration: 'none'
+                        textDecoration: 'none',
+                        overflowWrap: 'anywhere',
                       }}
                     >
-                      {row.name} {row.lastname}
+                      {row.searchMatch === 'exact' ? (
+                        <SearchMatchHighlight
+                          text={name}
+                          query={row.searchQuery}
+                          searchType={row.searchType}
+                        />
+                      ) : name}
+                      {row.searchMatch === 'similar' ? (
+                        <Chip
+                          label="Similar"
+                          size="small"
+                          variant="outlined"
+                          sx={{ ml: 1, color: 'text.secondary', borderColor: 'divider', fontWeight: 500 }}
+                        />
+                      ) : null}
                     </Typography>
                     {row.phone ? (
-                      <Typography variant="body2" color="text.secondary">
-                        {row.phone}
+                      <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                        {row.searchMatch === 'exact' && row.searchType === 'phone' ? (
+                          <SearchMatchHighlight
+                            text={row.phone}
+                            query={row.searchQuery}
+                            searchType="phone"
+                          />
+                        ) : row.phone}
                       </Typography>
                     ) : null}
                   </Box>
