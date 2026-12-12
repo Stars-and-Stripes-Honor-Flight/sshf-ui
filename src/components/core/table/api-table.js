@@ -19,7 +19,10 @@ import {
     Tab,
     Chip,
     Stack,
-    Button } from '@mui/material';
+    Button,
+    Typography } from '@mui/material';
+import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
+import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 
 
 import { ErrorState } from '@/components/core/error-state';
@@ -30,6 +33,7 @@ import { ComboFilterButton } from '@/components/core/table/combo-filter';
 import { paths } from '@/paths';
 import { formatFlightNameForDisplay, ensureFlightPrefix } from '@/lib/flights';
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
+import { classifySearchResults } from '@/lib/search-match';
 
 import { api } from '@/lib/api';
 
@@ -230,6 +234,11 @@ export function ApiTable({
 {
 
     const searchParams = useSearchParams();
+    const isVeteransAndGuardiansSearch = entity === 'VeteransAndGuardians';
+    const phoneSearchQuery = isVeteransAndGuardiansSearch ? searchParams.get('phoneNum') || '' : '';
+    const nameSearchQuery = isVeteransAndGuardiansSearch ? searchParams.get('lastName') || '' : '';
+    const searchMatchQuery = phoneSearchQuery || nameSearchQuery;
+    const searchMatchType = phoneSearchQuery ? 'phone' : 'name';
     
     // Create a memoized version of filters with values from URL params for display
     // This avoids mutating the filters prop and prevents unnecessary re-renders
@@ -258,6 +267,7 @@ export function ApiTable({
     const router = useRouter();
     const isMobile = useMediaQuery('(max-width:899px)'); // md breakpoint
     const [rows, setRows] = React.useState([]);
+    const [exactOnly, setExactOnly] = React.useState(false);
     const [tablePageData, setTablePageData] = React.useState({
         rowsPerPage: defaultRowsPerPage,
         page: 0,
@@ -269,6 +279,52 @@ export function ApiTable({
     const [currentTab, setCurrentTab] = React.useState(tableTabs[0]?.value || '');
     const [tabFilter, setTabFilter] = React.useState(tableTabs[0]?.filter || '');
     const [userSorts, setUserSorts] = React.useState(sorts);
+
+    const { exactMatches, similarMatches } = React.useMemo(() => {
+        if (!searchMatchQuery) {
+            return { exactMatches: rows, similarMatches: [] };
+        }
+
+        return classifySearchResults(rows, searchMatchQuery, searchMatchType);
+    }, [rows, searchMatchQuery, searchMatchType]);
+
+    const hasSimilarResults = isVeteransAndGuardiansSearch && Boolean(searchMatchQuery) && similarMatches.length > 0;
+    const visibleResultCount =
+        isVeteransAndGuardiansSearch && searchMatchQuery && exactOnly ? exactMatches.length : rows.length;
+
+    const displayedRows = React.useMemo(() => {
+        if (!searchMatchQuery || !isVeteransAndGuardiansSearch) {
+            return rows;
+        }
+
+        const exactRows = exactMatches.map((row) => ({
+            ...row,
+            searchMatch: 'exact',
+            searchQuery: searchMatchQuery,
+            searchType: searchMatchType,
+        }));
+        const visibleSimilarRows = exactOnly ? [] : similarMatches;
+        const similarRows = visibleSimilarRows.map((row) => ({
+            ...row,
+            searchMatch: 'similar',
+            searchQuery: searchMatchQuery,
+            searchType: searchMatchType,
+        }));
+        const divider =
+            exactRows.length > 0 && similarRows.length > 0
+                ? [{
+                    id: '__similar-results-divider__',
+                    searchSectionDivider: true,
+                    similarCount: similarRows.length,
+                }]
+                : [];
+
+        return [...exactRows, ...divider, ...similarRows];
+    }, [exactMatches, exactOnly, isVeteransAndGuardiansSearch, rows, searchMatchQuery, searchMatchType, similarMatches]);
+
+    React.useEffect(() => {
+        setExactOnly(false);
+    }, [searchMatchQuery, searchMatchType]);
 
     const showLoading = () => {
         setIsLoading(true);
@@ -537,8 +593,8 @@ export function ApiTable({
     }, [tablePageData.page, tablePageData.rowsPerPage, tabFilter, readyToFetch, searchParamsString]);
 
     React.useEffect(() => {
-        onRowsChange(rows.length);
-    }, [rows, onRowsChange]);
+        onRowsChange(visibleResultCount);
+    }, [onRowsChange, visibleResultCount]);
 
     const filtered = filtersWithUrlValues.some((filter) => {
         const value = searchParams.get(filter.property);
@@ -561,6 +617,71 @@ export function ApiTable({
                 handleClearFilters={handleClearFilters}
               />
             )}
+
+            {hasSimilarResults ? (
+                <Box sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="body2" color="text.secondary">
+                        {exactMatches.length} exact · {similarMatches.length} similar matches
+                    </Typography>
+                    <Button
+                        aria-pressed={exactOnly}
+                        onClick={() => setExactOnly((current) => !current)}
+                        size="small"
+                        startIcon={
+                            exactOnly ? (
+                                <CheckCircleIcon size={18} weight="fill" />
+                            ) : (
+                                <CircleIcon size={18} />
+                            )
+                        }
+                        variant={exactOnly ? 'contained' : 'outlined'}
+                        style={{
+                            minHeight: isMobile ? 44 : 40,
+                            height: isMobile ? 44 : 40,
+                        }}
+                        sx={{
+                            flexShrink: 0,
+                            ...(!exactOnly && {
+                                '.dark &': {
+                                    color: 'primary.300',
+                                    borderColor: 'primary.300',
+                                },
+                            }),
+                        }}
+                    >
+                        Exact only
+                    </Button>
+                </Box>
+            ) : null}
+            {hasSimilarResults && exactMatches.length === 0 ? (
+                <Box
+                    role="status"
+                    sx={{
+                        mx: 2,
+                        mb: 1,
+                        px: 1.5,
+                        py: 1,
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 1,
+                        backgroundColor: '#f8fafc',
+                        '.dark &': { backgroundColor: 'background.level1' },
+                    }}
+                >
+                    <Typography variant="body2" color="text.secondary">
+                        {exactOnly ? (
+                            <>
+                                No exact matches for &apos;{searchMatchQuery}&apos; — Exact only is on. Turn it off to see{' '}
+                                {similarMatches.length} {similarMatches.length === 1 ? 'similar match' : 'similar matches'}.
+                            </>
+                        ) : (
+                            <>
+                                No exact matches for &apos;{searchMatchQuery}&apos; — showing {similarMatches.length} similar matches
+                            </>
+                        )}
+                    </Typography>
+                </Box>
+            ) : null}
 
             {loadError ? (
                 <>
@@ -594,18 +715,32 @@ export function ApiTable({
                     />
                     {isMobile && mobileCardView ? React.cloneElement(mobileCardView, { rows: [] }) : null}
                 </>
-            ) : (
+            ) : displayedRows.length === 0 ? null : (
             isMobile && mobileCardView ? (
                 <>
-                    {React.cloneElement(mobileCardView, { rows })}
+                {React.cloneElement(mobileCardView, { rows: displayedRows })}
                 </>
             ) : (
                 <Box sx={{ overflowX: 'auto' }}>
                     <DataTable 
                         columns={columns} 
-                        rows={rows}
+                    rows={displayedRows}
                         stickyHeader={stickyHeader}
                         hover={true}
+                    renderRowDivider={(row) => row.searchSectionDivider ? (
+                        <Stack
+                            direction={{ xs: 'column', sm: 'row' }}
+                            spacing={{ xs: 0.25, sm: 1.5 }}
+                            sx={{ px: 2, py: 1, alignItems: { sm: 'center' }, flexWrap: 'wrap' }}
+                        >
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Similar matches ({row.similarCount})
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                Close spelling or phonetic matches
+                            </Typography>
+                        </Stack>
+                    ) : null}
                         onClick={(event, row) => {
                             // Navigate to detail page based on row type
                             if (row.type === 'Veteran') {

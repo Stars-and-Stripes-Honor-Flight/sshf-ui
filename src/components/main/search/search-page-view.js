@@ -300,7 +300,14 @@ export function SearchPageView() {
             }
           />
           <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', overflowX: 'auto' }}>
-            <Button variant="outlined" onClick={() => setFilterDrawerOpen(true)} sx={{ flexShrink: 0 }}>
+            <Button
+              variant="outlined"
+              onClick={() => setFilterDrawerOpen(true)}
+              sx={{
+                flexShrink: 0,
+                '.dark &': { color: 'primary.300', borderColor: 'primary.300' },
+              }}
+            >
               Filters ({filterCount})
             </Button>
             {statusChipLabel ? (
@@ -318,7 +325,11 @@ export function SearchPageView() {
               />
             ) : null}
             {hasActiveFilters ? (
-              <Button size="small" onClick={clearAll} sx={{ flexShrink: 0 }}>
+              <Button
+                size="small"
+                onClick={clearAll}
+                sx={{ flexShrink: 0, '.dark &': { color: 'primary.300' } }}
+              >
                 Clear all
               </Button>
             ) : null}
@@ -370,7 +381,11 @@ export function SearchPageView() {
               />
             ) : null}
             {hasActiveFilters ? (
-              <Button size="small" onClick={clearAll} sx={{ flexShrink: 0 }}>
+              <Button
+                size="small"
+                onClick={clearAll}
+                sx={{ flexShrink: 0, '.dark &': { color: 'primary.300' } }}
+              >
                 Clear all
               </Button>
             ) : null}
