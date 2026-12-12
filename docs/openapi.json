@@ -5637,16 +5637,7 @@
                       }
                     }
                   }
-                },
-                "example": [
-                  {
-                    "_id": "422fc05d0401190a7a13ad7ffde62d3c",
-                    "name": "SSHF-Nov2011",
-                    "flight_date": "2011-11-05",
-                    "capacity": 448,
-                    "completed": true
-                  }
-                ]
+                }
               }
             }
           },
@@ -7183,16 +7174,6 @@
                     "limit": 10
                   }
                 },
-                "withBookmark": {
-                  "summary": "Paginated query with bookmark",
-                  "value": {
-                    "selector": {
-                      "flight": "SSHF-Nov2024"
-                    },
-                    "bookmark": "g1AAAAG3eJzLYWBg4M",
-                    "limit": 50
-                  }
-                },
                 "withSort": {
                   "summary": "Query with sorting",
                   "value": {
@@ -7407,19 +7388,7 @@
                   "items": {
                     "$ref": "#/components/schemas/RecentActivityEntry"
                   }
-                },
-                "example": [
-                  {
-                    "id": "0ccf1cdbac2279ae3e2de3791209c357",
-                    "type": "Guardian",
-                    "name": "Catherine Manaspas",
-                    "city": "Chippewa Falls, WI",
-                    "appdate": "2025-11-18",
-                    "recdate": "2025-12-29T01:04:40Z",
-                    "recby": "Steve Schmechel",
-                    "change": "changed flight from: None to: SSHF-Test01"
-                  }
-                ]
+                }
               }
             }
           },
@@ -9749,22 +9718,7 @@
                   "items": {
                     "$ref": "#/components/schemas/WaitlistVeteranGroup"
                   }
-                },
-                "example": [
-                  {
-                    "group": "853-3",
-                    "names": [
-                      "William Mathias (SSHF-Mark1)",
-                      "Robert Kossow (SSHF-Mark1)"
-                    ]
-                  },
-                  {
-                    "group": "855-2",
-                    "names": [
-                      "Philip Schultz"
-                    ]
-                  }
-                ]
+                }
               }
             }
           },

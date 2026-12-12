@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { stripProductionRecordExamples } from './openapi-examples.mjs';
 import { resolveOpenApiUrl } from './resolve-openapi-url.mjs';
 
 export function canonicalSpec(value) {
@@ -106,7 +107,9 @@ async function main() {
     return;
   }
 
-  const diff = diffOpenApiSpecs(committed, await response.json());
+  // sync-schemas drops logistics-record examples before writing docs/openapi.json.
+  const { spec: remote } = stripProductionRecordExamples(await response.json());
+  const diff = diffOpenApiSpecs(committed, remote);
   console.log(diff.summary);
   if (!diff.equal) {
     process.exitCode = 1;
