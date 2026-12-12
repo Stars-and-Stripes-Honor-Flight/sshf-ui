@@ -9,9 +9,32 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
+
 import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+
+const CHIP_TONE_SX = {
+  accent: {
+    bgcolor: '#f0f6ff',
+    borderColor: '#bfdbfe',
+    color: '#0052cc',
+    '&:hover': {
+      bgcolor: '#e0edff',
+      borderColor: '#93c5fd',
+    },
+  },
+  neutral: {
+    bgcolor: '#f3f4f6',
+    borderColor: '#e5e7eb',
+    color: 'text.primary',
+    '&:hover': {
+      bgcolor: '#e5e7eb',
+      borderColor: '#d1d5db',
+    },
+  },
+};
 
 const STATUS_LABELS = {
   ok: 'OK only',
@@ -19,7 +42,7 @@ const STATUS_LABELS = {
   issues: 'Issues only',
 };
 
-export function RemovableFilterChip({ label, onRemove }) {
+export function RemovableFilterChip({ label, onRemove, tone = 'neutral' }) {
   return (
     <Button
       type="button"
@@ -27,19 +50,27 @@ export function RemovableFilterChip({ label, onRemove }) {
       size="small"
       onClick={onRemove}
       aria-label={`Remove filter ${label}`}
+      endIcon={<XIcon size={14} aria-hidden />}
       sx={{
         textTransform: 'none',
-        borderRadius: '8px',
-        py: 0.25,
-        minHeight: { xs: 44, md: 32 },
-        fontSize: '0.875rem',
+        borderRadius: '999px',
+        py: 0,
+        px: 1.25,
+        minHeight: 'unset',
+        height: { xs: 28, md: 26 },
+        fontSize: '0.75rem',
+        fontWeight: 500,
         whiteSpace: 'nowrap',
         flexShrink: 0,
-        maxWidth: { xs: 'min(100%, 280px)', md: 'none' },
-        ...TOUCH_TARGET_SX,
+        lineHeight: 1,
+        '& .MuiButton-endIcon': {
+          marginLeft: 0.5,
+          marginRight: 0,
+        },
+        ...CHIP_TONE_SX[tone],
       }}
     >
-      {`${label} ×`}
+      {label}
     </Button>
   );
 }
@@ -66,7 +97,7 @@ function buildActiveChips({
   trainingGuardiansFocus,
   onGuardiansFocusClear,
 }) {
-  /** @type {{ key: string, label: string, onRemove: () => void }[]} */
+  /** @type {{ key: string, label: string, onRemove: () => void, tone: 'accent' | 'neutral' }[]} */
   const chips = [];
 
   if (busFilter !== 'all') {
@@ -74,6 +105,7 @@ function buildActiveChips({
       key: 'bus',
       label: `Bus: ${formatBusDisplay(busFilter)}`,
       onRemove: onBusFilterClear,
+      tone: 'accent',
     });
   }
   if (crewFilter !== 'all') {
@@ -82,6 +114,7 @@ function buildActiveChips({
       key: 'crew',
       label: `Crew: ${crewLabel}`,
       onRemove: onCrewFilterClear,
+      tone: 'neutral',
     });
   }
   if (assignedCallerFilter !== 'all') {
@@ -89,6 +122,7 @@ function buildActiveChips({
       key: 'caller',
       label: `Caller: ${assignedCallerFilter}`,
       onRemove: onCallerFilterClear,
+      tone: 'neutral',
     });
   }
   if (showPlaneFilter && planeFilter !== 'all') {
@@ -96,6 +130,7 @@ function buildActiveChips({
       key: 'plane',
       label: `Plane: ${planeFilter}`,
       onRemove: onPlaneFilterClear,
+      tone: 'neutral',
     });
   }
   if (statusFilter === 'ok' || statusFilter === 'nofly') {
@@ -103,6 +138,7 @@ function buildActiveChips({
       key: 'status',
       label: `Status: ${STATUS_LABELS[statusFilter]}`,
       onRemove: onStatusFilterClear,
+      tone: 'neutral',
     });
   }
   if (noGuardianOnly) {
@@ -110,6 +146,7 @@ function buildActiveChips({
       key: 'no-guardian',
       label: 'No guardian',
       onRemove: onNoGuardianClear,
+      tone: 'accent',
     });
   }
   if (activityPreset === ACTIVITY_PRESETS.TRAINING && trainingTypeFilter.length > 0) {
@@ -117,6 +154,7 @@ function buildActiveChips({
       key: 'training-type',
       label: `Training: ${trainingTypeFilter.join(', ')}`,
       onRemove: onTrainingTypeClear,
+      tone: 'accent',
     });
   }
   if (activityPreset === ACTIVITY_PRESETS.TRAINING && !trainingGuardiansFocus) {
@@ -124,6 +162,7 @@ function buildActiveChips({
       key: 'guardians-focus',
       label: 'Veterans focus',
       onRemove: onGuardiansFocusClear,
+      tone: 'accent',
     });
   }
   if (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly) {
@@ -131,6 +170,7 @@ function buildActiveChips({
       key: 'missing-mail',
       label: 'Missing mail only',
       onRemove: onMissingMailClear,
+      tone: 'accent',
     });
   }
 
@@ -196,6 +236,57 @@ export function RosterResultStrip({
 
   const showClearAll = chips.length > 0 || nameFilter.trim() !== '';
 
+  const chipRow =
+    chips.length > 0 ? (
+      <Stack
+        direction="row"
+        spacing={0.75}
+        sx={{
+          flexWrap: 'wrap',
+          gap: 0.75,
+          width: '100%',
+          minWidth: 0,
+        }}
+      >
+        {chips.map((chip) => (
+          <RemovableFilterChip
+            key={chip.key}
+            label={chip.label}
+            onRemove={chip.onRemove}
+            tone={chip.tone}
+          />
+        ))}
+      </Stack>
+    ) : null;
+
+  const showingRow = (
+    <Stack
+      direction="row"
+      spacing={0.5}
+      sx={{
+        alignItems: 'center',
+        flexShrink: 0,
+        flexWrap: 'wrap',
+        justifyContent: isMobile ? 'flex-start' : 'flex-end',
+        width: isMobile ? '100%' : 'auto',
+      }}
+    >
+      <Typography variant="body2" component="span" sx={{ fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
+        {showingLabel}
+      </Typography>
+      {showClearAll && isMobile ? (
+        <>
+          <Typography variant="body2" component="span" aria-hidden="true">
+            {' · '}
+          </Typography>
+          <Button onClick={onClearAll} sx={{ minHeight: 44, whiteSpace: 'nowrap', p: 0, minWidth: 0 }}>
+            Clear
+          </Button>
+        </>
+      ) : null}
+    </Stack>
+  );
+
   return (
     <Box
       sx={{
@@ -205,63 +296,40 @@ export function RosterResultStrip({
         width: '100%',
       }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 1,
-          width: '100%',
-          justifyContent: 'space-between',
-        }}
-      >
+      {isMobile ? (
+        <Stack spacing={0.75} sx={{ width: '100%' }}>
+          {chipRow}
+          {showingRow}
+        </Stack>
+      ) : (
         <Stack
           direction="row"
           spacing={1}
           sx={{
-            flexWrap: { xs: 'nowrap', md: 'wrap' },
+            alignItems: 'center',
+            flexWrap: 'wrap',
             gap: 1,
-            flex: 1,
-            minWidth: 0,
-            overflowX: { xs: 'auto', md: 'visible' },
-            WebkitOverflowScrolling: 'touch',
+            width: '100%',
+            justifyContent: 'space-between',
           }}
         >
-          {hasActiveFilters
-            ? chips.map((chip) => (
-                <RemovableFilterChip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
-              ))
-            : null}
-          {showClearAll && !isMobile ? (
-            <Link
-              component="button"
-              type="button"
-              variant="body2"
-              onClick={onClearAll}
-              sx={{ whiteSpace: 'nowrap', ...TOUCH_TARGET_SX }}
-            >
-              Clear all
-            </Link>
-          ) : null}
+          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, flex: 1, minWidth: 0 }}>
+            {chipRow}
+            {showClearAll ? (
+              <Link
+                component="button"
+                type="button"
+                variant="body2"
+                onClick={onClearAll}
+                sx={{ whiteSpace: 'nowrap', ...TOUCH_TARGET_SX }}
+              >
+                Clear all
+              </Link>
+            ) : null}
+          </Stack>
+          {showingRow}
         </Stack>
-
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
-          <Typography variant="body2" component="span" sx={{ fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
-            {showingLabel}
-          </Typography>
-          {showClearAll && isMobile ? (
-            <>
-              <Typography variant="body2" component="span" aria-hidden="true">
-                {' · '}
-              </Typography>
-              <Button onClick={onClearAll} sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
-                Clear
-              </Button>
-            </>
-          ) : null}
-        </Stack>
-      </Stack>
+      )}
     </Box>
   );
 }
