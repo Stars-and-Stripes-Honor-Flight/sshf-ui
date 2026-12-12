@@ -211,8 +211,8 @@ export function RosterToolbar({
     <FormControl
       size="small"
       sx={{
-        width: { xs: 'auto', md: 160 },
-        flex: { xs: 1, md: '0 0 160px' },
+        width: { xs: '100%', md: 160 },
+        flex: { md: '0 0 160px' },
         minWidth: { md: 160 },
         flexShrink: 0,
         ...TOUCH_FIELD_SX,
@@ -269,11 +269,24 @@ export function RosterToolbar({
           {issuesAllGroup}
           {searchField}
 
-          <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>{busSelect}</Box>
-            <RosterNoGuardianToggle active={noGuardianOnly} onChange={onNoGuardianOnlyChange} />
-            {filtersButton}
-          </Stack>
+          <Box sx={{ width: '100%', minWidth: 0 }}>{busSelect}</Box>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '1fr auto',
+              gap: 1,
+              width: '100%',
+              minWidth: 0,
+              alignItems: 'center',
+            }}
+          >
+            <RosterNoGuardianToggle
+              active={noGuardianOnly}
+              onChange={onNoGuardianOnlyChange}
+              sx={{ width: '100%', minWidth: 0 }}
+            />
+            <Box sx={{ flexShrink: 0 }}>{filtersButton}</Box>
+          </Box>
         </Stack>
       </Box>
     );

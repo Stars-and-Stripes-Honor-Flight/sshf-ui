@@ -5,7 +5,7 @@ import Button from '@mui/material/Button';
 
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
-export function RosterNoGuardianToggle({ active, onChange }) {
+export function RosterNoGuardianToggle({ active, onChange, sx }) {
   return (
     <Button
       type="button"
@@ -26,6 +26,7 @@ export function RosterNoGuardianToggle({ active, onChange }) {
           bgcolor: active ? 'primary.100' : 'action.hover',
         },
         ...TOUCH_TARGET_SX,
+        ...sx,
       }}
     >
       No guardian
