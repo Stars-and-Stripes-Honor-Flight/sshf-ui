@@ -52,3 +52,4 @@ junit.xml
 
 # AI Tools
 .cursor/skills/
+*.tsbuildinfo
