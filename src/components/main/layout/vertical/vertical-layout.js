@@ -21,6 +21,7 @@ export function VerticalLayout({ children }) {
   const { can } = usePermissions();
   const navItems = getVisibleNavItems(layoutConfig.navItems, can);
   const [collapsed, setCollapsed] = React.useState(false);
+  const [animateSideNavWidth, setAnimateSideNavWidth] = React.useState(false);
 
   React.useEffect(() => {
     try {
@@ -31,9 +32,18 @@ export function VerticalLayout({ children }) {
     } catch {
       // ignore storage errors
     }
+
+    const frame = requestAnimationFrame(() => {
+      setAnimateSideNavWidth(true);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   const handleCollapsedChange = React.useCallback((nextCollapsed) => {
+    setAnimateSideNavWidth(true);
     setCollapsed(nextCollapsed);
     try {
       localStorage.setItem(SIDE_NAV_COLLAPSED_STORAGE_KEY, String(nextCollapsed));
@@ -67,16 +77,26 @@ export function VerticalLayout({ children }) {
           minHeight: '100%',
         }}
       >
-        <SideNav collapsed={collapsed} color={settings.navColor} items={navItems} onCollapsedChange={handleCollapsedChange} />
+        <SideNav
+          animateWidth={animateSideNavWidth}
+          collapsed={collapsed}
+          color={settings.navColor}
+          items={navItems}
+          onCollapsedChange={handleCollapsedChange}
+        />
         <Box
           sx={{
             display: 'flex',
             flex: '1 1 auto',
             flexDirection: 'column',
             pl: { lg: 'var(--SideNav-width)' },
-            '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
-              transition: 'padding-left 200ms ease',
-            },
+            ...(animateSideNavWidth
+              ? {
+                  '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
+                    transition: 'padding-left 200ms ease',
+                  },
+                }
+              : {}),
           }}
         >
           <MainNav items={navItems} />

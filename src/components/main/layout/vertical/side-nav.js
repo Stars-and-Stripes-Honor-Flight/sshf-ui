@@ -34,7 +34,13 @@ const logoColors = {
   light: { blend_in: 'dark', discrete: 'dark', evident: 'light' },
 };
 
-export function SideNav({ collapsed = false, color = 'evident', items = [], onCollapsedChange = () => {} }) {
+export function SideNav({
+  animateWidth = false,
+  collapsed = false,
+  color = 'evident',
+  items = [],
+  onCollapsedChange = () => {},
+}) {
   const pathname = usePathname();
 
   const {
@@ -60,9 +66,13 @@ export function SideNav({ collapsed = false, color = 'evident', items = [], onCo
         top: 0,
         width: 'var(--SideNav-width)',
         zIndex: 'var(--SideNav-zIndex)',
-        '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
-          transition: 'width 200ms ease',
-        },
+        ...(animateWidth
+          ? {
+              '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
+                transition: 'width 200ms ease',
+              },
+            }
+          : {}),
       }}
     >
       <Stack spacing={collapsed ? 1 : 2} sx={{ p: collapsed ? 1.5 : 2, flexShrink: 0 }}>
@@ -129,7 +139,7 @@ export function SideNav({ collapsed = false, color = 'evident', items = [], onCo
           '&::-webkit-scrollbar': { display: 'none' },
         }}
       >
-        {renderNavGroups({ collapsed, items, pathname })}
+        {renderNavGroups({ collapsed, items, navThemeStyles: styles, pathname })}
       </Box>
       {collapsed ? null : <NavVersionLine />}
     </Box>
@@ -140,11 +150,11 @@ function isFlatNavList(nodes) {
   return nodes.length > 0 && nodes.every((node) => node.href && (!node.items || node.items.length === 0));
 }
 
-function renderNavGroups({ collapsed, items, pathname }) {
+function renderNavGroups({ collapsed, items, navThemeStyles, pathname }) {
   if (isFlatNavList(items)) {
     return (
       <Stack component="ul" spacing={1} sx={{ alignItems: collapsed ? 'center' : 'stretch', listStyle: 'none', m: 0, p: 0 }}>
-        {renderNavItems({ collapsed, depth: 0, items, pathname })}
+        {renderNavItems({ collapsed, depth: 0, items, navThemeStyles, pathname })}
       </Stack>
     );
   }
@@ -167,7 +177,7 @@ function renderNavGroups({ collapsed, items, pathname }) {
             </Typography>
           </div>
         ) : null}
-        <div>{renderNavItems({ collapsed, depth: 0, items: curr.items, pathname })}</div>
+        <div>{renderNavItems({ collapsed, depth: 0, items: curr.items, navThemeStyles, pathname })}</div>
       </Stack>
     );
 
@@ -181,7 +191,7 @@ function renderNavGroups({ collapsed, items, pathname }) {
   );
 }
 
-function renderNavItems({ collapsed, depth = 0, items = [], pathname }) {
+function renderNavItems({ collapsed, depth = 0, items = [], navThemeStyles, pathname }) {
   const children = items.reduce((acc, curr) => {
     const { items: childItems, key, ...item } = curr;
     const hoisted = hoistSingleLeafGroup(curr);
@@ -194,6 +204,7 @@ function renderNavItems({ collapsed, depth = 0, items = [], pathname }) {
           forceOpen={false}
           itemKey={hoistedKey}
           key={hoistedKey}
+          navThemeStyles={navThemeStyles}
           pathname={pathname}
           {...hoistedRest}
         />
@@ -210,11 +221,12 @@ function renderNavItems({ collapsed, depth = 0, items = [], pathname }) {
         forceOpen={forceOpen}
         itemKey={key}
         key={key}
+        navThemeStyles={navThemeStyles}
         nestedItems={childItems}
         pathname={pathname}
         {...item}
       >
-        {childItems ? renderNavItems({ collapsed, depth: depth + 1, pathname, items: childItems }) : null}
+        {childItems ? renderNavItems({ collapsed, depth: depth + 1, items: childItems, navThemeStyles, pathname }) : null}
       </NavItem>
     );
 
@@ -266,6 +278,7 @@ function NavItem({
   label,
   matcher,
   matchers,
+  navThemeStyles,
   nestedItems,
   pathname,
   title,
@@ -453,10 +466,12 @@ function NavItem({
           slotProps={{
             paper: {
               sx: {
+                ...navThemeStyles,
                 bgcolor: 'var(--SideNav-background)',
                 border: 'var(--SideNav-border)',
                 color: 'var(--SideNav-color)',
                 minWidth: 200,
+                ml: 1.5,
               },
             },
           }}
