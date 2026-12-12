@@ -12,10 +12,37 @@ import { getVisibleNavItems } from '../nav-access';
 import { MainNav } from './main-nav';
 import { SideNav } from './side-nav';
 
+export const SIDE_NAV_COLLAPSED_STORAGE_KEY = 'sshf.sideNavCollapsed';
+export const SIDE_NAV_WIDTH_EXPANDED = '280px';
+export const SIDE_NAV_WIDTH_COLLAPSED = '68px';
+
 export function VerticalLayout({ children }) {
   const { settings } = useSettings();
   const { can } = usePermissions();
   const navItems = getVisibleNavItems(layoutConfig.navItems, can);
+  const [collapsed, setCollapsed] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const stored = localStorage.getItem(SIDE_NAV_COLLAPSED_STORAGE_KEY);
+      if (stored === 'true') {
+        setCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleCollapsedChange = React.useCallback((nextCollapsed) => {
+    setCollapsed(nextCollapsed);
+    try {
+      localStorage.setItem(SIDE_NAV_COLLAPSED_STORAGE_KEY, String(nextCollapsed));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const sideNavWidth = collapsed ? SIDE_NAV_WIDTH_COLLAPSED : SIDE_NAV_WIDTH_EXPANDED;
 
   return (
     <React.Fragment>
@@ -24,7 +51,6 @@ export function VerticalLayout({ children }) {
           body: {
             '--MainNav-height': '56px',
             '--MainNav-zIndex': 1000,
-            '--SideNav-width': '280px',
             '--SideNav-zIndex': 1100,
             '--MobileNav-width': '320px',
             '--MobileNav-zIndex': 1100,
@@ -33,6 +59,7 @@ export function VerticalLayout({ children }) {
       />
       <Box
         sx={{
+          '--SideNav-width': sideNavWidth,
           bgcolor: 'var(--mui-palette-background-default)',
           display: 'flex',
           flexDirection: 'column',
@@ -40,8 +67,18 @@ export function VerticalLayout({ children }) {
           minHeight: '100%',
         }}
       >
-        <SideNav color={settings.navColor} items={navItems} />
-        <Box sx={{ display: 'flex', flex: '1 1 auto', flexDirection: 'column', pl: { lg: 'var(--SideNav-width)' } }}>
+        <SideNav collapsed={collapsed} color={settings.navColor} items={navItems} onCollapsedChange={handleCollapsedChange} />
+        <Box
+          sx={{
+            display: 'flex',
+            flex: '1 1 auto',
+            flexDirection: 'column',
+            pl: { lg: 'var(--SideNav-width)' },
+            '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
+              transition: 'padding-left 200ms ease',
+            },
+          }}
+        >
           <MainNav items={navItems} />
           <Box
             component="main"
