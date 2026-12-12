@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
@@ -56,11 +55,9 @@ function TrainingTypeSelect({ trainingTypeFilter, onTrainingTypeFilterChange, tr
         },
       }}
     >
-      <InputLabel id="roster-context-training-type-label">Training type</InputLabel>
       <Select
-        labelId="roster-context-training-type-label"
-        label="Training type"
         multiple
+        displayEmpty
         value={trainingTypeFilter}
         onChange={(event) => {
           const value = event.target.value;
@@ -68,6 +65,7 @@ function TrainingTypeSelect({ trainingTypeFilter, onTrainingTypeFilterChange, tr
         }}
         renderValue={(selected) => (selected.length === 0 ? 'All types' : selected.join(', '))}
         inputProps={{ 'aria-label': 'Training type' }}
+        notched={false}
       >
         {trainingTypeOptions.map((type) => (
           <MenuItem key={type} value={type}>

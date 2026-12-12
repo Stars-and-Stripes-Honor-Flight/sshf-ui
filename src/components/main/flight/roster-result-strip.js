@@ -236,60 +236,68 @@ export function RosterResultStrip({
 
   const showClearAll = chips.length > 0 || nameFilter.trim() !== '';
 
-  const chipRow =
-    chips.length > 0 ? (
-      <Stack
-        direction="row"
-        spacing={0.75}
-        sx={{
-          flexWrap: 'wrap',
-          gap: 0.75,
-          width: '100%',
-          minWidth: 0,
-        }}
-      >
-        {chips.map((chip) => (
-          <RemovableFilterChip
-            key={chip.key}
-            label={chip.label}
-            onRemove={chip.onRemove}
-            tone={chip.tone}
-          />
-        ))}
-      </Stack>
-    ) : null;
+  const clearAllControl = showClearAll ? (
+    <Link
+      component="button"
+      type="button"
+      variant="body2"
+      onClick={onClearAll}
+      sx={{
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        alignSelf: 'center',
+        ...(isMobile ? { minHeight: 44, display: 'inline-flex', alignItems: 'center' } : TOUCH_TARGET_SX),
+      }}
+    >
+      Clear all
+    </Link>
+  ) : null;
 
-  const showingRow = (
+  const chipsAndClear = (
     <Stack
       direction="row"
-      spacing={0.5}
       sx={{
         alignItems: 'center',
-        flexShrink: 0,
         flexWrap: 'wrap',
-        justifyContent: isMobile ? 'flex-start' : 'flex-end',
+        gap: 1,
+        flex: 1,
+        minWidth: 0,
         width: isMobile ? '100%' : 'auto',
       }}
     >
-      <Typography variant="body2" component="span" sx={{ fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
-        {showingLabel}
-      </Typography>
-      {showClearAll && isMobile ? (
-        <>
-          <Typography variant="body2" component="span" aria-hidden="true">
-            {' · '}
-          </Typography>
-          <Button onClick={onClearAll} sx={{ minHeight: 44, whiteSpace: 'nowrap', p: 0, minWidth: 0 }}>
-            Clear
-          </Button>
-        </>
-      ) : null}
+      {chips.map((chip) => (
+        <RemovableFilterChip
+          key={chip.key}
+          label={chip.label}
+          onRemove={chip.onRemove}
+          tone={chip.tone}
+        />
+      ))}
+      {clearAllControl}
     </Stack>
+  );
+
+  const showingRow = (
+    <Typography
+      variant="body2"
+      component="span"
+      sx={{
+        fontSize: '0.875rem',
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        alignSelf: 'center',
+        width: isMobile ? '100%' : 'auto',
+        textAlign: isMobile ? 'left' : 'right',
+      }}
+    >
+      {showingLabel}
+    </Typography>
   );
 
   return (
     <Box
       sx={{
+        mt: 1.5,
         minHeight: 42,
         display: 'flex',
         alignItems: 'center',
@@ -298,13 +306,12 @@ export function RosterResultStrip({
     >
       {isMobile ? (
         <Stack spacing={0.75} sx={{ width: '100%' }}>
-          {chipRow}
+          {chipsAndClear}
           {showingRow}
         </Stack>
       ) : (
         <Stack
           direction="row"
-          spacing={1}
           sx={{
             alignItems: 'center',
             flexWrap: 'wrap',
@@ -313,20 +320,7 @@ export function RosterResultStrip({
             justifyContent: 'space-between',
           }}
         >
-          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, flex: 1, minWidth: 0 }}>
-            {chipRow}
-            {showClearAll ? (
-              <Link
-                component="button"
-                type="button"
-                variant="body2"
-                onClick={onClearAll}
-                sx={{ whiteSpace: 'nowrap', ...TOUCH_TARGET_SX }}
-              >
-                Clear all
-              </Link>
-            ) : null}
-          </Stack>
+          {chipsAndClear}
           {showingRow}
         </Stack>
       )}
