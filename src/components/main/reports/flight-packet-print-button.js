@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 import { buildFlightPacketModel } from '@/components/main/reports/flight-packet-model';
 
-export function FlightPacketPrintButton({ flightId, buttonSx, icon: Icon = FileIcon, triggerId }) {
+export function FlightPacketPrintButton({ flightId, buttonSx, icon: Icon = FileIcon, triggerId, disableTabFocus }) {
   const [preparing, setPreparing] = React.useState(false);
 
   const handleClick = async () => {
@@ -71,6 +71,7 @@ export function FlightPacketPrintButton({ flightId, buttonSx, icon: Icon = FileI
       disabled={preparing}
       startIcon={<Icon size={16} />}
       sx={buttonSx}
+      tabIndex={disableTabFocus ? -1 : undefined}
     >
       {preparing ? 'Preparing…' : 'Flight packet'}
     </Button>

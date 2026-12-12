@@ -4,6 +4,7 @@ import * as React from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Dialog from '@mui/material/Dialog';
@@ -147,10 +148,24 @@ export function FlightAssignmentsPanel({
       <Card>
         <CardContent>
           <Stack spacing={2}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                Bus Check
-              </Typography>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+            >
+              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  Bus Check
+                </Typography>
+                {hasBusMismatch ? (
+                  <Chip
+                    label={`${mismatchRows.length} mismatches`}
+                    color="warning"
+                    size="small"
+                    sx={{ fontWeight: 600 }}
+                  />
+                ) : null}
+              </Stack>
               {canWriteRecords && hasBusMismatch ? (
                 <Button variant="outlined" color="warning" onClick={onPreviewBusMismatchFixes}>
                   Fix Bus Mismatches
@@ -166,6 +181,7 @@ export function FlightAssignmentsPanel({
                       <TableCell>Veteran bus</TableCell>
                       <TableCell>Guardian</TableCell>
                       <TableCell>Guardian bus</TableCell>
+                      <TableCell>Status</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -175,6 +191,9 @@ export function FlightAssignmentsPanel({
                         <TableCell>{row.veteranBus}</TableCell>
                         <TableCell>{row.guardianName}</TableCell>
                         <TableCell>{row.guardianBus}</TableCell>
+                        <TableCell>
+                          <Chip label="Bus mismatch" color="warning" size="small" variant="outlined" />
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

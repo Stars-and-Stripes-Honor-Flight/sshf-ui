@@ -46,7 +46,7 @@ export const readyPair = {
       name_last: 'Example',
       assigned_to: 'Pat Caller',
     }),
-    guardian({ id: 'grd-gus', name_first: 'Gus', name_last: 'Example' }),
+    guardian({ id: 'grd-gus', name_first: 'Gus', name_last: 'Example', crew: { crew_position: '' } }),
   ],
 };
 

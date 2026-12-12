@@ -412,6 +412,20 @@ function getGuardianCrewPosition(pair) {
   return typeof position === 'string' ? position.trim() : '';
 }
 
+/**
+ * Crew guardians are Guardian documents with a non-empty crew.crew_position,
+ * matching FlightDetailResult byType (Guardian = missing/empty position).
+ * @param {Object} person - Flight detail person row
+ * @returns {boolean}
+ */
+export function isCrewGuardian(person) {
+  if (person?.type !== 'Guardian') {
+    return false;
+  }
+  const position = person.crew?.crew_position;
+  return typeof position === 'string' && position !== '';
+}
+
 export function filterPairs(pairs, filters) {
   const {
     nameFilter = '',

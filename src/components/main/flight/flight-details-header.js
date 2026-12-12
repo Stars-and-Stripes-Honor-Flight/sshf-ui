@@ -153,7 +153,14 @@ export function FlightDetailsHeader({
           <IconButton
             aria-label="Flight actions"
             onClick={openMobileMenu}
-            sx={{ width: 44, height: 44, flexShrink: 0 }}
+            sx={{
+              width: 44,
+              height: 44,
+              flexShrink: 0,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 1,
+            }}
           >
             <DotsThreeIcon size={24} />
           </IconButton>
@@ -232,15 +239,26 @@ export function FlightDetailsHeader({
       </Menu>
 
       {isMobile ? (
-        <Box sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+        <Box
+          inert=""
+          sx={{
+            position: 'absolute',
+            width: '1px',
+            height: '1px',
+            overflow: 'hidden',
+            clip: 'rect(0 0 0 0)',
+            whiteSpace: 'nowrap',
+          }}
+        >
           <GuardianListPrintButton
             pairs={pairs}
             flightName={flightName}
             flightDate={flightDate}
             triggerId="guardian-list-print-trigger"
+            disableTabFocus
           />
           {canExport && flightId ? (
-            <FlightPacketPrintButton flightId={flightId} triggerId="flight-packet-print-trigger" />
+            <FlightPacketPrintButton flightId={flightId} triggerId="flight-packet-print-trigger" disableTabFocus />
           ) : null}
         </Box>
       ) : null}

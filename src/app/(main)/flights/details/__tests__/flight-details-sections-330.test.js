@@ -116,7 +116,8 @@ describe('Flight Details sections (#330 phase 1)', () => {
 
     const summary = screen.getByRole('region', { name: 'Flight summary' });
     expect(within(summary).getByRole('group', { name: 'Veterans' })).toHaveTextContent('4');
-    expect(within(summary).getByRole('group', { name: 'Guardians' })).toHaveTextContent('2');
+    expect(within(summary).getByRole('group', { name: 'Guardians' })).toHaveTextContent('1');
+    expect(within(summary).getByRole('group', { name: 'Crew' })).toHaveTextContent('1');
     expect(within(summary).getByRole('group', { name: 'Unpaired' })).toHaveTextContent('2');
     expect(within(summary).getByRole('button', { name: 'Bus mismatches' })).toHaveTextContent('2');
     expect(summary).toHaveTextContent(/filled/);

@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -18,7 +19,62 @@ const PANEL_ID_ROSTER = 'flight-details-panel-roster';
 const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
 const PANEL_ID_STOPS_STATS = 'flight-details-panel-stops-stats';
 
-function TabPanel({ id, tabId, labelledBy, active, children }) {
+function TabCountPill({ count, tone = 'neutral' }) {
+  if (count == null) {
+    return null;
+  }
+
+  const styles =
+    tone === 'warning'
+      ? {
+          bgcolor: 'warning.100',
+          color: 'warning.dark',
+          borderColor: 'warning.main',
+        }
+      : {
+          bgcolor: 'action.selected',
+          color: 'text.secondary',
+          borderColor: 'divider',
+        };
+
+  return (
+    <Box
+      component="span"
+      sx={{
+        px: 0.75,
+        py: 0.125,
+        borderRadius: 999,
+        border: 1,
+        fontSize: '0.75rem',
+        fontWeight: 700,
+        lineHeight: 1.4,
+        flexShrink: 0,
+        ...styles,
+      }}
+    >
+      {count}
+    </Box>
+  );
+}
+
+function TabLabel({ text, pill, pillTone }) {
+  return (
+    <Stack
+      direction="row"
+      spacing={0.75}
+      alignItems="center"
+      component="span"
+      sx={{ maxWidth: '100%' }}
+    >
+      <Typography component="span" variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+        {text}
+      </Typography>
+      <TabCountPill count={pill} tone={pillTone} />
+    </Stack>
+  );
+}
+
+function TabPanel({ id, labelledBy, active, children }) {
   return (
     <Box
       id={id}
@@ -51,30 +107,34 @@ export function FlightDetailsLayout({
         variant="scrollable"
         scrollButtons="auto"
         allowScrollButtonsMobile
-        sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}
+        sx={{
+          borderBottom: 1,
+          borderColor: 'divider',
+          mb: 2,
+          minHeight: 48,
+          '& .MuiTab-root': {
+            minHeight: 48,
+            textTransform: 'none',
+            maxWidth: 'none',
+          },
+        }}
       >
         <Tab
           id={TAB_ID_ROSTER}
           aria-controls={PANEL_ID_ROSTER}
           value={SECTION_ROSTER}
-          label={
-            <Badge badgeContent={rosterCount} color="default" max={999}>
-              Roster
-            </Badge>
-          }
+          label={<TabLabel text="Roster" pill={rosterCount} />}
         />
         <Tab
           id={TAB_ID_ASSIGNMENTS}
           aria-controls={PANEL_ID_ASSIGNMENTS}
           value={SECTION_ASSIGNMENTS}
           label={
-            mismatches > 0 ? (
-              <Badge badgeContent={mismatches} color="warning" max={999}>
-                Assignments & Bus Check
-              </Badge>
-            ) : (
-              'Assignments & Bus Check'
-            )
+            <TabLabel
+              text="Assignments & Bus Check"
+              pill={mismatches > 0 ? mismatches : null}
+              pillTone={mismatches > 0 ? 'warning' : 'neutral'}
+            />
           }
         />
         <Tab
@@ -85,12 +145,11 @@ export function FlightDetailsLayout({
         />
       </Tabs>
 
-      <TabPanel id={PANEL_ID_ROSTER} tabId={TAB_ID_ROSTER} labelledBy={TAB_ID_ROSTER} active={section === SECTION_ROSTER}>
+      <TabPanel id={PANEL_ID_ROSTER} labelledBy={TAB_ID_ROSTER} active={section === SECTION_ROSTER}>
         {rosterPanel}
       </TabPanel>
       <TabPanel
         id={PANEL_ID_ASSIGNMENTS}
-        tabId={TAB_ID_ASSIGNMENTS}
         labelledBy={TAB_ID_ASSIGNMENTS}
         active={section === SECTION_ASSIGNMENTS}
       >
@@ -98,7 +157,6 @@ export function FlightDetailsLayout({
       </TabPanel>
       <TabPanel
         id={PANEL_ID_STOPS_STATS}
-        tabId={TAB_ID_STOPS_STATS}
         labelledBy={TAB_ID_STOPS_STATS}
         active={section === SECTION_STOPS_STATS}
       >

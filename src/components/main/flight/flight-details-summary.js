@@ -6,11 +6,24 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Airplane as AirplaneIcon } from '@phosphor-icons/react/dist/ssr/Airplane';
 
-import { veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { isCrewGuardian, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import {
+  california,
+  chateauGreen,
+  honorFlightBlue,
+  redOrange,
+} from '@/styles/theme/colors';
+
+const STACKED_SEGMENT_COLORS = {
+  veterans: honorFlightBlue[500],
+  guardians: redOrange[500],
+  crew: california[500],
+};
 
 export function countFlightSummaryMetrics(pairs) {
   let veterans = 0;
   let guardians = 0;
+  let crew = 0;
   let busMismatches = 0;
   let unpaired = 0;
 
@@ -25,34 +38,44 @@ export function countFlightSummaryMetrics(pairs) {
       if (person.type === 'Veteran') {
         veterans += 1;
       } else if (person.type === 'Guardian') {
-        guardians += 1;
+        if (isCrewGuardian(person)) {
+          crew += 1;
+        } else {
+          guardians += 1;
+        }
       }
     });
   });
 
-  return { veterans, guardians, busMismatches, unpaired };
+  return { veterans, guardians, crew, busMismatches, unpaired };
 }
 
-function occupancyStyles(percentage) {
-  return {
-    barColor:
-      percentage < 50
-        ? 'var(--mui-palette-error-main)'
-        : percentage < 85
-          ? 'var(--mui-palette-warning-main)'
-          : 'var(--mui-palette-success-main)',
-    openColor:
-      percentage < 50
-        ? 'var(--mui-palette-error-main)'
-        : 'var(--mui-palette-success-main)',
-  };
+function segmentPercent(count, capacity) {
+  if (!capacity || capacity <= 0) {
+    return 0;
+  }
+  return Math.min(100, (count / capacity) * 100);
+}
+
+function openCountColor(filled, capacity) {
+  const open = Math.max(0, capacity - filled);
+  if (open === 0) {
+    return 'var(--mui-palette-error-main)';
+  }
+  const percentage = capacity > 0 ? (filled / capacity) * 100 : 0;
+  if (percentage < 50) {
+    return 'var(--mui-palette-error-main)';
+  }
+  return chateauGreen[500];
 }
 
 function KpiTile({
+  title,
   value,
   caption,
   groupLabel,
   tone = 'neutral',
+  accentColor,
   onActivate,
   activateLabel,
 }) {
@@ -63,8 +86,50 @@ function KpiTile({
         ? 'error.main'
         : 'text.primary';
 
-  const content = (
-    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+  const tileSx = {
+    p: 1.5,
+    borderRadius: 1,
+    bgcolor:
+      tone === 'warning'
+        ? 'warning.50'
+        : tone === 'error'
+          ? 'error.50'
+          : 'background.paper',
+    border: 1,
+    borderColor: 'divider',
+    minWidth: 0,
+    textAlign: 'left',
+    ...(onActivate
+      ? {
+          cursor: 'pointer',
+          border: 0,
+          width: '100%',
+          font: 'inherit',
+          '&:hover': { bgcolor: tone === 'neutral' ? 'action.hover' : undefined },
+        }
+      : {}),
+  };
+
+  const inner = (
+    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        {accentColor ? (
+          <Box
+            aria-hidden
+            sx={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              bgcolor: accentColor,
+              flexShrink: 0,
+              boxShadow: `0 0 0 1px ${accentColor}33`,
+            }}
+          />
+        ) : null}
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+          {title}
+        </Typography>
+      </Stack>
       <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2, color: valueColor }}>
         {value}
       </Typography>
@@ -76,68 +141,66 @@ function KpiTile({
 
   if (onActivate) {
     return (
-      <Box
-        component="button"
-        type="button"
-        onClick={onActivate}
-        aria-label={activateLabel}
-        sx={{
-          textAlign: 'left',
-          border: 0,
-          p: 1.5,
-          borderRadius: 1,
-          bgcolor: 'background.paper',
-          borderColor: 'divider',
-          borderWidth: 1,
-          borderStyle: 'solid',
-          cursor: 'pointer',
-          minWidth: 0,
-          '&:hover': { bgcolor: 'action.hover' },
-        }}
-      >
-        {content}
+      <Box component="button" type="button" onClick={onActivate} aria-label={activateLabel} sx={tileSx}>
+        {inner}
       </Box>
     );
   }
 
   return (
-    <Box
-      role="group"
-      aria-label={groupLabel ?? caption}
-      sx={{
-        p: 1.5,
-        borderRadius: 1,
-        bgcolor: 'background.paper',
-        border: 1,
-        borderColor: 'divider',
-        minWidth: 0,
-      }}
-    >
-      {content}
+    <Box role="group" aria-label={groupLabel ?? title} sx={tileSx}>
+      {inner}
     </Box>
   );
 }
 
 export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }) {
   const metrics = countFlightSummaryMetrics(pairs);
-  const filled = metrics.veterans + metrics.guardians;
   const cap = capacity ?? 0;
+  const filled = metrics.veterans + metrics.guardians + metrics.crew;
   const open = Math.max(0, cap - filled);
-  const percentage = cap > 0 ? Math.round((filled / cap) * 100) : 0;
-  const { barColor, openColor } = occupancyStyles(percentage);
+
+  const segments = {
+    veterans: segmentPercent(metrics.veterans, cap),
+    guardians: segmentPercent(metrics.guardians, cap),
+    crew: segmentPercent(metrics.crew, cap),
+  };
 
   return (
-    <Box component="section" role="region" aria-label="Flight summary" sx={{ width: '100%' }}>
+    <Box component="section" role="region" aria-label="Flight summary" sx={{ width: '100%', minWidth: 0 }}>
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
+          gridTemplateColumns: {
+            xs: 'repeat(2, minmax(0, 1fr))',
+            md: 'repeat(5, minmax(0, 1fr))',
+          },
           gap: { xs: 1, md: 1.5 },
         }}
       >
-        <KpiTile groupLabel="Veterans" value={metrics.veterans} caption="veterans on flight" />
-        <KpiTile groupLabel="Guardians" value={metrics.guardians} caption="guardians on flight" />
         <KpiTile
+          title="Veterans"
+          groupLabel="Veterans"
+          value={metrics.veterans}
+          caption="veterans on flight"
+          accentColor={STACKED_SEGMENT_COLORS.veterans}
+        />
+        <KpiTile
+          title="Guardians"
+          groupLabel="Guardians"
+          value={metrics.guardians}
+          caption="guardians on flight"
+          accentColor={STACKED_SEGMENT_COLORS.guardians}
+        />
+        <KpiTile
+          title="Crew"
+          groupLabel="Crew"
+          value={metrics.crew}
+          caption="crew on flight"
+          accentColor={STACKED_SEGMENT_COLORS.crew}
+        />
+        <KpiTile
+          title="Bus Mismatches"
           groupLabel="Bus mismatches"
           value={metrics.busMismatches}
           caption="pairs on different buses"
@@ -146,6 +209,7 @@ export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }
           activateLabel="Bus mismatches"
         />
         <KpiTile
+          title="Unpaired"
           groupLabel="Unpaired"
           value={metrics.unpaired}
           caption="veterans need a guardian"
@@ -157,7 +221,7 @@ export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }
         direction="row"
         spacing={1.5}
         alignItems="center"
-        sx={{ mt: { xs: 1.5, md: 2 } }}
+        sx={{ mt: { xs: 1.5, md: 2 }, minWidth: 0 }}
       >
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
           <AirplaneIcon size={18} aria-hidden />
@@ -168,8 +232,9 @@ export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }
         <Box
           sx={{
             flex: 1,
-            height: 6,
-            borderRadius: 999,
+            minWidth: 0,
+            height: 8,
+            borderRadius: 1,
             bgcolor: 'background.level1',
             overflow: 'hidden',
           }}
@@ -179,21 +244,32 @@ export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }
           aria-valuemax={cap}
           aria-label="Seat fill"
         >
-          <Box
-            sx={{
-              height: '100%',
-              width: `${Math.min(100, percentage)}%`,
-              bgcolor: barColor,
-              transition: 'width 0.3s ease',
-            }}
-          />
+          <Box sx={{ display: 'flex', height: '100%', width: '100%' }}>
+            {(['veterans', 'guardians', 'crew']).map((segment) => (
+              <Box
+                key={segment}
+                data-segment={segment}
+                sx={{
+                  height: '100%',
+                  width: `${segments[segment]}%`,
+                  backgroundColor: STACKED_SEGMENT_COLORS[segment],
+                  flexShrink: 0,
+                  transition: 'width 0.3s ease',
+                }}
+              />
+            ))}
+          </Box>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, textAlign: 'right' }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ flexShrink: 0, textAlign: 'right', maxWidth: { xs: '42%', md: 'none' } }}
+        >
           <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
             {filled} / {cap} filled
           </Box>
           {' · '}
-          <Box component="span" sx={{ color: openColor, fontWeight: 600 }}>
+          <Box component="span" sx={{ color: openCountColor(filled, cap), fontWeight: 600 }}>
             {open} open
           </Box>
         </Typography>
