@@ -131,7 +131,7 @@ export function RosterViewContextBar({
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
+                gridTemplateColumns: 'minmax(0, 1fr) auto',
                 gap: 1,
                 width: '100%',
                 minWidth: 0,
@@ -147,7 +147,7 @@ export function RosterViewContextBar({
                 active={trainingGuardiansFocus}
                 onChange={onTrainingGuardiansFocusChange}
                 aria-label="Guardians focus"
-                sx={{ width: '100%', minWidth: 0 }}
+                sx={{ width: 'auto', maxWidth: '100%' }}
               >
                 Guardians focus
               </RosterFilterToggleButton>

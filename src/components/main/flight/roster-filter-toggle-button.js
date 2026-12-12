@@ -32,6 +32,7 @@ export function RosterFilterToggleButton({ active, onChange, children, 'aria-lab
         borderRadius: '8px',
         whiteSpace: 'nowrap',
         flexShrink: 0,
+        px: { xs: 1.25, md: 1.5 },
         justifyContent: 'flex-start',
         bgcolor: pressed ? '#f0f6ff' : '#fff',
         border: '1px solid',
