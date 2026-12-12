@@ -241,7 +241,14 @@ export function VeteranGuardianSearchDialog({
                 );
               })}
               {similarMatches.length > 0 ? (
-                <ListItem disablePadding sx={{ display: 'block', backgroundColor: '#f8fafc' }}>
+                <ListItem
+                  disablePadding
+                  sx={{
+                    display: 'block',
+                    backgroundColor: '#f8fafc',
+                    '.dark &': { backgroundColor: 'background.level1' },
+                  }}
+                >
                   <Box sx={{ px: 2, py: 1 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       Similar matches ({similarMatches.length})

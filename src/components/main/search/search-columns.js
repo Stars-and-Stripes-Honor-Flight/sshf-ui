@@ -88,16 +88,17 @@ export const searchColumns = [
             
             return (
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <a
+                    <Box
+                        component="a"
                         href={detailUrl}
-                        style={{
-                            color: 'var(--mui-palette-primary-main)',
-                            fontWeight: '500',
+                        sx={{
+                            color: 'primary.main',
+                            fontWeight: 500,
                             textDecoration: 'none',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            '&:hover': { textDecoration: 'underline' },
+                            '.dark &': { color: 'primary.300' },
                         }}
-                        onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-                        onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
                     >
                         {row.searchMatch === 'exact' ? (
                             <SearchMatchHighlight
@@ -106,7 +107,7 @@ export const searchColumns = [
                                 searchType={row.searchType}
                             />
                         ) : name}
-                    </a>
+                    </Box>
                     {row.searchMatch === 'similar' ? (
                         <Chip
                             label="Similar"

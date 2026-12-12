@@ -72,6 +72,7 @@ export function SearchCardView({ rows }) {
                 px: 1.5,
                 py: 1,
                 backgroundColor: '#f8fafc',
+                '.dark &': { backgroundColor: 'background.level1' },
                 borderTop: 1,
                 borderBottom: 1,
                 borderColor: 'divider',
@@ -147,6 +148,7 @@ export function SearchCardView({ rows }) {
                         color: 'primary.main',
                         textDecoration: 'none',
                         overflowWrap: 'anywhere',
+                        '.dark &': { color: 'primary.300' },
                       }}
                     >
                       {row.searchMatch === 'exact' ? (

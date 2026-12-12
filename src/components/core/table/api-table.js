@@ -637,7 +637,15 @@ export function ApiTable({
                             minHeight: isMobile ? 44 : 40,
                             height: isMobile ? 44 : 40,
                         }}
-                        sx={{ flexShrink: 0 }}
+                        sx={{
+                            flexShrink: 0,
+                            ...(!exactOnly && {
+                                '.dark &': {
+                                    color: 'primary.300',
+                                    borderColor: 'primary.300',
+                                },
+                            }),
+                        }}
                     >
                         Exact only
                     </Button>
@@ -655,6 +663,7 @@ export function ApiTable({
                         borderColor: 'divider',
                         borderRadius: 1,
                         backgroundColor: '#f8fafc',
+                        '.dark &': { backgroundColor: 'background.level1' },
                     }}
                 >
                     <Typography variant="body2" color="text.secondary">

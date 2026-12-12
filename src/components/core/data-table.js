@@ -94,7 +94,11 @@ export function DataTable({
               <TableRow key={rowId || `divider-${index}`}>
                 <TableCell
                   colSpan={columns.length + (selectable ? 1 : 0)}
-                  sx={{ p: 0, backgroundColor: '#f8fafc' }}
+                  sx={{
+                    p: 0,
+                    backgroundColor: '#f8fafc',
+                    '.dark &': { backgroundColor: 'background.level1' },
+                  }}
                 >
                   {rowDivider}
                 </TableCell>
