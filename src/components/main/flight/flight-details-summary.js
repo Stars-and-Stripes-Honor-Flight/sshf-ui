@@ -57,13 +57,12 @@ function segmentPercent(count, capacity) {
   return Math.min(100, (count / capacity) * 100);
 }
 
-function openCountColor(filled, capacity) {
-  const open = Math.max(0, capacity - filled);
-  if (open === 0) {
-    return 'var(--mui-palette-error-main)';
+/** Exported for unit tests — open seats tone matches capacity pressure. */
+export function openCountColor(filled, capacity) {
+  if (!capacity || capacity <= 0) {
+    return 'inherit';
   }
-  const percentage = capacity > 0 ? (filled / capacity) * 100 : 0;
-  if (percentage < 50) {
+  if (filled > capacity) {
     return 'var(--mui-palette-error-main)';
   }
   return chateauGreen[500];

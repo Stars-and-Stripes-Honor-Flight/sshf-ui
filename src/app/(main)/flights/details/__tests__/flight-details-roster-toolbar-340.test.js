@@ -546,14 +546,14 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByText('In current view')).not.toBeInTheDocument();
     expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
 
-    await user.click(within(toolbar()).getByRole('button', { name: /^Issues / }));
-    expect(screen.getByText(/Showing 3 of 4 pairs/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+    const search = within(toolbar()).getByRole('textbox', { name: 'Search roster' });
+    await user.type(search, 'Ada');
+    expect(screen.getByText(/Showing 1 of 4 pairs/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
+    expect(search).toHaveValue('');
     expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
-    expect(within(toolbar()).getByRole('button', { name: /^All / })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('uses one 40px desktop and 44px phone height on View, Issues, search, Bus, Filters, and Clear', async () => {
@@ -714,7 +714,8 @@ describe('Flight Details roster toolbar (#340)', () => {
     await user.click(within(toolbar()).getByRole('button', { name: /^Issues / }));
 
     expect(screen.getByText('Showing 3 of 4 pairs')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Clear all' })).not.toBeInTheDocument();
   });
 
   test.skip('keeps the roster header in the first laptop viewport by tightening page padding and the summary margin, with tabs outside the sticky toolbar', async () => {

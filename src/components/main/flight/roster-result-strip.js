@@ -141,6 +141,7 @@ export function RosterResultStrip({
   filteredCount,
   totalCount,
   hasActiveFilters,
+  nameFilter = '',
   onClearAll,
   busFilter,
   onBusFilterClear,
@@ -193,6 +194,8 @@ export function RosterResultStrip({
     ? `Showing ${filteredCount} of ${totalCount} pairs`
     : `Showing all ${totalCount} pairs`;
 
+  const showClearAll = chips.length > 0 || nameFilter.trim() !== '';
+
   return (
     <Box
       sx={{
@@ -230,7 +233,7 @@ export function RosterResultStrip({
                 <RemovableFilterChip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
               ))
             : null}
-          {hasActiveFilters && !isMobile ? (
+          {showClearAll && !isMobile ? (
             <Link
               component="button"
               type="button"
@@ -247,7 +250,7 @@ export function RosterResultStrip({
           <Typography variant="body2" component="span" sx={{ fontSize: '0.875rem', whiteSpace: 'nowrap' }}>
             {showingLabel}
           </Typography>
-          {hasActiveFilters && isMobile ? (
+          {showClearAll && isMobile ? (
             <>
               <Typography variant="body2" component="span" aria-hidden="true">
                 {' · '}

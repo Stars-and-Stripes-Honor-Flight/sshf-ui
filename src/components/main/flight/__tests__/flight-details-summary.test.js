@@ -1,4 +1,8 @@
-import { countFlightSummaryMetrics } from '@/components/main/flight/flight-details-summary';
+import {
+  countFlightSummaryMetrics,
+  openCountColor,
+} from '@/components/main/flight/flight-details-summary';
+import { chateauGreen } from '@/styles/theme/colors';
 
 describe('countFlightSummaryMetrics', () => {
   test('splits guardians with crew_position into crew per OpenAPI byType', () => {
@@ -33,5 +37,16 @@ describe('countFlightSummaryMetrics', () => {
       busMismatches: 0,
       unpaired: 0,
     });
+  });
+});
+
+describe('openCountColor', () => {
+  test('uses green when the flight is under capacity', () => {
+    expect(openCountColor(57, 274)).toBe(chateauGreen[500]);
+  });
+
+  test('uses error red only when filled exceeds capacity', () => {
+    expect(openCountColor(280, 274)).toBe('var(--mui-palette-error-main)');
+    expect(openCountColor(274, 274)).not.toBe('var(--mui-palette-error-main)');
   });
 });

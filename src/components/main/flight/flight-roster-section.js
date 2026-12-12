@@ -5,9 +5,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
-
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
@@ -62,12 +59,9 @@ export function FlightRosterSection({
   onUpdatePerson,
   onPairingComplete,
 }) {
-  const theme = useTheme();
-  const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
-  const stickyChromeRef = React.useRef(null);
 
   const showPlaneFilter = flightHasBothPlanes(pairs);
   const effectivePlaneFilter = showPlaneFilter ? planeFilter : 'all';
@@ -166,21 +160,18 @@ export function FlightRosterSection({
 
   return (
     <Card>
-      <CardContent sx={{ px: { xs: 2, md: 2 }, py: 2 }}>
-        <Stack spacing={1}>
+      <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
+        <Stack spacing={0}>
           <Box
-            ref={stickyChromeRef}
             data-roster-sticky-chrome="true"
             sx={{
-              ...(isDesktopRoster && {
-                bgcolor: 'background.paper',
-                borderBottom: 1,
-                borderColor: 'divider',
-                pb: 1,
-                mx: -2,
-                px: 2,
-                pt: 0.5,
-              }),
+              position: 'relative',
+              zIndex: 0,
+              px: 2,
+              pt: { xs: 2, md: 0 },
+              pb: 1,
+              borderBottom: 1,
+              borderColor: 'divider',
             }}
           >
             <RosterToolbar
@@ -206,6 +197,7 @@ export function FlightRosterSection({
               filteredCount={filteredPairs.length}
               totalCount={pairs.length}
               hasActiveFilters={hasActiveFilters}
+              nameFilter={nameFilter}
               onClearAll={onResetRosterFilters}
               busFilter={busFilter}
               statusFilter={statusFilter}
@@ -222,21 +214,23 @@ export function FlightRosterSection({
             />
           </Box>
 
-          {detailsLoading ? null : (
-            <FlightDetailsGrid
-              pairs={sortedPairs}
-              onUpdate={onUpdatePerson}
-              nameFilter={nameFilter}
-              statusFilter={statusFilter}
-              busFilter={busFilter}
-              onPairingComplete={onPairingComplete}
-              flightId={flightId}
-              flightName={flightName}
-              activityPreset={activityPreset}
-              guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-              readOnly={!canWriteRecords || isCompleted}
-            />
-          )}
+          <Box sx={{ px: 2, pt: 1, pb: 2 }}>
+            {detailsLoading ? null : (
+              <FlightDetailsGrid
+                pairs={sortedPairs}
+                onUpdate={onUpdatePerson}
+                nameFilter={nameFilter}
+                statusFilter={statusFilter}
+                busFilter={busFilter}
+                onPairingComplete={onPairingComplete}
+                flightId={flightId}
+                flightName={flightName}
+                activityPreset={activityPreset}
+                guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+                readOnly={!canWriteRecords || isCompleted}
+              />
+            )}
+          </Box>
         </Stack>
 
         <RosterFiltersPanel

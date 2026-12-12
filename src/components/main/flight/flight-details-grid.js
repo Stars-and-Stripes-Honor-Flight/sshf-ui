@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
@@ -861,7 +860,7 @@ export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, b
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <TableContainer component={Card}>
+      <TableContainer component={Box} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
         <Table>
           <TableHead>
             <TableRow sx={{ backgroundColor: 'rgba(0, 0, 0, 0.04)' }}>
