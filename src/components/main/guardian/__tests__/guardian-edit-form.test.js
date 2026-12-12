@@ -314,6 +314,37 @@ describe('GuardianEditForm - Update Functionality', () => {
     });
   });
 
+  test('updates veteran pairings through the real pairing dialog before saving', async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    mockSearchVeterans.mockResolvedValue([
+      { id: 'vet-789', name: 'Alex Veteran', city: 'Springfield', flight: 'None' },
+    ]);
+
+    render(<GuardianEditForm guardian={mockGuardian} />);
+
+    const manageButtons = screen.getAllByRole('button', { name: 'Manage Pairings' });
+    await user.click(manageButtons[0]);
+
+    expect(await screen.findByRole('heading', { name: /Veteran Pairing Management/i })).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/Search veterans by last name/i), 'Alex');
+    jest.advanceTimersByTime(300);
+    await user.click(await screen.findByText('Alex Veteran'));
+    await user.click(screen.getByRole('button', { name: /Apply \(2\)/i }));
+
+    const saveButton = screen.getByRole('button', { name: /save changes/i });
+    await user.click(saveButton);
+
+    await waitFor(() => {
+      const payload = mockUpdateGuardian.mock.calls[0][1];
+      expect(payload.veteran.pairings.map((pairing) => pairing.id)).toEqual(['vet-456', 'vet-789']);
+    });
+
+    jest.useRealTimers();
+  });
+
   test('excludes history arrays from API call', async () => {
     const user = userEvent.setup();
     render(<GuardianEditForm guardian={mockGuardian} />);
