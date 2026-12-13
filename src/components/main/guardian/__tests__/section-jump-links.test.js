@@ -185,8 +185,7 @@ function renderForm(props = {}, permissions = [PERMISSIONS.RECORDS_WRITE]) {
 }
 
 describe('Guardian edit section jump links (#327)', () => {
-  jest.setTimeout(20000);
-
+  
   const scrolled = [];
   const originalScrollIntoView = Element.prototype.scrollIntoView;
   const originalMatchMedia = window.matchMedia;

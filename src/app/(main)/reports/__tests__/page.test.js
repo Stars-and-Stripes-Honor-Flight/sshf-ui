@@ -273,7 +273,7 @@ describe('Reports page (#341)', () => {
 
     const packet = screen.getByRole('option', { name: /flight packet/i });
     expect(packet).toHaveTextContent('PDF');
-    expect(within(packet).queryByText(/^PDF$/)).toBeInTheDocument();
+    expect(within(packet).getByText(/^PDF$/)).toBeInTheDocument();
     expect(within(packet).queryByText(/^CSV$/)).not.toBeInTheDocument();
 
     const tour = screen.getByRole('option', { name: /tour lead/i });

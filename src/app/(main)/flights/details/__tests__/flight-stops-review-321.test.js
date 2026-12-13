@@ -54,8 +54,6 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(15000);
-
 function flightDocument(overrides = {}) {
   return {
     _id: 'flight-214',

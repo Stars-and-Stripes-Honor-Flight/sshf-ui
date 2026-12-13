@@ -56,10 +56,6 @@ jest.mock('@/hooks/use-permissions', () => ({
     permissions: [],
   }),
 }));
-
-// Full-roster render + userEvent interactions can exceed 5s under parallel Jest workers.
-jest.setTimeout(15000);
-
 function veteran(overrides) {
   return {
     type: 'Veteran',
@@ -234,31 +230,33 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     async function waitUntilRenderIdle() {
       let previous = -1;
       let stablePolls = 0;
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        await act(async () => {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        });
-        if (commits === previous) {
-          stablePolls += 1;
-          if (stablePolls >= 3) {
-            return commits;
+      let idleCommits = commits;
+      await waitFor(
+        () => {
+          if (commits === previous) {
+            stablePolls += 1;
+          } else {
+            stablePolls = 0;
+            previous = commits;
           }
-        } else {
-          stablePolls = 0;
-          previous = commits;
-        }
-      }
-      throw new Error(`roster kept rendering (${commits} commits)`);
+          idleCommits = commits;
+          expect(stablePolls).toBeGreaterThanOrEqual(3);
+        },
+        { timeout: 5000, interval: 50 }
+      );
+      return idleCommits;
     }
 
-    const settled = await waitUntilRenderIdle();
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- profiler idle count, not a render result
+    const baselineProfilerCommits = await waitUntilRenderIdle();
     await user.click(screen.getByRole('button', { name: 'No guardian' }));
     expect(screen.queryByRole('link', { name: 'Pat Paired' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'No guardian' }));
     expect(screen.getByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
 
-    const afterToggle = await waitUntilRenderIdle();
-    expect(afterToggle).toBeGreaterThanOrEqual(settled);
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- profiler idle count, not a render result
+    const toggleProfilerCommits = await waitUntilRenderIdle();
+    expect(toggleProfilerCommits).toBeGreaterThanOrEqual(baselineProfilerCommits);
     expect(screen.getByText('No Guardian')).toBeInTheDocument();
   });
 });

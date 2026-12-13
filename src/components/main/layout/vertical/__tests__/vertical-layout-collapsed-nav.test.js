@@ -75,27 +75,27 @@ describe('VerticalLayout collapsible side nav', () => {
 
     localStorage.setItem(SIDE_NAV_COLLAPSED_STORAGE_KEY, 'true');
 
-    const first = render(
+    let view = render(
       <VerticalLayout>
         <div>Page</div>
       </VerticalLayout>
     );
 
     await waitFor(() => {
-      expect(readSideNavWidth(first.container)).toBe(SIDE_NAV_WIDTH_COLLAPSED);
+      expect(readSideNavWidth(view.container)).toBe(SIDE_NAV_WIDTH_COLLAPSED);
     });
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
 
-    first.unmount();
+    view.unmount();
 
-    const second = render(
+    view = render(
       <VerticalLayout>
         <div>Page</div>
       </VerticalLayout>
     );
 
     await waitFor(() => {
-      expect(readSideNavWidth(second.container)).toBe(SIDE_NAV_WIDTH_COLLAPSED);
+      expect(readSideNavWidth(view.container)).toBe(SIDE_NAV_WIDTH_COLLAPSED);
     });
 
     expect(

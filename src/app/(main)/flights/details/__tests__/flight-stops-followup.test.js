@@ -50,8 +50,6 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(15000);
-
 const STORAGE_KEY = 'flight-stops-expanded-flight-214';
 
 function flightDocument(overrides = {}) {

@@ -38,6 +38,6 @@ describe('seat column layout (issue #158)', () => {
 
     const propsNode = screen.getByTestId('seat-field-props');
     expect(Number(propsNode.getAttribute('data-min-width'))).toBeGreaterThanOrEqual(72);
-    expect(propsNode.getAttribute('data-input-min-width')).toMatch(/ch/);
+    expect(propsNode).toHaveAttribute('data-input-min-width', expect.stringMatching(/ch/));
   });
 });
