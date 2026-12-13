@@ -52,6 +52,7 @@ import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/ma
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
 import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
 
@@ -477,8 +478,14 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
         </Stack>
       )}
       sx={{
-        minWidth: 120,
+        minWidth: 145,
+        maxWidth: '100%',
+        width: '100%',
         backgroundColor: isNone ? noneFill : assignedFill,
+        '& .MuiSelect-select': {
+          paddingRight: '32px !important',
+          whiteSpace: 'nowrap',
+        },
         color: isNone ? noneText : assignedText,
         borderRadius: '16px',
         '& .MuiOutlinedInput-notchedOutline': {
@@ -985,7 +992,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
           <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(EXPAND_COL_WIDTH_PX) }} />
           <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(INDEX_COL_WIDTH_PX) }} />
           <TableCell sx={{ borderBottom: 'none' }}>
-            <Button startIcon={<PlusIcon size={16} />} size="small" variant="outlined" onClick={handleAddGuardian}>
+            <Button
+              startIcon={<PlusIcon size={16} />}
+              size="small"
+              variant="outlined"
+              onClick={handleAddGuardian}
+              sx={rosterOutlinedPrimarySx(theme)}
+            >
               Add Guardian
             </Button>
           </TableCell>
@@ -1265,7 +1278,12 @@ function RosterMobileCardList({
                           variant="outlined"
                           size="small"
                           onClick={() => onAddGuardian(veteran)}
-                          sx={{ ...TOUCH_TARGET_SX, '--Button-minHeight': '44px', flexShrink: 0 }}
+                          sx={{
+                            ...TOUCH_TARGET_SX,
+                            '--Button-minHeight': '44px',
+                            flexShrink: 0,
+                            ...rosterOutlinedPrimarySx(theme),
+                          }}
                         >
                           Add Guardian
                         </Button>
@@ -1297,6 +1315,7 @@ function RosterMobileCardList({
                         minHeight: 44,
                         minWidth: 72,
                         flexShrink: 0,
+                        ...rosterOutlinedPrimarySx(theme),
                       }}
                     >
                       Edit

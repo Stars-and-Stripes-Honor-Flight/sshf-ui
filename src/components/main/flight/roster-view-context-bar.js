@@ -12,17 +12,26 @@ import { alpha, useTheme } from '@mui/material/styles';
 
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
+import { ROSTER_DARK_PRIMARY, rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 function ContextTitle({ children }) {
+  const theme = useTheme();
+  const titleColor = rosterAccessiblePrimaryColor(theme);
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
       <Box
         component="span"
         aria-hidden
-        sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }}
+        sx={{
+          width: 6,
+          height: 6,
+          borderRadius: '50%',
+          bgcolor: theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : 'primary.main',
+          flexShrink: 0,
+        }}
       />
-      <Typography variant="body2" component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>
+      <Typography variant="body2" component="span" sx={{ fontWeight: 600, color: titleColor }}>
         {children}
       </Typography>
     </Stack>
@@ -195,7 +204,7 @@ export function RosterViewContextBar({
               active={mailCallVeteransFocus}
               onChange={onMailCallVeteransFocusChange}
               aria-label="Veterans focus"
-              sx={{ width: '100%', ...TOUCH_TARGET_SX }}
+              sx={{ width: '100%', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
             >
               Veterans focus
             </RosterFilterToggleButton>
@@ -203,7 +212,7 @@ export function RosterViewContextBar({
               active={missingMailOnly}
               onChange={onMissingMailOnlyChange}
               aria-label="Missing mail only"
-              sx={{ width: '100%', ...TOUCH_TARGET_SX }}
+              sx={{ width: '100%', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
             >
               Missing mail only
             </RosterFilterToggleButton>

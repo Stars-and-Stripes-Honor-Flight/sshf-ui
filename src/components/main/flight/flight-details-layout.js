@@ -8,6 +8,8 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 
+import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
+
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
 const SECTION_STOPS_STATS = 'stops-stats';
@@ -99,7 +101,9 @@ export function FlightDetailsLayout({
   assignmentsPanel,
   stopsStatsPanel,
 }) {
+  const theme = useTheme();
   const mismatches = busMismatchCount ?? 0;
+  const tabAccent = theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : theme.palette.primary.main;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -119,6 +123,12 @@ export function FlightDetailsLayout({
             minHeight: 48,
             textTransform: 'none',
             maxWidth: 'none',
+          },
+          '& .MuiTab-root.Mui-selected': {
+            color: tabAccent,
+          },
+          '& .MuiTabs-indicator': {
+            backgroundColor: tabAccent,
           },
         }}
       >

@@ -5,6 +5,9 @@ import Link from 'next/link';
 import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
 import Tooltip from '@mui/material/Tooltip';
+import { useTheme } from '@mui/material/styles';
+
+import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 
 const TOOLTIP_SX = {
   bgcolor: 'rgba(33,38,54,.95)',
@@ -27,6 +30,7 @@ const ELLIPSIS_TEXT_SX = {
  * Person name link with ellipsis and a tooltip only when truncated.
  */
 export function RosterNameLink({ href, children, tapTarget44 = false, 'aria-label': ariaLabel }) {
+  const theme = useTheme();
   const textRef = React.useRef(null);
   const [truncated, setTruncated] = React.useState(false);
   const fullName = typeof children === 'string' ? children : '';
@@ -67,7 +71,7 @@ export function RosterNameLink({ href, children, tapTarget44 = false, 'aria-labe
       {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
       {...(!tapTarget44 ? { ref: textRef } : {})}
       sx={{
-        color: 'primary.main',
+        color: rosterAccessiblePrimaryColor(theme),
         textDecoration: 'none',
         cursor: 'pointer',
         fontSize: 'inherit',

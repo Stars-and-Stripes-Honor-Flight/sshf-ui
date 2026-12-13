@@ -27,7 +27,7 @@ export const ACTIVITY_PRESET_LABELS = {
 export const COLUMN_CONFIGS = {
   [ACTIVITY_PRESETS.OPS]: [
     { id: 'seat', label: 'Seat', width: 88, minWidth: 72 },
-    { id: 'bus', label: 'Bus', width: 136, minWidth: 136, maxWidth: 136 },
+    { id: 'bus', label: 'Bus', width: 165, minWidth: 155, maxWidth: 165 },
     { id: 'group', label: 'Group', width: 72, minWidth: 72 },
     { id: 'crew', label: 'Crew', width: 80, minWidth: 80 },
     { id: 'med_lvl', label: 'Med Lvl', width: 68, minWidth: 68 },

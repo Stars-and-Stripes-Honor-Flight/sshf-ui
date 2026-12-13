@@ -9,6 +9,8 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
+
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
@@ -33,7 +35,7 @@ export function renderSeatCell(person, personType, handlers) {
     <EditableField
       value={person.seat || ''}
       onBlur={(newValue) => handleSeatChange(newValue, person.id, personType)}
-      placeholder="e.g., 04A"
+      placeholder="04A"
       maxWidth={112}
       minWidth={72}
       disabled={readOnly}
@@ -94,7 +96,7 @@ export function renderBusCell(person, personType, handlers) {
         />
       ) : null}
       {isNone ? <XIcon size={14} weight="bold" /> : <BusIcon size={14} weight="fill" />}
-      <Typography variant="body2" component="span" noWrap sx={{ minWidth: 0 }}>
+      <Typography variant="body2" component="span" sx={{ minWidth: 0, whiteSpace: 'nowrap' }}>
         {label}
       </Typography>
     </Stack>
@@ -243,7 +245,7 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
       <EditableField
         value={getAssignedTo(person)}
         onBlur={handleAssignedToCallChange}
-        placeholder="Assign to call"
+        placeholder="Unassigned"
         maxWidth={150}
         disabled={readOnly}
       />
@@ -253,27 +255,37 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
   const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(person);
   const { handleSyncCallAssignment } = handlers;
 
+  if (!displayAssignedTo) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Unassigned
+      </Typography>
+    );
+  }
+
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      {displayAssignedTo && (
-        <Chip
-          label={displayAssignedTo}
-          size="small"
-          variant="outlined"
-          sx={(theme) => ({
-            fontWeight: 500,
-            backgroundColor: hasCallMismatch
-              ? alpha(theme.palette.warning.main, theme.palette.mode === 'dark' ? 0.18 : 0.1)
-              : 'transparent',
-          })}
-        />
-      )}
+      <Chip
+        label={displayAssignedTo}
+        size="small"
+        variant="outlined"
+        sx={(theme) => ({
+          fontWeight: 500,
+          backgroundColor: hasCallMismatch
+            ? alpha(theme.palette.warning.main, theme.palette.mode === 'dark' ? 0.18 : 0.1)
+            : 'transparent',
+        })}
+      />
       {hasCallMismatch && (
         <Button
           size="small"
           variant="outlined"
           onClick={handleSyncCallAssignment}
-          sx={{ fontSize: '0.75rem', padding: '4px 8px' }}
+          sx={(theme) => ({
+            fontSize: '0.75rem',
+            padding: '4px 8px',
+            ...rosterOutlinedPrimarySx(theme),
+          })}
         >
           Sync
         </Button>

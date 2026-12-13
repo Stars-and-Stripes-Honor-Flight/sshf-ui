@@ -23,6 +23,10 @@ import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
+import {
+  ROSTER_DARK_PRIMARY,
+  rosterOutlinedPrimarySx,
+} from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const TOGGLE_GROUP_SX = {
@@ -120,13 +124,21 @@ export function RosterToolbar({
       sx={{
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
-        borderColor: activeSecondaryFilterCount > 0 ? 'primary.main' : 'divider',
+        borderColor:
+          activeSecondaryFilterCount > 0
+            ? isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.55)
+              : 'primary.main'
+            : isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.45)
+              : 'divider',
         bgcolor:
           activeSecondaryFilterCount > 0
             ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
             : 'transparent',
         whiteSpace: 'nowrap',
         ...TOUCH_TARGET_SX,
+        ...rosterOutlinedPrimarySx(theme),
       }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>

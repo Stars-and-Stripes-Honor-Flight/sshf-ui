@@ -20,6 +20,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, useTheme } from '@mui/material/styles';
+
+import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -59,12 +61,14 @@ const TOGGLE_GRID_SX = {
   gap: 1,
 };
 
-const VETERAN_LINK_SX = {
-  color: 'primary.main',
-  fontWeight: 600,
-  textDecoration: 'none',
-  '&:hover': { textDecoration: 'underline' },
-};
+function veteranLinkSx(theme) {
+  return {
+    color: rosterAccessiblePrimaryColor(theme),
+    fontWeight: 600,
+    textDecoration: 'none',
+    '&:hover': { textDecoration: 'underline' },
+  };
+}
 
 const GUARDIAN_ROLE_BADGE_SX = {
   height: 20,
@@ -140,6 +144,7 @@ function StatusPills({ guardian }) {
 }
 
 function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) {
+  const theme = useTheme();
   return (
     <Box
       component="ul"
@@ -181,7 +186,11 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ width: '100%', alignItems: { md: 'center' } }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{ fontWeight: 700, color: rosterAccessiblePrimaryColor(theme) }}
+                      noWrap
+                    >
                       {guardianDisplayName(guardian)}
                     </Typography>
                     <GuardianRoleBadge />
@@ -220,6 +229,7 @@ function TrainingCheckInDrawer({
   onUndo,
   bodyScrollRef,
 }) {
+  const theme = useTheme();
   if (!guardian) {
     return null;
   }
@@ -253,7 +263,7 @@ function TrainingCheckInDrawer({
           <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'wrap', rowGap: 0.25 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: rosterAccessiblePrimaryColor(theme) }}>
                   {guardianDisplayName(guardian)}
                 </Typography>
                 <GuardianRoleBadge />
@@ -261,7 +271,7 @@ function TrainingCheckInDrawer({
               {veteran ? (
                 <Typography variant="body2" color="text.secondary">
                   Paired veteran:{' '}
-                  <MuiLink component={Link} href={paths.main.veterans.details(veteran.id)} sx={VETERAN_LINK_SX}>
+                  <MuiLink component={Link} href={paths.main.veterans.details(veteran.id)} sx={veteranLinkSx(theme)}>
                     {veteranDisplayName(veteran)}
                   </MuiLink>
                   {veteranMeta ? ` · ${veteranMeta}` : ''}

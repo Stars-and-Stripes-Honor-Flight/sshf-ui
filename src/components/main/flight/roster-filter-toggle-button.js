@@ -6,6 +6,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { Circle } from '@phosphor-icons/react/dist/ssr/Circle';
 
+import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const OFF_ICON_COLOR = 'var(--mui-palette-text-secondary)';
@@ -43,7 +44,12 @@ export function RosterFilterToggleButton({
   const pressedBg = alpha(theme.palette.primary.main, isDark ? 0.18 : 0.08);
   const pressedHoverBg = alpha(theme.palette.primary.main, isDark ? 0.22 : 0.1);
   const paperBg = theme.palette.background.paper;
-  const pressedColor = isDark ? theme.palette.primary.light : theme.palette.primary.main;
+  const pressedColor = isDark ? ROSTER_DARK_PRIMARY : theme.palette.primary.main;
+  const pressedBorderColor = pressed
+    ? isDark
+      ? alpha(ROSTER_DARK_PRIMARY, 0.55)
+      : theme.palette.primary.main
+    : 'divider';
   const icon = pressed ? (
     <CheckCircle size={16} weight="fill" color={pressedColor} aria-hidden />
   ) : (
@@ -75,15 +81,15 @@ export function RosterFilterToggleButton({
         borderRadius: '8px',
         whiteSpace: 'nowrap',
         flexShrink: 0,
-        px: { xs: 1.25, md: 1.5 },
+        px: { xs: 1.5, md: 1.5 },
         justifyContent: 'flex-start',
         bgcolor: pressed ? pressedBg : paperBg,
         border: '1px solid',
-        borderColor: pressed ? theme.palette.primary.main : 'divider',
+        borderColor: pressedBorderColor,
         color: pressed ? pressedColor : 'text.primary',
         '& .MuiButton-startIcon': { marginRight: 0.75, marginLeft: 0 },
         '&:hover': {
-          borderColor: pressed ? theme.palette.primary.main : 'divider',
+          borderColor: pressed ? (isDark ? alpha(ROSTER_DARK_PRIMARY, 0.65) : theme.palette.primary.main) : 'divider',
           bgcolor: pressed ? pressedHoverBg : theme.palette.action.hover,
         },
         ...TOUCH_TARGET_SX,
