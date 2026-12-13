@@ -5,6 +5,8 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
@@ -23,6 +25,8 @@ import {
   getTrainingTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
+
+const ROSTER_STICKY_Z_INDEX = 6;
 
 export function FlightRosterSection({
   pairs,
@@ -61,6 +65,10 @@ export function FlightRosterSection({
   onPairingComplete,
   onRosterSheetDirtyChange,
 }) {
+  const theme = useTheme();
+  const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
+  const stickyChromeRef = React.useRef(null);
+  const [rosterToolbarHeight, setRosterToolbarHeight] = React.useState(0);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
@@ -130,6 +138,39 @@ export function FlightRosterSection({
     trainingGuardiansFocus,
   });
 
+  React.useLayoutEffect(() => {
+    if (!isDesktopRoster) {
+      setRosterToolbarHeight((previous) => (previous === 0 ? previous : 0));
+      return undefined;
+    }
+
+    const el = stickyChromeRef.current;
+    if (!el) {
+      return undefined;
+    }
+
+    const update = () => {
+      const height = Math.round(el.getBoundingClientRect().height);
+      setRosterToolbarHeight((previous) => (previous === height ? previous : height));
+    };
+
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [
+    isDesktopRoster,
+    detailsLoading,
+    pairs.length,
+    filtersOpen,
+    activityPreset,
+    filteredPairs.length,
+    hasActiveFilters,
+  ]);
+
   const handleOpenFilters = React.useCallback((event) => {
     setFiltersAnchorEl(event.currentTarget);
     filtersButtonRef.current = event.currentTarget;
@@ -164,6 +205,7 @@ export function FlightRosterSection({
       <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
         <Stack spacing={0}>
           <Box
+            ref={stickyChromeRef}
             data-roster-sticky-chrome="true"
             sx={{
               position: 'relative',
@@ -173,6 +215,12 @@ export function FlightRosterSection({
               pb: 1,
               borderBottom: 1,
               borderColor: 'divider',
+              ...(isDesktopRoster && {
+                position: 'sticky',
+                top: 'var(--MainNav-height)',
+                zIndex: ROSTER_STICKY_Z_INDEX,
+                bgcolor: 'background.paper',
+              }),
             }}
           >
             <RosterToolbar
@@ -243,6 +291,7 @@ export function FlightRosterSection({
                 guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
                 readOnly={!canWriteRecords || isCompleted}
                 onRosterSheetDirtyChange={onRosterSheetDirtyChange}
+                rosterToolbarHeight={isDesktopRoster ? rosterToolbarHeight : 0}
               />
             )}
           </Box>
