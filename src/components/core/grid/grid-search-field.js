@@ -74,13 +74,13 @@ export function GridSearchField({
           </InputAdornment>
         ) : null
       }
-      sx={{
-        ...GRID_TOUCH_FIELD_SX,
+      sx={(theme) => ({
+        ...GRID_TOUCH_FIELD_SX(theme),
         flex: '1 1 auto',
         minWidth: 0,
         bgcolor: 'background.paper',
         color: 'text.primary',
-      }}
+      })}
     />
   );
 }

@@ -31,7 +31,7 @@ export function GridResultStrip({
       direction="row"
       spacing={1}
       useFlexGap
-      sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0, px: { xs: 1.5, md: 2 }, py: 1 }}
+      sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0, px: { xs: 1.5, md: 2 }, py: 0.5 }}
     >
       <Typography component="div" role="status" aria-live="polite" variant="body2" sx={{ color: 'text.primary' }}>
         {countLabel}
@@ -45,14 +45,14 @@ export function GridResultStrip({
           aria-label={`Remove ${chip.label}`}
           onClick={chip.onRemove}
           endIcon={<XIcon size={14} aria-hidden />}
-          sx={{
-            ...GRID_TOUCH_TARGET_SX,
+          sx={(theme) => ({
+            ...GRID_TOUCH_TARGET_SX(theme),
             textTransform: 'none',
             borderRadius: 999,
             fontWeight: 600,
             color: 'text.primary',
             borderColor: 'divider',
-          }}
+          })}
         >
           {chip.label}
         </Button>
@@ -64,7 +64,7 @@ export function GridResultStrip({
           onMouseDown={(event) => event.preventDefault()}
           onClick={handleClear}
           sx={(theme) => ({
-            ...GRID_TOUCH_TARGET_SX,
+            ...GRID_TOUCH_TARGET_SX(theme),
             textTransform: 'none',
             fontWeight: 700,
             color: gridLinkColor(theme),

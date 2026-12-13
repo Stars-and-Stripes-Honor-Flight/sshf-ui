@@ -30,7 +30,7 @@ const INFO_ICON_LIGHT = '#0d6d91';
 
 function cancelButtonSx(theme) {
   return {
-    ...GRID_TOUCH_TARGET_SX,
+    ...GRID_TOUCH_TARGET_SX(theme),
     color: theme.palette.text.primary,
     ...theme.applyStyles('dark', {
       color: GRID_DARK_ACCENT,
@@ -99,7 +99,7 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
         variant="contained"
         startIcon={<LightningIcon size={18} weight="bold" aria-hidden />}
         onClick={openDialog}
-        sx={{ ...GRID_TOUCH_TARGET_SX, width: { xs: '100%', sm: 'auto' } }}
+        sx={(theme) => ({ ...GRID_TOUCH_TARGET_SX(theme), width: { xs: '100%', sm: 'auto' } })}
       >
         Activate Future Status
       </Button>

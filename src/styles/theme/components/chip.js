@@ -2,6 +2,8 @@ import * as React from 'react';
 import { chipClasses } from '@mui/material/Chip';
 import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
+import { controls } from '../controls';
+
 function getSoftVars(color, dark) {
   if (dark) {
     return {
@@ -32,7 +34,7 @@ export const MuiChip = {
     deleteIcon: <XCircleIcon />,
   },
   styleOverrides: {
-    root: { borderRadius: '12px', fontWeight: 500 },
+    root: { borderRadius: '12px', fontWeight: controls.fontWeight },
     outlinedSecondary: ({ theme }) => {
       // Custom case for secondary, the rest is handled by the theme
 

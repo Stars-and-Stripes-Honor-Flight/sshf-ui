@@ -4,14 +4,11 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import TablePagination from '@mui/material/TablePagination';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { api } from '@/lib/api';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
-import { GRID_DARK_ACCENT, GRID_DARK_ACCENT_TEXT } from '@/components/core/grid/grid-accent';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
@@ -19,6 +16,7 @@ import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
 import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
+import { GridSegmentedToggle } from '@/components/core/grid';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { waitlistTableColumns, useWaitlistNotesColumn } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
@@ -50,33 +48,26 @@ const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
   },
 };
 
-function segmentButtonSx(theme) {
-  const isDark = theme.palette.mode === 'dark';
-  return {
-    minHeight: { xs: 44, md: 40 },
-    px: 2.5,
-    textTransform: 'none',
-    fontWeight: 700,
-    color: 'text.primary',
-    '&.Mui-selected': {
-      backgroundColor: isDark ? GRID_DARK_ACCENT : theme.palette.primary.main,
-      color: isDark ? GRID_DARK_ACCENT_TEXT : theme.palette.primary.contrastText,
-      '&:hover': {
-        backgroundColor: isDark ? '#bfdbfe' : theme.palette.primary.dark,
-      },
-    },
-  };
-}
-
 function displayedRange(page, rowsPerPage, count) {
   const from = count === 0 ? 0 : page * rowsPerPage + 1;
   const to = count === -1 ? (page + 1) * rowsPerPage : Math.min(count, (page + 1) * rowsPerPage);
   return `${from}\u2013${to}`;
 }
 
-function WaitlistTablePagination({ isCompact, ...tablePaginationProps }) {
+function WaitlistTablePagination(tablePaginationProps) {
   return (
-    <Box sx={{ p: isCompact ? 1 : 0 }}>
+    <Box
+      sx={{
+        p: 0,
+        '& .MuiTablePagination-toolbar': {
+          minHeight: { xs: 44, md: 40 },
+          height: { xs: 44, md: 40 },
+        },
+        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select': {
+          fontSize: '0.875rem',
+        },
+      }}
+    >
       <TablePagination component="div" slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS} {...tablePaginationProps} />
     </Box>
   );
@@ -190,23 +181,15 @@ export function WaitlistView({ onReloadReady }) {
       <Stack spacing={0}>
         <GridChrome>
           <GridToolbar label="Waitlist">
-            <ToggleButtonGroup
-              exclusive
+            <GridSegmentedToggle
+              label="Waitlist type"
               value={waitlistType}
               onChange={handleTypeChange}
-              aria-label="Waitlist type"
-              sx={{
-                width: { xs: '100%', md: 'auto' },
-                '& .MuiToggleButtonGroup-grouped': { flex: { xs: '1 1 0', md: '0 0 auto' } },
-              }}
-            >
-              <ToggleButton value="veterans" aria-label="Veterans" sx={segmentButtonSx}>
-                Veterans
-              </ToggleButton>
-              <ToggleButton value="guardians" aria-label="Guardians" sx={segmentButtonSx}>
-                Guardians
-              </ToggleButton>
-            </ToggleButtonGroup>
+              options={[
+                { value: 'veterans', label: 'Veterans' },
+                { value: 'guardians', label: 'Guardians' },
+              ]}
+            />
           </GridToolbar>
           {showPagination ? (
             <Stack
@@ -215,7 +198,7 @@ export function WaitlistView({ onReloadReady }) {
               sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
             >
               <GridResultStrip countLabel={`Showing ${rangeLabel} ${noun}`} />
-              <WaitlistTablePagination isCompact={isCompact} {...tablePaginationProps} />
+              <WaitlistTablePagination {...tablePaginationProps} />
             </Stack>
           ) : null}
         </GridChrome>
@@ -256,7 +239,7 @@ export function WaitlistView({ onReloadReady }) {
           />
         )}
 
-        {showPagination ? <WaitlistTablePagination isCompact={isCompact} {...tablePaginationProps} /> : null}
+        {showPagination ? <WaitlistTablePagination {...tablePaginationProps} /> : null}
       </Stack>
     </GridShell>
   );

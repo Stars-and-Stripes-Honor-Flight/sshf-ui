@@ -15,8 +15,8 @@ export function GridToolbar({ label = 'Grid toolbar', children }) {
       sx={{
         alignItems: { xs: 'stretch', md: 'center' },
         flexWrap: 'wrap',
-        p: { xs: 1.5, md: 2 },
-        rowGap: 1.5,
+        px: { xs: 1.5, md: 2 },
+        py: 1,
       }}
     >
       {children}

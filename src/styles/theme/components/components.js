@@ -1,3 +1,4 @@
+import { MuiCssBaseline } from '../controls';
 import { MuiAlert } from './alert';
 import { MuiAutocomplete } from './autocomplete';
 import { MuiAvatar } from './avatar';
@@ -61,6 +62,7 @@ export const components = {
   MuiCardHeader,
   MuiCheckbox,
   MuiChip,
+  MuiCssBaseline,
   MuiFilledInput,
   MuiFormControlLabel,
   MuiFormGroup,

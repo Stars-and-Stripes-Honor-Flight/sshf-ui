@@ -1,5 +1,7 @@
 import { buttonClasses } from '@mui/material/Button';
 
+import { controls } from '../controls';
+
 function getContainedVars(color) {
   return {
     '--Button-containedBg': `var(--mui-palette-${color}-dark)`,
@@ -98,7 +100,7 @@ export const MuiButton = {
     containedWarning: getContainedVars('warning'),
     containedError: getContainedVars('error'),
     sizeSmall: { '--Button-minHeight': '32x', fontSize: '0.8125rem', lineHeight: '24px' },
-    sizeMedium: { '--Button-minHeight': '40px', fontSize: '0.875rem', lineHeight: '28px' },
+    sizeMedium: { '--Button-minHeight': controls.height, fontSize: controls.fontSize, lineHeight: '28px' },
     sizeLarge: { '--Button-minHeight': '48x', fontSize: '0.9375rem', lineHeight: '32px' },
   },
 };

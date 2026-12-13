@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
-import { renderWithTheme, responsiveToken } from '@/test/theme-render';
+import { emotionCss, renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { DataTable } from '@/components/core/data-table';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { GridFiltersButton, GridSegmentedToggle, GridToolbarSelect } from '@/components/core/grid';
 import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
 import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
@@ -26,6 +27,10 @@ function installMatchMedia(matches) {
     removeEventListener: jest.fn(),
     dispatchEvent: jest.fn(),
   }));
+}
+
+function cssIncludes(element, snippet) {
+  return emotionCss(element).some((rule) => rule.text.includes(snippet));
 }
 
 describe('Grid chrome', () => {
@@ -140,6 +145,61 @@ describe('Grid result strip', () => {
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(search).toHaveFocus();
+  });
+});
+
+describe('Grid segmented toggle', () => {
+  test('is 44px with 14px text below md and 40px from md up', () => {
+    renderWithTheme(
+      <GridSegmentedToggle
+        label="Waitlist type"
+        value="veterans"
+        onChange={jest.fn()}
+        options={[
+          { value: 'veterans', label: 'Veterans' },
+          { value: 'guardians', label: 'Guardians' },
+        ]}
+      />
+    );
+
+    const group = screen.getByRole('group', { name: 'Waitlist type' });
+    const veterans = screen.getByRole('button', { name: 'Veterans' });
+    expect(veterans).toHaveAttribute('aria-pressed', 'true');
+    expect(responsiveToken(group, 'height')).toMatchObject({ xs: '44px', md: '40px' });
+    expect(responsiveToken(veterans, 'font-size').xs).toBe('0.875rem');
+    expect(cssIncludes(veterans, 'font-weight: 500')).toBe(true);
+    expect(cssIncludes(veterans, 'font-weight: 600')).toBe(true);
+    expect(cssIncludes(veterans, '#93c5fd')).toBe(true);
+  });
+});
+
+describe('Grid filters button and toolbar select', () => {
+  test('match the 44px and 40px toolbar control size with 14px text', () => {
+    renderWithTheme(
+      <>
+        <GridFiltersButton count={2} onClick={jest.fn()} />
+        <GridToolbarSelect
+          label="Status"
+          value="Active"
+          onChange={jest.fn()}
+          options={[
+            { value: 'Active', label: 'Active' },
+            { value: 'All', label: 'All' },
+          ]}
+        />
+      </>
+    );
+
+    const filters = screen.getByRole('button', { name: 'Filters (2)' });
+    expect(responsiveToken(filters, 'height')).toMatchObject({ xs: '44px', md: '40px' });
+    expect(responsiveToken(filters, 'font-size').xs).toBe('0.875rem');
+
+    const status = screen.getByRole('combobox', { name: 'Status' });
+    const statusRoot = status.closest('.MuiInputBase-root');
+    expect(responsiveToken(statusRoot, 'height')).toMatchObject({ xs: '44px', md: '40px' });
+    expect(responsiveToken(statusRoot, 'font-size').xs).toBe('0.875rem');
+    expect(responsiveToken(statusRoot, '--Input-fontSize').xs).toBe('0.875rem');
+    expect(status).toHaveTextContent('Status: Active');
   });
 });
 

@@ -1,10 +1,12 @@
+import { controls } from '../controls';
+
 export const MuiInputBase = {
   styleOverrides: {
     root: {
-      '--Input-borderRadius': '8px',
+      '--Input-borderRadius': controls.radius,
       '--Input-paddingBlock': 0,
       '--Input-paddingInline': '12px',
-      '--Input-minHeight': '40px',
+      '--Input-minHeight': controls.height,
       borderRadius: 'var(--Input-borderRadius)',
       paddingBlock: 'var(--Input-paddingBlock)',
       paddingInline: 'var(--Input-paddingInline)',
