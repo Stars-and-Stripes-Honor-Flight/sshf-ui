@@ -24,7 +24,12 @@ const config = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   // DOM render and grid-size helpers live next to their tests. They are not suites.
-  testPathIgnorePatterns: ['flight-packet-dom-render\\.js', 'grid-size\\.js', 'dashboard-fixture\\.js'],
+  testPathIgnorePatterns: [
+    'flight-packet-dom-render\\.js',
+    'grid-size\\.js',
+    'dashboard-fixture\\.js',
+    '<rootDir>/e2e/',
+  ],
   setupFilesAfterEnv: ['<rootDir>/src/test/jest-setup.js'],
   collectCoverageFrom: [
     'src/**/*.{js,jsx,mjs}',

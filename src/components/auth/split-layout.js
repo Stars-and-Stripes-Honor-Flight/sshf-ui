@@ -123,7 +123,7 @@ export function SplitLayout({ children }) {
         <Box
           component="footer"
           sx={{
-            color: 'text.disabled',
+            color: 'text.secondary',
             fontSize: '0.875rem',
             mt: { xs: 'auto', lg: 'auto' },
             pt: { xs: 18, lg: 4 },

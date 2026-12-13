@@ -68,7 +68,7 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-// Many sheet/view loops; coverage + GitHub (--maxWorkers=2) can exceed 60s vs local.
+// Many sheet/view loops; coverage + GitHub (`--maxWorkers=2`) can exceed 60s vs local.
 jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
