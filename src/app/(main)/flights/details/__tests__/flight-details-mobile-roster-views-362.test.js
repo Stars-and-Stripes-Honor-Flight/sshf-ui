@@ -66,7 +66,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(60000);
+// Coverage + GitHub runners can run slower than local; this suite opens many sheets.
+jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
 
