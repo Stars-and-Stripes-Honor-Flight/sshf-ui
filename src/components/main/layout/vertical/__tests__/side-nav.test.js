@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import * as React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
@@ -52,5 +53,85 @@ describe('SideNav version line', () => {
 
     expect(await screen.findByText(`UI ${packageVersion} · API unknown`)).toBeInTheDocument();
     expect(screen.queryByText(/0\.0\.0/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SideNav collapsed icon rail', () => {
+  const onCollapsedChange = jest.fn();
+
+  beforeEach(() => {
+    onCollapsedChange.mockReset();
+    resetApiVersionCache();
+    mockGetPublicApiVersion.mockResolvedValue('2.1.0');
+  });
+
+  test('hides group titles, labels, and version line while keeping accessible icon links', async () => {
+    render(
+      <SideNav
+        collapsed
+        items={[
+          {
+            key: 'general',
+            title: 'General',
+            items: [{ key: 'search', title: 'Search Records', href: '/search', icon: 'address-book' }],
+          },
+        ]}
+        onCollapsedChange={onCollapsedChange}
+      />
+    );
+
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
+    expect(screen.queryByText('Search Records')).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(`UI ${packageVersion}`))).not.toBeInTheDocument();
+
+    const link = screen.getByRole('link', { name: 'Search Records' });
+    expect(link).toHaveAttribute('href', '/search');
+  });
+
+  test('opens a flyout menu for parent items with nested child links', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SideNav
+        collapsed
+        items={[
+          {
+            key: 'workbench',
+            title: 'Workbench',
+            items: [
+              {
+                key: 'reports-group',
+                title: 'Reports Group',
+                icon: 'file',
+                items: [
+                  { key: 'reports-summary', title: 'Summary Report', href: '/reports/summary' },
+                  { key: 'reports-detail', title: 'Detail Report', href: '/reports/detail' },
+                ],
+              },
+            ],
+          },
+        ]}
+        onCollapsedChange={onCollapsedChange}
+      />
+    );
+
+    const parent = screen.getByRole('button', { name: 'Reports Group' });
+    await user.click(parent);
+
+    const menu = await screen.findByRole('menu');
+    const summary = within(menu).getByRole('menuitem', { name: 'Summary Report' });
+    expect(summary).toHaveAttribute('href', '/reports/summary');
+
+    await user.click(summary);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  test('calls onCollapsedChange when the header toggle is clicked', async () => {
+    const user = userEvent.setup();
+
+    render(<SideNav collapsed={false} items={[]} onCollapsedChange={onCollapsedChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(onCollapsedChange).toHaveBeenCalledWith(true);
   });
 });

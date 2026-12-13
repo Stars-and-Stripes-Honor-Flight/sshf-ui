@@ -29,6 +29,7 @@ export function DataTable({
   boundedScroll = false,
   pinFirstColumn = false,
   stickyHeader = false,
+  renderRowDivider,
   ...props
 }) {
   const theme = useTheme();
@@ -110,6 +111,24 @@ export function DataTable({
         {rows.map((row, index) => {
           const rowId = row.id ? row.id : uniqueRowId?.(row);
           const rowSelected = rowId ? selected?.has(rowId) : false;
+          const rowDivider = renderRowDivider?.(row, index);
+
+          if (rowDivider) {
+            return (
+              <TableRow key={rowId || `divider-${index}`}>
+                <TableCell
+                  colSpan={columns.length + (selectable ? 1 : 0)}
+                  sx={{
+                    p: 0,
+                    backgroundColor: '#f8fafc',
+                    '.dark &': { backgroundColor: 'background.level1' },
+                  }}
+                >
+                  {rowDivider}
+                </TableCell>
+              </TableRow>
+            );
+          }
 
           return (
             <TableRow

@@ -16,6 +16,7 @@ import {
   ListItemButton,
   ListItemText,
   Checkbox,
+  Chip,
   Typography,
   Alert,
 } from '@mui/material';
@@ -23,6 +24,8 @@ import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass'
 
 import { logger } from '@/lib/default-logger';
 import { api } from '@/lib/api';
+import { classifySearchResults, getSearchResultName } from '@/lib/search-match';
+import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 
 /**
  * Veteran Guardian Search Dialog Component
@@ -139,17 +142,17 @@ export function VeteranGuardianSearchDialog({
   }, [onClose]);
 
   const formatName = (guardianRow) => {
-    // The search response has value property containing the person data
-    const guardian = guardianRow.value || guardianRow;
-    if (guardian.name) {
-      return guardian.name;
-    }
-    return `${guardian.name_first || ''} ${guardian.name_last || ''}`.trim() || 'Unknown';
+    return getSearchResultName(guardianRow) || 'Unknown';
   };
 
   const getGuardianId = (guardianRow) => {
     return guardianRow.id || guardianRow.value?.id;
   };
+
+  const { exactMatches, similarMatches } = React.useMemo(
+    () => classifySearchResults(searchResults, debouncedSearchQuery, 'name'),
+    [searchResults, debouncedSearchQuery]
+  );
 
   return (
     <Dialog
@@ -191,7 +194,7 @@ export function VeteranGuardianSearchDialog({
 
         {!searchLoading && searchQuery.trim() && searchResults.length === 0 && (
           <Alert severity="info">
-            No guardians found matching "{searchQuery}"
+            No guardians found matching &quot;{searchQuery}&quot;
           </Alert>
         )}
 
@@ -201,7 +204,7 @@ export function VeteranGuardianSearchDialog({
               Select a guardian:
             </Typography>
             <List sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-              {searchResults.map((guardianRow) => {
+              {exactMatches.map((guardianRow) => {
                 const guardianId = getGuardianId(guardianRow);
                 const guardianValue = guardianRow.value || guardianRow;
                 return (
@@ -219,11 +222,85 @@ export function VeteranGuardianSearchDialog({
                   >
                     <ListItemButton
                       onClick={() => handleGuardianSelect(guardianRow)}
-                      sx={{ py: 1 }}
+                      sx={{ py: 1, minHeight: 56 }}
                     >
                       <ListItemText
-                        primary={formatName(guardianRow)}
+                        primary={
+                          <Typography component="span" variant="body1">
+                            <SearchMatchHighlight
+                              text={formatName(guardianRow)}
+                              query={debouncedSearchQuery}
+                            />
+                          </Typography>
+                        }
                         secondary={guardianValue.status || 'No status'}
+                        id={`guardian-${guardianId}`}
+                      />
+                    </ListItemButton>
+                  </ListItem>
+                );
+              })}
+              {similarMatches.length > 0 ? (
+                <ListItem
+                  disablePadding
+                  sx={{
+                    display: 'block',
+                    backgroundColor: '#f8fafc',
+                    '.dark &': { backgroundColor: 'background.level1' },
+                  }}
+                >
+                  <Box sx={{ px: 2, py: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      Similar matches ({similarMatches.length})
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Close spelling or phonetic matches
+                    </Typography>
+                  </Box>
+                </ListItem>
+              ) : null}
+              {similarMatches.map((guardianRow) => {
+                const guardianId = getGuardianId(guardianRow);
+                const guardianValue = guardianRow.value || guardianRow;
+                return (
+                  <ListItem
+                    key={guardianId}
+                    disablePadding
+                    secondaryAction={
+                      <Checkbox
+                        edge="end"
+                        checked={selectedGuardian?.id === guardianId || selectedGuardian?.value?.id === guardianId}
+                        onChange={() => handleGuardianSelect(guardianRow)}
+                        inputProps={{ 'aria-labelledby': `guardian-${guardianId}` }}
+                      />
+                    }
+                  >
+                    <ListItemButton
+                      onClick={() => handleGuardianSelect(guardianRow)}
+                      sx={{ py: 1, minHeight: 64 }}
+                    >
+                      <ListItemText
+                        primary={
+                          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Typography component="span" variant="body1">
+                              {getSearchResultName(guardianRow)}
+                            </Typography>
+                            <Chip
+                              label="Similar"
+                              size="small"
+                              variant="outlined"
+                              sx={{ color: 'text.secondary', borderColor: 'divider', fontWeight: 500 }}
+                            />
+                          </Stack>
+                        }
+                        secondary={
+                          <Stack spacing={0.25}>
+                            <Typography variant="caption">{guardianValue.status || 'No status'}</Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              Verify DOB &amp; city before selecting
+                            </Typography>
+                          </Stack>
+                        }
                         id={`guardian-${guardianId}`}
                       />
                     </ListItemButton>
