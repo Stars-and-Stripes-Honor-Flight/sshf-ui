@@ -6,6 +6,17 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 
+const flightsToolbarControlSx = {
+  flexShrink: 0,
+  textTransform: 'none',
+  minHeight: { xs: 44, md: 36 },
+  px: 1.5,
+  color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.primary.light : undefined),
+  '&:hover': {
+    color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.primary.light : undefined),
+  },
+};
+
 export function FlightsListInlineFilter({ label, value, displayValue, options, onChange, 'aria-label': ariaLabel }) {
   const [anchorEl, setAnchorEl] = React.useState(null);
   const open = Boolean(anchorEl);
@@ -22,7 +33,7 @@ export function FlightsListInlineFilter({ label, value, displayValue, options, o
         color="secondary"
         endIcon={<CaretDownIcon size={16} />}
         onClick={(event) => setAnchorEl(event.currentTarget)}
-        sx={{ flexShrink: 0, textTransform: 'none' }}
+        sx={flightsToolbarControlSx}
       >
         {label}: {displayValue}
       </Button>
@@ -40,3 +51,5 @@ export function FlightsListInlineFilter({ label, value, displayValue, options, o
     </>
   );
 }
+
+export { flightsToolbarControlSx };

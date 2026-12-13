@@ -5,12 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
@@ -21,7 +23,10 @@ import { focusOnDesktop } from '@/lib/focus-on-desktop';
 import { getFlightsSorted, refreshFlights } from '@/lib/flights';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
-import { FlightsListInlineFilter } from '@/components/main/flight/flights-list-inline-filter';
+import {
+  FlightsListInlineFilter,
+  flightsToolbarControlSx,
+} from '@/components/main/flight/flights-list-inline-filter';
 import {
   FLIGHT_LIST_DEFAULT_SCOPE,
   FLIGHT_LIST_SCOPES,
@@ -36,6 +41,38 @@ const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'completed', label: 'Completed' },
 ];
+
+const scopeToggleGroupSx = {
+  flexShrink: 0,
+  width: { xs: '100%', md: 'auto' },
+  '& .MuiToggleButtonGroup-grouped': {
+    flex: { xs: 1, md: '0 0 auto' },
+  },
+  '& .MuiToggleButton-root': {
+    textTransform: 'none',
+    whiteSpace: 'nowrap',
+    py: 0.75,
+    px: 1.5,
+    minHeight: { xs: 44, md: 40 },
+    fontSize: '0.875rem',
+    fontWeight: 600,
+    lineHeight: 1.25,
+    color: 'text.primary',
+    borderColor: 'divider',
+  },
+  '& .MuiToggleButton-root.Mui-selected': {
+    bgcolor: 'primary.main',
+    color: 'primary.contrastText',
+    '&:hover': {
+      bgcolor: 'primary.dark',
+    },
+  },
+};
+
+const flightsTextButtonSx = {
+  ...flightsToolbarControlSx,
+  minWidth: { xs: 44, md: 'auto' },
+};
 
 function parseScope(value) {
   if (value === FLIGHT_LIST_SCOPES.PAST || value === FLIGHT_LIST_SCOPES.ALL) {
@@ -221,13 +258,7 @@ export function FlightsListView() {
             spacing={1.5}
             sx={{ alignItems: { xs: 'stretch', md: 'center' }, flexWrap: 'wrap' }}
           >
-            <ToggleButtonGroup
-              exclusive
-              onChange={handleScopeChange}
-              size="small"
-              sx={{ flexShrink: 0 }}
-              value={scope}
-            >
+            <ToggleButtonGroup exclusive onChange={handleScopeChange} size="small" sx={scopeToggleGroupSx} value={scope}>
               <ToggleButton value={FLIGHT_LIST_SCOPES.ACTIVE} aria-label={`Active flights (${scopeCounts.active})`}>
                 Active ({scopeCounts.active})
               </ToggleButton>
@@ -253,13 +284,23 @@ export function FlightsListView() {
               endAdornment={
                 searchQuery ? (
                   <InputAdornment position="end">
-                    <IconButton aria-label="Clear search" edge="end" onClick={handleClearSearch} size="small">
+                    <IconButton
+                      aria-label="Clear search"
+                      edge="end"
+                      onClick={handleClearSearch}
+                      size="small"
+                      sx={{ minWidth: { xs: 44, md: 36 }, minHeight: { xs: 44, md: 36 } }}
+                    >
                       <XIcon />
                     </IconButton>
                   </InputAdornment>
                 ) : null
               }
-              sx={{ flex: '1 1 220px', minWidth: 0 }}
+              sx={{
+                flex: { xs: '0 0 auto', md: '1 1 220px' },
+                width: { xs: '100%', md: 'auto' },
+                minWidth: { md: 240 },
+              }}
             />
 
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -278,19 +319,34 @@ export function FlightsListView() {
                 value={statusFilter}
               />
               {hasActiveFilters ? (
-                <Button size="small" onClick={handleClearFilters}>
+                <Button color="inherit" onClick={handleClearFilters} sx={flightsTextButtonSx}>
                   Clear filters
                 </Button>
               ) : null}
-              <Button
-                startIcon={<ArrowClockwiseIcon />}
-                variant="outlined"
-                size="small"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-              >
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
-              </Button>
+              <Tooltip title={isRefreshing ? 'Refreshing flights' : 'Refresh'}>
+                <span>
+                  <IconButton
+                    aria-label="Refresh"
+                    disabled={isRefreshing}
+                    onClick={handleRefresh}
+                    sx={{
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 1,
+                      minWidth: { xs: 44, md: 40 },
+                      minHeight: { xs: 44, md: 40 },
+                      color: (theme) =>
+                        theme.palette.mode === 'dark' ? theme.palette.primary.light : 'primary.main',
+                    }}
+                  >
+                    {isRefreshing ? (
+                      <CircularProgress color="inherit" size={20} />
+                    ) : (
+                      <ArrowClockwiseIcon size={20} />
+                    )}
+                  </IconButton>
+                </span>
+              </Tooltip>
             </Stack>
           </Stack>
 
@@ -311,7 +367,9 @@ export function FlightsListView() {
           <Typography color="text.secondary" sx={{ mb: 1 }}>
             No flights match your search criteria. Try adjusting your filters.
           </Typography>
-          <Button onClick={handleClearFilters}>Clear filters</Button>
+          <Button color="inherit" onClick={handleClearFilters} sx={flightsTextButtonSx}>
+            Clear filters
+          </Button>
         </Box>
       ) : (
         <Stack spacing={3} sx={{ minWidth: 0 }}>
@@ -348,7 +406,7 @@ export function FlightsListView() {
                 <Typography variant="overline" color="text.secondary">
                   Past · most recent
                 </Typography>
-                <Button size="small" onClick={() => setScope(FLIGHT_LIST_SCOPES.PAST)}>
+                <Button color="inherit" onClick={() => setScope(FLIGHT_LIST_SCOPES.PAST)} sx={flightsTextButtonSx}>
                   View all {totalPastCount}
                 </Button>
               </Stack>
