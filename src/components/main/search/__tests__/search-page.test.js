@@ -104,6 +104,32 @@ describe('Search page', () => {
     expect(mockReplace).toHaveBeenCalledWith('/search', { scroll: false });
   });
 
+  test('Clear all empties typed text when the URL started empty', async () => {
+    let params = new URLSearchParams();
+    mockSearchParamsGet.mockImplementation((key) => params.get(key));
+    mockReplace.mockImplementation((url) => {
+      const raw = String(url);
+      if (raw === '/search') {
+        params = new URLSearchParams();
+        return;
+      }
+      const query = raw.startsWith('?') ? raw.slice(1) : raw;
+      params = new URLSearchParams(query);
+    });
+
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    const input = await screen.findByPlaceholderText('Search by last name or phone');
+    await user.type(input, 'smith');
+    expect(input).toHaveValue('smith');
+
+    await user.click(await screen.findByRole('button', { name: 'Clear all' }));
+
+    expect(input).toHaveValue('');
+    expect(mockReplace).toHaveBeenCalledWith('/search', { scroll: false });
+  });
+
   test('renders loaded flights as a direct labeled dropdown', async () => {
     mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-Test02' }]);
 

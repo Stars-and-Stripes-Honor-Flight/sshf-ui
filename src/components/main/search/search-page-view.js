@@ -100,6 +100,7 @@ export function SearchPageView() {
   const handleSearchChange = React.useCallback(
     (value) => {
       const next = value ?? '';
+      setQuickSearch(next);
       if (isValidPhoneSearchTerm(next)) {
         setValues({ phoneNum: next, lastName: '' });
         return;
@@ -355,9 +356,9 @@ export function SearchPageView() {
         <GridChrome>
           <GridToolbar
             label="Search Veterans & Guardians"
-            sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' }, width: '100%' }}
+            sx={{ flexWrap: 'nowrap', width: '100%' }}
           >
-            <Box sx={{ flex: { xs: '1 1 100%', md: '1 1 auto' }, minWidth: 0, width: '100%' }}>
+            <Box sx={{ flex: '1 1 auto', minWidth: 0, width: '100%' }}>
               <GridSearchField
                 label="Search by last name or phone"
                 placeholder="Search by last name or phone"
@@ -368,7 +369,9 @@ export function SearchPageView() {
               />
             </Box>
             {isCompact ? (
-              <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+              <Box sx={{ flex: '0 0 auto', flexShrink: 0 }}>
+                <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+              </Box>
             ) : (
               filters
             )}

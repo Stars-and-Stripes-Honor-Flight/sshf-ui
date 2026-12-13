@@ -126,7 +126,9 @@ describe('Search grid kit', () => {
     expect(document.querySelector('[data-grid-chrome]')).toHaveAttribute('data-sticky', 'false');
     expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
 
+    const searchField = screen.getByRole('textbox', { name: 'Search by last name or phone' });
     const filters = screen.getByRole('button', { name: 'Filters (0)' });
+    expect(searchField.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(responsiveToken(filters, 'min-height').xs).toBe('44px');
     expect(responsiveToken(filters, 'min-height').md).toBe('40px');
     await user.click(filters);
