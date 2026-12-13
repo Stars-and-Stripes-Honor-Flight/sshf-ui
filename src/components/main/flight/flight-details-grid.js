@@ -1311,6 +1311,8 @@ export function FlightDetailsGrid({
   readOnly = false,
   compactRoster: compactRosterProp,
   onRosterSheetDirtyChange,
+  desktopScrollInStickyUnit = false,
+  mainNavHeightPx = 56,
   rosterToolbarHeight = 0,
 }) {
   const isMobile = useMediaQuery('(max-width:899px)');
@@ -1322,8 +1324,8 @@ export function FlightDetailsGrid({
 
   const gridMaxHeightCss =
     rosterToolbarHeight > 0
-      ? `calc(100dvh - var(--MainNav-height) - ${rosterToolbarHeight}px - 16px)`
-      : 'calc(100dvh - var(--MainNav-height) - 12rem - 16px)';
+      ? `calc(100dvh - ${mainNavHeightPx}px - ${rosterToolbarHeight}px - 16px)`
+      : `calc(100dvh - ${mainNavHeightPx}px - 12rem - 16px)`;
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
   const [editingPair, setEditingPair] = React.useState(null);
@@ -1357,7 +1359,15 @@ export function FlightDetailsGrid({
         component="section"
         aria-label="Roster grid"
         data-sticky={stickyEnabled ? 'true' : 'false'}
-        sx={{ width: '100%' }}
+        sx={{
+          width: '100%',
+          ...(desktopScrollInStickyUnit && {
+            flex: '1 1 auto',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }),
+        }}
       >
         {isMobile ? (
           <RosterMobileCardList
@@ -1372,14 +1382,26 @@ export function FlightDetailsGrid({
             data-scroll-container="true"
             data-sticky="true"
             sx={{
-              border: 1,
-              borderColor: 'divider',
-              borderRadius: 1,
               width: '100%',
               overflow: 'auto',
               overscrollBehavior: 'auto',
-              maxHeight: gridMaxHeightCss,
-              minHeight: '360px',
+              ...(desktopScrollInStickyUnit
+                ? {
+                    flex: '1 1 auto',
+                    minHeight: 0,
+                    maxHeight: 'none',
+                    borderTop: 1,
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    borderRadius: 0,
+                  }
+                : {
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1,
+                    maxHeight: gridMaxHeightCss,
+                    minHeight: '360px',
+                  }),
             }}
           >
             <Table

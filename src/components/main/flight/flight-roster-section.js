@@ -25,6 +25,7 @@ import {
   getTrainingTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
+import { useMainNavHeightPx } from '@/hooks/use-main-nav-height';
 
 const ROSTER_STICKY_Z_INDEX = 6;
 
@@ -67,8 +68,7 @@ export function FlightRosterSection({
 }) {
   const theme = useTheme();
   const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
-  const stickyChromeRef = React.useRef(null);
-  const [rosterToolbarHeight, setRosterToolbarHeight] = React.useState(0);
+  const mainNavHeightPx = useMainNavHeightPx();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
@@ -138,39 +138,6 @@ export function FlightRosterSection({
     trainingGuardiansFocus,
   });
 
-  React.useLayoutEffect(() => {
-    if (!isDesktopRoster) {
-      setRosterToolbarHeight((previous) => (previous === 0 ? previous : 0));
-      return undefined;
-    }
-
-    const el = stickyChromeRef.current;
-    if (!el) {
-      return undefined;
-    }
-
-    const update = () => {
-      const height = Math.round(el.getBoundingClientRect().height);
-      setRosterToolbarHeight((previous) => (previous === height ? previous : height));
-    };
-
-    update();
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [
-    isDesktopRoster,
-    detailsLoading,
-    pairs.length,
-    filtersOpen,
-    activityPreset,
-    filteredPairs.length,
-    hasActiveFilters,
-  ]);
-
   const handleOpenFilters = React.useCallback((event) => {
     setFiltersAnchorEl(event.currentTarget);
     filtersButtonRef.current = event.currentTarget;
@@ -200,6 +167,81 @@ export function FlightRosterSection({
     onGuardiansFocusClear: () => setTrainingGuardiansFocus(true),
   };
 
+  const rosterToolbarChrome = (
+    <>
+      <RosterToolbar
+        activityPreset={activityPreset}
+        onActivityPresetChange={setActivityPreset}
+        statusFilter={statusFilter}
+        onStatusFilterChange={handleStatusFilterChange}
+        issuesCount={issuesCount}
+        allCount={allCount}
+        nameFilter={nameFilter}
+        onNameFilterChange={setNameFilter}
+        busFilter={busFilter}
+        onBusFilterChange={setBusFilter}
+        busOptions={allBuses}
+        sortBy={sortBy}
+        onSortByChange={setSortBy}
+        filtersOpen={filtersOpen}
+        onOpenFilters={handleOpenFilters}
+        activeSecondaryFilterCount={secondaryFilterCount}
+        noGuardianOnly={noGuardianOnly}
+        onNoGuardianOnlyChange={setNoGuardianOnly}
+      />
+
+      <RosterViewContextBar
+        activityPreset={activityPreset}
+        trainingTypeFilter={trainingTypeFilter}
+        onTrainingTypeFilterChange={setTrainingTypeFilter}
+        trainingTypeOptions={trainingTypeOptions}
+        trainingGuardiansFocus={trainingGuardiansFocus}
+        onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
+        missingMailOnly={missingMailOnly}
+        onMissingMailOnlyChange={setMissingMailOnly}
+      />
+
+      <RosterResultStrip
+        filteredCount={filteredPairs.length}
+        totalCount={pairs.length}
+        hasActiveFilters={hasActiveFilters}
+        nameFilter={nameFilter}
+        onClearAll={onResetRosterFilters}
+        busFilter={busFilter}
+        statusFilter={statusFilter}
+        showPlaneFilter={showPlaneFilter}
+        planeFilter={planeFilter}
+        noGuardianOnly={noGuardianOnly}
+        activityPreset={activityPreset}
+        trainingTypeFilter={trainingTypeFilter}
+        missingMailOnly={missingMailOnly}
+        trainingGuardiansFocus={trainingGuardiansFocus}
+        crewFilter={crewFilter}
+        assignedCallerFilter={assignedCallerFilter}
+        {...chipClearHandlers}
+      />
+    </>
+  );
+
+  const rosterGrid = detailsLoading ? null : (
+    <FlightDetailsGrid
+      pairs={sortedPairs}
+      onUpdate={onUpdatePerson}
+      nameFilter={nameFilter}
+      statusFilter={statusFilter}
+      busFilter={busFilter}
+      onPairingComplete={onPairingComplete}
+      flightId={flightId}
+      flightName={flightName}
+      activityPreset={activityPreset}
+      guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+      readOnly={!canWriteRecords || isCompleted}
+      onRosterSheetDirtyChange={onRosterSheetDirtyChange}
+      desktopScrollInStickyUnit={isDesktopRoster}
+      mainNavHeightPx={mainNavHeightPx}
+    />
+  );
+
   return (
     <Card
       data-roster-section-card="true"
@@ -211,97 +253,63 @@ export function FlightRosterSection({
     >
       <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
         <Stack spacing={0}>
-          <Box
-            ref={stickyChromeRef}
-            data-roster-sticky-chrome="true"
-            sx={{
-              position: 'relative',
-              zIndex: 0,
-              px: 2,
-              pt: { xs: 2, md: 0 },
-              pb: 1,
-              borderBottom: 1,
-              borderColor: 'divider',
-              ...(isDesktopRoster && {
+          {isDesktopRoster ? (
+            <Box
+              data-roster-sticky-unit="true"
+              sx={{
                 position: 'sticky',
-                top: 'var(--MainNav-height)',
+                top: `${mainNavHeightPx}px`,
                 zIndex: ROSTER_STICKY_Z_INDEX,
+                display: 'flex',
+                flexDirection: 'column',
+                maxHeight: `calc(100dvh - ${mainNavHeightPx}px - 16px)`,
                 bgcolor: 'background.paper',
-              }),
-            }}
-          >
-            <RosterToolbar
-              activityPreset={activityPreset}
-              onActivityPresetChange={setActivityPreset}
-              statusFilter={statusFilter}
-              onStatusFilterChange={handleStatusFilterChange}
-              issuesCount={issuesCount}
-              allCount={allCount}
-              nameFilter={nameFilter}
-              onNameFilterChange={setNameFilter}
-              busFilter={busFilter}
-              onBusFilterChange={setBusFilter}
-              busOptions={allBuses}
-              sortBy={sortBy}
-              onSortByChange={setSortBy}
-              filtersOpen={filtersOpen}
-              onOpenFilters={handleOpenFilters}
-              activeSecondaryFilterCount={secondaryFilterCount}
-              noGuardianOnly={noGuardianOnly}
-              onNoGuardianOnlyChange={setNoGuardianOnly}
-            />
-
-            <RosterViewContextBar
-              activityPreset={activityPreset}
-              trainingTypeFilter={trainingTypeFilter}
-              onTrainingTypeFilterChange={setTrainingTypeFilter}
-              trainingTypeOptions={trainingTypeOptions}
-              trainingGuardiansFocus={trainingGuardiansFocus}
-              onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
-              missingMailOnly={missingMailOnly}
-              onMissingMailOnlyChange={setMissingMailOnly}
-            />
-
-            <RosterResultStrip
-              filteredCount={filteredPairs.length}
-              totalCount={pairs.length}
-              hasActiveFilters={hasActiveFilters}
-              nameFilter={nameFilter}
-              onClearAll={onResetRosterFilters}
-              busFilter={busFilter}
-              statusFilter={statusFilter}
-              showPlaneFilter={showPlaneFilter}
-              planeFilter={planeFilter}
-              noGuardianOnly={noGuardianOnly}
-              activityPreset={activityPreset}
-              trainingTypeFilter={trainingTypeFilter}
-              missingMailOnly={missingMailOnly}
-              trainingGuardiansFocus={trainingGuardiansFocus}
-              crewFilter={crewFilter}
-              assignedCallerFilter={assignedCallerFilter}
-              {...chipClearHandlers}
-            />
-          </Box>
-
-          <Box sx={{ px: 2, pt: 1, pb: 2 }}>
-            {detailsLoading ? null : (
-              <FlightDetailsGrid
-                pairs={sortedPairs}
-                onUpdate={onUpdatePerson}
-                nameFilter={nameFilter}
-                statusFilter={statusFilter}
-                busFilter={busFilter}
-                onPairingComplete={onPairingComplete}
-                flightId={flightId}
-                flightName={flightName}
-                activityPreset={activityPreset}
-                guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-                readOnly={!canWriteRecords || isCompleted}
-                onRosterSheetDirtyChange={onRosterSheetDirtyChange}
-                rosterToolbarHeight={isDesktopRoster ? rosterToolbarHeight : 0}
-              />
-            )}
-          </Box>
+              }}
+            >
+              <Box
+                data-roster-sticky-chrome="true"
+                sx={{
+                  flexShrink: 0,
+                  px: 2,
+                  pt: 0,
+                  pb: 1,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                }}
+              >
+                {rosterToolbarChrome}
+              </Box>
+              <Box
+                sx={{
+                  flex: '1 1 auto',
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  pt: 1,
+                }}
+              >
+                {rosterGrid}
+              </Box>
+            </Box>
+          ) : (
+            <>
+              <Box
+                data-roster-sticky-chrome="true"
+                sx={{
+                  position: 'relative',
+                  zIndex: 0,
+                  px: 2,
+                  pt: 2,
+                  pb: 1,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                }}
+              >
+                {rosterToolbarChrome}
+              </Box>
+              <Box sx={{ px: 2, pt: 1, pb: 2 }}>{rosterGrid}</Box>
+            </>
+          )}
         </Stack>
 
         <RosterFiltersPanel

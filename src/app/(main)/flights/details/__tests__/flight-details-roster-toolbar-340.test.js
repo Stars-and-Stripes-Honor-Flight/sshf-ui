@@ -121,6 +121,10 @@ function rosterSectionCard() {
   return document.querySelector('[data-roster-section-card="true"]');
 }
 
+function rosterStickyUnit() {
+  return document.querySelector('[data-roster-sticky-unit="true"]');
+}
+
 function viewControls(bar) {
   return {
     view: within(bar).getByRole('group', { name: 'View' }),
@@ -724,6 +728,20 @@ describe('Flight Details roster toolbar (#340)', () => {
       overflow.some((entry) => /min-width:\s*900px/.test(entry.media) && entry.value === 'visible')
     ).toBe(true);
     expect(overflow.some((entry) => isBaseMedia(entry.media) && entry.value === 'hidden')).toBe(true);
+  });
+
+  test('pins the toolbar and grid together in one sticky desktop unit below the main nav', async () => {
+    await renderLoaded(1280);
+
+    const unit = rosterStickyUnit();
+    expect(unit).not.toBeNull();
+    expect(stickyChrome()).not.toBeNull();
+    expect(unit.contains(stickyChrome())).toBe(true);
+    expect(unit.querySelector('[data-scroll-container="true"]')).not.toBeNull();
+
+    const stickyTops = styleDeclarations(unit, 'top').map((entry) => entry.value);
+    expect(stickyTops.some((value) => /^\d+px$/.test(value) && value !== '0px')).toBe(true);
+    expect(stickyTops).not.toContain('var(--MainNav-height)');
   });
 
   test('shows All Buses in the Bus control while the accessible name stays Bus', async () => {
