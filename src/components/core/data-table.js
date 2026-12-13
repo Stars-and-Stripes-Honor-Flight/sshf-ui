@@ -102,6 +102,7 @@ export function DataTable({
                   minWidth: column.width,
                   maxWidth: column.width,
                   ...(column.align && { textAlign: column.align }),
+                  ...column.cellSx,
                   ...(pageStickyRequested && {
                     scrollMarginTop: PAGE_STICKY_TOP,
                   }),

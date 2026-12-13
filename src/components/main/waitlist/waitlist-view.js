@@ -246,7 +246,13 @@ export function WaitlistView({ onReloadReady }) {
             ))}
           </GridCardList>
         ) : (
-          <DataTable columns={waitlistTableColumns(waitlistType)} hover rows={tableRows} stickyTop />
+          <DataTable
+            columns={waitlistTableColumns(waitlistType)}
+            hover
+            rows={tableRows}
+            stickyTop
+            sx={{ width: '100%', tableLayout: 'fixed' }}
+          />
         )}
 
         {showPagination ? <WaitlistTablePagination isCompact={isCompact} {...tablePaginationProps} /> : null}

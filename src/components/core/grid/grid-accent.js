@@ -7,3 +7,20 @@ export const GRID_DARK_ACCENT_TEXT = '#0b1220';
 export function gridLinkColor(theme) {
   return theme.palette.mode === 'dark' ? GRID_DARK_ACCENT : theme.palette.primary.main;
 }
+
+/**
+ * Link color that stays #93c5fd under the dark color-scheme class.
+ * `palette.mode` inside `sx` is the scheme used while styles are built, so
+ * `theme.applyStyles` is what actually switches with the class selector.
+ */
+export function gridLinkSx(theme) {
+  return {
+    color: theme.palette.primary.main,
+    fontWeight: 600,
+    textDecoration: 'none',
+    ...theme.applyStyles('dark', {
+      color: GRID_DARK_ACCENT,
+    }),
+    '&:hover': { textDecoration: 'underline' },
+  };
+}

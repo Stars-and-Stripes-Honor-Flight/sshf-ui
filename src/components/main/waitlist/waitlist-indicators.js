@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 
 import { paths } from '@/paths';
-import { gridLinkColor } from '@/components/core/grid/grid-accent';
+import { gridLinkSx } from '@/components/core/grid/grid-accent';
 
 // The waitlist view only returns Active and Future-* statuses
 const STATUS_CHIP_COLORS = {
@@ -33,7 +33,7 @@ export function ConflictChip({ vetType }) {
   return <Chip label={vetType} size="small" sx={{ fontWeight: 500, ...(style || {}) }} />;
 }
 
-export function PairingLinks({ pairings, type }) {
+export function PairingLinks({ pairings, type, touchTarget = false }) {
   if (!pairings || pairings.length === 0) {
     return '—';
   }
@@ -49,9 +49,16 @@ export function PairingLinks({ pairings, type }) {
           component="a"
           href={detailPath(pairing.id)}
           sx={(theme) => ({
-            color: gridLinkColor(theme),
-            textDecoration: 'none',
-            '&:hover': { textDecoration: 'underline' },
+            ...gridLinkSx(theme),
+            overflowWrap: 'anywhere',
+            wordBreak: 'break-word',
+            ...(touchTarget
+              ? {
+                  minHeight: 44,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }
+              : null),
           })}
         >
           {pairing.name}

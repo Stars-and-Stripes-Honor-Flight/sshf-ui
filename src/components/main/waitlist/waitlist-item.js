@@ -8,15 +8,14 @@ import Tooltip from '@mui/material/Tooltip';
 
 import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
-import { gridLinkColor } from '@/components/core/grid/grid-accent';
+import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
 function personLinkSx(theme) {
   return {
-    color: gridLinkColor(theme),
-    fontWeight: 600,
-    textDecoration: 'none',
-    '&:hover': { textDecoration: 'underline' },
+    ...gridLinkSx(theme),
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word',
   };
 }
 
@@ -27,11 +26,13 @@ function PositionCell({ position, type }) {
         sx={{
           bgcolor: 'var(--mui-palette-background-level1)',
           borderRadius: 1.5,
-          flex: '0 0 auto',
-          p: '4px 8px',
-          textAlign: 'center',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           fontWeight: 600,
-          width: 50,
+          minWidth: 28,
+          px: 0.75,
+          py: 0.5,
         }}
       >
         {position}
@@ -55,35 +56,71 @@ function NameCell({ entry, type }) {
 }
 
 function NotesCell({ entry }) {
-  return <Box sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>{entry.prefs || '—'}</Box>;
+  return (
+    <Box
+      sx={{
+        overflowWrap: 'anywhere',
+        wordBreak: 'break-word',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden',
+      }}
+    >
+      {entry.prefs || '—'}
+    </Box>
+  );
 }
+
+const compactCellSx = {
+  px: 1,
+  py: 1.25,
+  overflow: 'hidden',
+  minWidth: 0,
+  maxWidth: 'none',
+};
+
+const dateCellSx = {
+  ...compactCellSx,
+  whiteSpace: 'nowrap',
+};
 
 function columnSet(type) {
   const columns = [
     {
       name: '#',
-      width: '64px',
-      cellSx: { width: '60px' },
+      width: '7%',
+      cellSx: compactCellSx,
       render: (entry, position) => <PositionCell position={position} type={type} />,
     },
     {
       name: 'Name',
+      width: type === 'veterans' ? '14%' : '17%',
+      cellSx: compactCellSx,
       render: (entry) => <NameCell entry={entry} type={type} />,
     },
     {
       name: 'Age',
+      width: '6%',
+      cellSx: compactCellSx,
       render: (entry) => (entry.age !== null ? entry.age : '—'),
     },
     {
       name: 'Birth Date',
+      width: '14%',
+      cellSx: dateCellSx,
       render: (entry) => (entry.birth_date ? dayjs(entry.birth_date).format('MMM D, YYYY') : '—'),
     },
     {
       name: 'City',
+      width: type === 'veterans' ? '11%' : '14%',
+      cellSx: compactCellSx,
       render: (entry) => entry.city,
     },
     {
       name: 'Application Date',
+      width: '14%',
+      cellSx: dateCellSx,
       render: (entry) => dayjs(entry.appdate).format('MMM D, YYYY'),
     },
   ];
@@ -92,6 +129,8 @@ function columnSet(type) {
     columns.push(
       {
         name: 'Conflict',
+        width: '11%',
+        cellSx: compactCellSx,
         render: (entry) => (
           <>
             <ConflictChip vetType={entry.vet_type} />
@@ -101,6 +140,8 @@ function columnSet(type) {
       },
       {
         name: 'Flight Group',
+        width: '8%',
+        cellSx: { ...compactCellSx, whiteSpace: 'nowrap' },
         render: (entry) => entry.group || '—',
       }
     );
@@ -109,11 +150,18 @@ function columnSet(type) {
   columns.push(
     {
       name: type === 'veterans' ? 'Guardian' : 'Veteran(s)',
+      width: type === 'veterans' ? '9%' : '14%',
+      cellSx: compactCellSx,
       render: (entry) => <PairingLinks pairings={entry.pairings} type={type} />,
     },
     {
       name: 'Notes',
-      cellSx: { maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' },
+      width: type === 'veterans' ? '6%' : '14%',
+      cellSx: {
+        ...compactCellSx,
+        overflowWrap: 'anywhere',
+        wordBreak: 'break-word',
+      },
       render: (entry) => <NotesCell entry={entry} />,
     }
   );

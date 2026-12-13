@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 
 import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
-import { gridLinkColor } from '@/components/core/grid/grid-accent';
+import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
 function DetailField({ label, children }) {
@@ -59,14 +59,11 @@ export function WaitlistMobileCard({ entry, type, position }) {
                 component="a"
                 href={detailUrl}
                 sx={(theme) => ({
-                  color: gridLinkColor(theme),
-                  fontWeight: 600,
+                  ...gridLinkSx(theme),
                   fontSize: '0.95rem',
-                  textDecoration: 'none',
                   minHeight: 44,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  '&:hover': { textDecoration: 'underline' },
                 })}
               >
                 {entry.name}
@@ -95,7 +92,7 @@ export function WaitlistMobileCard({ entry, type, position }) {
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
               <DetailField label={type === 'veterans' ? 'Guardian' : 'Veteran(s)'}>
-                <PairingLinks pairings={entry.pairings} type={type} />
+                <PairingLinks pairings={entry.pairings} type={type} touchTarget />
               </DetailField>
             </Box>
           </Stack>
