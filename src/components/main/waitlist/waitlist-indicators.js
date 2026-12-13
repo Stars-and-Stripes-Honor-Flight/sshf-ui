@@ -1,5 +1,8 @@
+import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+
 import { paths } from '@/paths';
+import { gridLinkColor } from '@/components/core/grid/grid-accent';
 
 // The waitlist view only returns Active and Future-* statuses
 const STATUS_CHIP_COLORS = {
@@ -19,14 +22,7 @@ export function StatusChip({ status }) {
   if (!status || status === 'Active') {
     return null;
   }
-  return (
-    <Chip
-      label={status}
-      size="small"
-      color={STATUS_CHIP_COLORS[status] || 'default'}
-      sx={{ fontWeight: 500 }}
-    />
-  );
+  return <Chip label={status} size="small" color={STATUS_CHIP_COLORS[status] || 'default'} sx={{ fontWeight: 500 }} />;
 }
 
 export function ConflictChip({ vetType }) {
@@ -34,13 +30,7 @@ export function ConflictChip({ vetType }) {
     return null;
   }
   const style = CONFLICT_CHIP_STYLES[vetType];
-  return (
-    <Chip
-      label={vetType}
-      size="small"
-      sx={{ fontWeight: 500, ...(style || {}) }}
-    />
-  );
+  return <Chip label={vetType} size="small" sx={{ fontWeight: 500, ...(style || {}) }} />;
 }
 
 export function PairingLinks({ pairings, type }) {
@@ -49,26 +39,23 @@ export function PairingLinks({ pairings, type }) {
   }
 
   // Veterans pair with guardians and vice versa
-  const detailPath = type === 'veterans'
-    ? paths.main.guardians.details
-    : paths.main.veterans.details;
+  const detailPath = type === 'veterans' ? paths.main.guardians.details : paths.main.veterans.details;
 
   return pairings.map((pairing, index) => (
     <span key={`${pairing.id}-${index}`}>
       {index > 0 && ', '}
       {pairing.id ? (
-        <a
+        <Box
+          component="a"
           href={detailPath(pairing.id)}
-          style={{
-            color: 'var(--mui-palette-primary-main)',
+          sx={(theme) => ({
+            color: gridLinkColor(theme),
             textDecoration: 'none',
-            cursor: 'pointer'
-          }}
-          onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-          onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+            '&:hover': { textDecoration: 'underline' },
+          })}
         >
           {pairing.name}
-        </a>
+        </Box>
       ) : (
         pairing.name
       )}

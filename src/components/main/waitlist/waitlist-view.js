@@ -1,30 +1,47 @@
-'use client'
+'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Card from '@mui/material/Card';
-import CircularProgress from '@mui/material/CircularProgress';
 import TablePagination from '@mui/material/TablePagination';
-import { useMediaQuery, useTheme } from '@mui/material';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { api } from '@/lib/api';
-import { PERMISSIONS } from '@/lib/auth/permissions';
-import { usePermissions } from '@/hooks/use-permissions';
-import { WaitlistTypeFilter } from '@/components/main/waitlist/waitlist-type-filter';
-import { WaitlistFutureStatusActivate } from '@/components/main/waitlist/waitlist-future-status-activate';
-import { WaitlistItem } from '@/components/main/waitlist/waitlist-item';
-import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
+import { useGridControls } from '@/hooks/use-grid-controls';
+import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
-import { EmptyState } from '@/components/core/empty-state';
+import { GRID_DARK_ACCENT, GRID_DARK_ACCENT_TEXT } from '@/components/core/grid/grid-accent';
+import { GridCardList } from '@/components/core/grid/grid-card-list';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
+import { GridShell } from '@/components/core/grid/grid-shell';
+import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
+import { GridToolbar } from '@/components/core/grid/grid-toolbar';
+import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
+import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
 
 const DEFAULT_PAGE_SIZE = 100;
+
+const WAITLIST_CONTROLS = {
+  type: { defaultValue: 'veterans' },
+  page: {
+    defaultValue: 0,
+    parse(pageParam) {
+      if (pageParam == null || pageParam === '') {
+        return 0;
+      }
+      const parsed = Number.parseInt(pageParam, 10);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        return 0;
+      }
+      return parsed;
+    },
+    serialize: (value) => String(value),
+  },
+};
 
 const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
   actions: {
@@ -33,63 +50,66 @@ const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
   },
 };
 
-function WaitlistTablePagination({ isMobile, ...tablePaginationProps }) {
+function segmentButtonSx(theme) {
+  const isDark = theme.palette.mode === 'dark';
+  return {
+    minHeight: { xs: 44, md: 40 },
+    px: 2.5,
+    textTransform: 'none',
+    fontWeight: 700,
+    color: 'text.primary',
+    '&.Mui-selected': {
+      backgroundColor: isDark ? GRID_DARK_ACCENT : theme.palette.primary.main,
+      color: isDark ? GRID_DARK_ACCENT_TEXT : theme.palette.primary.contrastText,
+      '&:hover': {
+        backgroundColor: isDark ? '#bfdbfe' : theme.palette.primary.dark,
+      },
+    },
+  };
+}
+
+function displayedRange(page, rowsPerPage, count) {
+  const from = count === 0 ? 0 : page * rowsPerPage + 1;
+  const to = count === -1 ? (page + 1) * rowsPerPage : Math.min(count, (page + 1) * rowsPerPage);
+  return `${from}\u2013${to}`;
+}
+
+function WaitlistTablePagination({ isCompact, ...tablePaginationProps }) {
   return (
-    <Box sx={{ p: isMobile ? 1 : 0 }}>
-      <TablePagination
-        component="div"
-        slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS}
-        {...tablePaginationProps}
-      />
+    <Box sx={{ p: isCompact ? 1 : 0 }}>
+      <TablePagination component="div" slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS} {...tablePaginationProps} />
     </Box>
   );
 }
 
-function parseWaitlistPage(pageParam) {
-  if (pageParam == null || pageParam === '') {
-    return 0;
-  }
-  const parsed = Number.parseInt(pageParam, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    return 0;
-  }
-  return parsed;
-}
-
-export function WaitlistView() {
-  const { can } = usePermissions();
-  const canManageFlights = can(PERMISSIONS.FLIGHTS_MANAGE);
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+export function WaitlistView({ onReloadReady }) {
+  const isCompact = useGridCompact();
+  const { values, setValues } = useGridControls({
+    schema: WAITLIST_CONTROLS,
+    pathname: '/waitlist',
+  });
 
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState(null);
   const [entries, setEntries] = React.useState([]);
   const [totalRows, setTotalRows] = React.useState(0);
 
-  const waitlistType = searchParams.get('type') || 'veterans';
-  const pageParam = searchParams.get('page');
-  const currentPage = parseWaitlistPage(pageParam);
+  const waitlistType = values.type === 'guardians' ? 'guardians' : 'veterans';
+  const currentPage = values.page;
   const offset = currentPage * DEFAULT_PAGE_SIZE;
 
-  const handleTypeChange = (newType) => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('type', newType);
-    params.set('page', '0');
-    const newUrl = params.toString() ? `?${params.toString()}` : '/waitlist';
-    router.replace(newUrl, { scroll: false });
+  const handleTypeChange = (_event, newType) => {
+    if (!newType) {
+      return;
+    }
+    setValues({ type: newType, page: 0 });
   };
 
-  const handlePageChange = (event, newPage) => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('page', newPage.toString());
-    const newUrl = params.toString() ? `?${params.toString()}` : '/waitlist';
-    router.replace(newUrl, { scroll: false });
+  const handlePageChange = (_event, newPage) => {
+    setValues({ page: newPage });
   };
 
-  const handleRowsPerPageChange = (event) => {
+  const handleRowsPerPageChange = () => {
     // Fixed page size for now
   };
 
@@ -108,7 +128,7 @@ export function WaitlistView() {
 
       const response = await api.getWaitlist(waitlistRequest);
 
-      let allResults = Array.isArray(response) ? response : (response.rows || []);
+      const allResults = Array.isArray(response) ? response : response.rows || [];
 
       const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
       const pageEntries = allResults.slice(0, DEFAULT_PAGE_SIZE);
@@ -140,7 +160,13 @@ export function WaitlistView() {
     loadWaitlist();
   }, [loadWaitlist]);
 
+  React.useEffect(() => {
+    onReloadReady?.(loadWaitlist);
+  }, [loadWaitlist, onReloadReady]);
+
   const showPagination = !isLoading && !error && (entries.length > 0 || currentPage > 0);
+  const rangeLabel = displayedRange(currentPage, DEFAULT_PAGE_SIZE, totalRows);
+  const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
 
   const tablePaginationProps = {
     count: totalRows,
@@ -149,96 +175,82 @@ export function WaitlistView() {
     page: currentPage,
     rowsPerPage: DEFAULT_PAGE_SIZE,
     rowsPerPageOptions: [DEFAULT_PAGE_SIZE],
-    labelDisplayedRows: ({ from, to }) => `${from}–${to}`,
+    labelDisplayedRows: ({ from, to }) => `${from}\u2013${to}`,
   };
 
+  const tableRows = entries.map((entry, index) => ({
+    id: `${waitlistType}-${entry.id}-${index}`,
+    entry,
+    position: offset + index + 1,
+  }));
+
   return (
-    <Stack spacing={2}>
-      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <WaitlistTypeFilter value={waitlistType} onChange={handleTypeChange} />
-          {canManageFlights ? (
-            <WaitlistFutureStatusActivate onActivated={loadWaitlist} />
+    <GridShell>
+      <Stack spacing={0}>
+        <GridChrome>
+          <GridToolbar label="Waitlist">
+            <ToggleButtonGroup
+              exclusive
+              value={waitlistType}
+              onChange={handleTypeChange}
+              aria-label="Waitlist type"
+              sx={{
+                width: { xs: '100%', md: 'auto' },
+                '& .MuiToggleButtonGroup-grouped': { flex: { xs: '1 1 0', md: '0 0 auto' } },
+              }}
+            >
+              <ToggleButton value="veterans" aria-label="Veterans" sx={segmentButtonSx}>
+                Veterans
+              </ToggleButton>
+              <ToggleButton value="guardians" aria-label="Guardians" sx={segmentButtonSx}>
+                Guardians
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </GridToolbar>
+          {showPagination ? (
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={1}
+              sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
+            >
+              <GridResultStrip countLabel={`Showing ${rangeLabel} ${noun}`} />
+              <WaitlistTablePagination isCompact={isCompact} {...tablePaginationProps} />
+            </Stack>
           ) : null}
-        </Stack>
-      </Box>
+        </GridChrome>
 
-      {showPagination ? (
-        <WaitlistTablePagination isMobile={isMobile} {...tablePaginationProps} />
-      ) : null}
-
-      {error ? (
-        <Box sx={{ p: 2 }}>
-          <ErrorState
-            message="Couldn't load the waitlist."
-            actionLabel="Try again"
-            onAction={error.status !== 403 && error.status !== 404 ? loadWaitlist : undefined}
-            actionDisabled={isLoading}
-          />
-        </Box>
-      ) : null}
-
-      {isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : error ? null : entries.length === 0 ? (
-        <EmptyState message={`No ${waitlistType} on waitlist.`} />
-      ) : isMobile ? (
-        // Mobile Card View
-        <Stack spacing={2} sx={{ p: 2 }}>
-          {entries.map((entry, index) => (
-            <WaitlistMobileCard
-              key={`${waitlistType}-${entry.id}-${index}`}
-              entry={entry}
-              type={waitlistType}
-              position={offset + index + 1}
+        {error ? (
+          <Box sx={{ p: 2 }}>
+            <ErrorState
+              message="Couldn't load the waitlist."
+              actionLabel="Try again"
+              onAction={error.status !== 403 && error.status !== 404 ? loadWaitlist : undefined}
+              actionDisabled={isLoading}
             />
-          ))}
-        </Stack>
-      ) : (
-        // Desktop Table View
-        <>
-          <Card>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 600, width: '60px' }}>#</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Age</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Birth Date</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>City</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Application Date</TableCell>
-                  {waitlistType === 'veterans' ? (
-                    <>
-                      <TableCell sx={{ fontWeight: 600 }}>Conflict</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>Flight Group</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>Guardian</TableCell>
-                    </>
-                  ) : (
-                    <TableCell sx={{ fontWeight: 600 }}>Veteran(s)</TableCell>
-                  )}
-                  <TableCell sx={{ fontWeight: 600 }}>Notes</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {entries.map((entry, index) => (
-                  <WaitlistItem
-                    key={`${waitlistType}-${entry.id}-${index}`}
-                    entry={entry}
-                    type={waitlistType}
-                    position={offset + index + 1}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-        </>
-      )}
+          </Box>
+        ) : null}
 
-      {showPagination ? (
-        <WaitlistTablePagination isMobile={isMobile} {...tablePaginationProps} />
-      ) : null}
-    </Stack>
+        {isLoading ? (
+          <GridSkeleton label="Loading waitlist" />
+        ) : error ? null : entries.length === 0 ? (
+          <GridEmptyState message={`No ${waitlistType} on waitlist.`} />
+        ) : isCompact ? (
+          <GridCardList label={`${noun} waitlist`}>
+            {entries.map((entry, index) => (
+              <WaitlistMobileCard
+                key={`${waitlistType}-${entry.id}-${index}`}
+                entry={entry}
+                type={waitlistType}
+                position={offset + index + 1}
+              />
+            ))}
+          </GridCardList>
+        ) : (
+          <DataTable columns={waitlistTableColumns(waitlistType)} hover rows={tableRows} stickyTop />
+        )}
+
+        {showPagination ? <WaitlistTablePagination isCompact={isCompact} {...tablePaginationProps} /> : null}
+      </Stack>
+    </GridShell>
   );
 }

@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { toast } from '@/components/core/toaster';
-import { WaitlistView } from '@/components/main/waitlist/waitlist-view';
+import { WaitlistPage } from '@/components/main/waitlist/waitlist-page';
 
 // Flight Status options are copied in the veteran form, the guardian form, and search.
 // There is no shared dropdown source to import. These are the Future-* values those
@@ -71,47 +71,12 @@ function toastText() {
     .join('\n');
 }
 
-function closestCommonAncestor(first, second) {
-  const seen = new Set();
-  let node = first;
-  while (node) {
-    seen.add(node);
-    node = node.parentElement;
-  }
-  node = second;
-  while (node) {
-    if (seen.has(node)) {
-      return node;
-    }
-    node = node.parentElement;
-  }
-  return null;
+function futureStatusSelect(dialog) {
+  return within(dialog).getByRole('combobox', { name: /future status/i });
 }
 
-// The existing Waitlist Type select's accessible name is empty; its visible label is the
-// stable hook. The Future status control is found the same way.
-function labelElement(text) {
-  return screen.getByText(text, { selector: 'label' });
-}
-
-function selectForLabel(text) {
-  let node = labelElement(text).parentElement;
-  while (node) {
-    const combos = within(node).queryAllByRole('combobox');
-    if (combos.length === 1) {
-      return combos[0];
-    }
-    node = node.parentElement;
-  }
-  throw new Error(`No single select for label ${text}`);
-}
-
-function futureStatusSelect() {
-  return selectForLabel(/future status/i);
-}
-
-function activateButton() {
-  return screen.getByRole('button', { name: 'Activate' });
+function confirmButton(dialog) {
+  return within(dialog).getByRole('button', { name: 'Activate' });
 }
 
 function expectRequired(select) {
@@ -125,21 +90,19 @@ function expectRequired(select) {
 }
 
 async function renderLoadedWaitlist() {
-  render(<WaitlistView />);
+  render(<WaitlistPage />);
   expect(await screen.findByText('Rachel Stubner')).toBeInTheDocument();
 }
 
-async function chooseStatus(user, status) {
-  fireEvent.mouseDown(futureStatusSelect());
-  const listbox = await screen.findByRole('listbox');
-  await user.click(within(listbox).getByRole('option', { name: status }));
-}
-
-async function openActivateDialog(status = 'Future-Fall') {
+async function openActivateDialog(status) {
   const user = userEvent.setup();
-  await chooseStatus(user, status);
-  await user.click(activateButton());
-  const dialog = await screen.findByRole('dialog');
+  await user.click(screen.getByRole('button', { name: 'Activate Future Status' }));
+  const dialog = await screen.findByRole('dialog', { name: /activate future status/i });
+  if (status) {
+    fireEvent.mouseDown(futureStatusSelect(dialog));
+    const listbox = await screen.findByRole('listbox');
+    await user.click(within(listbox).getByRole('option', { name: status }));
+  }
   return { user, dialog };
 }
 
@@ -183,21 +146,31 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
 
     await renderLoadedWaitlist();
 
-    expect(labelElement('Waitlist Type')).toBeInTheDocument();
-    expect(screen.queryByText(/future status/i, { selector: 'label' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Activate' })).not.toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Waitlist' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Waitlist type' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardians' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Activate Future Status' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /future status/i })).not.toBeInTheDocument();
   });
 
   test('offers exactly the shared Future-* statuses and keeps Activate disabled until one is selected', async () => {
     const user = userEvent.setup();
     await renderLoadedWaitlist();
 
-    const statusSelect = futureStatusSelect();
-    const filterGroup = closestCommonAncestor(labelElement('Waitlist Type'), labelElement(/future status/i));
-    expect(filterGroup).not.toBeNull();
-    expect(within(filterGroup).queryByRole('table')).not.toBeInTheDocument();
+    const toolbar = screen.getByRole('toolbar', { name: 'Waitlist' });
+    expect(within(toolbar).getByRole('button', { name: 'Guardians' })).toBeInTheDocument();
+    expect(within(toolbar).queryByRole('combobox', { name: /future status/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Activate Future Status' }));
+    const dialog = await screen.findByRole('dialog', { name: /activate future status/i });
+    expect(within(dialog).queryByRole('table')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Veterans' })).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/every matching record in the database/i);
+    expect(dialog).toHaveTextContent(/not just the waitlist tab you are viewing/i);
+
+    const statusSelect = futureStatusSelect(dialog);
     expectRequired(statusSelect);
-    expect(activateButton()).toBeDisabled();
+    expect(confirmButton(dialog)).toBeDisabled();
 
     fireEvent.mouseDown(statusSelect);
     const listbox = await screen.findByRole('listbox');
@@ -209,7 +182,7 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
 
     await user.click(within(listbox).getByRole('option', { name: 'Future-Spring' }));
 
-    expect(activateButton()).toBeEnabled();
+    expect(confirmButton(dialog)).toBeEnabled();
   });
 
   test('confirm dialog names the selected status and says those people become Active', async () => {
