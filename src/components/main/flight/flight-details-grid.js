@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { APPAREL_JACKET_SIZE_VALUES, APPAREL_SHIRT_SIZE_VALUES } from '@/constants/apparel-size-options';
 import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -46,7 +47,7 @@ import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
-import { getAssignedTo } from '@/components/main/flight/roster-helpers';
+import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
 import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
@@ -154,6 +155,133 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
       )}
     </Stack>
   );
+}
+
+function personInitials(person) {
+  const first = person?.name_first?.[0] ?? '';
+  const last = person?.name_last?.[0] ?? '';
+  const initials = `${first}${last}`.toUpperCase();
+  return initials || '?';
+}
+
+function RosterStatusIcons({ person, type, size = 16 }) {
+  if (!person) {
+    return null;
+  }
+  const crewPosition =
+    type === 'Guardian' && typeof person.crew?.crew_position === 'string' ? person.crew.crew_position : '';
+  const showCrewHeadset = crewPosition.trim() !== '';
+
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      {!person.confirmed ? (
+        <Tooltip title="Not Confirmed - Needs to be called">
+          <span style={{ display: 'flex' }}>
+            <PhoneIcon size={size} weight="fill" color="red" />
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title="Confirmed">
+          <span style={{ display: 'flex' }}>
+            <CheckCircleIcon size={size} weight="fill" color="green" />
+          </span>
+        </Tooltip>
+      )}
+      {person.nofly ? (
+        <Tooltip title="No Fly: Yes - Ground transportation only">
+          <span style={{ display: 'flex' }}>
+            <CarIcon size={size} weight="fill" />
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
+          <span style={{ display: 'flex' }}>
+            <AirplaneTiltIcon size={size} weight="fill" />
+          </span>
+        </Tooltip>
+      )}
+      {showCrewHeadset ? (
+        <Tooltip title={crewPosition}>
+          <span style={{ display: 'flex' }}>
+            <HeadsetIcon size={size} weight="regular" />
+          </span>
+        </Tooltip>
+      ) : null}
+    </Stack>
+  );
+}
+
+const MOBILE_CARD_SURFACE = {
+  ready: {
+    bgcolor: 'background.paper',
+    border: '1px solid',
+    borderColor: 'divider',
+  },
+  red: {
+    bgcolor: '#fff8f7',
+    borderTop: '1px solid',
+    borderRight: '1px solid',
+    borderBottom: '1px solid',
+    borderColor: 'divider',
+    borderLeft: '4px solid #d32f2f',
+  },
+  amber: {
+    bgcolor: '#fffcf3',
+    borderTop: '1px solid',
+    borderRight: '1px solid',
+    borderBottom: '1px solid',
+    borderColor: 'divider',
+    borderLeft: '4px solid #ed6c02',
+  },
+};
+
+function MobileBusPill({ pair, veteran, guardian }) {
+  if (!veteran?.bus || veteran.bus === 'None') {
+    return <Box sx={{ minWidth: 0 }} />;
+  }
+
+  if (pair.busMismatch && guardian?.bus) {
+    return (
+      <Stack spacing={0.25} sx={{ minWidth: 0, maxWidth: 'calc(100% - 88px)' }}>
+        <Chip
+          size="small"
+          variant="outlined"
+          label={`Vet: ${formatBusDisplay(veteran.bus)}`}
+          sx={{ maxWidth: '100%', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+        />
+        <Chip
+          size="small"
+          variant="outlined"
+          color="warning"
+          label={`Grd: ${formatBusDisplay(guardian.bus)}`}
+          sx={{ maxWidth: '100%', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+        />
+      </Stack>
+    );
+  }
+
+  const swatch = getBusSwatch(veteran.bus);
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      icon={<BusIcon size={14} weight="fill" />}
+      label={formatBusDisplay(veteran.bus)}
+      sx={{
+        maxWidth: 'calc(100% - 88px)',
+        '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
+        ...(swatch && {
+          borderColor: swatch.hex,
+          '& .MuiChip-icon': { color: swatch.hex },
+        }),
+      }}
+    />
+  );
+}
+
+function mobileCardSurface(pair) {
+  const accent = getPairReadinessAccent(pair);
+  return MOBILE_CARD_SURFACE[accent] ?? MOBILE_CARD_SURFACE.amber;
 }
 
 // Component for editing a single field with save-on-blur
@@ -946,41 +1074,151 @@ function RosterMobileCardList({
         const veteran = pair.people.find((person) => person.type === 'Veteran');
         const guardian = pair.people.find((person) => person.type === 'Guardian');
         const label = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry';
-        const veteranBusLabel = veteran?.bus ? formatBusDisplay(veteran.bus) : null;
-        const guardianBusLabel =
-          guardian?.bus && guardian.bus !== veteran?.bus ? formatBusDisplay(guardian.bus) : null;
+        const unpaired = veteranHasNoGuardian(pair);
+        const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
+        const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
 
         return (
           <Box component="li" key={pair.pairId} sx={{ mb: 1.5 }}>
-            <Card component="article" aria-label={label} variant="outlined" sx={{ p: 2 }}>
-              <Stack spacing={1}>
-                <PersonDisplay person={veteran} type="Veteran" tapTarget44 />
-                {guardian ? <PersonDisplay person={guardian} type="Guardian" tapTarget44 /> : null}
-                <ReadinessChipsCollapsed pair={pair} />
-                {veteranBusLabel ? <Typography variant="body2">{veteranBusLabel}</Typography> : null}
-                {guardianBusLabel ? <Typography variant="body2">{guardianBusLabel}</Typography> : null}
-                {!readOnly && veteran && showEdit ? (
-                  <Button
-                    variant="outlined"
-                    fullWidth
-                    aria-label={`Edit ${label}`}
-                    onClick={(event) => onEditPair(pair, event.currentTarget)}
-                    sx={{ '--Button-minHeight': '44px', ...TOUCH_TARGET_SX }}
-                  >
-                    Edit
-                  </Button>
+            <Card
+              component="article"
+              aria-label={label}
+              variant="outlined"
+              sx={{
+                p: 1.5,
+                overflow: 'hidden',
+                ...mobileCardSurface(pair),
+              }}
+            >
+              <Stack spacing={0} sx={{ minWidth: 0 }}>
+                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+                  {veteran ? (
+                    <Avatar
+                      aria-hidden
+                      sx={{
+                        width: 34,
+                        height: 34,
+                        fontSize: '0.8125rem',
+                        fontWeight: 700,
+                        bgcolor: '#e3f2fd',
+                        color: '#1565c0',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {personInitials(veteran)}
+                    </Avatar>
+                  ) : null}
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: 'flex-start', justifyContent: 'space-between', minWidth: 0 }}
+                    >
+                      <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
+                        {veteran ? (
+                          <RosterNameLink href={veteranUrl} tapTarget44>
+                            {label}
+                          </RosterNameLink>
+                        ) : (
+                          <Typography variant="body2">Roster entry</Typography>
+                        )}
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
+                        >
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                            Veteran
+                          </Typography>
+                          <RosterStatusIcons person={veteran} type="Veteran" size={14} />
+                        </Stack>
+                      </Box>
+                      <Box sx={{ flexShrink: 0, maxWidth: '48%', minWidth: 0 }}>
+                        <ReadinessChipsCollapsed pair={pair} />
+                      </Box>
+                    </Stack>
+                  </Box>
+                </Stack>
+
+                {guardian ? (
+                  <Box sx={{ borderTop: '1px dashed #e2e8f0', mt: 1.25, pt: 1.25 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                      <Tooltip title="Guardian">
+                        <span style={{ display: 'flex', flexShrink: 0 }}>
+                          <UserIcon size={16} weight="regular" color="#ff9999" />
+                        </span>
+                      </Tooltip>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <RosterNameLink
+                          href={guardianUrl}
+                          tapTarget44
+                          aria-label={`${guardian.name_first} ${guardian.name_last}`.trim()}
+                        >
+                          {`${guardian.name_first} ${guardian.name_last}`.trim()}
+                        </RosterNameLink>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.25 }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                            Guardian
+                          </Typography>
+                          <RosterStatusIcons person={guardian} type="Guardian" size={14} />
+                        </Stack>
+                      </Box>
+                    </Stack>
+                  </Box>
+                ) : unpaired ? (
+                  <Box sx={{ borderTop: '1px dashed #e2e8f0', mt: 1.25, pt: 1.25 }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
+                    >
+                      <Typography variant="body2" sx={{ color: '#d32f2f', fontWeight: 600 }}>
+                        No guardian assigned
+                      </Typography>
+                      {!readOnly && onAddGuardian && veteran ? (
+                        <Button
+                          startIcon={<PlusIcon size={16} />}
+                          variant="outlined"
+                          size="small"
+                          onClick={() => onAddGuardian(veteran)}
+                          sx={{ ...TOUCH_TARGET_SX, '--Button-minHeight': '44px', flexShrink: 0 }}
+                        >
+                          Add Guardian
+                        </Button>
+                      ) : null}
+                    </Stack>
+                  </Box>
                 ) : null}
-                {!readOnly && veteran && !guardian ? (
-                  <Button
-                    startIcon={<PlusIcon size={16} />}
-                    variant="outlined"
-                    fullWidth
-                    onClick={() => onAddGuardian(veteran)}
-                    sx={TOUCH_TARGET_SX}
-                  >
-                    Add Guardian
-                  </Button>
-                ) : null}
+
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    mt: 1.5,
+                    minWidth: 0,
+                    gap: 1,
+                  }}
+                >
+                  <MobileBusPill pair={pair} veteran={veteran} guardian={guardian} />
+                  {!readOnly && veteran && showEdit ? (
+                    <Button
+                      variant="outlined"
+                      aria-label={`Edit ${label}`}
+                      onClick={(event) => onEditPair(pair, event.currentTarget)}
+                      sx={{
+                        ...TOUCH_TARGET_SX,
+                        '--Button-minHeight': '44px',
+                        minHeight: 44,
+                        minWidth: 72,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
+                </Stack>
               </Stack>
             </Card>
           </Box>

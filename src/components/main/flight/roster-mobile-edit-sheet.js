@@ -72,22 +72,16 @@ const SHEET_FIELD_SX = {
 
 const SHEET_PAPER_SX = {
   width: '100%',
-  height: '100dvh',
-  maxHeight: '100dvh',
   margin: 0,
-  top: 'auto',
-  bottom: 0,
-  left: 0,
-  right: 0,
-  borderRadius: 0,
-  bgcolor: 'transparent',
-  boxShadow: 'none',
+  maxHeight: '85vh',
+  borderTopLeftRadius: '16px',
+  borderTopRightRadius: '16px',
   overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
-  justifyContent: 'flex-end',
   outline: 'none',
   position: 'relative',
+  bgcolor: 'background.paper',
 };
 
 const VIEW_LABELS = ACTIVITY_PRESET_LABELS;
@@ -115,8 +109,14 @@ function buildFormState(pair, preset, guardiansFocus) {
   }
   const veteranCaller = veteran ? getAssignedTo(veteran) : '';
   const guardianCaller = guardian ? getAssignedTo(guardian) : '';
-  const showsVeteran = sections.some((section) => section.role === 'Veteran');
-  const titlePerson = showsVeteran ? veteran : guardian;
+  const veteranName = personName(veteran);
+  const guardianName = personName(guardian);
+  const pairSubtitle = guardian
+    ? `${veteranName} & ${guardianName}`
+    : veteranName
+      ? `${veteranName} · Unpaired`
+      : 'Unpaired';
+  const sheetTitle = `Edit pair · ${VIEW_LABELS[preset] ?? 'Ops'}`;
   return {
     sections,
     values,
@@ -126,7 +126,8 @@ function buildFormState(pair, preset, guardiansFocus) {
     guardianAssignedTo: guardianCaller,
     pendingCallerSync: false,
     hasGuardian: Boolean(guardian),
-    titleName: personName(titlePerson) || 'Roster entry',
+    sheetTitle,
+    pairSubtitle,
     preset,
   };
 }
@@ -287,6 +288,22 @@ export function RosterMobileEditSheet({
       }
     });
   }, []);
+
+  const handleUseVeteranBus = () => {
+    setForm((current) => {
+      if (!current) {
+        return current;
+      }
+      const veteranBus = current.values['Veteran.bus'];
+      if (veteranBus === undefined) {
+        return current;
+      }
+      return {
+        ...current,
+        values: { ...current.values, 'Guardian.bus': veteranBus },
+      };
+    });
+  };
 
   const handleVeteranBusChange = (event) => {
     const nextBus = event.target.value;
@@ -527,33 +544,19 @@ export function RosterMobileEditSheet({
         {form ? (
           <>
             <Box
-              aria-hidden="true"
+              role="presentation"
               onClick={handleBackdropClose}
               sx={{
-                position: 'absolute',
+                position: 'fixed',
                 inset: 0,
                 bgcolor: 'rgba(0, 0, 0, 0.5)',
               }}
             />
-            <Box
-              sx={{
-                position: 'relative',
-                top: 'auto',
-                bottom: 0,
-                width: '100%',
-                maxHeight: 'min(92vh, 720px)',
-                borderTopLeftRadius: 16,
-                borderTopRightRadius: 16,
-                bgcolor: 'background.paper',
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-                flexShrink: 0,
-              }}
-            >
               <Box
                 aria-hidden="true"
                 sx={{
+                  position: 'relative',
+                  zIndex: 1,
                   width: 40,
                   height: 4,
                   borderRadius: 2,
@@ -566,14 +569,14 @@ export function RosterMobileEditSheet({
               <Stack
                 direction="row"
                 spacing={1}
-                sx={{ alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
+                sx={{ position: 'relative', zIndex: 1, alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
-                    Edit {form.titleName}
+                    {form.sheetTitle}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {`${VIEW_LABELS[form.preset] ?? 'Ops'} view`}
+                    {form.pairSubtitle}
                   </Typography>
                 </Box>
                 <IconButton aria-label="Close" onClick={requestClose} disabled={saving} sx={CLOSE_ICON_SX}>
@@ -581,7 +584,7 @@ export function RosterMobileEditSheet({
                 </IconButton>
               </Stack>
 
-              <Box sx={{ flex: 1, overflow: 'auto', px: 2, pb: 2 }}>
+              <Box sx={{ position: 'relative', zIndex: 1, flex: 1, overflow: 'auto', px: 2, pb: 2, minHeight: 0 }}>
                 <Stack spacing={2}>
                   {busMismatch ? (
                     <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
@@ -592,6 +595,21 @@ export function RosterMobileEditSheet({
                         <Typography component="span" variant="body2">
                           {`Veteran is on ${formatBusDisplay(vBus)}. Guardian is on ${formatBusDisplay(gBus)}.`}
                         </Typography>
+                        <Button
+                          color="inherit"
+                          variant="outlined"
+                          onClick={handleUseVeteranBus}
+                          disabled={saving}
+                          sx={{
+                            ...ALERT_ACTION_SX,
+                            alignSelf: 'flex-start',
+                            whiteSpace: 'nowrap',
+                            borderColor: 'currentColor',
+                            '&:hover': { borderColor: 'currentColor', bgcolor: 'action.hover' },
+                          }}
+                        >
+                          Use veteran&apos;s bus
+                        </Button>
                       </Stack>
                     </Alert>
                   ) : null}
@@ -660,6 +678,7 @@ export function RosterMobileEditSheet({
                 spacing={1}
                 sx={{
                   position: 'sticky',
+                  zIndex: 1,
                   bottom: 0,
                   px: 2,
                   pt: 1,
@@ -689,7 +708,6 @@ export function RosterMobileEditSheet({
                   </Button>
                 </Stack>
               </Stack>
-            </Box>
           </>
         ) : null}
       </Drawer>

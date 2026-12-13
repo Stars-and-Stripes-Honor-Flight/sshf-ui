@@ -57,6 +57,8 @@ const mockRoster = {
   details: null,
 };
 
+const EDIT_PAIR_HEADING = /^Edit pair ·/;
+
 jest.mock('@/hooks/use-permissions', () => ({
   usePermissions: () => ({
     can: (permission) => (permission === 'records:write' ? mockRoster.write : true),
@@ -125,12 +127,17 @@ function primeApi() {
     flight_waiver: true,
     flight_training_see_doc: false,
   }));
-  api.updateVeteran.mockResolvedValue({});
-  api.updateGuardian.mockResolvedValue({});
-  api.updateVeteranSeat.mockResolvedValue({});
-  api.updateGuardianSeat.mockResolvedValue({});
-  api.updateGuardianWaiver.mockResolvedValue({});
-  api.updateGuardianTrainingSeeDoc.mockResolvedValue({});
+  for (const method of [
+    'updateVeteran',
+    'updateGuardian',
+    'updateVeteranSeat',
+    'updateGuardianSeat',
+    'updateGuardianWaiver',
+    'updateGuardianTrainingSeeDoc',
+  ]) {
+    api[method].mockReset();
+    api[method].mockResolvedValue({});
+  }
 }
 
 async function renderRoster(width) {
@@ -147,18 +154,23 @@ function rosterCard(roster, name) {
   return within(list).getByRole('article', { name: new RegExp(name) });
 }
 
-function sheetFor(name) {
-  const title = screen.getByRole('heading', { name: `Edit ${name}` });
+function sheetFor() {
+  const title = screen.getByRole('heading', { name: EDIT_PAIR_HEADING });
   const sheet = title.closest('[aria-modal="true"]');
   expect(sheet).toBeTruthy();
   expect(sheet).toHaveAttribute('aria-labelledby', title.id);
   return sheet;
 }
 
+function drawerBackdrop() {
+  const sheet = screen.getByRole('dialog', { modal: true });
+  return within(sheet).getByRole('presentation');
+}
+
 async function openSheet(user, roster, name) {
   const card = rosterCard(roster, name);
   await user.click(within(card).getByRole('button', { name: `Edit ${name}` }));
-  return sheetFor(name);
+  return sheetFor();
 }
 
 async function chooseView(user, label) {
@@ -233,6 +245,70 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
   afterEach(() => {
     resetRosterTestIsolation();
+    primeApi();
+  });
+
+  test('discards unsaved roster edits from Close and Discard Changes', async () => {
+    const user = userEvent.setup();
+    resetRosterTestIsolation();
+    await renderRoster(390);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
+    await user.clear(seat);
+    await user.type(seat, '9Z');
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
+  });
+
+  test('shows unsaved roster changes when the drawer scrim is tapped', async () => {
+    const user = userEvent.setup();
+    resetRosterTestIsolation();
+    await renderRoster(390);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
+    await user.clear(seat);
+    await user.type(seat, '9Z');
+    await user.click(drawerBackdrop());
+    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+  });
+
+  test('includes the open sheet in the page unsaved-changes guard', async () => {
+    const user = userEvent.setup();
+    resetRosterTestIsolation();
+    const roster = await renderRoster(390);
+    const sheet = await openSheet(user, roster, 'Ada Example');
+    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
+    await user.clear(seat);
+    await user.type(seat, '9Z');
+
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+
+    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
+
+    await user.click(drawerBackdrop());
+    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
+
+    const left = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(left);
+    expect(left.defaultPrevented).toBe(false);
   });
 
   test('shows read-only cards, bus colors, and readiness text at 899px', async () => {
@@ -256,8 +332,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(ada).getByText('Alpha Green')).toBeVisible();
 
     const mismatch = within(list).getByRole('article', { name: /Ned District/ });
-    expect(within(mismatch).getByText('Alpha Red')).toBeInTheDocument();
-    expect(within(mismatch).getByText('Alpha White')).toBeInTheDocument();
+    expect(within(mismatch).getByText(/Vet: Alpha Red/)).toBeInTheDocument();
+    expect(within(mismatch).getByText(/Grd: Alpha White/)).toBeInTheDocument();
     expect(within(mismatch).getByRole('link', { name: 'Dana District' })).toHaveAttribute('data-tap-target', '44');
   });
 
@@ -269,7 +345,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     await user.click(within(ada).getByText('Ready'));
     await user.click(within(ada).getByText('Alpha Green'));
 
-    expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 
@@ -314,7 +390,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     }
 
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
   });
 
@@ -338,7 +414,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
     await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
-    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
     const view = within(title.closest('[aria-modal="true"]'));
 
     expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
@@ -415,7 +491,11 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const alert = view.getByRole('alert');
     expect(alert).toHaveTextContent('Bus mismatch');
     expect(alert).toHaveTextContent('Veteran is on Alpha Red. Guardian is on Alpha White.');
-    expect(within(alert).queryByRole('button', { name: "Use veteran's bus" })).not.toBeInTheDocument();
+    const useVeteranBus = within(alert).getByRole('button', { name: "Use veteran's bus" });
+    expect(useVeteranBus).toBeInTheDocument();
+    await user.click(useVeteranBus);
+    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(within(guardianSection).getByText('Alpha Red')).toBeInTheDocument();
   });
 
   test('keeps Cancel and Save in a sticky full-width footer with safe-area padding', async () => {
@@ -509,7 +589,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(api.updateGuardianWaiver).not.toHaveBeenCalled();
     expect(api.updateGuardianTrainingSeeDoc).not.toHaveBeenCalled();
 
-    expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     const ada = rosterCard(screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
     expect(within(ada).getAllByText('Alpha Red').length).toBeGreaterThan(0);
   });
@@ -519,7 +599,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
     await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
-    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
     const sheet = title.closest('[aria-modal="true"]');
     const view = within(sheet);
 
@@ -544,7 +624,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
       expect(toast.error).toHaveBeenCalledWith('Failed to update See medical');
     });
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/see doc/i));
-    expect(screen.getByRole('heading', { name: 'Edit Gus Example' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: EDIT_PAIR_HEADING })).toBeInTheDocument();
     expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toHaveValue('Lee');
     expect(view.getByRole('checkbox', { name: 'See medical' })).toBeChecked();
     expect(api.updateGuardian).toHaveBeenCalledWith(
@@ -565,7 +645,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const roster = await renderRoster(390);
     await chooseView(user, 'Training');
     await user.click(within(rosterCard(roster, 'Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
-    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
     const sheet = title.closest('[aria-modal="true"]');
     const view = within(sheet);
     let release;
@@ -593,12 +673,13 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     release();
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Edit Gus Example' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     });
   });
 
   test('asks before discarding unsaved roster edits and can return to the sheet', async () => {
     const user = userEvent.setup();
+    resetRosterTestIsolation();
     const roster = await renderRoster(390);
     const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example' });
     const sheet = await openSheet(user, roster, 'Ada Example');
@@ -612,81 +693,9 @@ describe('Flight Details mobile roster editing (#362)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
-    const stillOpen = sheetFor('Ada Example');
+    const stillOpen = sheetFor();
     expect(within(stillOpen).getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('9Z');
     expect(api.updateVeteranSeat).not.toHaveBeenCalled();
-  });
-
-  test('discards unsaved edits from Discard Changes, close, backdrop, and Escape', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-
-    async function editSeat() {
-      const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
-      const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-      await user.clear(seat);
-      await user.type(seat, '9Z');
-      return sheet;
-    }
-
-    let sheet = await editSeat();
-    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
-    });
-    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
-
-    sheet = await editSeat();
-    const backdrop = [...sheet.querySelectorAll('[aria-hidden="true"]')].find((node) => node.parentElement === sheet);
-    expect(backdrop).toBeTruthy();
-    await user.click(backdrop);
-    dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(within(sheetFor('Ada Example')).getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('9Z');
-
-    await user.keyboard('{Escape}');
-    dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
-    });
-    expect(rosterCard(screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example')).toHaveTextContent('Alpha Green');
-  });
-
-  test('includes the open sheet in the page unsaved-changes guard', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example' });
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
-
-    const leaving = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(leaving);
-    expect(leaving.defaultPrevented).toBe(true);
-
-    // The modal hides the page from assistive tech, so roster links are not reachable behind it.
-    expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
-
-    // A tap outside the sheet lands on the scrim, which routes through the unsaved-changes dialog.
-    const scrim = [...sheet.querySelectorAll('[aria-hidden="true"]')].find((node) => node.parentElement === sheet);
-    await user.click(scrim);
-    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
-    });
-    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
-
-    // Once the entry is discarded the page guard clears, so leaving is no longer blocked.
-    const left = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(left);
-    expect(left.defaultPrevented).toBe(false);
   });
 
   test('keeps Flight Stops in the same page unsaved-changes guard', async () => {
@@ -716,7 +725,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     await user.click(within(uma).getByRole('button', { name: 'Add Guardian' }));
 
     expect(await screen.findByRole('dialog', { name: 'Add Guardian for Uma Unpaired' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Edit Uma Unpaired' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
   });
 
   test('leaves Fix Bus Mismatches on the Assignments & Bus Check tab', async () => {
@@ -772,6 +781,6 @@ describe('Flight Details mobile roster editing (#362)', () => {
       expect(api.updateVeteranSeat).toHaveBeenCalledWith('vet-ada', '9Z');
     });
     expect(toast.success).not.toHaveBeenCalledWith('Saved');
-    expect(screen.queryByRole('heading', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
   });
 });

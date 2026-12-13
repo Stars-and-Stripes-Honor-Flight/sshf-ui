@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -210,11 +212,89 @@ function OverflowBadge({ hiddenLabels }) {
 /**
  * Desktop Readiness cell: show all chips when they fit; collapse trailing into +N.
  */
+const chipWidthCache = new Map();
+
+/** @internal test helper */
+export function resetReadinessChipMeasureCache() {
+  chipWidthCache.clear();
+}
+
+function measureChipLabelWidth(label) {
+  if (chipWidthCache.has(label)) {
+    return chipWidthCache.get(label);
+  }
+  if (typeof document === 'undefined') {
+    return 96;
+  }
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  flushSync(() => {
+    root.render(<ReadinessChip label={label} />);
+  });
+  const width = host.firstElementChild?.getBoundingClientRect().width ?? 0;
+  root.unmount();
+  host.remove();
+  chipWidthCache.set(label, width);
+  return width;
+}
+
+function measureOverflowBadgeWidth(hiddenCount = 9) {
+  const key = `+${hiddenCount}`;
+  if (chipWidthCache.has(key)) {
+    return chipWidthCache.get(key);
+  }
+  if (typeof document === 'undefined') {
+    return 40;
+  }
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  flushSync(() => {
+    root.render(<OverflowBadge hiddenLabels={Array.from({ length: hiddenCount }, () => 'x')} />);
+  });
+  const width = host.firstElementChild?.getBoundingClientRect().width ?? 40;
+  root.unmount();
+  host.remove();
+  chipWidthCache.set(key, width);
+  return width;
+}
+
+/**
+ * @param {number[]} chipWidths
+ * @param {number} badgeWidth
+ * @param {number} available
+ */
+export function computeReadinessVisibleChipCount(chipWidths, badgeWidth, available) {
+  if (available <= 0 || chipWidths.length === 0) {
+    return chipWidths.length;
+  }
+  const gap = 6;
+  const badgeReserve = badgeWidth + gap;
+  let used = 0;
+  let count = 0;
+  for (let i = 0; i < chipWidths.length; i += 1) {
+    const chipWidth = chipWidths[i] ?? 0;
+    const next = chipWidth + (count > 0 ? gap : 0);
+    const remaining = chipWidths.length - (i + 1);
+    const reserveBadge = remaining > 0 ? badgeReserve : 0;
+    if (used + next + reserveBadge <= available || count === 0) {
+      used += next;
+      count += 1;
+    } else {
+      break;
+    }
+  }
+  return Math.max(1, Math.min(count, chipWidths.length));
+}
+
 export function ReadinessChipsCell({ pair }) {
-  const labels = getRosterReadinessLabels(pair);
+  const labelsKey = getRosterReadinessLabels(pair).join('|');
+  const labels = React.useMemo(() => getRosterReadinessLabels(pair), [labelsKey]);
   const containerRef = React.useRef(null);
-  const chipRefs = React.useRef([]);
-  const [visibleCount, setVisibleCount] = React.useState(labels.length);
+  const [visibleCount, setVisibleCount] = React.useState(() => labels.length);
 
   const recompute = React.useCallback(() => {
     const container = containerRef.current;
@@ -225,28 +305,15 @@ export function ReadinessChipsCell({ pair }) {
     if (available <= 0) {
       return;
     }
-    const chipWidths = labels.map((_label, index) => chipRefs.current[index]?.offsetWidth ?? 0);
-    const gap = 6;
-    const badgeReserve = 40 + gap;
-    let used = 0;
-    let count = 0;
-    for (let i = 0; i < chipWidths.length; i += 1) {
-      const next = chipWidths[i] + (count > 0 ? gap : 0);
-      const remaining = chipWidths.length - (i + 1);
-      const reserveBadge = remaining > 0 ? badgeReserve : 0;
-      if (used + next + reserveBadge <= available || count === 0) {
-        used += next;
-        count += 1;
-      } else {
-        break;
-      }
-    }
-    setVisibleCount(Math.max(1, Math.min(count, labels.length)));
-  }, [labels]);
+    const chipWidths = labels.map((label) => measureChipLabelWidth(label));
+    const badgeWidth = measureOverflowBadgeWidth(9);
+    const next = computeReadinessVisibleChipCount(chipWidths, badgeWidth, available);
+    setVisibleCount((prev) => (prev === next ? prev : next));
+  }, [labelsKey, labels.length]);
 
   React.useLayoutEffect(() => {
-    setVisibleCount(labels.length);
-  }, [labels.join('|')]);
+    setVisibleCount((prev) => (prev === labels.length ? prev : labels.length));
+  }, [labelsKey, labels.length]);
 
   React.useLayoutEffect(() => {
     recompute();
@@ -257,7 +324,7 @@ export function ReadinessChipsCell({ pair }) {
     const observer = new ResizeObserver(() => recompute());
     observer.observe(container);
     return () => observer.disconnect();
-  }, [labels.join('|'), recompute]);
+  }, [labelsKey, recompute]);
 
   const hidden = labels.slice(visibleCount);
   const ellipsisFirst = visibleCount === 1 && hidden.length > 0;
@@ -274,14 +341,11 @@ export function ReadinessChipsCell({ pair }) {
         width: '100%',
       }}
     >
-      {labels.map((label, index) => (
+      {labels.slice(0, visibleCount).map((label, index) => (
         <Box
           key={label}
-          ref={(element) => {
-            chipRefs.current[index] = element;
-          }}
           sx={{
-            display: index < visibleCount ? 'inline-flex' : 'none',
+            display: 'inline-flex',
             minWidth: index === 0 && ellipsisFirst ? 0 : undefined,
             maxWidth: index === 0 && ellipsisFirst ? '100%' : undefined,
             flex: index === 0 && ellipsisFirst ? '1 1 auto' : 'none',

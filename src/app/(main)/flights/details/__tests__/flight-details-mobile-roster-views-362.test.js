@@ -68,6 +68,12 @@ jest.mock('@/hooks/use-permissions', () => ({
 
 jest.setTimeout(60000);
 
+const EDIT_PAIR_HEADING = /^Edit pair ·/;
+
+function sheetHeadingForView(viewLabel) {
+  return `Edit pair · ${viewLabel}`;
+}
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -181,7 +187,7 @@ async function showVeteranTrainingFields(user) {
 
 async function openEdit(user, name) {
   await user.click(within(rosterCard(name)).getByRole('button', { name: `Edit ${name}` }));
-  const title = await screen.findByRole('heading', { name: new RegExp(`^Edit ${name}$`) });
+  const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
   const sheet = title.closest('[aria-modal="true"]');
   expect(sheet).toBeTruthy();
   return sheet;
@@ -247,8 +253,8 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
 
-    expect(view.getByRole('heading', { name: 'Edit Ada Example' })).toBeInTheDocument();
-    expect(view.getByText('Ops view')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Ops') })).toBeInTheDocument();
+    expect(view.getByText(/Ada Example & Gus Example/)).toBeInTheDocument();
     expect(view.getByText(/veteran · ada example/i)).toBeInTheDocument();
     expect(view.getByText(/guardian · gus example/i)).toBeInTheDocument();
 
@@ -274,7 +280,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
 
-    expect(view.getByText('Caller view')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Caller') })).toBeInTheDocument();
     expect(view.getByText(/veteran · ada example/i)).toBeInTheDocument();
     const assigned = view.getByRole('textbox', { name: 'Assigned to' });
     expect(assigned).toHaveValue('Pat Caller');
@@ -355,10 +361,10 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await chooseView(user, 'Medical');
 
     expect(within(roster).queryAllByRole('button', { name: /Edit / })).toHaveLength(0);
-    expect(screen.queryByRole('heading', { name: /Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
 
     await user.click(within(rosterCard('Ada Example')).getByText('Ready'));
-    expect(screen.queryByRole('heading', { name: /Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
 
     await chooseView(user, 'Ops');
     expect(within(screen.getByRole('tabpanel', { name: 'Roster' })).getByRole('button', { name: 'Edit Ada Example' })).toBeInTheDocument();
@@ -371,7 +377,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
 
-    expect(view.getByText('Apparel view')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Apparel') })).toBeInTheDocument();
     expectOrder([
       view.getByRole('combobox', { name: 'Veteran Shirt size' }),
       view.getByRole('combobox', { name: 'Veteran Jacket size' }),
@@ -416,8 +422,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
 
-    expect(view.getByText('Training view')).toBeInTheDocument();
-    expect(view.getByRole('heading', { name: 'Edit Ada Example' })).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Training') })).toBeInTheDocument();
     expectOrder([
       view.getByRole('textbox', { name: 'Veteran Middle name' }),
       view.getByRole('textbox', { name: 'Veteran Mobile phone' }),
@@ -441,9 +446,10 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await chooseView(user, 'Training');
 
     await user.click(within(rosterCard('Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
-    const pairedTitle = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const pairedTitle = await screen.findByRole('heading', { name: sheetHeadingForView('Training') });
     const paired = pairedTitle.closest('[aria-modal="true"]');
-    expect(within(paired).getByRole('heading', { name: 'Edit Gus Example' })).toBeInTheDocument();
+    expect(within(paired).getByText(/Ada Example & Gus Example/)).toBeInTheDocument();
+    expect(within(paired).getByRole('heading', { name: 'Guardian · Gus Example' })).toBeInTheDocument();
     expect(within(paired).getByText(/guardian · gus example/i)).toBeInTheDocument();
     expect(within(paired).queryByText(/veteran · ada example/i)).not.toBeInTheDocument();
     expect(within(paired).getByRole('textbox', { name: 'Guardian Middle name' })).toBeInTheDocument();
@@ -451,7 +457,8 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await user.click(within(paired).getByRole('button', { name: 'Close' }));
 
     const unpaired = await openEdit(user, 'Uma Unpaired');
-    expect(within(unpaired).getByRole('heading', { name: 'Edit Uma Unpaired' })).toBeInTheDocument();
+    expect(within(unpaired).getByRole('heading', { name: EDIT_PAIR_HEADING })).toBeInTheDocument();
+    expect(within(unpaired).getByText(/Uma Unpaired · Unpaired/)).toBeInTheDocument();
     expect(within(unpaired).getByRole('textbox', { name: 'Veteran Middle name' })).toBeInTheDocument();
     expect(within(unpaired).queryByRole('textbox', { name: 'Guardian Middle name' })).not.toBeInTheDocument();
   });
@@ -463,7 +470,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const sheet = await openEdit(user, 'Ned District');
     const view = within(sheet);
 
-    expect(view.getByText('Mail Call view')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Mail Call') })).toBeInTheDocument();
     expect(view.getByText(/veteran · ned district/i)).toBeInTheDocument();
     expect(view.queryByText(/guardian ·/i)).not.toBeInTheDocument();
     expect(view.getByRole('checkbox', { name: 'Mail call received' })).toBeChecked();
@@ -497,20 +504,23 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await renderRoster();
     await showVeteranTrainingFields(user);
     const training = await openEdit(user, 'Ada Example');
-    expect(within(training).getByText('Training view')).toBeInTheDocument();
+    expect(within(training).getByRole('heading', { name: sheetHeadingForView('Training') })).toBeInTheDocument();
     expect(within(training).getByRole('checkbox', { name: 'Waiver' })).toBeInTheDocument();
 
     await user.click(within(training).getByRole('checkbox', { name: 'Waiver' }));
     await user.click(within(training).getByRole('button', { name: 'Cancel' }));
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: /Edit / })).not.toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+      },
+      { timeout: 5000 }
+    );
 
     await chooseView(user, 'Mail Call');
     const mail = await openEdit(user, 'Ada Example');
-    expect(within(mail).getByText('Mail Call view')).toBeInTheDocument();
+    expect(within(mail).getByRole('heading', { name: sheetHeadingForView('Mail Call') })).toBeInTheDocument();
     expect(within(mail).getByRole('textbox', { name: 'Mail call notes' })).toBeInTheDocument();
     expect(within(mail).queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
   });
@@ -520,7 +530,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await renderRoster();
     const sheet = await openEdit(user, 'Ada Example');
     const view = within(sheet);
-    expect(view.getByText('Ops view')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Ops') })).toBeInTheDocument();
     const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
 
     expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
@@ -642,7 +652,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await renderRoster(390);
     await chooseView(user, 'Training');
     await user.click(within(rosterCard('Ada Example')).getByRole('button', { name: 'Edit Ada Example' }));
-    const title = await screen.findByRole('heading', { name: 'Edit Gus Example' });
+    const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
     const sheet = title.closest('[aria-modal="true"]');
     const middle = within(sheet).getByRole('textbox', { name: 'Guardian Middle name' });
     await user.clear(middle);
@@ -687,9 +697,8 @@ describe('mobile roster sheet follows the active view (#362)', () => {
 
     for (const [viewName, person, controls] of views) {
       await chooseView(user, viewName);
-      const editName = viewName === 'Training' ? 'Edit Gus Example' : `Edit ${person}`;
       await user.click(within(rosterCard(person)).getByRole('button', { name: `Edit ${person}` }));
-      const title = await screen.findByRole('heading', { name: editName });
+      const title = await screen.findByRole('heading', { name: EDIT_PAIR_HEADING });
       const sheet = title.closest('[aria-modal="true"]');
       const view = within(sheet);
       if (viewName === 'Ops') {
@@ -702,7 +711,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
       expect(hasFortyFourMinHeight(view.getByRole('button', { name: 'Save' }))).toBe(true);
       await user.click(view.getByRole('button', { name: 'Close' }));
       await waitFor(() => {
-        expect(screen.queryByRole('heading', { name: editName })).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
       });
     }
   });

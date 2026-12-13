@@ -158,7 +158,10 @@ describe('column-configs', () => {
     test('does not relabel non-training presets when guardians focus is passed', () => {
       const opsReadiness = getColumnConfig(ACTIVITY_PRESETS.OPS, false);
       expect(opsReadiness.some((column) => column.id === 'readiness')).toBe(true);
-      expect(getColumnConfig(ACTIVITY_PRESETS.OPS, true).find((column) => column.id === 'readiness')?.minWidth).toBe(168);
+      expect(
+        getColumnConfig(ACTIVITY_PRESETS.OPS, true, { compactRoster: true }).find((column) => column.id === 'readiness')
+          ?.minWidth
+      ).toBe(168);
       expect(getColumnConfig('invalid', false)).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
     });
 

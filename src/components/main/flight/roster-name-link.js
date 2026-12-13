@@ -45,7 +45,6 @@ export function RosterNameLink({ href, children, tapTarget44 = false, 'aria-labe
     <MuiLink
       component={Link}
       href={href}
-      title={fullName}
       aria-label={ariaLabel ?? fullName}
       {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
       ref={textRef}

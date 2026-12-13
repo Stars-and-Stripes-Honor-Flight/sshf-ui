@@ -7,6 +7,9 @@ import { cleanup } from '@testing-library/react';
 /** Clear DOM, browser storage, and mock call history between roster screen tests. */
 export function resetRosterTestIsolation() {
   cleanup();
+  document.querySelectorAll('.MuiModal-root, .MuiDrawer-root').forEach((node) => {
+    node.remove();
+  });
   try {
     localStorage.clear();
   } catch {
