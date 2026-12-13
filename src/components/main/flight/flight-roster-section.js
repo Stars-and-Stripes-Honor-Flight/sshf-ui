@@ -201,7 +201,14 @@ export function FlightRosterSection({
   };
 
   return (
-    <Card>
+    <Card
+      data-roster-section-card="true"
+      sx={{
+        // MUI Card defaults to overflow:hidden, which makes position:sticky on the
+        // toolbar stick to the Card instead of the viewport and cover the grid header.
+        overflow: { xs: 'hidden', md: 'visible' },
+      }}
+    >
       <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
         <Stack spacing={0}>
           <Box

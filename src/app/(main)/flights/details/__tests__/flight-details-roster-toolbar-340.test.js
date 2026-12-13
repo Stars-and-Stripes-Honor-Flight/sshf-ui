@@ -117,6 +117,10 @@ function stickyChrome() {
   return document.querySelector('[data-roster-sticky-chrome="true"]');
 }
 
+function rosterSectionCard() {
+  return document.querySelector('[data-roster-section-card="true"]');
+}
+
 function viewControls(bar) {
   return {
     view: within(bar).getByRole('group', { name: 'View' }),
@@ -705,6 +709,21 @@ describe('Flight Details roster toolbar (#340)', () => {
     }
     const toggleCase = styleDeclarations(sampleToggle, 'text-transform').map((entry) => entry.value);
     expect(new Set(toggleCase).size).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps the roster Card overflow visible on desktop so the sticky toolbar sticks to the viewport', async () => {
+    await renderLoaded(1280);
+
+    const card = rosterSectionCard();
+    expect(card).not.toBeNull();
+    expect(stickyChrome()).not.toBeNull();
+    expect(card.contains(stickyChrome())).toBe(true);
+
+    const overflow = styleDeclarations(card, 'overflow');
+    expect(
+      overflow.some((entry) => /min-width:\s*900px/.test(entry.media) && entry.value === 'visible')
+    ).toBe(true);
+    expect(overflow.some((entry) => isBaseMedia(entry.media) && entry.value === 'hidden')).toBe(true);
   });
 
   test('shows All Buses in the Bus control while the accessible name stays Bus', async () => {
