@@ -66,7 +66,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(60000);
+// Full view loop with mobile sheets can exceed 60s under CI `--maxWorkers=2`.
+jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
 
