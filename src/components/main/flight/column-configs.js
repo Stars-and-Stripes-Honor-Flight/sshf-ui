@@ -29,7 +29,7 @@ export const COLUMN_CONFIGS = {
     { id: 'seat', label: 'Seat', width: 88, minWidth: 72 },
     { id: 'bus', label: 'Bus', width: 165, minWidth: 155, maxWidth: 165 },
     { id: 'group', label: 'Group', width: 96, minWidth: 92 },
-    { id: 'crew', label: 'Crew', width: 80, minWidth: 80 },
+    { id: 'crew', label: 'Crew', width: 108, minWidth: 100 },
     { id: 'med_lvl', label: 'Med Lvl', width: 68, minWidth: 68 },
     { id: 'status', label: 'Status', width: 200 },
   ],

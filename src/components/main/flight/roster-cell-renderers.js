@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 
@@ -23,6 +24,31 @@ import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-p
 import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 import { ReadinessChipsCell } from './roster-readiness';
+
+function RosterTruncatedText({ value, placeholder = '—' }) {
+  const text = value == null || String(value).trim() === '' ? placeholder : String(value);
+  if (text === placeholder) {
+    return <Typography variant="body2">{placeholder}</Typography>;
+  }
+
+  return (
+    <Tooltip title={text} placement="top" enterDelay={400}>
+      <Typography
+        variant="body2"
+        noWrap
+        sx={{
+          display: 'block',
+          minWidth: 0,
+          maxWidth: '100%',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {text}
+      </Typography>
+    </Tooltip>
+  );
+}
 
 /**
  * Render seat cell (editable for veteran and guardian)
@@ -159,7 +185,7 @@ export function renderMedExprncCell(person, personType) {
   }
 
   const medExprnc = normalizeMedExprnc(person.med_exprnc);
-  return <Typography variant="body2">{medExprnc || '—'}</Typography>;
+  return <RosterTruncatedText value={medExprnc} />;
 }
 
 /**
@@ -191,7 +217,7 @@ export function renderCrewCell(person, personType) {
   }
 
   const trimmed = position.trim();
-  return <Typography variant="body2">{trimmed || '—'}</Typography>;
+  return <RosterTruncatedText value={trimmed} />;
 }
 
 /**

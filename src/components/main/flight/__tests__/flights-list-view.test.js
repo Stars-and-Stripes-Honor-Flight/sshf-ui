@@ -81,13 +81,14 @@ describe('FlightsListView (#329)', () => {
     expect(screen.getByRole('button', { name: /All flights \(4\)/ })).toBeInTheDocument();
   });
 
-  test('defaults to active cards plus a past preview without listing every past flight', () => {
+  test('defaults to active cards only without a past teaser section', () => {
     renderWithTheme(<FlightsListView />);
     expect(screen.getByText(/Active & upcoming · 2 flights/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 2 of 2 flights/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Honor99/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Spring2099/ })).toBeInTheDocument();
-    expect(screen.getByText(/Past · most recent/i)).toBeInTheDocument();
-    expect(screen.getByText('Winter2010')).toBeInTheDocument();
+    expect(screen.queryByText(/Past · most recent/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Winter2010')).not.toBeInTheDocument();
   });
 
   test('filters by search, year, and status and offers clear filters when empty', async () => {
@@ -95,7 +96,7 @@ describe('FlightsListView (#329)', () => {
     renderWithTheme(<FlightsListView />);
 
     await user.type(screen.getByPlaceholderText('Search flights...'), 'Honor99');
-    expect(await screen.findByText(/Showing 1 of 4 flights/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 1 of 2 flights/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Honor99/ })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Spring2099/ })).not.toBeInTheDocument();
 
@@ -106,11 +107,14 @@ describe('FlightsListView (#329)', () => {
 
     await user.click(screen.getByRole('button', { name: /Status: All/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Completed' }));
-    expect(screen.getByText(/Showing 2 of 4 flights/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 2 of 2 flights/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Past flights \(2\)/ })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: /Year: All years/i }));
     await user.click(screen.getByRole('menuitem', { name: '2098' }));
-    expect(screen.getByText(/Showing 1 of 4 flights/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Showing 1 of 1 flight(?!s)/i)).toBeInTheDocument();
+    });
     expect(screen.getByText('Fall2098')).toBeInTheDocument();
   });
 
@@ -125,22 +129,25 @@ describe('FlightsListView (#329)', () => {
     expect(refreshFlights).toHaveBeenCalled();
   });
 
-  test('switches to the full past list when View all is clicked', async () => {
+  test('switches to the full past list from the Past tab', async () => {
     const user = userEvent.setup();
     renderWithTheme(<FlightsListView />);
 
-    await user.click(screen.getByRole('button', { name: 'View all 2' }));
+    await user.click(screen.getByRole('button', { name: /Past flights \(2\)/ }));
     expect(screen.getByText(/Past flights · 2 flights/i)).toBeInTheDocument();
     expect(screen.getByText('Winter2010')).toBeInTheDocument();
+    expect(screen.queryByText(/Active & upcoming/i)).not.toBeInTheDocument();
   });
 
-  test('renders a Phosphor airplane icon tile on active cards and muted tiles on past rows', () => {
+  test('renders a Phosphor airplane icon tile on active cards and muted tiles on past rows', async () => {
+    const user = userEvent.setup();
     renderWithTheme(<FlightsListView />);
     const activeCard = screen.getByRole('heading', { name: /Honor99/ }).closest('.MuiCard-root');
     expect(within(activeCard).getByRole('heading', { name: /Honor99/ })).toBeInTheDocument();
     const activeIcons = activeCard.querySelectorAll('svg');
     expect(activeIcons.length).toBeGreaterThan(0);
 
+    await user.click(screen.getByRole('button', { name: /All flights \(4\)/ }));
     const pastRow = screen.getByText('Fall2098').closest('[role="button"]');
     expect(pastRow).toBeInTheDocument();
     expect(pastRow.querySelector('svg')).toBeTruthy();

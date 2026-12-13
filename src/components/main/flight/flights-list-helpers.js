@@ -9,6 +9,19 @@ export const FLIGHT_LIST_SCOPES = {
 
 export const FLIGHT_LIST_DEFAULT_SCOPE = FLIGHT_LIST_SCOPES.ACTIVE;
 
+/** Status filter value aligned with each scope tab (kept in sync in the list view). */
+export const FLIGHT_SCOPE_STATUS = {
+  [FLIGHT_LIST_SCOPES.ACTIVE]: 'active',
+  [FLIGHT_LIST_SCOPES.PAST]: 'completed',
+  [FLIGHT_LIST_SCOPES.ALL]: 'all',
+};
+
+export const FLIGHT_STATUS_SCOPE = {
+  active: FLIGHT_LIST_SCOPES.ACTIVE,
+  completed: FLIGHT_LIST_SCOPES.PAST,
+  all: FLIGHT_LIST_SCOPES.ALL,
+};
+
 export const PAST_FLIGHTS_PREVIEW_LIMIT = 5;
 
 export function isPastFlight(flight) {
@@ -122,8 +135,8 @@ export function partitionFlightsForDisplay(
   return {
     showActiveSection: activeFlights.length > 0,
     activeFlights,
-    showPastPreview: pastFlights.length > 0,
+    showPastPreview: false,
     pastFlights: [],
-    pastPreview,
+    pastPreview: [],
   };
 }

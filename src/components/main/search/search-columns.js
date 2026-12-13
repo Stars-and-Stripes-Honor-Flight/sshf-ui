@@ -15,6 +15,7 @@ import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { getSearchResultName } from '@/lib/search-match';
 import { paths } from '@/paths';
+import { SearchPairingStatus } from '@/components/main/shared/pairing-status-visual';
 
 // Dark text on a tinted fill, same pairs as the waitlist future-status chips.
 // Each pair is above 4.5:1 between the label and the chip, in both themes.
@@ -92,13 +93,6 @@ export function SearchFlightChip({ flight }) {
   );
 
   return <Chip icon={icon} label={label} size="small" variant="outlined" sx={searchFlightChipSx} />;
-}
-
-export function searchPairingLabel(row) {
-  if (!row?.pairing || row.pairing === 'None') {
-    return 'Unpaired';
-  }
-  return `Paired with ${row.pairing}`;
 }
 
 export function formatSearchAppDate(value) {
@@ -213,12 +207,7 @@ function NameCell({ row }) {
             />
           ) : null}
         </Stack>
-        <Typography
-          variant="caption"
-          sx={{ color: 'text.secondary', overflowWrap: 'normal', wordBreak: 'normal', whiteSpace: 'normal' }}
-        >
-          {searchPairingLabel(row)}
-        </Typography>
+        <SearchPairingStatus row={row} />
       </Stack>
     </Stack>
   );

@@ -31,6 +31,8 @@ import {
 import {
   FLIGHT_LIST_DEFAULT_SCOPE,
   FLIGHT_LIST_SCOPES,
+  FLIGHT_SCOPE_STATUS,
+  FLIGHT_STATUS_SCOPE,
   collectFlightYears,
   countFlightsByScope,
   filterFlights,
@@ -99,15 +101,25 @@ export function FlightsListView() {
     document.title = `Flights | ${config.site.name}`;
 
     const urlSearch = searchParams.get('search') || '';
-    const urlStatus = searchParams.get('status') || 'all';
     const urlYear = searchParams.get('year') || 'all';
-    const urlScope = parseScope(searchParams.get('scope'));
+    const urlScopeParam = searchParams.get('scope');
+    const urlStatusParam = searchParams.get('status');
+    const urlScope = parseScope(urlScopeParam);
+    let initialScope = urlScope;
+    let initialStatus = FLIGHT_SCOPE_STATUS[urlScope];
+
+    if (!urlScopeParam && urlStatusParam && FLIGHT_STATUS_SCOPE[urlStatusParam]) {
+      initialScope = FLIGHT_STATUS_SCOPE[urlStatusParam];
+      initialStatus = urlStatusParam;
+    } else if (urlScopeParam && urlStatusParam && urlStatusParam !== FLIGHT_SCOPE_STATUS[urlScope]) {
+      initialStatus = FLIGHT_SCOPE_STATUS[urlScope];
+    }
 
     setSearchQuery(urlSearch);
     setDebouncedSearch(urlSearch);
-    setStatusFilter(urlStatus);
+    setStatusFilter(initialStatus);
     setYearFilter(urlYear);
-    setScope(urlScope);
+    setScope(initialScope);
     setIsInitialized(true);
 
     setFlights(getFlightsSorted());
@@ -206,6 +218,16 @@ export function FlightsListView() {
     [flights, debouncedSearch, statusFilter, yearFilter]
   );
 
+  const scopeFlightPool = React.useMemo(
+    () =>
+      filterFlights(flights, {
+        search: '',
+        status: FLIGHT_SCOPE_STATUS[scope] ?? 'all',
+        year: yearFilter,
+      }),
+    [flights, scope, yearFilter]
+  );
+
   const display = React.useMemo(
     () => partitionFlightsForDisplay(filteredFlights, { scope }),
     [filteredFlights, scope]
@@ -225,13 +247,23 @@ export function FlightsListView() {
 
   const handleClearFilters = () => {
     setSearchQuery('');
-    setStatusFilter('all');
     setYearFilter('all');
+    setScope(FLIGHT_LIST_SCOPES.ALL);
+    setStatusFilter(FLIGHT_SCOPE_STATUS[FLIGHT_LIST_SCOPES.ALL]);
   };
 
   const handleScopeChange = (_event, newScope) => {
     if (newScope) {
       setScope(newScope);
+      setStatusFilter(FLIGHT_SCOPE_STATUS[newScope] ?? 'all');
+    }
+  };
+
+  const handleStatusFilterChange = (value) => {
+    setStatusFilter(value);
+    const nextScope = FLIGHT_STATUS_SCOPE[value];
+    if (nextScope) {
+      setScope(nextScope);
     }
   };
 
@@ -248,7 +280,6 @@ export function FlightsListView() {
 
   const showEmptyLoaded = flights.length === 0;
   const showEmptyFiltered = !showEmptyLoaded && filteredFlights.length === 0;
-  const totalPastCount = scopeCounts.past;
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
@@ -320,7 +351,7 @@ export function FlightsListView() {
               <FlightsListInlineFilter
                 displayValue={statusDisplayValue}
                 label="Status"
-                onChange={setStatusFilter}
+                onChange={handleStatusFilterChange}
                 options={STATUS_OPTIONS}
                 value={statusFilter}
               />
@@ -357,7 +388,8 @@ export function FlightsListView() {
 
           {flights.length > 0 ? (
             <Typography variant="body2" color="text.secondary">
-              Showing {filteredFlights.length} of {flights.length} flight{flights.length !== 1 ? 's' : ''}
+              Showing {filteredFlights.length} of {scopeFlightPool.length} flight
+              {scopeFlightPool.length !== 1 ? 's' : ''}
             </Typography>
           ) : null}
         </Stack>
@@ -405,24 +437,6 @@ export function FlightsListView() {
             </Stack>
           ) : null}
 
-          {scope === FLIGHT_LIST_SCOPES.ACTIVE && display.showPastPreview ? (
-            <Stack spacing={1.5}>
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Typography variant="overline" color="text.secondary">
-                  Past · most recent
-                </Typography>
-                <Button color="inherit" onClick={() => setScope(FLIGHT_LIST_SCOPES.PAST)} sx={flightsTextButtonSx}>
-                  View all {totalPastCount}
-                </Button>
-              </Stack>
-              <Stack spacing={1}>
-                {display.pastPreview.map((flight) => (
-                  <FlightPastRow key={flight._id} flight={flight} />
-                ))}
-              </Stack>
-            </Stack>
-          ) : null}
-
           {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) && display.pastFlights.length > 0 ? (
             <Stack spacing={1.5}>
               <Typography variant="overline" color="text.secondary">
@@ -437,10 +451,7 @@ export function FlightsListView() {
             </Stack>
           ) : null}
 
-          {!display.showActiveSection &&
-          !display.showPastPreview &&
-          display.pastFlights.length === 0 &&
-          display.activeFlights.length === 0 ? (
+          {!display.showActiveSection && display.pastFlights.length === 0 && display.activeFlights.length === 0 ? (
             <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
           ) : null}
         </Stack>

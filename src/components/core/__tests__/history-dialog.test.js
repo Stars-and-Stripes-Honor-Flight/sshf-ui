@@ -24,6 +24,14 @@ const longHistory = Array.from({ length: 30 }, (_, index) => ({
 }));
 
 describe('HistoryDialog (#387)', () => {
+  test('insets the history table inside a bordered frame', () => {
+    renderWithTheme(<HistoryDialog open title="Veteran" onClose={() => {}} history={longHistory} />);
+
+    const frame = screen.getByTestId('history-dialog-table-frame');
+    expect(frame).toBeInTheDocument();
+    expect(frame.parentElement).toHaveStyle({ paddingLeft: '24px' });
+  });
+
   test('keeps a sticky Date/Details header inside the scroll area', () => {
     renderWithTheme(<HistoryDialog open title="Veteran" onClose={() => {}} history={longHistory} />);
 

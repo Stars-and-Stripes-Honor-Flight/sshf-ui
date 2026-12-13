@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { FlightsListView } from '../flights-list-view';
@@ -61,15 +62,17 @@ describe('Flights list at 390px (#344)', () => {
     localStorage.clear();
   });
 
-  test('shows completed past flights in the past preview row with a readable badge', () => {
+  test('shows completed past flights on the Past tab with a readable badge', async () => {
+    const user = userEvent.setup();
     renderList();
+    await user.click(screen.getByRole('button', { name: /Past flights \(1\)/ }));
     const row = screen.getByText('Autumn2099').closest('[role="button"]');
     expect(within(row).getByText('Completed')).toBeInTheDocument();
   });
 
   test('keeps the status filter control readable on a narrow screen', () => {
     renderList();
-    expect(screen.getByRole('button', { name: /Status: All/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Status: Active/i })).toBeInTheDocument();
   });
 
   test('clamps a long flight name to two lines so cards in the list stay the same height', () => {

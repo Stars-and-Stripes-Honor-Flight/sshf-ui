@@ -20,6 +20,7 @@ import {
   searchDetailHref,
   searchPersonName,
 } from '@/components/main/search/search-columns';
+import { SearchPairingStatus } from '@/components/main/shared/pairing-status-visual';
 
 function DetailField({ label, children }) {
   return (
@@ -62,8 +63,6 @@ export function SearchResultCard({ row }) {
   const highlighted = row.searchMatch === 'exact';
   const phone = row.phone || '—';
   const highlightPhone = row.searchMatch === 'exact' && row.searchType === 'phone';
-  const paired = row.pairing && row.pairing !== 'None';
-
   return (
     <Card
       component={RouterLink}
@@ -127,11 +126,11 @@ export function SearchResultCard({ row }) {
                 </Typography>
                 <SearchStatusChip status={row.status} />
               </Stack>
-              <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="body2" color="text.secondary">
                   {row.type || '—'}
-                  {paired ? ` · Paired with ${row.pairing}` : ' · Unpaired'}
                 </Typography>
+                <SearchPairingStatus row={row} />
                 {row.searchMatch === 'similar' ? (
                   <Chip
                     label="Similar"

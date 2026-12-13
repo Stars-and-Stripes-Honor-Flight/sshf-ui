@@ -145,12 +145,19 @@ export function HistoryDialog({ open, onClose, history, title, recordType = 'Vet
           Close
         </Button>
       </DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
+      <DialogContent
+        dividers
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 1.5, sm: 2 },
+          pb: { xs: 2, sm: 3 },
+        }}
+      >
         {!history || history.length === 0 ? (
           <Box
             sx={{
               py: 4,
-              px: 2,
+              px: { xs: 1, sm: 2 },
               textAlign: 'center',
               color: 'text.secondary',
             }}
@@ -159,7 +166,16 @@ export function HistoryDialog({ open, onClose, history, title, recordType = 'Vet
             <Typography>No history records available</Typography>
           </Box>
         ) : (
-          <TableContainer sx={{ maxHeight: fullScreen ? 'calc(100vh - 88px)' : 'min(70vh, 640px)' }}>
+          <Box
+            data-testid="history-dialog-table-frame"
+            sx={{
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 2,
+              overflow: 'hidden',
+            }}
+          >
+            <TableContainer sx={{ maxHeight: fullScreen ? 'calc(100vh - 120px)' : 'min(64vh, 600px)' }}>
             <Table
               stickyHeader
               size="small"
@@ -243,7 +259,8 @@ export function HistoryDialog({ open, onClose, history, title, recordType = 'Vet
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+            </TableContainer>
+          </Box>
         )}
       </DialogContent>
     </Dialog>

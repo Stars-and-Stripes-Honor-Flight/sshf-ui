@@ -6,8 +6,11 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
-import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 
+import {
+  PairingNotPairedIndicator,
+  PairingPartnerIndicator,
+} from '@/components/main/shared/pairing-status-visual';
 import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 import { SearchFlightChip } from '@/components/main/search/search-columns';
 import {
@@ -127,21 +130,27 @@ function ActivityPairingChangeVisual({ pairing, subjectType }) {
   const partnerType = subjectType === 'Veteran' ? 'Guardian' : 'Veteran';
   const isUnpair = pairing.action === 'unpaired';
 
-  return (
-    <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
-      {isUnpair ? (
+  if (isUnpair) {
+    return (
+      <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
         <LinkBreak size={18} color="var(--mui-palette-warning-main)" weight="regular" aria-hidden />
-      ) : (
-        <Users size={18} color="var(--mui-palette-success-main)" weight="fill" aria-hidden />
-      )}
-      <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
-        {isUnpair ? 'Unpaired from' : 'Paired to'}
-      </Typography>
-      <PersonRoleMark personType={partnerType} />
-      <Typography component="span" variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-        {pairing.partnerName}
-      </Typography>
-    </Stack>
+        <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+          Unpaired from
+        </Typography>
+        <PersonRoleMark personType={partnerType} />
+        <Typography component="span" variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+          {pairing.partnerName}
+        </Typography>
+      </Stack>
+    );
+  }
+
+  return (
+    <PairingPartnerIndicator
+      subjectType={subjectType}
+      partnerName={pairing.partnerName}
+      actionLabel="Paired to"
+    />
   );
 }
 
