@@ -301,7 +301,7 @@ export function FlightRosterSection({
       readOnly={!canWriteRecords || isCompleted}
       onRosterSheetDirtyChange={onRosterSheetDirtyChange}
       desktopScrollInStickyUnit={isDesktopRoster}
-      mainNavHeightPx={mainNavHeightPx}
+      mainNavHeightPx={appHeaderHeightPx}
     />
   );
 
