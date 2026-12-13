@@ -11,7 +11,6 @@ import {
   PairingNotPairedIndicator,
   PairingPartnerIndicator,
 } from '@/components/main/shared/pairing-status-visual';
-import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 import { SearchFlightChip } from '@/components/main/search/search-columns';
 import {
   activityChangeFallbackLabel,
@@ -126,8 +125,7 @@ function FreeformChange({ text }) {
   );
 }
 
-function ActivityPairingChangeVisual({ pairing, subjectType }) {
-  const partnerType = subjectType === 'Veteran' ? 'Guardian' : 'Veteran';
+function ActivityPairingChangeVisual({ pairing }) {
   const isUnpair = pairing.action === 'unpaired';
 
   if (isUnpair) {
@@ -137,8 +135,7 @@ function ActivityPairingChangeVisual({ pairing, subjectType }) {
         <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
           Unpaired from
         </Typography>
-        <PersonRoleMark personType={partnerType} />
-        <Typography component="span" variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+        <Typography component="span" variant="body2" sx={{ overflowWrap: 'anywhere' }}>
           {pairing.partnerName}
         </Typography>
       </Stack>
@@ -147,7 +144,6 @@ function ActivityPairingChangeVisual({ pairing, subjectType }) {
 
   return (
     <PairingPartnerIndicator
-      subjectType={subjectType}
       partnerName={pairing.partnerName}
       actionLabel="Paired to"
     />
@@ -157,7 +153,7 @@ function ActivityPairingChangeVisual({ pairing, subjectType }) {
 function ChangeBody({ change, viewType, subjectType }) {
   const pairing = parseActivityPairingChange(change);
   if (pairing) {
-    return <ActivityPairingChangeVisual pairing={pairing} subjectType={subjectType} />;
+    return <ActivityPairingChangeVisual pairing={pairing} />;
   }
 
   const parsed = parseActivityFieldChange(change);

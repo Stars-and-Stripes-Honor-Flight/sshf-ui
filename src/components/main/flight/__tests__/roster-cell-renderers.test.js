@@ -272,13 +272,15 @@ describe('crew column', () => {
     expect(screen.queryByText('lead1')).not.toBeInTheDocument();
   });
 
-  test('ellipsizes long crew positions for narrow columns', () => {
+  test('wraps crew positions at word boundaries without ellipsis', () => {
     renderCrewColumn(
       { type: 'Guardian', crew: { crew_position: 'Photographer', comms_username: 'shutter' } },
       'Guardian'
     );
 
-    expect(screen.getByText('Photographer')).toHaveClass('MuiTypography-noWrap');
+    const text = screen.getByText('Photographer');
+    expect(text).not.toHaveClass('MuiTypography-noWrap');
+    expect(text).toHaveStyle({ whiteSpace: 'normal', overflowWrap: 'normal', wordBreak: 'normal' });
   });
 
   test('shows an em dash for veterans, non-crew guardians, and blank positions', () => {

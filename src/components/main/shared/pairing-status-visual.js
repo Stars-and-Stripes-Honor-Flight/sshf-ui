@@ -6,8 +6,6 @@ import Typography from '@mui/material/Typography';
 import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
 import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 
-import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
-
 const DEFAULT_ICON_SIZE = 18;
 
 export function PairingNotPairedIndicator({
@@ -31,15 +29,12 @@ export function PairingNotPairedIndicator({
 }
 
 export function PairingPartnerIndicator({
-  subjectType,
   partnerName,
   actionLabel,
   iconSize = DEFAULT_ICON_SIZE,
   nameTypographyVariant = 'body2',
   actionTypographyVariant = 'body2',
 }) {
-  const partnerType = subjectType === 'Veteran' ? 'Guardian' : 'Veteran';
-
   return (
     <Stack
       direction="row"
@@ -53,11 +48,10 @@ export function PairingPartnerIndicator({
           {actionLabel}
         </Typography>
       ) : null}
-      <PersonRoleMark personType={partnerType} />
       <Typography
         component="span"
         variant={nameTypographyVariant}
-        sx={{ fontWeight: 600, overflowWrap: 'anywhere', minWidth: 0 }}
+        sx={{ overflowWrap: 'anywhere', minWidth: 0 }}
       >
         {partnerName}
       </Typography>
@@ -75,7 +69,6 @@ export function SearchPairingStatus({ row }) {
 
   return (
     <PairingPartnerIndicator
-      subjectType={row.type}
       partnerName={partnerName}
       iconSize={16}
       nameTypographyVariant="caption"

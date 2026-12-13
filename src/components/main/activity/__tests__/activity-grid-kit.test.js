@@ -65,7 +65,7 @@ describe('Activity grid kit (#384 Phase A)', () => {
     expect(screen.getByText('Record modified')).toBeInTheDocument();
   });
 
-  test('renders pairing activity with role icon and partner name', async () => {
+  test('renders pairing activity with users icon and partner name', async () => {
     api.getRecentActivity.mockResolvedValue([
       activity({
         type: 'Veteran',
@@ -78,7 +78,7 @@ describe('Activity grid kit (#384 Phase A)', () => {
     await screen.findByRole('link', { name: 'Jamie Testcase' });
     expect(screen.getByText('Paired to')).toBeInTheDocument();
     expect(screen.getByText('Timothy Quinn')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Veteran' })).toHaveLength(1);
     expect(screen.queryByText('paired to: Timothy Quinn')).not.toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('Activity grid kit (#384 Phase A)', () => {
     await screen.findByRole('link', { name: 'Riley Quinn' });
     expect(screen.getByText('Unpaired from')).toBeInTheDocument();
     expect(screen.getByText('Heather Newman')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Guardian' })).toHaveLength(1);
   });
 
   test('renders parsed from/to diff pills', async () => {

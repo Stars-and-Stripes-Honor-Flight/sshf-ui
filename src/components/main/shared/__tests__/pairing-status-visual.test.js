@@ -10,8 +10,11 @@ describe('SearchPairingStatus', () => {
     expect(screen.getByText('Not paired')).toBeInTheDocument();
   });
 
-  test('shows partner name when paired', () => {
+  test('shows partner name in regular weight when paired', () => {
     render(<SearchPairingStatus row={{ type: 'Veteran', pairing: 'Jamie Brooks' }} />);
-    expect(screen.getByText('Jamie Brooks')).toBeInTheDocument();
+    const partner = screen.getByText('Jamie Brooks');
+    expect(partner).toBeInTheDocument();
+    expect(partner).not.toHaveStyle({ fontWeight: '600' });
+    expect(screen.queryByRole('img', { name: 'Guardian' })).not.toBeInTheDocument();
   });
 });
