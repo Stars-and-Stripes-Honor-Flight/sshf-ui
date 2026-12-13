@@ -4,63 +4,75 @@ import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
+import Card from '@mui/material/Card';
+import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { config } from '@/config';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
 import { getFlightsSorted, refreshFlights } from '@/lib/flights';
 import { FlightCard } from '@/components/main/flight/flight-card';
+import { FlightPastRow } from '@/components/main/flight/flight-past-row';
+import { FlightsListInlineFilter } from '@/components/main/flight/flights-list-inline-filter';
+import {
+  FLIGHT_LIST_DEFAULT_SCOPE,
+  FLIGHT_LIST_SCOPES,
+  collectFlightYears,
+  countFlightsByScope,
+  filterFlights,
+  partitionFlightsForDisplay,
+} from '@/components/main/flight/flights-list-helpers';
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'completed', label: 'Completed' },
+];
+
+function parseScope(value) {
+  if (value === FLIGHT_LIST_SCOPES.PAST || value === FLIGHT_LIST_SCOPES.ALL) {
+    return value;
+  }
+  return FLIGHT_LIST_DEFAULT_SCOPE;
+}
 
 export function FlightsListView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [flights, setFlights] = React.useState([]);
-  const [filteredFlights, setFilteredFlights] = React.useState([]);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
+  const [yearFilter, setYearFilter] = React.useState('all');
+  const [scope, setScope] = React.useState(FLIGHT_LIST_DEFAULT_SCOPE);
   const [isInitialized, setIsInitialized] = React.useState(false);
   const searchInputRef = React.useRef(null);
 
-  const applyFilters = React.useCallback((flightsData, search, status) => {
-    let filtered = [...flightsData];
-    
-    if (search) {
-      filtered = filtered.filter(flight => 
-        flight.name.toLowerCase().includes(search.toLowerCase())
-      );
-    }
-    
-    if (status !== 'all') {
-      const isCompleted = status === 'completed';
-      filtered = filtered.filter(flight => flight.completed === isCompleted);
-    }
-    
-    setFilteredFlights(filtered);
-  }, []);
-
   React.useEffect(() => {
-    document.title = `Search Flights | ${config.site.name}`;
-    
+    document.title = `Flights | ${config.site.name}`;
+
     const urlSearch = searchParams.get('search') || '';
     const urlStatus = searchParams.get('status') || 'all';
-    
+    const urlYear = searchParams.get('year') || 'all';
+    const urlScope = parseScope(searchParams.get('scope'));
+
     setSearchQuery(urlSearch);
     setDebouncedSearch(urlSearch);
     setStatusFilter(urlStatus);
+    setYearFilter(urlYear);
+    setScope(urlScope);
     setIsInitialized(true);
-    
-    const cachedFlights = getFlightsSorted();
-    setFlights(cachedFlights);
-    applyFilters(cachedFlights, urlSearch, urlStatus);
-    
+
+    setFlights(getFlightsSorted());
     focusOnDesktop(searchInputRef);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -69,197 +81,306 @@ export function FlightsListView() {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
     }, 250);
-    
+
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  React.useEffect(() => {
-    if (!isInitialized) return;
-    
-    const params = new URLSearchParams(window.location.search);
-    if (debouncedSearch) {
-      params.set('search', debouncedSearch);
-    } else {
-      params.delete('search');
-    }
-    
-    const newUrl = params.toString() ? `?${params.toString()}` : '/search-flights';
-    router.replace(newUrl, { scroll: false });
-  }, [debouncedSearch, isInitialized, router]);
+  const syncUrlParams = React.useCallback(
+    (mutator) => {
+      if (!isInitialized) {
+        return;
+      }
+      const params = new URLSearchParams(window.location.search);
+      mutator(params);
+      const newUrl = params.toString() ? `?${params.toString()}` : '/search-flights';
+      router.replace(newUrl, { scroll: false });
+    },
+    [isInitialized, router]
+  );
 
   React.useEffect(() => {
-    if (!isInitialized) return;
-    
-    const params = new URLSearchParams(window.location.search);
-    if (statusFilter !== 'all') {
-      params.set('status', statusFilter);
-    } else {
-      params.delete('status');
-    }
-    
-    const newUrl = params.toString() ? `?${params.toString()}` : '/search-flights';
-    router.replace(newUrl, { scroll: false });
-  }, [statusFilter, isInitialized, router]);
+    syncUrlParams((params) => {
+      if (debouncedSearch) {
+        params.set('search', debouncedSearch);
+      } else {
+        params.delete('search');
+      }
+    });
+  }, [debouncedSearch, syncUrlParams]);
+
+  React.useEffect(() => {
+    syncUrlParams((params) => {
+      if (statusFilter !== 'all') {
+        params.set('status', statusFilter);
+      } else {
+        params.delete('status');
+      }
+    });
+  }, [statusFilter, syncUrlParams]);
+
+  React.useEffect(() => {
+    syncUrlParams((params) => {
+      if (yearFilter !== 'all') {
+        params.set('year', yearFilter);
+      } else {
+        params.delete('year');
+      }
+    });
+  }, [yearFilter, syncUrlParams]);
+
+  React.useEffect(() => {
+    syncUrlParams((params) => {
+      if (scope !== FLIGHT_LIST_DEFAULT_SCOPE) {
+        params.set('scope', scope);
+      } else {
+        params.delete('scope');
+      }
+    });
+  }, [scope, syncUrlParams]);
 
   React.useEffect(() => {
     const checkFlights = () => {
       const cachedFlights = getFlightsSorted();
       if (cachedFlights.length > 0) {
         setFlights(cachedFlights);
-        applyFilters(cachedFlights, debouncedSearch, statusFilter);
       }
     };
-    
+
     checkFlights();
-    
+
     const timer = setInterval(checkFlights, 200);
     const timeout = setTimeout(() => clearInterval(timer), 5000);
-    
+
     return () => {
       clearInterval(timer);
       clearTimeout(timeout);
     };
-  }, [applyFilters, debouncedSearch, statusFilter]);
+  }, []);
 
-  React.useEffect(() => {
-    applyFilters(flights, debouncedSearch, statusFilter);
-  }, [debouncedSearch, statusFilter, flights, applyFilters]);
+  const scopeCounts = React.useMemo(() => countFlightsByScope(flights), [flights]);
+  const yearOptions = React.useMemo(() => {
+    const years = collectFlightYears(flights);
+    return [{ value: 'all', label: 'All years' }, ...years.map((year) => ({ value: year, label: year }))];
+  }, [flights]);
+
+  const filteredFlights = React.useMemo(
+    () => filterFlights(flights, { search: debouncedSearch, status: statusFilter, year: yearFilter }),
+    [flights, debouncedSearch, statusFilter, yearFilter]
+  );
+
+  const display = React.useMemo(
+    () => partitionFlightsForDisplay(filteredFlights, { scope }),
+    [filteredFlights, scope]
+  );
+
+  const statusDisplayValue = STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label || 'All';
+  const yearDisplayValue = yearOptions.find((option) => option.value === yearFilter)?.label || 'All years';
+  const hasActiveFilters = Boolean(debouncedSearch) || statusFilter !== 'all' || yearFilter !== 'all';
 
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value);
   };
 
-  const handleStatusFilterChange = (newStatus) => {
-    setStatusFilter(newStatus);
+  const handleClearSearch = () => {
+    setSearchQuery('');
   };
 
   const handleClearFilters = () => {
     setSearchQuery('');
     setStatusFilter('all');
+    setYearFilter('all');
+  };
+
+  const handleScopeChange = (_event, newScope) => {
+    if (newScope) {
+      setScope(newScope);
+    }
   };
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
       const updatedFlights = await refreshFlights();
-      const sorted = updatedFlights.sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
+      const sorted = [...updatedFlights].sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
       setFlights(sorted);
-      applyFilters(sorted, debouncedSearch, statusFilter);
     } finally {
       setIsRefreshing(false);
     }
   };
 
-  const hasActiveFilters = debouncedSearch || statusFilter !== 'all';
+  const showEmptyLoaded = flights.length === 0;
+  const showEmptyFiltered = !showEmptyLoaded && filteredFlights.length === 0;
+  const totalPastCount = scopeCounts.past;
 
   return (
-    <Stack spacing={2}>
-      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-        <Stack spacing={2}>
-          <OutlinedInput
-            inputRef={searchInputRef}
-            placeholder="Search flights by name..."
-            value={searchQuery}
-            onChange={handleSearchChange}
-            startAdornment={
-              <InputAdornment position="start">
-                <MagnifyingGlassIcon fontSize="var(--icon-fontSize-md)" />
-              </InputAdornment>
-            }
-            sx={{
-              maxWidth: '500px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            }}
-          />
-          
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="body2" color="text.secondary">
-              Status:
-            </Typography>
-            <Chip
-              label="All"
-              onClick={() => handleStatusFilterChange('all')}
-              color={statusFilter === 'all' ? 'primary' : 'default'}
-              variant={statusFilter === 'all' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer' }}
-            />
-            <Chip
-              label="Active"
-              onClick={() => handleStatusFilterChange('active')}
-              color={statusFilter === 'active' ? 'success' : 'default'}
-              variant={statusFilter === 'active' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer' }}
-            />
-            <Chip
-              label={
-                <span style={{ overflow: 'visible', textOverflow: 'clip' }}>
-                  Completed
-                </span>
-              }
-              onClick={() => handleStatusFilterChange('completed')}
-              color={statusFilter === 'completed' ? 'info' : 'default'}
-              variant={statusFilter === 'completed' ? 'filled' : 'outlined'}
-              sx={{ cursor: 'pointer', flexShrink: 0 }}
-            />
-            {hasActiveFilters && (
-              <Button
-                size="small"
-                onClick={handleClearFilters}
-                sx={{ ml: 1 }}
-              >
-                Clear Filters
-              </Button>
-            )}
-            <Box sx={{ flex: 1 }} />
-            <Button
-              startIcon={<ArrowClockwiseIcon />}
-              variant="outlined"
+    <Stack spacing={2} sx={{ minWidth: 0 }}>
+      <Card variant="outlined" sx={{ overflow: 'hidden' }}>
+        <Stack spacing={2} sx={{ p: 2 }}>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1.5}
+            sx={{ alignItems: { xs: 'stretch', md: 'center' }, flexWrap: 'wrap' }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              onChange={handleScopeChange}
               size="small"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
+              sx={{ flexShrink: 0 }}
+              value={scope}
             >
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
+              <ToggleButton value={FLIGHT_LIST_SCOPES.ACTIVE} aria-label={`Active flights (${scopeCounts.active})`}>
+                Active ({scopeCounts.active})
+              </ToggleButton>
+              <ToggleButton value={FLIGHT_LIST_SCOPES.PAST} aria-label={`Past flights (${scopeCounts.past})`}>
+                Past ({scopeCounts.past})
+              </ToggleButton>
+              <ToggleButton value={FLIGHT_LIST_SCOPES.ALL} aria-label={`All flights (${scopeCounts.all})`}>
+                All ({scopeCounts.all})
+              </ToggleButton>
+            </ToggleButtonGroup>
+
+            <OutlinedInput
+              inputRef={searchInputRef}
+              placeholder="Search flights by name or number..."
+              value={searchQuery}
+              onChange={handleSearchChange}
+              fullWidth
+              startAdornment={
+                <InputAdornment position="start">
+                  <MagnifyingGlassIcon size={18} />
+                </InputAdornment>
+              }
+              endAdornment={
+                searchQuery ? (
+                  <InputAdornment position="end">
+                    <IconButton aria-label="Clear search" edge="end" onClick={handleClearSearch} size="small">
+                      <XIcon />
+                    </IconButton>
+                  </InputAdornment>
+                ) : null
+              }
+              sx={{ flex: '1 1 220px', minWidth: 0 }}
+            />
+
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <FlightsListInlineFilter
+                displayValue={yearDisplayValue}
+                label="Year"
+                onChange={setYearFilter}
+                options={yearOptions}
+                value={yearFilter}
+              />
+              <FlightsListInlineFilter
+                displayValue={statusDisplayValue}
+                label="Status"
+                onChange={setStatusFilter}
+                options={STATUS_OPTIONS}
+                value={statusFilter}
+              />
+              {hasActiveFilters ? (
+                <Button size="small" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              ) : null}
+              <Button
+                startIcon={<ArrowClockwiseIcon />}
+                variant="outlined"
+                size="small"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+              >
+                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+              </Button>
+            </Stack>
           </Stack>
+
+          {flights.length > 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              Showing {filteredFlights.length} of {flights.length} flight{flights.length !== 1 ? 's' : ''}
+            </Typography>
+          ) : null}
         </Stack>
-      </Box>
+      </Card>
 
-      {flights.length > 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ px: 2 }}>
-          Showing {filteredFlights.length} of {flights.length} flight{flights.length !== 1 ? 's' : ''}
-        </Typography>
-      )}
-
-      {flights.length === 0 ? (
+      {showEmptyLoaded ? (
         <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
           No flights found. Flights will appear here once they are loaded.
         </Box>
-      ) : filteredFlights.length === 0 ? (
-        <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
-          No flights match your search criteria. Try adjusting your filters.
+      ) : showEmptyFiltered ? (
+        <Box sx={{ p: 2, textAlign: 'center' }}>
+          <Typography color="text.secondary" sx={{ mb: 1 }}>
+            No flights match your search criteria. Try adjusting your filters.
+          </Typography>
+          <Button onClick={handleClearFilters}>Clear filters</Button>
         </Box>
       ) : (
-        <Box
-          style={{ minWidth: '0px', overflowX: 'hidden' }}
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(2, 1fr)',
-              md: 'repeat(3, minmax(0, 1fr))',
-              lg: 'repeat(3, minmax(0, 1fr))',
-              xl: 'repeat(auto-fill, minmax(280px, 1fr))',
-            },
-            gap: 3,
-            px: 2,
-            pt: '4px',
-            pb: 2,
-          }}
-        >
-          {filteredFlights.map((flight) => (
-            <FlightCard key={flight._id} flight={flight} />
-          ))}
-        </Box>
+        <Stack spacing={3} sx={{ minWidth: 0 }}>
+          {display.showActiveSection ? (
+            <Stack spacing={1.5}>
+              <Typography variant="overline" color="text.secondary">
+                Active &amp; upcoming · {display.activeFlights.length} flight
+                {display.activeFlights.length !== 1 ? 's' : ''}
+              </Typography>
+              <Box
+                style={{ minWidth: '0px', overflowX: 'hidden' }}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    sm: 'repeat(2, 1fr)',
+                    md: 'repeat(3, minmax(0, 1fr))',
+                    lg: 'repeat(3, minmax(0, 1fr))',
+                    xl: 'repeat(auto-fill, minmax(280px, 1fr))',
+                  },
+                  gap: 3,
+                }}
+              >
+                {display.activeFlights.map((flight) => (
+                  <FlightCard key={flight._id} flight={flight} />
+                ))}
+              </Box>
+            </Stack>
+          ) : null}
+
+          {scope === FLIGHT_LIST_SCOPES.ACTIVE && display.showPastPreview ? (
+            <Stack spacing={1.5}>
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <Typography variant="overline" color="text.secondary">
+                  Past · most recent
+                </Typography>
+                <Button size="small" onClick={() => setScope(FLIGHT_LIST_SCOPES.PAST)}>
+                  View all {totalPastCount}
+                </Button>
+              </Stack>
+              <Stack spacing={1}>
+                {display.pastPreview.map((flight) => (
+                  <FlightPastRow key={flight._id} flight={flight} />
+                ))}
+              </Stack>
+            </Stack>
+          ) : null}
+
+          {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) && display.pastFlights.length > 0 ? (
+            <Stack spacing={1.5}>
+              <Typography variant="overline" color="text.secondary">
+                {scope === FLIGHT_LIST_SCOPES.ALL ? 'Past · completed' : 'Past flights'} · {display.pastFlights.length}{' '}
+                flight{display.pastFlights.length !== 1 ? 's' : ''}
+              </Typography>
+              <Stack spacing={1}>
+                {display.pastFlights.map((flight) => (
+                  <FlightPastRow key={flight._id} flight={flight} />
+                ))}
+              </Stack>
+            </Stack>
+          ) : null}
+
+          {!display.showActiveSection &&
+          !display.showPastPreview &&
+          display.pastFlights.length === 0 &&
+          display.activeFlights.length === 0 ? (
+            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
+          ) : null}
+        </Stack>
       )}
     </Stack>
   );

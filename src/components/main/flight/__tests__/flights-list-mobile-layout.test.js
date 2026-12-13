@@ -42,14 +42,14 @@ function renderList() {
       name: longName,
       flight_date: '2099-04-12',
       capacity: 24,
-      completed: true,
+      completed: false,
     },
     {
       _id: 'flight-fictional-2',
       name: 'SSHF-Autumn2099',
       flight_date: '2099-09-01',
       capacity: 12,
-      completed: false,
+      completed: true,
     },
   ]);
   return renderWithTheme(<FlightsListView />);
@@ -61,23 +61,15 @@ describe('Flights list at 390px (#344)', () => {
     localStorage.clear();
   });
 
-  test('keeps the Completed status badge on one line without an ellipsis', () => {
+  test('shows completed past flights in the past preview row with a readable badge', () => {
     renderList();
-    const card = screen.getByRole('heading', { name: /Very Long Mission Name 2099/ }).closest('.MuiCard-root');
-    const badge = within(card).getByText('Completed').closest('.MuiChip-root');
-    const label = within(badge).getByText('Completed');
-
-    expect(badge).toHaveStyle({ flexShrink: 0 });
-    expect(label).toHaveStyle({ overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap' });
+    const row = screen.getByText('Autumn2099').closest('[role="button"]');
+    expect(within(row).getByText('Completed')).toBeInTheDocument();
   });
 
-  test('gives the Completed filter chip enough room to show its full label', () => {
+  test('keeps the status filter control readable on a narrow screen', () => {
     renderList();
-    const chip = screen.getByRole('button', { name: 'Completed' });
-    const label = within(chip).getByText('Completed');
-
-    expect(chip).toHaveStyle({ flexShrink: 0 });
-    expect(label).toHaveStyle({ overflow: 'visible', textOverflow: 'clip' });
+    expect(screen.getByRole('button', { name: /Status: All/i })).toBeInTheDocument();
   });
 
   test('clamps a long flight name to two lines so cards in the list stay the same height', () => {

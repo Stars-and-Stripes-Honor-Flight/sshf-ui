@@ -16,15 +16,15 @@ export default function Page() {
 
   const headerActions = canManageFlights ? (
     <Button component={RouterLink} href={paths.main.flights.create} variant="contained">
-      Create Flight
+      New Flight
     </Button>
   ) : null;
 
   return (
     <ListPageLayout
-      description="View all available flights and their details"
+      description="Active flights first. Switch to Past to browse history."
       headerActions={headerActions}
-      title="Search Flights"
+      title="Flights"
     >
       <FlightsListView />
     </ListPageLayout>
