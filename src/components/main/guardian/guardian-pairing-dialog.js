@@ -12,17 +12,13 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
-import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { 
-  Users,
-  X,
-  MagnifyingGlass,
-  CheckCircle,
-  AirplaneTilt
-} from '@phosphor-icons/react';
+import { Users, X, CheckCircle, AirplaneTilt } from '@phosphor-icons/react';
+
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
+import { PairingPartnerIndicator } from '@/components/main/shared/pairing-status-visual';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
@@ -51,7 +47,7 @@ export function GuardianPairingDialog({
 }) {
   // Veteran search state
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = React.useState('');
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 300);
   const [searchResults, setSearchResults] = React.useState([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
   const [selectedVeterans, setSelectedVeterans] = React.useState([]);
@@ -60,15 +56,6 @@ export function GuardianPairingDialog({
   const hasAutoSelectedRef = React.useRef(false);
   const initialPairingsRef = React.useRef(null);
   const lastNotifiedChangeRef = React.useRef(null);
-
-  // Debounce search query
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-    }, 300);
-    
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
 
   // Perform veteran search when debounced query changes
   React.useEffect(() => {
@@ -309,28 +296,29 @@ export function GuardianPairingDialog({
 
           {/* Search Input */}
           <Box key="search-section">
-            <TextField
-              fullWidth
-              placeholder="Search veterans by last name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    {searchLoading ? (
-                      <CircularProgress size={20} />
-                    ) : (
-                      <MagnifyingGlass size={20} />
-                    )}
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ mb: 2 }}
-            />
+            <Box sx={{ mb: 2 }}>
+              <GridSearchField
+                label="Search veterans by last name"
+                placeholder="Search veterans by last name..."
+                value={searchQuery}
+                onChange={setSearchQuery}
+                debounceMs={300}
+              />
+              {searchLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
+                  <CircularProgress size={20} />
+                </Box>
+              ) : null}
+            </Box>
             
             {/* Search Results */}
             {searchResults.length > 0 && (
               <Box key="search-results" sx={{ maxHeight: 300, overflow: 'auto', mb: 2 }}>
+                {searchResults.length >= 25 ? (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                    Showing the first 25 results
+                  </Typography>
+                ) : null}
                 <Stack spacing={1}>
                   {searchResults.map((veteran, index) => {
                     // Handle both API response formats: simplified search result or full veteran object
@@ -432,30 +420,27 @@ export function GuardianPairingDialog({
               Selected Veterans ({selectedVeterans.length})
             </Typography>
             {selectedVeterans.length > 0 ? (
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack spacing={1}>
                 {selectedVeterans.map((veteran, index) => (
-                  <Chip
+                  <Stack
                     key={veteran.id || `selected-veteran-${index}`}
-                    label={veteran.name}
-                    onDelete={() => {
-                      const updated = selectedVeterans.filter(v => v.id !== veteran.id);
-                      setSelectedVeterans(updated);
-                    }}
-                    deleteIcon={<X size={16} />}
-                    color="primary"
-                    variant="filled"
-                    sx={{
-                      height: 'auto',
-                      '& .MuiChip-label': {
-                        py: 0.5,
-                        px: 1
-                      },
-                      '& .MuiChip-deleteIcon': {
-                        fontSize: '1rem',
-                        marginRight: '4px'
-                      }
-                    }}
-                  />
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+                  >
+                    <PairingPartnerIndicator partnerName={veteran.name} />
+                    <Button
+                      size="small"
+                      color="inherit"
+                      onClick={() => {
+                        const updated = selectedVeterans.filter((v) => v.id !== veteran.id);
+                        setSelectedVeterans(updated);
+                      }}
+                      aria-label={`Remove ${veteran.name}`}
+                    >
+                      Remove
+                    </Button>
+                  </Stack>
                 ))}
               </Stack>
             ) : (
