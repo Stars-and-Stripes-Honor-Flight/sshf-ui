@@ -6,12 +6,12 @@ import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 
-import { GRID_TOUCH_FIELD_SX, GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { GRID_TOOLBAR_CONTROL_SX, GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { controls } from '@/styles/theme/controls';
 
 /**
  * Inline filter that shows its current value (`Status: Active`).
- * Height and type size come from the shared grid touch styles (and, once
- * Phase 1 lands, the theme control-size tokens). Do not set a pixel height here.
+ * Toolbar height and type size use `theme.controls` via shared grid styles.
  */
 export function GridFilterSelect({
   label,
@@ -24,7 +24,6 @@ export function GridFilterSelect({
 }) {
   return (
     <FormControl
-      size="small"
       disabled={disabled}
       sx={{ width: { xs: '100%', md: 'auto' }, minWidth: { md: minWidth }, flex: '0 0 auto' }}
     >
@@ -59,14 +58,25 @@ export function GridFilterSelect({
             </Box>
           );
         }}
-        sx={{
-          ...GRID_TOUCH_FIELD_SX,
+        sx={(theme) => ({
+          ...GRID_TOOLBAR_CONTROL_SX(theme),
+          '--Input-fontSize': (theme.controls ?? controls).fontSize,
           bgcolor: 'background.paper',
           color: 'text.primary',
-        }}
+          '& .MuiSelect-select': {
+            fontSize: (theme.controls ?? controls).fontSize,
+            py: 0,
+            display: 'flex',
+            alignItems: 'center',
+          },
+        })}
       >
         {options.map((option) => (
-          <MenuItem key={option.value} value={option.value} sx={{ ...GRID_TOUCH_TARGET_SX, fontWeight: 500 }}>
+          <MenuItem
+            key={option.value}
+            value={option.value}
+            sx={(theme) => ({ ...GRID_TOUCH_TARGET_SX(theme), fontWeight: 500 })}
+          >
             {option.label}
           </MenuItem>
         ))}

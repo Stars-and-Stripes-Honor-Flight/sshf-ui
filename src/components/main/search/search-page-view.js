@@ -7,7 +7,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
-import { Funnel as FunnelIcon } from '@phosphor-icons/react/dist/ssr/Funnel';
 
 import { config } from '@/config';
 import { DataTable } from '@/components/core/data-table';
@@ -16,6 +15,7 @@ import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
 import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
 import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
@@ -23,7 +23,7 @@ import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
-import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { GRID_TOOLBAR_CONTROL_SX } from '@/components/core/grid/grid-touch-targets';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { SearchResultCard, SearchSimilarDivider } from '@/components/main/search/search-card-view';
 import { searchColumns } from '@/components/main/search/search-columns';
@@ -328,24 +328,7 @@ export function SearchPageView() {
               inputRef={searchInputRef}
             />
             {isCompact ? (
-              <Button
-                type="button"
-                variant="outlined"
-                startIcon={<FunnelIcon size={16} aria-hidden />}
-                onClick={() => setFiltersOpen(true)}
-                size="small"
-                sx={{
-                  ...GRID_TOUCH_TARGET_SX,
-                  alignSelf: 'flex-start',
-                  px: 1.5,
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  color: 'text.primary',
-                  borderColor: 'divider',
-                }}
-              >
-                {`Filters (${filterCount})`}
-              </Button>
+              <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
             ) : (
               filters
             )}
@@ -382,16 +365,13 @@ export function SearchPageView() {
                 type="button"
                 aria-pressed={exactOnly}
                 onClick={() => setExactOnly((current) => !current)}
-                size="small"
                 startIcon={exactOnly ? <CheckCircleIcon size={16} weight="fill" aria-hidden /> : <CircleIcon size={16} aria-hidden />}
                 variant={exactOnly ? 'contained' : 'outlined'}
                 sx={(theme) => ({
-                  ...GRID_TOUCH_TARGET_SX,
+                  ...GRID_TOOLBAR_CONTROL_SX(theme),
                   flexShrink: 0,
                   alignSelf: 'flex-start',
-                  px: 1.5,
-                  textTransform: 'none',
-                  fontWeight: exactOnly ? 600 : 500,
+                  fontWeight: exactOnly ? theme.controls?.fontWeightSelected ?? 600 : theme.controls?.fontWeight ?? 500,
                   ...(exactOnly
                     ? {}
                     : {
