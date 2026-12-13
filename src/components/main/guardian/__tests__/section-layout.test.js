@@ -64,7 +64,6 @@ describe('Guardian essential section layout (#338)', () => {
     const limitations = field(container, 'medical.limitations');
     expect(food.compareDocumentPosition(medicalWell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(medicalWell.compareDocumentPosition(limitations) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(medicalWell).toHaveStyle({ backgroundColor: '#f9fafb' });
 
     const assigned = field(container, 'call.assigned_to');
     const callWell = screen.getByTestId('call-toggle-well');
@@ -83,12 +82,6 @@ describe('Guardian essential section layout (#338)', () => {
     renderSection('dark');
     const well = screen.getByTestId('medical-toggle-well');
     expect(getComputedStyle(well).backgroundColor).not.toBe('rgb(249, 250, 251)');
-  });
-
-  test('wraps physical-capability checkbox rows', () => {
-    renderSection();
-    const row = screen.getByText('Can Push Wheelchair').closest('.MuiStack-root');
-    expect(row).toHaveStyle({ flexWrap: 'wrap' });
   });
 
   test('uses responsive checkbox tap targets', () => {

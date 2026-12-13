@@ -38,8 +38,7 @@ jest.mock('@/hooks/use-user', () => ({
  * send the hidden values.
  */
 describe('Guardian legacy waiver checkboxes (issue #278)', () => {
-  jest.setTimeout(15000);
-
+  
   const guardian = {
     _id: 'grd-hidden-waivers',
     _rev: '1-waiver',

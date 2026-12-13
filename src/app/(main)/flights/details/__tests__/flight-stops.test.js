@@ -54,8 +54,6 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(15000);
-
 const storedStops = {
   alpha: ['IAD', 'ANC'],
   bravo: ['911', 'MARINES'],

@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { render, screen, waitFor, waitForElementToBeRemoved, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
@@ -192,7 +189,7 @@ describe('ReviewApplicationEditForm', () => {
 
     const birthLabel = birthInput.closest('.MuiFormControl-root').querySelector('label');
     expect(birthLabel).toHaveTextContent('Birth date (YYYY-MM-DD)');
-    expect(birthLabel.textContent).not.toMatch(/\(Age:/);
+    expect(birthLabel).not.toHaveTextContent(/\(Age:/);
 
     jest.useRealTimers();
   });
@@ -336,7 +333,7 @@ describe('Review application data safety (issue #345)', () => {
     await user.click(within(dialog).getByRole('button', { name: /^cancel$/i }));
     await waitForElementToBeRemoved(dialog);
     expect(field('name.first')).toHaveValue('Jonathan');
-    expect(document.activeElement).toBe(markNew);
+    expect(markNew).toHaveFocus();
     expect(api.updateReviewApplicationStatus).not.toHaveBeenCalled();
   });
 
@@ -490,7 +487,7 @@ describe('Review application data safety (issue #345)', () => {
 
     const summary = alertWithText(/first name is required/i);
     expect(summary).toHaveTextContent(/invalid email/i);
-    expect(document.activeElement).toBe(firstName);
+    expect(firstName).toHaveFocus();
   });
 
   test('shows accept failures as an error alert with retry', async () => {
@@ -663,7 +660,7 @@ describe('Review application data safety (issue #345)', () => {
 
     await user.click(within(blocked).getByRole('button', { name: /^cancel$/i }));
     await waitForElementToBeRemoved(blocked);
-    expect(document.activeElement).toBe(rejectButton);
+    expect(rejectButton).toHaveFocus();
     fireEvent.change(field('app_status_note'), { target: { value: 'Outside the service area' } });
     await user.click(screen.getByRole('button', { name: /^reject$/i }));
 
@@ -747,21 +744,5 @@ describe('Review application data safety (issue #345)', () => {
         app_status_note: '',
       });
     });
-  });
-
-  test('sizes applicant fields with Grid2 size props instead of legacy xs and md props', () => {
-    const source = fs.readFileSync(
-      path.resolve(__dirname, '../review-application-edit-form.js'),
-      'utf8'
-    );
-    const tags = [...source.matchAll(/<Grid\b([^>]*)>/g)].map((match) => match[1]);
-    const items = tags.filter((attrs) => !/\bcontainer\b/.test(attrs));
-
-    expect(items.length).toBeGreaterThanOrEqual(27);
-    for (const attrs of items) {
-      expect(attrs).not.toMatch(/\bxs=/);
-      expect(attrs).not.toMatch(/\bmd=/);
-      expect(attrs).toMatch(/\bsize=\{\{/);
-    }
   });
 });

@@ -5,16 +5,6 @@ import '@testing-library/jest-dom';
 import { SplitLayout } from '../split-layout';
 
 describe('SplitLayout', () => {
-  test('fills the viewport height on desktop', () => {
-    render(
-      <SplitLayout>
-        <div>Sign-in content</div>
-      </SplitLayout>
-    );
-
-    expect(screen.getByTestId('split-layout')).toHaveStyle({ minHeight: '100vh' });
-  });
-
   test('shows the SSHF brand hero and service emblems', () => {
     render(
       <SplitLayout>

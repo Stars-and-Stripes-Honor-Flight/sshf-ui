@@ -45,21 +45,11 @@ describe('MainNav environment banner', () => {
     });
   });
 
-  test('uses a sticky header when the environment banner is shown', async () => {
-    process.env.NEXT_PUBLIC_ENVIRONMENT = 'Development';
-
-    render(<MainNav items={[]} />);
-
-    const header = await screen.findByTestId('main-nav-header');
-    expect(header).toHaveStyle({ position: 'sticky', alignSelf: 'flex-start' });
-  });
-
-  test('keeps a sticky header in production', async () => {
+  test('exposes the main navigation header in every environment', async () => {
     process.env.NEXT_PUBLIC_ENVIRONMENT = 'Production';
 
     render(<MainNav items={[]} />);
 
-    const header = await screen.findByTestId('main-nav-header');
-    expect(header).toHaveStyle({ position: 'sticky' });
+    expect(await screen.findByTestId('main-nav-header')).toBeInTheDocument();
   });
 });

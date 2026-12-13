@@ -11,6 +11,7 @@
  * Active filters show a removable chip. Changing Bus does not reset Issues.
  * Training-only controls stay out of the toolbar so the row does not jump.
  */
+/* eslint-disable testing-library/no-manual-cleanup -- viewport switch re-render in one example */
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

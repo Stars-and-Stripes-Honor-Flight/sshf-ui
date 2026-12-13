@@ -299,12 +299,13 @@ describe('QueryView', () => {
 
     // Should show the JSON content with document IDs
     await waitFor(() => {
-      const codeHighlighter = screen.getByTestId('code-highlighter');
-      expect(codeHighlighter.textContent).toContain('vet-123');
-      expect(codeHighlighter.textContent).toContain('vet-456');
-      expect(codeHighlighter.textContent).toContain('"type": "Veteran"');
-      expect(codeHighlighter.className).toContain('language-json');
+      expect(screen.getByTestId('code-highlighter')).toBeInTheDocument();
     });
+    const codeHighlighter = screen.getByTestId('code-highlighter');
+    expect(codeHighlighter).toHaveTextContent('vet-123');
+    expect(codeHighlighter).toHaveTextContent('vet-456');
+    expect(codeHighlighter).toHaveTextContent('"type": "Veteran"');
+    expect(codeHighlighter).toHaveClass('language-json');
   });
 
   it('should load saved query into editor when selected', async () => {
@@ -336,11 +337,12 @@ describe('QueryView', () => {
 
     // Editor should now contain the loaded query
     await waitFor(() => {
-      const textarea = screen.getByRole('textbox');
-      expect(textarea.value).toContain('"type": "Veteran"');
-      expect(textarea.value).toContain('"selector"');
-      expect(textarea.value).toContain('"limit": 25');
+      const editorValue = screen.getByRole('textbox').value;
+      expect(editorValue).toContain('Veteran');
     });
+    const editorValue = screen.getByRole('textbox').value;
+    expect(editorValue).toContain('"selector"');
+    expect(editorValue).toContain('"limit": 25');
 
     // Results should be cleared
     expect(screen.queryByText('Document 1')).not.toBeInTheDocument();

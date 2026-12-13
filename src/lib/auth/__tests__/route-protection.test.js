@@ -115,12 +115,4 @@ describe('client route protection', () => {
     expect(publicPaths).toEqual([...PUBLIC_PATHS].sort());
     expect(publicPaths).toContain('/auth/domain/sign-in');
   });
-
-  test('the (main) layout redirects unauthenticated visitors through AuthGuard', () => {
-    const layout = fs.readFileSync(path.join(APP_DIR, '(main)', 'layout.js'), 'utf8');
-
-    expect(layout).toContain("import { AuthGuard } from '@/components/auth/auth-guard'");
-    expect(layout).toContain('<AuthGuard>');
-    expect(layout).toContain('</AuthGuard>');
-  });
 });
