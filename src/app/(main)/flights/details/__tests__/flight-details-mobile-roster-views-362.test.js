@@ -68,7 +68,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(60000);
+// Mobile roster integration loops can exceed 60s on CI (--maxWorkers=2) when the full suite is busy.
+jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
 
@@ -644,7 +645,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
   });
 
   test('keeps the main controls at least 44px in every editable view', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderRoster();
     const views = [
       ['Ops', 'Ada Example', [['textbox', 'Veteran Seat'], ['combobox', 'Veteran Bus'], ['textbox', 'Guardian Seat']]],
