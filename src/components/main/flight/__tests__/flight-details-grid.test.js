@@ -24,6 +24,7 @@ jest.mock('@/lib/api', () => ({
   api: {
     getGuardian: jest.fn(),
     updateGuardian: jest.fn(),
+    search: jest.fn(),
   },
 }));
 
@@ -32,15 +33,6 @@ jest.mock('@/components/core/toaster', () => ({
     success: jest.fn(),
     error: jest.fn(),
   },
-}));
-
-jest.mock('@/components/main/flight/veteran-guardian-search-dialog', () => ({
-  VeteranGuardianSearchDialog: ({ open, onApply }) =>
-    open ? (
-      <button type="button" onClick={() => onApply({ id: 'guard-99' })}>
-        Apply selected guardian
-      </button>
-    ) : null,
 }));
 
 function buildPair({ veteranAssignedTo, guardianAssignedTo } = {}) {
@@ -1028,6 +1020,34 @@ describe('FlightDetailsGrid - confirmed icon display (issue #194)', () => {
 });
 
 describe('FlightDetailsGrid - add guardian pairings', () => {
+  async function selectGuardianInDialog(user, lastName = 'Quinn') {
+    api.search.mockResolvedValue({
+      rows: [
+        {
+          id: 'guard-99',
+          value: {
+            id: 'guard-99',
+            type: 'Guardian',
+            name_first: 'Casey',
+            name_last: lastName,
+            status: 'Active',
+          },
+        },
+      ],
+    });
+
+    await user.type(screen.getByPlaceholderText('Search by guardian last name...'), lastName);
+    jest.advanceTimersByTime(300);
+    await waitFor(() => expect(api.search).toHaveBeenCalled());
+    const guardianRow = await screen.findByText(lastName, { exact: false });
+    const listItem = guardianRow.closest('li');
+    await user.click(within(listItem).getByRole('checkbox'));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Select Guardian' })).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', { name: 'Select Guardian' }));
+  }
+
   function renderUnpairedVeteran() {
     const onPairingComplete = jest.fn().mockResolvedValue(undefined);
     render(
@@ -1062,12 +1082,18 @@ describe('FlightDetailsGrid - add guardian pairings', () => {
   }
 
   beforeEach(() => {
+    jest.useFakeTimers();
     api.getGuardian.mockReset();
     api.updateGuardian.mockReset();
+    api.search.mockReset();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   test('keeps existing veteran pairings and adds the roster veteran in the PUT body', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const fullGuardian = {
       _id: 'guard-99',
       _rev: '4-rev',
@@ -1086,7 +1112,7 @@ describe('FlightDetailsGrid - add guardian pairings', () => {
     const { onPairingComplete } = renderUnpairedVeteran();
 
     await user.click(screen.getByRole('button', { name: 'Add Guardian' }));
-    await user.click(screen.getByRole('button', { name: 'Apply selected guardian' }));
+    await selectGuardianInDialog(user);
 
     expect(api.getGuardian).toHaveBeenCalledWith('guard-99');
     expect(api.updateGuardian).toHaveBeenCalledTimes(1);
@@ -1111,7 +1137,7 @@ describe('FlightDetailsGrid - add guardian pairings', () => {
   });
 
   test('does not duplicate a veteran already listed in the guardian pairings', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     api.getGuardian.mockResolvedValue({
       _id: 'guard-99',
       _rev: '5-rev',
@@ -1128,7 +1154,7 @@ describe('FlightDetailsGrid - add guardian pairings', () => {
     renderUnpairedVeteran();
 
     await user.click(screen.getByRole('button', { name: 'Add Guardian' }));
-    await user.click(screen.getByRole('button', { name: 'Apply selected guardian' }));
+    await selectGuardianInDialog(user);
 
     const payload = api.updateGuardian.mock.calls[0][1];
     expect(payload.veteran.pairings.map((pairing) => pairing.id)).toEqual(['vet-1', 'vet-3']);

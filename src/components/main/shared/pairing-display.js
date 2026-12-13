@@ -78,6 +78,7 @@ export function PairingDisplay({
               <IconButton
                 size="small"
                 onClick={onManageClick}
+                aria-label="Manage Pairings"
                 sx={{
                   color: 'text.secondary',
                   '&:hover': {
@@ -106,6 +107,7 @@ export function PairingDisplay({
             <IconButton
               size="small"
               onClick={onManageClick}
+              aria-label="Manage Pairings"
               sx={{
                 color: 'text.secondary',
                 '&:hover': {
