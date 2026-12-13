@@ -11,7 +11,9 @@ test.describe('Auth smoke', () => {
     await installMockApi(page);
     await page.goto('/');
 
-    await expect(page).toHaveURL(new RegExp(`${paths.auth.domain.signIn.replace(/\//g, '\\/')}`));
+    await expect(page).toHaveURL(
+      (url) => new URL(url).pathname === paths.auth.domain.signIn
+    );
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     await expect(page.getByRole('button', { name: /continue with google/i })).toBeVisible();
   });
