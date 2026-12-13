@@ -95,8 +95,12 @@ describe('Search grid kit', () => {
 
     expect(await screen.findByRole('link', { name: /Casey Quinn1/ })).toBeInTheDocument();
     const toolbar = screen.getByRole('toolbar', { name: 'Search Veterans & Guardians' });
-    expect(toolbar).toContainElement(screen.getByRole('combobox', { name: 'Status' }));
+    const searchField = screen.getByRole('textbox', { name: 'Search by last name or phone' });
+    const statusSelect = screen.getByRole('combobox', { name: 'Status' });
+    expect(toolbar).toContainElement(searchField);
+    expect(toolbar).toContainElement(statusSelect);
     expect(toolbar).toContainElement(screen.getByRole('combobox', { name: 'Flight' }));
+    expect(searchField.compareDocumentPosition(statusSelect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
     expect(document.querySelector('[data-grid-chrome]')).toHaveAttribute('data-sticky', 'true');
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('data-sticky', 'true');

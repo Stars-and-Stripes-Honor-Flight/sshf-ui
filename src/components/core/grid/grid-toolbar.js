@@ -4,7 +4,7 @@ import * as React from 'react';
 import Stack from '@mui/material/Stack';
 
 /** Single toolbar row at md+, wrapping to two rows below. */
-export function GridToolbar({ label = 'Grid toolbar', children }) {
+export function GridToolbar({ label = 'Grid toolbar', children, sx }) {
   return (
     <Stack
       role="toolbar"
@@ -17,6 +17,7 @@ export function GridToolbar({ label = 'Grid toolbar', children }) {
         flexWrap: 'wrap',
         px: { xs: 1.5, md: 2 },
         py: 1,
+        ...sx,
       }}
     >
       {children}

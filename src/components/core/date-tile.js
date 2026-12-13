@@ -94,7 +94,8 @@ export function DateTile({ value }) {
           justifyContent: 'center',
           gap: 0.125,
           px: 0.25,
-          py: 0.25,
+          pt: 0.25,
+          pb: '1px',
         }}
       >
         <Typography component="span" sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.1, color: 'text.primary' }}>

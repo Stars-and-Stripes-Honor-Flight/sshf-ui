@@ -114,6 +114,21 @@ describe('Search page', () => {
     expect(flightSelect).toHaveTextContent('All flights');
   });
 
+  test('keeps phone digits visible in the input while routing to phoneNum', async () => {
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    const searchInput = await screen.findByPlaceholderText('Search by last name or phone');
+    await user.type(searchInput, '5551');
+
+    expect(searchInput).toHaveValue('5551');
+    await waitFor(() => {
+      const replaceCalls = mockReplace.mock.calls.map((call) => String(call[0]));
+      expect(replaceCalls.some((url) => url.includes('phoneNum=5551'))).toBe(true);
+      expect(replaceCalls.find((url) => url.includes('phoneNum=5551'))).not.toContain('lastName=');
+    });
+  });
+
   test('routes a 3+ digit search term to phoneNum and removes lastName', async () => {
     const user = userEvent.setup();
     renderWithUser(<Page />);

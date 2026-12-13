@@ -91,6 +91,8 @@ export function SearchPageView() {
   const flight = values.flight || 'All';
   const lastName = values.lastName || '';
   const phoneNum = values.phoneNum || '';
+
+  const [quickSearch, setQuickSearch] = React.useState(lastName);
   const phoneSearch = isValidPhoneSearchTerm(phoneNum) ? phoneNum : '';
   const searchMatchQuery = phoneSearch || lastName;
   const searchMatchType = phoneSearch ? 'phone' : 'name';
@@ -98,6 +100,7 @@ export function SearchPageView() {
   const handleSearchChange = React.useCallback(
     (value) => {
       const next = value ?? '';
+      setQuickSearch(next);
       if (isValidPhoneSearchTerm(next)) {
         setValues({ phoneNum: next, lastName: '' });
         return;
@@ -124,6 +127,7 @@ export function SearchPageView() {
   };
 
   const clearAll = React.useCallback(() => {
+    setQuickSearch('');
     clear();
     setExactOnly(false);
     searchInputRef.current?.focus();
@@ -348,15 +352,20 @@ export function SearchPageView() {
     <GridShell>
       <Stack spacing={0}>
         <GridChrome>
-          <GridToolbar label="Search Veterans & Guardians">
-            <GridSearchField
-              label="Search by last name or phone"
-              placeholder="Search by last name or phone"
-              value={lastName}
-              onChange={handleSearchChange}
-              inputRef={searchInputRef}
-              debounceMs={0}
-            />
+          <GridToolbar
+            label="Search Veterans & Guardians"
+            sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' }, width: '100%' }}
+          >
+            <Box sx={{ flex: { xs: '1 1 100%', md: '1 1 auto' }, minWidth: 0, width: '100%' }}>
+              <GridSearchField
+                label="Search by last name or phone"
+                placeholder="Search by last name or phone"
+                value={quickSearch}
+                onChange={handleSearchChange}
+                inputRef={searchInputRef}
+                debounceMs={0}
+              />
+            </Box>
             {isCompact ? (
               <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
             ) : (

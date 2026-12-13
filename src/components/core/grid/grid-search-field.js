@@ -35,10 +35,13 @@ export function GridSearchField({
   }, [value]);
 
   React.useEffect(() => {
+    if (debounceMs === 0) {
+      return;
+    }
     if (debounced !== (value ?? '')) {
       onChangeRef.current?.(debounced);
     }
-  }, [debounced, value]);
+  }, [debounced, debounceMs, value]);
 
   const clear = () => {
     setText('');
@@ -52,7 +55,13 @@ export function GridSearchField({
       inputProps={{ 'aria-label': label }}
       placeholder={placeholder}
       value={text}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        const next = event.target.value;
+        setText(next);
+        if (debounceMs === 0) {
+          onChangeRef.current?.(next);
+        }
+      }}
       fullWidth
       startAdornment={
         <InputAdornment position="start">
