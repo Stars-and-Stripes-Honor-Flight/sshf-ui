@@ -24,6 +24,7 @@ import { getFlightsSorted, refreshFlights } from '@/lib/flights';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
 import {
+  FLIGHTS_DARK_ACCENT,
   FlightsListInlineFilter,
   flightsToolbarControlSx,
 } from '@/components/main/flight/flights-list-inline-filter';
@@ -272,7 +273,8 @@ export function FlightsListView() {
 
             <OutlinedInput
               inputRef={searchInputRef}
-              placeholder="Search flights by name or number..."
+              inputProps={{ 'aria-label': 'Search flights by name or number' }}
+              placeholder="Search flights..."
               value={searchQuery}
               onChange={handleSearchChange}
               fullWidth
@@ -300,6 +302,10 @@ export function FlightsListView() {
                 flex: { xs: '0 0 auto', md: '1 1 220px' },
                 width: { xs: '100%', md: 'auto' },
                 minWidth: { md: 240 },
+                minHeight: { xs: 44, md: 40 },
+                '& .MuiOutlinedInput-input': {
+                  py: { xs: 1.25, md: 1 },
+                },
               }}
             />
 
@@ -335,8 +341,7 @@ export function FlightsListView() {
                       borderRadius: 1,
                       minWidth: { xs: 44, md: 40 },
                       minHeight: { xs: 44, md: 40 },
-                      color: (theme) =>
-                        theme.palette.mode === 'dark' ? theme.palette.primary.light : 'primary.main',
+                      color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : 'primary.main'),
                     }}
                   >
                     {isRefreshing ? (

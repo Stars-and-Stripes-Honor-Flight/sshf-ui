@@ -38,6 +38,48 @@ function getActiveIconColors(isDark, theme) {
   };
 }
 
+function StatusChip({ isCompleted, isDark, statusLabel }) {
+  return (
+    <Chip
+      label={
+        <span
+          style={{
+            overflow: 'visible',
+            textOverflow: 'clip',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {statusLabel}
+        </span>
+      }
+      size="small"
+      icon={isCompleted ? <CheckCircle weight="fill" /> : <Circle weight="fill" />}
+      sx={{
+        borderRadius: 1,
+        fontWeight: 600,
+        height: '24px',
+        flexShrink: 0,
+        maxWidth: 'none',
+        width: 'fit-content',
+        ...(isCompleted
+          ? {}
+          : {
+              ...getActiveStatusChipSx(isDark),
+              '& .MuiChip-icon': {
+                color: 'inherit',
+              },
+            }),
+        '& .MuiChip-label': {
+          overflow: 'visible !important',
+          textOverflow: 'clip !important',
+          whiteSpace: 'nowrap !important',
+          maxWidth: 'none',
+        },
+      }}
+    />
+  );
+}
+
 export function FlightCard({ flight }) {
   const router = useRouter();
   const theme = useTheme();
@@ -84,11 +126,11 @@ export function FlightCard({ flight }) {
     >
       <CardContent sx={{ pt: 2, px: 2, pb: 2, flex: '1 1 auto', '&:last-child': { pb: 2 } }}>
         <Stack spacing={1.5}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
             <Box
               sx={{
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 bgcolor: iconTileBg,
                 borderRadius: 1.5,
                 display: 'flex',
@@ -97,9 +139,9 @@ export function FlightCard({ flight }) {
                 flexShrink: 0,
               }}
             >
-              <AirplaneIcon size={22} color={iconColor} weight="fill" aria-hidden />
+              <AirplaneIcon size={20} color={iconColor} weight="fill" aria-hidden />
             </Box>
-            <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+            <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: 0.5 }}>
               <Box
                 component="h3"
                 title={displayName}
@@ -108,60 +150,28 @@ export function FlightCard({ flight }) {
                   color: 'text.primary',
                   mb: 0.25,
                   fontSize: themeArg.typography.subtitle1.fontSize,
-                  lineHeight: themeArg.typography.subtitle1.lineHeight,
+                  lineHeight: 1.3,
                   display: '-webkit-box',
                   WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
-                  overflowWrap: 'anywhere',
+                  overflowWrap: 'normal',
+                  wordBreak: 'normal',
                 })}
               >
                 {displayName}
               </Box>
-              <Typography variant="body2" color="text.secondary" noWrap>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ whiteSpace: 'nowrap', overflow: 'visible', textOverflow: 'clip' }}
+              >
                 {dayjs(flight.flight_date).format('ddd, MMM D, YYYY')}
               </Typography>
             </Box>
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', flexShrink: 0 }}>
-              <Chip
-                label={
-                  <span
-                    style={{
-                      overflow: 'visible',
-                      textOverflow: 'clip',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {statusLabel}
-                  </span>
-                }
-                size="small"
-                icon={isCompleted ? <CheckCircle weight="fill" /> : <Circle weight="fill" />}
-                sx={{
-                  borderRadius: 1,
-                  fontWeight: 600,
-                  height: '24px',
-                  flexShrink: 0,
-                  maxWidth: 'none',
-                  width: 'fit-content',
-                  ...(isCompleted
-                    ? {}
-                    : {
-                        ...getActiveStatusChipSx(isDark),
-                        '& .MuiChip-icon': {
-                          color: 'inherit',
-                        },
-                      }),
-                  '& .MuiChip-label': {
-                    overflow: 'visible !important',
-                    textOverflow: 'clip !important',
-                    whiteSpace: 'nowrap !important',
-                    maxWidth: 'none',
-                  },
-                }}
-              />
+            <Box sx={{ flexShrink: 0, ml: 'auto' }}>
               <FlightExportMenu flightName={flight.name} stopPropagation={true} />
-            </Stack>
+            </Box>
           </Stack>
 
           <Stack
@@ -169,9 +179,12 @@ export function FlightCard({ flight }) {
             spacing={1}
             sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', pt: 0.5 }}
           >
-            <Typography variant="body2" sx={{ fontWeight: 500 }}>
-              Capacity {flight.capacity}
-            </Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+              <StatusChip isCompleted={isCompleted} isDark={isDark} statusLabel={statusLabel} />
+              <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                Capacity {flight.capacity}
+              </Typography>
+            </Stack>
             <Button
               variant="contained"
               size="small"

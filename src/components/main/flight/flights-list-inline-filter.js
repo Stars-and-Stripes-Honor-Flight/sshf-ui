@@ -6,14 +6,17 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 
+/** WCAG AA accent on dark app background (#090a0b); matches active flight plane icon. */
+export const FLIGHTS_DARK_ACCENT = '#93c5fd';
+
 const flightsToolbarControlSx = {
   flexShrink: 0,
   textTransform: 'none',
   minHeight: { xs: 44, md: 36 },
   px: 1.5,
-  color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.primary.light : undefined),
+  color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : undefined),
   '&:hover': {
-    color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.primary.light : undefined),
+    color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : undefined),
   },
 };
 

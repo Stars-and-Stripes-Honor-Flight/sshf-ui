@@ -94,7 +94,7 @@ describe('FlightsListView (#329)', () => {
     const user = userEvent.setup();
     renderWithTheme(<FlightsListView />);
 
-    await user.type(screen.getByPlaceholderText('Search flights by name or number...'), 'Honor99');
+    await user.type(screen.getByPlaceholderText('Search flights...'), 'Honor99');
     expect(await screen.findByText(/Showing 1 of 4 flights/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Honor99/ })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Spring2099/ })).not.toBeInTheDocument();
@@ -150,7 +150,7 @@ describe('FlightsListView (#329)', () => {
     const user = userEvent.setup();
     renderWithTheme(<FlightsListView />);
 
-    await user.type(screen.getByPlaceholderText('Search flights by name or number...'), 'no-such-flight');
+    await user.type(screen.getByPlaceholderText('Search flights...'), 'no-such-flight');
     expect(await screen.findByText(/No flights match your search criteria/i)).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
     await waitFor(() => {
