@@ -6,10 +6,10 @@ import {
   createFlightDetailsFixture,
   createGuardianFixture,
   createVeteranFixture,
+  dashboardFixture,
   pairingSearchVeteranRow,
 } from '../fixtures/records.mjs';
 import { catalogFixture, structuredResultsFixture } from '../../src/test/home-search-fixtures.js';
-import { dashboardFixture } from '../../src/components/main/overview/__tests__/dashboard-fixture.js';
 
 function jsonResponse(body, status = 200) {
   return {
@@ -172,12 +172,9 @@ export async function installMockApi(page, state = createMockApiState()) {
       return;
     }
 
-    await route.fulfill(
-      jsonResponse(
-        { error: `Unmocked e2e API route: ${method} ${path}` },
-        404
-      )
-    );
+    const message = `Unmocked e2e API route: ${method} ${path}`;
+    console.error(`[e2e mock-api] ${message}`);
+    await route.fulfill(jsonResponse({ error: message }, 501));
   });
 
   return state;

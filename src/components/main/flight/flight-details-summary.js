@@ -13,6 +13,7 @@ import {
   chateauGreen,
   honorFlightBlue,
   redOrange,
+  stormGrey,
 } from '@/styles/theme/colors';
 
 const STACKED_SEGMENT_COLORS = {
@@ -58,15 +59,31 @@ function segmentPercent(count, capacity) {
   return Math.min(100, (count / capacity) * 100);
 }
 
-/** Exported for unit tests — open seats tone matches capacity pressure. */
-export function openCountColor(filled, capacity) {
+/**
+ * Exported for unit tests — open seats tone matches capacity pressure.
+ * chateauGreen[500] is 2.74:1 on white and [600] is 4.05:1. [700] is the
+ * lightest step that clears 4.5:1. Dark surfaces keep [500] (~6.7:1).
+ */
+export function openCountColor(filled, capacity, mode = 'light') {
   if (!capacity || capacity <= 0) {
     return 'inherit';
   }
   if (filled > capacity) {
     return 'var(--mui-palette-error-main)';
   }
-  return chateauGreen[500];
+  return mode === 'dark' ? chateauGreen[500] : chateauGreen[700];
+}
+
+/**
+ * Caption/title color on summary tiles. text.secondary (#667085) is 4.36:1
+ * on the error wash (#feeceb). stormGrey[600] is 5.68:1 there and 6.00:1
+ * on the warning wash. Dark mode keeps text.secondary.
+ */
+export function summaryMutedTextColor(tone, isDark) {
+  if (!isDark && (tone === 'error' || tone === 'warning')) {
+    return stormGrey[600];
+  }
+  return 'text.secondary';
 }
 
 function KpiTile({
@@ -81,6 +98,7 @@ function KpiTile({
 }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
+  const mutedColor = summaryMutedTextColor(tone, isDark);
   const valueColor =
     tone === 'warning'
       ? 'warning.main'
@@ -130,14 +148,14 @@ function KpiTile({
             }}
           />
         ) : null}
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+        <Typography variant="caption" sx={{ fontWeight: 600, color: mutedColor }}>
           {title}
         </Typography>
       </Stack>
       <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2, color: valueColor }}>
         {value}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: mutedColor }}>
         {caption}
       </Typography>
     </Stack>
@@ -159,6 +177,7 @@ function KpiTile({
 }
 
 export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }) {
+  const theme = useTheme();
   const metrics = countFlightSummaryMetrics(pairs);
   const cap = capacity ?? 0;
   const filled = metrics.veterans + metrics.guardians + metrics.crew;
@@ -273,7 +292,7 @@ export function FlightDetailsSummary({ pairs, capacity, onSelectAssignmentsTab }
             {filled} / {cap} filled
           </Box>
           {' · '}
-          <Box component="span" sx={{ color: openCountColor(filled, cap), fontWeight: 600 }}>
+          <Box component="span" sx={{ color: openCountColor(filled, cap, theme.palette.mode), fontWeight: 600 }}>
             {open} open
           </Box>
         </Typography>

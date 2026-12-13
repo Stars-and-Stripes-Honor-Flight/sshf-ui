@@ -9,6 +9,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { Check as CheckIcon } from '@phosphor-icons/react/dist/ssr/Check';
 
 import { getPairStatusIssues, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { kepple } from '@/styles/theme/colors';
 
 const AMBER_DOT = '#ed6c02';
 const RED_DOT = '#d32f2f';
@@ -67,6 +68,14 @@ export function getRosterReadiness(pair) {
   };
 }
 
+/**
+ * Ready-chip text. success.dark (kepple[600], #0e9382) is 3.40:1 on the
+ * light fill (#e3f6f3). kepple[700] is 4.97:1. Dark mode stays on success.light.
+ */
+export function readyChipTextColor(isDark) {
+  return isDark ? 'success.light' : kepple[700];
+}
+
 /** @param {string} label */
 export function readinessChipTone(label) {
   if (label === 'Ready') {
@@ -110,7 +119,7 @@ function ReadinessChip({ label, ellipsis = false }) {
           py: 0.25,
           borderRadius: '999px',
           bgcolor: alpha(theme.palette.success.main, isDark ? 0.2 : 0.12),
-          color: isDark ? theme.palette.success.light : theme.palette.success.dark,
+          color: readyChipTextColor(isDark),
           fontWeight: 500,
           fontSize: '0.8125rem',
           lineHeight: 1.4,

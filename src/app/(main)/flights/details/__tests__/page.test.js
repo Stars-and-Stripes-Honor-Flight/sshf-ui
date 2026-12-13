@@ -1618,7 +1618,10 @@ describe('Completed flight roster edits (issue #286)', () => {
     const ginaRow = () => screen.getByRole('link', { name: 'Gina Done' }).closest('tr');
 
     expect(within(vicRow()).getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
-    expect(within(vicRow()).getByRole('combobox')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(vicRow()).getByRole('combobox', { name: 'Bus for Vic Done' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
     expect(within(ginaRow()).getByRole('textbox', { name: 'Guardian seat assignment' })).toBeDisabled();
 
     await user.click(sortCombobox());

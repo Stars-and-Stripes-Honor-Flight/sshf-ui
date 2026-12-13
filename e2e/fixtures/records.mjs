@@ -286,3 +286,43 @@ export function pairingSearchVeteranRow() {
     status: 'Active',
   };
 }
+
+export function dashboardFixture() {
+  return {
+    generated_at: '2026-12-04T16:00:00.000Z',
+    waitlist: {
+      veterans: {
+        WWII: 0,
+        Korea: 5,
+        Vietnam: 277,
+        'Cold War': 168,
+        'Gulf War': 35,
+        Afghanistan: 0,
+        Iraq: 0,
+        Other: 11,
+      },
+    },
+    flights: [
+      {
+        id: 'flight-a',
+        name: 'Test Flight A',
+        flight_date: '2026-09-18',
+        capacity: 274,
+        available_seats: 24,
+        veterans: { assigned: 110, confirmed: 110, seated: 110, mail_received: 102 },
+        guardians: { assigned: 125, confirmed: 123, seated: 125, training_complete: 125 },
+        crew: { assigned: 15, confirmed: 15, seated: 15, training_complete: 15 },
+      },
+      {
+        id: 'flight-b',
+        name: 'Test Flight B',
+        flight_date: '2026-10-02',
+        capacity: 274,
+        available_seats: 274,
+        veterans: { assigned: 0, confirmed: 0, seated: 0, mail_received: 0 },
+        guardians: { assigned: 0, confirmed: 0, seated: 0, training_complete: 0 },
+        crew: { assigned: 0, confirmed: 0, seated: 0, training_complete: 0 },
+      },
+    ],
+  };
+}

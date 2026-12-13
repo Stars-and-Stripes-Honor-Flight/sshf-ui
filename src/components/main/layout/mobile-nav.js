@@ -107,11 +107,8 @@ function isFlatNavList(nodes) {
 
 function renderNavGroups({ items, onClose, pathname }) {
   if (isFlatNavList(items)) {
-    return (
-      <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-        {renderNavItems({ depth: 0, items, onClose, pathname })}
-      </Stack>
-    );
+    // renderNavItems already returns the list. Another ul here is ul > ul.
+    return renderNavItems({ depth: 0, items, onClose, pathname });
   }
 
   const children = items.reduce((acc, curr) => {
