@@ -37,6 +37,12 @@ jspm_packages
 .node_repl_history
 .next
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
 .DS_Store
 
 out/
