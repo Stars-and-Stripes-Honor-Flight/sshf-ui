@@ -1393,7 +1393,8 @@ export function FlightDetailsGrid({
                     borderTop: 1,
                     borderBottom: 1,
                     borderColor: 'divider',
-                    borderRadius: 0,
+                    borderBottomLeftRadius: 'inherit',
+                    borderBottomRightRadius: 'inherit',
                   }
                 : {
                     border: 1,

@@ -551,6 +551,8 @@ function FlightDetailsPage() {
           maxWidth: 'var(--Content-maxWidth)',
           m: 'var(--Content-margin)',
           p: 'var(--Content-padding)',
+          // Match roster sticky unit maxHeight bottom margin (16px); default --Content-paddingY is 64px on lg+.
+          pb: { xs: 3, md: 2 },
           width: 'var(--Content-width)',
         }}
       >

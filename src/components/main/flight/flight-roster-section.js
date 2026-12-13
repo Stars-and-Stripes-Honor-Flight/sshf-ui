@@ -28,6 +28,8 @@ import {
 import { useMainNavHeightPx } from '@/hooks/use-main-nav-height';
 
 const ROSTER_STICKY_Z_INDEX = 6;
+/** Viewport gap below the sticky roster unit; must match Flight Details content `pb` on md+. */
+const ROSTER_STICKY_VIEWPORT_BOTTOM_PX = 16;
 
 export function FlightRosterSection({
   pairs,
@@ -251,7 +253,7 @@ export function FlightRosterSection({
         overflow: { xs: 'hidden', md: 'visible' },
       }}
     >
-      <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
+      <CardContent sx={{ p: 0, borderRadius: 'inherit', '&:last-child': { pb: 0 } }}>
         <Stack spacing={0}>
           {isDesktopRoster ? (
             <Box
@@ -262,8 +264,10 @@ export function FlightRosterSection({
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 display: 'flex',
                 flexDirection: 'column',
-                maxHeight: `calc(100dvh - ${mainNavHeightPx}px - 16px)`,
+                maxHeight: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 bgcolor: 'background.paper',
+                borderRadius: 'inherit',
+                overflow: 'hidden',
               }}
             >
               <Box
@@ -275,6 +279,8 @@ export function FlightRosterSection({
                   pb: 1,
                   borderBottom: 1,
                   borderColor: 'divider',
+                  borderTopLeftRadius: 'inherit',
+                  borderTopRightRadius: 'inherit',
                 }}
               >
                 {rosterToolbarChrome}
