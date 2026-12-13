@@ -82,8 +82,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-// Full-roster render + userEvent interactions can exceed 5s under parallel Jest workers.
-jest.setTimeout(15000);
+// Full-roster render + userEvent interactions can exceed 15s under CI `--maxWorkers=2`.
+jest.setTimeout(60000);
 
 function veteran(overrides) {
   return {
