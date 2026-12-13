@@ -177,7 +177,7 @@ Source issues: [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
 
 **Standards**
 
-- **List grids use the shared kit** under `src/components/core/grid/` (see the [shared components table](#shared-components-to-reuse)). Waitlist and Search are on it. Activity Log, Application Review, and the History dialog still need to move over.
+- **List grids use the shared kit** under `src/components/core/grid/` (see the [shared components table](#shared-components-to-reuse)). Waitlist, Search, and Activity Log are on it. Application Review still needs to move over. The History dialog uses a sticky in-dialog table header (#387).
   - `MainNav` measures the header, including the environment banner and its border, and publishes `--AppHeader-height`.
   - `GridChrome` is `position: sticky; top: var(--AppHeader-height)` at md and up (`>=900px`). Below 900px it is static. Nothing in the grid sticks on a phone or tablet except the app header.
   - `DataTable` `stickyTop` pins the column header to the page scroll directly under the chrome (`top: calc(var(--AppHeader-height) + var(--GridChrome-height))`). No inner scroller and no `overflow` ancestor on these tables.
