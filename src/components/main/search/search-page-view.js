@@ -92,7 +92,7 @@ export function SearchPageView() {
   const lastName = values.lastName || '';
   const phoneNum = values.phoneNum || '';
 
-  const [quickSearch, setQuickSearch] = React.useState(lastName);
+  const [quickSearch, setQuickSearch] = React.useState('');
   const phoneSearch = isValidPhoneSearchTerm(phoneNum) ? phoneNum : '';
   const searchMatchQuery = phoneSearch || lastName;
   const searchMatchType = phoneSearch ? 'phone' : 'name';
@@ -100,7 +100,6 @@ export function SearchPageView() {
   const handleSearchChange = React.useCallback(
     (value) => {
       const next = value ?? '';
-      setQuickSearch(next);
       if (isValidPhoneSearchTerm(next)) {
         setValues({ phoneNum: next, lastName: '' });
         return;
@@ -135,7 +134,9 @@ export function SearchPageView() {
 
   React.useEffect(() => {
     document.title = `Veterans & Guardians | ${config.site.name}`;
+    setQuickSearch(values.lastName || '');
     focusOnDesktop(searchInputRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed the field once from the URL
   }, []);
 
   React.useEffect(() => {

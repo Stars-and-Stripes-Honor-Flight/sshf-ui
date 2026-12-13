@@ -110,6 +110,23 @@ describe('Grid search field', () => {
     expect(onChange).toHaveBeenCalledWith('');
     expect(field).toHaveFocus();
   });
+
+  test('does not reset in-progress text from a stale value prop while focused', () => {
+    const onChange = jest.fn();
+    const { rerender } = renderWithTheme(
+      <GridSearchField label="Search" placeholder="Search" value="" onChange={onChange} debounceMs={0} />
+    );
+
+    const field = screen.getByRole('textbox', { name: 'Search' });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: 'smith' } });
+    expect(field).toHaveValue('smith');
+
+    rerender(
+      <GridSearchField label="Search" placeholder="Search" value="smi" onChange={onChange} debounceMs={0} />
+    );
+    expect(field).toHaveValue('smith');
+  });
 });
 
 describe('Grid result strip', () => {

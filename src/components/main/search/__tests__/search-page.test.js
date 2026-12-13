@@ -52,7 +52,7 @@ function installDesktop() {
 
 describe('Search page', () => {
   beforeEach(() => {
-    mockReplace.mockClear();
+    mockReplace.mockReset();
     mockSearchParamsGet.mockImplementation(() => null);
     mockGetFlights.mockReturnValue([]);
     api.search.mockReset();
@@ -112,6 +112,31 @@ describe('Search page', () => {
     const flightSelect = await screen.findByRole('combobox', { name: 'Flight' });
     expect(flightSelect).toBeEnabled();
     expect(flightSelect).toHaveTextContent('All flights');
+  });
+
+  test('does not flicker when typing after the URL catches up', async () => {
+    mockReplace.mockImplementation((url) => {
+      const query = String(url).startsWith('?') ? String(url).slice(1) : String(url);
+      const params = new URLSearchParams(query.includes('=') ? query : '');
+      mockSearchParamsGet.mockImplementation((key) => params.get(key));
+    });
+
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    const input = await screen.findByPlaceholderText('Search by last name or phone');
+    await user.type(input, 'smi');
+    await waitFor(() => {
+      expect(mockReplace.mock.calls.some((call) => String(call[0]).includes('lastName=smi'))).toBe(true);
+    });
+
+    await user.type(input, 'th');
+    expect(input).toHaveValue('smith');
+    await waitFor(() => {
+      expect(input).toHaveValue('smith');
+    });
+    expect(input).not.toHaveValue('smi');
+    expect(input).not.toHaveValue('smit');
   });
 
   test('keeps phone digits visible in the input while routing to phoneNum', async () => {

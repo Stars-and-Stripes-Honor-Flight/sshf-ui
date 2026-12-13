@@ -25,13 +25,19 @@ export function GridSearchField({
 }) {
   const localRef = React.useRef(null);
   const fieldRef = inputRef || localRef;
+  const focusedRef = React.useRef(false);
   const [text, setText] = React.useState(value);
   const debounced = useDebouncedValue(text, debounceMs);
   const onChangeRef = React.useRef(onChange);
   onChangeRef.current = onChange;
 
   React.useEffect(() => {
-    setText(value ?? '');
+    const next = value ?? '';
+    // While focused, local text is authoritative so lagging URL commits do not clobber typing.
+    if (focusedRef.current && next !== '') {
+      return;
+    }
+    setText((current) => (current === next ? current : next));
   }, [value]);
 
   React.useEffect(() => {
@@ -52,7 +58,15 @@ export function GridSearchField({
   return (
     <OutlinedInput
       inputRef={fieldRef}
-      inputProps={{ 'aria-label': label }}
+      inputProps={{
+        'aria-label': label,
+        onFocus: () => {
+          focusedRef.current = true;
+        },
+        onBlur: () => {
+          focusedRef.current = false;
+        },
+      }}
       placeholder={placeholder}
       value={text}
       onChange={(event) => {
