@@ -1108,7 +1108,7 @@ function RosterMobileCardList({
                       {personInitials(veteran)}
                     </Avatar>
                   ) : null}
-                  <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                  <Box sx={{ flex: 1, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
                     {veteran ? (
                       <RosterNameLink href={veteranUrl} tapTarget44>
                         {label}

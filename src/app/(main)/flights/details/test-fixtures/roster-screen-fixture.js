@@ -164,7 +164,9 @@ export function mockViewport(width) {
     const max = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
     const min = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
     let matches = false;
-    if (max) {
+    if (/prefers-reduced-motion:\s*reduce/.test(query)) {
+      matches = true;
+    } else if (max) {
       matches = width <= Number(max[1]);
     } else if (min) {
       matches = width >= Number(min[1]);

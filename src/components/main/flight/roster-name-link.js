@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
 import Tooltip from '@mui/material/Tooltip';
 
@@ -12,6 +13,14 @@ const TOOLTIP_SX = {
   '& .MuiTooltip-arrow': {
     color: 'rgba(33,38,54,.95)',
   },
+};
+
+const ELLIPSIS_TEXT_SX = {
+  display: 'block',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  minWidth: 0,
 };
 
 /**
@@ -41,27 +50,40 @@ export function RosterNameLink({ href, children, tapTarget44 = false, 'aria-labe
     return () => observer.disconnect();
   }, [fullName, checkTruncation]);
 
+  const nameContent =
+    tapTarget44 && typeof children === 'string' ? (
+      <Box component="span" ref={textRef} sx={{ ...ELLIPSIS_TEXT_SX, width: '100%' }}>
+        {children}
+      </Box>
+    ) : (
+      children
+    );
+
   const link = (
     <MuiLink
       component={Link}
       href={href}
       aria-label={ariaLabel ?? fullName}
       {...(tapTarget44 ? { 'data-tap-target': '44' } : {})}
-      ref={textRef}
+      {...(!tapTarget44 ? { ref: textRef } : {})}
       sx={{
         color: 'primary.main',
         textDecoration: 'none',
         cursor: 'pointer',
         fontSize: 'inherit',
         fontWeight: 'inherit',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
         minWidth: 0,
-        flex: '0 1 auto',
+        maxWidth: '100%',
+        overflow: 'hidden',
+        ...(!tapTarget44 && {
+          whiteSpace: 'nowrap',
+          textOverflow: 'ellipsis',
+          flex: '0 1 auto',
+        }),
         ...(tapTarget44 && {
           minHeight: 44,
           minWidth: 44,
+          width: '100%',
           display: 'inline-flex',
           alignItems: 'center',
         }),
@@ -70,7 +92,7 @@ export function RosterNameLink({ href, children, tapTarget44 = false, 'aria-labe
         },
       }}
     >
-      {children}
+      {nameContent}
     </MuiLink>
   );
 

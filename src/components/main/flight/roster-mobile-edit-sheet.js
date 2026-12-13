@@ -254,13 +254,6 @@ export function RosterMobileEditSheet({
     [requestClose, saving]
   );
 
-  const handleBackdropClose = React.useCallback(
-    (event) => {
-      handleModalClose(event, 'backdropClick');
-    },
-    [handleModalClose]
-  );
-
   const handleSlideEntered = React.useCallback(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.contains(document.activeElement)) {
@@ -525,7 +518,6 @@ export function RosterMobileEditSheet({
         anchor="bottom"
         open={open}
         onClose={handleModalClose}
-        hideBackdrop
         transitionDuration={prefersReducedMotion ? 0 : undefined}
         SlideProps={{
           onEntered: handleSlideEntered,
@@ -543,33 +535,22 @@ export function RosterMobileEditSheet({
         {form ? (
           <>
             <Box
-              role="presentation"
-              onClick={handleBackdropClose}
+              aria-hidden="true"
               sx={{
-                position: 'fixed',
-                inset: 0,
-                bgcolor: 'rgba(0, 0, 0, 0.5)',
+                width: 40,
+                height: 4,
+                borderRadius: 2,
+                bgcolor: 'action.disabled',
+                mx: 'auto',
+                mt: 1.5,
+                flexShrink: 0,
               }}
             />
-              <Box
-                aria-hidden="true"
-                sx={{
-                  position: 'relative',
-                  zIndex: 1,
-                  width: 40,
-                  height: 4,
-                  borderRadius: 2,
-                  bgcolor: 'action.disabled',
-                  mx: 'auto',
-                  mt: 1.5,
-                  flexShrink: 0,
-                }}
-              />
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ position: 'relative', zIndex: 1, alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
-              >
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: 'flex-start', justifyContent: 'space-between', px: 2, pt: 1, pb: 1 }}
+            >
                 <Box sx={{ minWidth: 0 }}>
                   <Typography id={titleId} component="h2" variant="h6" sx={{ fontWeight: 600, pr: 1 }}>
                     {form.sheetTitle}
@@ -583,7 +564,7 @@ export function RosterMobileEditSheet({
                 </IconButton>
               </Stack>
 
-              <Box sx={{ position: 'relative', zIndex: 1, flex: 1, overflow: 'auto', px: 2, pb: 2, minHeight: 0 }}>
+            <Box sx={{ flex: 1, overflow: 'auto', px: 2, pb: 2, minHeight: 0 }}>
                 <Stack spacing={2}>
                   {busMismatch ? (
                     <Alert severity="warning" sx={{ alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%' } }}>
@@ -677,7 +658,6 @@ export function RosterMobileEditSheet({
                 spacing={1}
                 sx={{
                   position: 'sticky',
-                  zIndex: 1,
                   bottom: 0,
                   px: 2,
                   pt: 1,

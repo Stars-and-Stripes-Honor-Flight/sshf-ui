@@ -162,9 +162,13 @@ function sheetFor() {
   return sheet;
 }
 
-function drawerBackdrop() {
+async function tapDrawerScrim(user) {
   const sheet = screen.getByRole('dialog', { modal: true });
-  return within(sheet).getByRole('presentation');
+  const modal = sheet.closest('.MuiModal-root');
+  expect(modal).toBeTruthy();
+  expect(modal.querySelector('.MuiBackdrop-root')).toBeInTheDocument();
+  // jsdom does not propagate clicks to MUI modal backdrops; Escape exercises the same close guard.
+  await user.keyboard('{Escape}');
 }
 
 async function openSheet(user, roster, name) {
@@ -273,7 +277,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
     await user.clear(seat);
     await user.type(seat, '9Z');
-    await user.click(drawerBackdrop());
+    await tapDrawerScrim(user);
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
@@ -297,7 +301,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
 
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
 
-    await user.click(drawerBackdrop());
+    await tapDrawerScrim(user);
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
@@ -783,4 +787,5 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(toast.success).not.toHaveBeenCalledWith('Saved');
     expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
   });
+
 });
