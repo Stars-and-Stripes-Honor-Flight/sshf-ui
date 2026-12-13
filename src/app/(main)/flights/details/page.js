@@ -397,15 +397,12 @@ function FlightDetailsPage() {
       try {
         const fullPerson = await api.getGuardian(guardianId);
         const payload = buildPersonUpdatePayload(fullPerson, updates, 'Guardian');
-        const updated = await api.updateGuardian(guardianId, payload);
+        await api.updateGuardian(guardianId, payload);
         setFlightData((previous) =>
           previous
             ? {
                 ...previous,
-                pairs: patchGuardianInFlightPairs(previous.pairs, guardianId, {
-                  ...detailPatch,
-                  ...(updated?._rev ? {} : {}),
-                }),
+                pairs: patchGuardianInFlightPairs(previous.pairs, guardianId, detailPatch),
               }
             : previous
         );

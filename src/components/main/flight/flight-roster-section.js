@@ -269,6 +269,7 @@ export function FlightRosterSection({
         trainingTypeOptions={effectiveTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
+        mainNavHeightPx={mainNavHeightPx}
       />
     );
 
@@ -297,7 +298,7 @@ export function FlightRosterSection({
       sx={{
         // MUI Card defaults to overflow:hidden, which makes position:sticky on the
         // toolbar stick to the Card instead of the viewport and cover the grid header.
-        overflow: { xs: 'hidden', md: 'visible' },
+        overflow: { xs: isTrainingCheckIn ? 'visible' : 'hidden', md: 'visible' },
       }}
     >
       <CardContent sx={{ p: 0, borderRadius: 'inherit', '&:last-child': { pb: 0 } }}>
@@ -312,6 +313,13 @@ export function FlightRosterSection({
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
                 overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                flex: { md: '1 1 auto' },
+                minHeight: { md: 0 },
+                maxHeight: {
+                  md: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                },
               }}
             >
               {trainingCheckInPanel}

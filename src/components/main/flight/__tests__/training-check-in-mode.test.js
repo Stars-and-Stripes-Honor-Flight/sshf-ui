@@ -109,10 +109,14 @@ describe('TrainingCheckInMode', () => {
     await user.click(screen.getByRole('button', { name: 'Paid' }));
     await user.click(screen.getByRole('button', { name: /Check in & Next/ }));
     await waitFor(() => expect(onBatchCheckIn).toHaveBeenCalledTimes(1));
+    expect(within(screen.getByRole('listbox')).getByText('Ben Beta')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(onBatchCheckIn).toHaveBeenCalledTimes(2));
     expect(onBatchCheckIn.mock.calls[1][1].flight.paid).toBe(false);
+    await waitFor(() => {
+      expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Amy Alpha');
+    });
   });
 
   test('Escape clears the search field', async () => {

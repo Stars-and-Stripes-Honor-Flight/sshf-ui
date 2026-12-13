@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import MuiLink from '@mui/material/Link';
 import Drawer from '@mui/material/Drawer';
 import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
@@ -25,7 +26,6 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { paths } from '@/paths';
 import { formatBusDisplay } from '@/lib/bus-display';
 import { formatPhoneNumber } from '@/lib/format-phone-number';
-import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { getTrainingTypeOptions } from '@/components/main/flight/roster-helpers';
 import { formatRosterBirthDate } from '@/components/main/flight/roster-format';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
@@ -52,35 +52,37 @@ const FILTER_LABELS = {
 
 const TOGGLE_BUTTON_SX = {
   ...TOUCH_TARGET_SX,
-  minHeight: 48,
+  minHeight: { xs: 44, md: 48 },
   textTransform: 'none',
   fontWeight: 600,
 };
 
-function TrainingProgressStrip({ stats, flightName, flightDate }) {
+const TOGGLE_GRID_SX = {
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr',
+  gap: 1,
+};
+
+const VETERAN_LINK_SX = {
+  color: 'primary.main',
+  fontWeight: 600,
+  textDecoration: 'none',
+  '&:hover': { textDecoration: 'underline' },
+};
+
+const CHECK_IN_BUTTON_SX = {
+  ...TOUCH_TARGET_SX,
+  '--Button-minHeight': { xs: '44px', md: '48px' },
+  minHeight: { xs: 44, md: 48 },
+};
+
+function TrainingProgressStrip({ stats }) {
   const { total, trained, waivers, seeDoc, percent } = stats;
   return (
-    <Stack spacing={1} sx={{ width: '100%' }} aria-live="polite">
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-            {flightName}
-          </Typography>
-          {flightDate ? (
-            <Typography variant="body2" color="text.secondary">
-              {flightDate}
-            </Typography>
-          ) : null}
-          <Chip size="small" label={ACTIVITY_PRESET_LABELS[ACTIVITY_PRESETS.TRAINING]} color="primary" variant="outlined" />
-        </Stack>
-        <Typography variant="body2" color="text.secondary">
-          {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Doc`}
-        </Typography>
-      </Stack>
+    <Stack spacing={0.75} sx={{ width: '100%' }} aria-live="polite">
+      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+        {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Doc`}
+      </Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <LinearProgress
           variant="determinate"
@@ -188,7 +190,6 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
 }
 
 function TrainingCheckInDrawer({
-  open,
   onClose,
   guardian,
   veteran,
@@ -199,6 +200,10 @@ function TrainingCheckInDrawer({
   onCheckIn,
   saving,
   readOnly,
+  isMobile,
+  undoState,
+  onUndo,
+  bodyScrollRef,
 }) {
   if (!guardian) {
     return null;
@@ -214,112 +219,141 @@ function TrainingCheckInDrawer({
 
   const trainedLabel = `Trained (${(formState.trainingType || sessionDefault).trim() || sessionDefault})`;
 
+  const toggleButtons = [
+    { key: 'trained', label: trainedLabel },
+    { key: 'waiver', label: 'Waiver Signed' },
+    { key: 'seeDoc', label: 'See Doc' },
+    { key: 'paid', label: 'Paid' },
+  ];
+
+  const checkInLabel = saving ? 'Saving…' : isMobile ? 'Check in & Next' : 'Check in & Next (Enter ↵)';
+
   return (
-    <Stack spacing={2} sx={{ height: '100%', p: 2 }} aria-label="Training check-in drawer">
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            {guardianDisplayName(guardian)}
-          </Typography>
-          {veteran ? (
-            <Typography variant="body2" color="text.secondary">
-              Paired veteran:{' '}
-              <Link href={paths.main.veterans.details(veteran.id)} style={{ fontWeight: 600 }}>
-                {veteranDisplayName(veteran)}
-              </Link>
-              {veteranMeta ? ` · ${veteranMeta}` : ''}
-            </Typography>
-          ) : null}
-          <Typography variant="body2" color="text.secondary">
-            DOB: {formatRosterBirthDate(guardian.birth_date)}
-          </Typography>
-        </Box>
-        <IconButton aria-label="Close check-in drawer" onClick={onClose} sx={TOUCH_ICON_BUTTON_SX}>
-          <XIcon size={20} />
-        </IconButton>
-      </Stack>
+    <Box
+      sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}
+      aria-label="Training check-in drawer"
+    >
+      <Box ref={bodyScrollRef} sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', p: 2 }}>
+        <Stack spacing={2}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                {guardianDisplayName(guardian)}
+              </Typography>
+              {veteran ? (
+                <Typography variant="body2" color="text.secondary">
+                  Paired veteran:{' '}
+                  <MuiLink component={Link} href={paths.main.veterans.details(veteran.id)} sx={VETERAN_LINK_SX}>
+                    {veteranDisplayName(veteran)}
+                  </MuiLink>
+                  {veteranMeta ? ` · ${veteranMeta}` : ''}
+                </Typography>
+              ) : null}
+              <Typography variant="body2" color="text.secondary">
+                DOB: {formatRosterBirthDate(guardian.birth_date)}
+              </Typography>
+            </Box>
+            <IconButton aria-label="Close check-in drawer" onClick={onClose} sx={TOUCH_ICON_BUTTON_SX}>
+              <XIcon size={20} />
+            </IconButton>
+          </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-        <TextField
-          label="Middle name"
-          value={formState.middleName}
-          onChange={(e) => onFormChange({ ...formState, middleName: e.target.value })}
-          size="small"
-          fullWidth
-          disabled={readOnly || saving}
-          sx={TOUCH_FIELD_SX}
-        />
-        <TextField
-          label="Mobile"
-          value={formState.mobile}
-          onChange={(e) => onFormChange({ ...formState, mobile: e.target.value })}
-          onBlur={(e) => onFormChange({ ...formState, mobile: formatPhoneNumber(e.target.value) })}
-          size="small"
-          fullWidth
-          disabled={readOnly || saving}
-          sx={TOUCH_FIELD_SX}
-        />
-      </Stack>
+          <Stack direction="row" spacing={1.5}>
+            <TextField
+              label="Middle name"
+              value={formState.middleName}
+              onChange={(e) => onFormChange({ ...formState, middleName: e.target.value })}
+              size="small"
+              fullWidth
+              disabled={readOnly || saving}
+              sx={TOUCH_FIELD_SX}
+            />
+            <TextField
+              label="Mobile"
+              value={formState.mobile}
+              onChange={(e) => onFormChange({ ...formState, mobile: e.target.value })}
+              onBlur={(e) => onFormChange({ ...formState, mobile: formatPhoneNumber(e.target.value) })}
+              size="small"
+              fullWidth
+              disabled={readOnly || saving}
+              sx={TOUCH_FIELD_SX}
+            />
+          </Stack>
 
-      <Stack spacing={1}>
-        {[
-          { key: 'trained', label: trainedLabel },
-          { key: 'waiver', label: 'Waiver Signed' },
-          { key: 'paid', label: 'Paid' },
-          { key: 'seeDoc', label: 'See Doc' },
-        ].map(({ key, label }) => (
-          <Button
-            key={key}
-            variant={formState[key] ? 'contained' : 'outlined'}
-            onClick={() => toggleField(key)}
-            disabled={readOnly || saving}
-            fullWidth
-            sx={TOGGLE_BUTTON_SX}
+          <Box sx={TOGGLE_GRID_SX}>
+            {toggleButtons.map(({ key, label }) => (
+              <Button
+                key={key}
+                variant={formState[key] ? 'contained' : 'outlined'}
+                onClick={() => toggleField(key)}
+                disabled={readOnly || saving}
+                fullWidth
+                sx={TOGGLE_BUTTON_SX}
+              >
+                {label}
+              </Button>
+            ))}
+          </Box>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1.6fr' },
+              gap: 1.5,
+              alignItems: 'start',
+            }}
           >
-            {label}
-          </Button>
-        ))}
-      </Stack>
+            <FormControl fullWidth size="small" sx={TOUCH_FIELD_SX} disabled={readOnly || saving}>
+              <InputLabel id="training-type-label">Training Type</InputLabel>
+              <Select
+                labelId="training-type-label"
+                label="Training Type"
+                value={formState.trainingType}
+                onChange={(e) => onFormChange({ ...formState, trainingType: e.target.value })}
+              >
+                {trainingTypeOptions.map((type) => (
+                  <MenuItem key={type} value={type}>
+                    {type}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
-      <FormControl fullWidth size="small" sx={TOUCH_FIELD_SX} disabled={readOnly || saving}>
-        <InputLabel id="training-type-label">Training Type</InputLabel>
-        <Select
-          labelId="training-type-label"
-          label="Training Type"
-          value={formState.trainingType}
-          onChange={(e) => onFormChange({ ...formState, trainingType: e.target.value })}
-        >
-          {trainingTypeOptions.map((type) => (
-            <MenuItem key={type} value={type}>
-              {type}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+            <TextField
+              label="Training Notes"
+              value={formState.trainingNotes}
+              onChange={(e) => onFormChange({ ...formState, trainingNotes: e.target.value })}
+              multiline
+              minRows={2}
+              disabled={readOnly || saving}
+              sx={TOUCH_FIELD_SX}
+            />
+          </Box>
+        </Stack>
+      </Box>
 
-      <TextField
-        label="Training Notes"
-        value={formState.trainingNotes}
-        onChange={(e) => onFormChange({ ...formState, trainingNotes: e.target.value })}
-        multiline
-        minRows={2}
-        disabled={readOnly || saving}
-        sx={TOUCH_FIELD_SX}
-      />
-
-      <Button
-        variant="contained"
-        onClick={onCheckIn}
-        disabled={readOnly || saving}
+      <Box
         sx={{
-          ...TOUCH_TARGET_SX,
-          '--Button-minHeight': { xs: '44px', md: '48px' },
-          minHeight: { xs: 44, md: 48 },
+          flexShrink: 0,
+          bgcolor: 'background.paper',
+          borderTop: 1,
+          borderColor: 'divider',
         }}
       >
-        {saving ? 'Saving…' : 'Check in & Next'}
-      </Button>
-    </Stack>
+        <UndoBar undoState={undoState} onUndo={onUndo} />
+        <Box sx={{ px: 2, pb: 2, pt: undoState ? 0 : 2 }}>
+          <Button
+            variant="contained"
+            fullWidth
+            onClick={onCheckIn}
+            disabled={readOnly || saving}
+            sx={CHECK_IN_BUTTON_SX}
+          >
+            {checkInLabel}
+          </Button>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
@@ -330,32 +364,40 @@ function TrainingFilterChips({ chipCounts, activeFilter, onFilterChange, isMobil
     TRAINING_QUICK_FILTERS.SEE_DOC,
     TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY,
   ];
-  const visibleOnMobile = order.slice(0, 2);
-  const overflow = order.slice(2);
+  const visibleOnMobile = [TRAINING_QUICK_FILTERS.NOT_TRAINED, TRAINING_QUICK_FILTERS.SEE_DOC];
+  const overflowOnMobile = order.filter((key) => !visibleOnMobile.includes(key));
   const [anchor, setAnchor] = React.useState(null);
 
-  const renderChip = (filterKey) => (
+  const renderChip = (filterKey, { small = false } = {}) => (
     <Chip
       key={filterKey}
+      size={small ? 'small' : 'medium'}
       label={`${FILTER_LABELS[filterKey]} (${chipCounts[filterKey] ?? 0})`}
       clickable
       color={activeFilter === filterKey ? 'primary' : 'default'}
       variant={activeFilter === filterKey ? 'filled' : 'outlined'}
       onClick={() => onFilterChange(activeFilter === filterKey ? null : filterKey)}
-      sx={{ flexShrink: 0 }}
+      sx={{ flexShrink: 0, maxWidth: '100%' }}
     />
   );
 
   if (isMobile) {
     return (
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'nowrap', overflow: 'hidden', alignItems: 'center' }}>
-        {visibleOnMobile.map(renderChip)}
+      <Stack
+        direction="row"
+        spacing={0.75}
+        useFlexGap
+        sx={{ flexWrap: 'wrap', alignItems: 'center', width: '100%', minWidth: 0 }}
+      >
+        {visibleOnMobile.map((key) => renderChip(key, { small: true }))}
         <Chip
-          label={`+${overflow.length} more`}
+          size="small"
+          label={`+${overflowOnMobile.length} more`}
           variant="outlined"
           onClick={(e) => setAnchor(e.currentTarget)}
           aria-haspopup="true"
           aria-expanded={Boolean(anchor)}
+          sx={{ flexShrink: 0 }}
         />
         <Popover
           open={Boolean(anchor)}
@@ -364,7 +406,7 @@ function TrainingFilterChips({ chipCounts, activeFilter, onFilterChange, isMobil
           anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         >
           <Stack spacing={1} sx={{ p: 1.5, maxWidth: 280 }}>
-            {overflow.map(renderChip)}
+            {overflowOnMobile.map((key) => renderChip(key, { small: true }))}
           </Stack>
         </Popover>
       </Stack>
@@ -372,8 +414,8 @@ function TrainingFilterChips({ chipCounts, activeFilter, onFilterChange, isMobil
   }
 
   return (
-    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-      {order.map(renderChip)}
+    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', minWidth: 0 }}>
+      {order.map((key) => renderChip(key))}
     </Stack>
   );
 }
@@ -410,18 +452,20 @@ function UndoBar({ undoState, onUndo }) {
 export function TrainingCheckInMode({
   pairs,
   flightId,
-  flightName,
-  flightDate,
+  flightName: _flightName,
+  flightDate: _flightDate,
   readOnly,
   sessionDefault,
   onSessionDefaultChange,
   trainingTypeOptions,
   onBatchCheckIn,
   rosterToolbarProps,
+  mainNavHeightPx = 0,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const searchRef = React.useRef(null);
+  const drawerScrollRef = React.useRef(null);
 
   const [search, setSearch] = React.useState('');
   const [quickFilter, setQuickFilter] = React.useState(TRAINING_QUICK_FILTERS.NOT_TRAINED);
@@ -462,6 +506,18 @@ export function TrainingCheckInMode({
       setFormState(null);
     }
   }, [selectedRow?.guardian?.id, sessionDefault, selectedRow?.guardian]);
+
+  React.useEffect(() => {
+    const el = drawerScrollRef.current;
+    if (!el) {
+      return;
+    }
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo(0, 0);
+    } else {
+      el.scrollTop = 0;
+    }
+  }, [effectiveGuardianId]);
 
   React.useEffect(() => {
     searchRef.current?.focus();
@@ -569,23 +625,29 @@ export function TrainingCheckInMode({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [search, effectiveGuardianId, formState, queueRows, saving, readOnly, handleCheckIn]);
 
-  async function handleUndo() {
+  const handleUndo = React.useCallback(async () => {
     if (!undoState || readOnly) {
       return;
     }
     const payload = buildTrainingCheckInUpdatePayload(undoState.previousForm);
-    const detailPatch = undoState.previousDetailPatch;
+    const { guardianId } = undoState;
     setSaving(true);
     try {
-      await onBatchCheckIn(undoState.guardianId, payload, detailPatch);
+      await onBatchCheckIn(guardianId, payload, undoState.previousDetailPatch);
       const nextIds = new Set(checkedInTodayIds);
-      nextIds.delete(undoState.guardianId);
+      nextIds.delete(guardianId);
       persistCheckedInToday(nextIds);
       setUndoState(null);
+      setSelectedGuardianId(guardianId);
+      if (isMobile) {
+        setMobileDrawerOpen(true);
+      }
+    } catch {
+      // Parent handler reports failure via toast.
     } finally {
       setSaving(false);
     }
-  }
+  }, [checkedInTodayIds, isMobile, onBatchCheckIn, persistCheckedInToday, readOnly, undoState]);
 
   const handleSelectGuardian = (guardianId) => {
     setSelectedGuardianId(guardianId);
@@ -596,7 +658,6 @@ export function TrainingCheckInMode({
 
   const drawer = (
     <TrainingCheckInDrawer
-      open={Boolean(effectiveGuardianId)}
       onClose={() => {
         setMobileDrawerOpen(false);
         if (isMobile) {
@@ -612,22 +673,75 @@ export function TrainingCheckInMode({
       onCheckIn={() => void handleCheckIn()}
       saving={saving}
       readOnly={readOnly}
+      isMobile={isMobile}
+      undoState={undoState}
+      onUndo={() => void handleUndo()}
+      bodyScrollRef={drawerScrollRef}
+    />
+  );
+
+  const searchField = (
+    <TextField
+      inputRef={searchRef}
+      placeholder="Search guardian by name or phone…"
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+      size="small"
+      sx={{ ...TOUCH_FIELD_SX, flex: { md: '1 1 0' }, minWidth: { md: 200 }, width: { xs: '100%', md: 'auto' } }}
+      inputProps={{ 'aria-label': 'Search guardians' }}
+      InputProps={{
+        endAdornment: search ? (
+          <InputAdornment position="end">
+            <IconButton aria-label="Clear search" onClick={() => setSearch('')} sx={TOUCH_ICON_BUTTON_SX}>
+              <XIcon size={16} />
+            </IconButton>
+          </InputAdornment>
+        ) : null,
+      }}
     />
   );
 
   return (
-    <Stack spacing={0} sx={{ width: '100%', minWidth: 0 }}>
-      <Box sx={{ px: 2, pt: { xs: 2, md: 0 }, pb: 1 }} data-training-check-in-chrome="true">
-        <Stack spacing={1.5}>
+    <Stack
+      spacing={0}
+      sx={{
+        width: '100%',
+        minWidth: 0,
+        height: '100%',
+        flex: '1 1 auto',
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
+      <Box
+        data-training-check-in-chrome="true"
+        sx={{
+          flexShrink: 0,
+          px: 2,
+          pt: { xs: 1.5, md: 1 },
+          pb: 1,
+          ...(isMobile
+            ? {
+                position: 'sticky',
+                top: `${mainNavHeightPx}px`,
+                zIndex: 5,
+                bgcolor: 'background.paper',
+                borderBottom: 1,
+                borderColor: 'divider',
+              }
+            : {}),
+        }}
+      >
+        <Stack spacing={1.25}>
           <Stack
-            direction={{ xs: 'column', md: 'row' }}
+            direction="row"
             spacing={1}
-            sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
+            sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap' }}
           >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <RosterToolbar {...rosterToolbarProps} />
+            <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+              <RosterToolbar {...rosterToolbarProps} trainingToolbarMode />
             </Box>
-            <FormControl size="small" sx={{ minWidth: { md: 180 }, ...TOUCH_FIELD_SX }}>
+            <FormControl size="small" sx={{ minWidth: { xs: 140, md: 180 }, flexShrink: 0, ...TOUCH_FIELD_SX }}>
               <InputLabel id="training-session-label">Session</InputLabel>
               <Select
                 labelId="training-session-label"
@@ -645,36 +759,23 @@ export function TrainingCheckInMode({
             </FormControl>
           </Stack>
 
-          <TrainingProgressStrip stats={stats} flightName={flightName} flightDate={flightDate} />
+          <TrainingProgressStrip stats={stats} />
 
-          <TextField
-            inputRef={searchRef}
-            placeholder="Search guardian by name or phone…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            size="small"
-            fullWidth
-            sx={TOUCH_FIELD_SX}
-            inputProps={{ 'aria-label': 'Search guardians' }}
-            InputProps={{
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <IconButton aria-label="Clear search" onClick={() => setSearch('')} sx={TOUCH_ICON_BUTTON_SX}>
-                    <XIcon size={16} />
-                  </IconButton>
-                </InputAdornment>
-              ) : null,
-            }}
-          />
-
-          <Box role="group" aria-label="Training quick filters">
-            <TrainingFilterChips
-              chipCounts={stats.chipCounts}
-              activeFilter={quickFilter}
-              onFilterChange={setQuickFilter}
-              isMobile={isMobile}
-            />
-          </Box>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { md: 'center' }, width: '100%', minWidth: 0 }}
+          >
+            {searchField}
+            <Box role="group" aria-label="Training quick filters" sx={{ minWidth: 0, flexShrink: { md: 0 } }}>
+              <TrainingFilterChips
+                chipCounts={stats.chipCounts}
+                activeFilter={quickFilter}
+                onFilterChange={setQuickFilter}
+                isMobile={isMobile}
+              />
+            </Box>
+          </Stack>
         </Stack>
       </Box>
 
@@ -682,10 +783,12 @@ export function TrainingCheckInMode({
         sx={{
           display: 'flex',
           flexDirection: { xs: 'column', md: 'row' },
-          minHeight: { md: 420 },
+          flex: '1 1 auto',
+          minHeight: 0,
           borderTop: 1,
           borderColor: 'divider',
           minWidth: 0,
+          overflow: 'hidden',
         }}
       >
         <Box
@@ -694,8 +797,8 @@ export function TrainingCheckInMode({
             flexShrink: 0,
             borderRight: { md: 1 },
             borderColor: 'divider',
-            overflow: 'auto',
-            maxHeight: { md: 'calc(100dvh - 18rem)' },
+            overflowY: 'auto',
+            minHeight: 0,
           }}
         >
           <TrainingCheckInQueue
@@ -707,8 +810,21 @@ export function TrainingCheckInMode({
         </Box>
 
         {!isMobile ? (
-          <Box sx={{ width: { md: '42%' }, flex: 1, minWidth: 0, overflow: 'auto' }} aria-hidden={!effectiveGuardianId}>
-            {effectiveGuardianId ? drawer : (
+          <Box
+            sx={{
+              width: { md: '42%' },
+              flex: 1,
+              minWidth: 0,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+            aria-hidden={!effectiveGuardianId}
+          >
+            {effectiveGuardianId ? (
+              drawer
+            ) : (
               <Box sx={{ p: 3, textAlign: 'center' }}>
                 <Typography color="text.secondary">Select a guardian to check in.</Typography>
               </Box>
@@ -724,7 +840,9 @@ export function TrainingCheckInMode({
                 borderTopLeftRadius: 16,
                 borderTopRightRadius: 16,
                 maxHeight: '85dvh',
-                overflow: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
               },
             }}
           >
@@ -732,8 +850,6 @@ export function TrainingCheckInMode({
           </Drawer>
         )}
       </Box>
-
-      <UndoBar undoState={undoState} onUndo={() => void handleUndo()} />
     </Stack>
   );
 }

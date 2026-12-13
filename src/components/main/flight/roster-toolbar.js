@@ -98,6 +98,7 @@ export function RosterToolbar({
   activeSecondaryFilterCount = 0,
   noGuardianOnly,
   onNoGuardianOnlyChange,
+  trainingToolbarMode = false,
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -266,6 +267,8 @@ export function RosterToolbar({
             </Select>
           </FormControl>
 
+          {trainingToolbarMode ? null : (
+            <>
           {issuesAllGroup}
           {searchField}
 
@@ -286,6 +289,45 @@ export function RosterToolbar({
               sx={{ width: '100%', minWidth: 0 }}
             />
             <Box sx={{ flexShrink: 0 }}>{filtersButton}</Box>
+          </Box>
+            </>
+          )}
+        </Stack>
+      </Box>
+    );
+  }
+
+  if (trainingToolbarMode) {
+    return (
+      <Box
+        component="div"
+        role="toolbar"
+        aria-label="Roster toolbar"
+        sx={{ width: '100%', maxWidth: '100%', overflow: 'hidden', flexShrink: 0 }}
+      >
+        <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
+            View
+          </Typography>
+          <Box sx={{ flexShrink: 0, overflow: 'visible' }}>
+            <ToggleButtonGroup
+              exclusive
+              value={activityPreset}
+              onChange={(_event, value) => {
+                if (value) {
+                  onActivityPresetChange(value);
+                }
+              }}
+              aria-label="View"
+              role="group"
+              sx={{ flexWrap: 'nowrap', ...TOGGLE_GROUP_SX }}
+            >
+              {Object.values(ACTIVITY_PRESETS).map((preset) => (
+                <ToggleButton key={preset} value={preset} aria-label={ACTIVITY_PRESET_LABELS[preset]}>
+                  {ACTIVITY_PRESET_LABELS[preset]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
           </Box>
         </Stack>
       </Box>
