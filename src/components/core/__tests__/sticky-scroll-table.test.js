@@ -22,6 +22,13 @@ import MenuItem from '@mui/material/MenuItem';
 import '@testing-library/jest-dom';
 
 import { DataTable } from '@/components/core/data-table';
+import { emotionCss } from '@/test/theme-render';
+
+function cssText(element) {
+  return emotionCss(element)
+    .map((rule) => rule.text)
+    .join('\n');
+}
 
 function setWidth(width) {
   Object.defineProperty(window, 'innerWidth', {
@@ -97,6 +104,8 @@ describe('Shared sticky scroll table (#340)', () => {
     expect(background).not.toMatch(/transparent|color-mix|blur|42%/i);
     expect(background.length).toBeGreaterThan(0);
     expect(head).toHaveAttribute('data-header-shadow', 'true');
+    expect(head).toHaveAttribute('data-sticky-header-border', 'true');
+    expect(cssText(header)).toMatch(/inset 0 -1px 0 0/);
   });
 
   test('renders an open row menu above the sticky header and outside the scroller', async () => {

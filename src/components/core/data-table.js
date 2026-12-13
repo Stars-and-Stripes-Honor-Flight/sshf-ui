@@ -34,6 +34,7 @@ export function DataTable({
   stickyHeader = false,
   stickyTop = false,
   renderRowDivider,
+  sx: tableSx,
   ...props
 }) {
   const theme = useTheme();
@@ -50,15 +51,25 @@ export function DataTable({
     ? theme.palette.background.paper
     : (theme.palette.background.level1 ?? theme.palette.background.paper);
   const stickySurface = stickyEnabled || pageSticky;
+  const stickyHeaderDivider = (theme) =>
+    `inset 0 -1px 0 0 ${theme.palette.divider}`;
 
   const table = (
-    <Table {...props} stickyHeader={stickyEnabled || stickyHeader}>
+    <Table
+      {...props}
+      stickyHeader={stickyEnabled || stickyHeader}
+      sx={{
+        ...(stickySurface ? { borderCollapse: 'separate', borderSpacing: 0 } : {}),
+        ...tableSx,
+      }}
+    >
       <TableHead
         sx={{ ...(hideHead && { visibility: 'collapse', '--TableCell-borderWidth': 0 }) }}
         data-header-surface={stickySurface ? 'opaque' : undefined}
         data-header-background={stickySurface ? headerBackground : undefined}
         data-header-shadow={stickySurface ? 'true' : undefined}
         data-z-index={stickyEnabled ? String(HEADER_Z_INDEX) : pageSticky ? String(PAGE_HEADER_Z_INDEX) : undefined}
+        data-sticky-header-border={stickySurface ? 'true' : undefined}
       >
         <TableRow>
           {selectable ? (
@@ -111,18 +122,18 @@ export function DataTable({
                     top: 0,
                     zIndex: HEADER_Z_INDEX,
                     backgroundColor: headerBackground,
-                    borderBottom: '1px solid',
-                    borderColor: 'divider',
-                    boxShadow: '0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+                    borderBottom: 'none',
+                    boxShadow: (theme) =>
+                      `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
                   }),
                   ...(pageSticky && {
                     position: 'sticky',
                     top: pageStickyTop,
                     zIndex: PAGE_HEADER_Z_INDEX,
                     backgroundColor: headerBackground,
-                    borderBottom: '1px solid',
-                    borderColor: 'divider',
-                    boxShadow: '0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+                    borderBottom: 'none',
+                    boxShadow: (theme) =>
+                      `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
                   }),
                   ...(isPinned &&
                     stickyEnabled && {
@@ -130,7 +141,9 @@ export function DataTable({
                       zIndex: HEADER_Z_INDEX + 1,
                       borderRight: '1px solid',
                       borderColor: 'divider',
-                      boxShadow: '6px 0 8px -4px rgba(16, 24, 40, 0.18), 0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+                      borderBottom: 'none',
+                      boxShadow: (theme) =>
+                        `6px 0 8px -4px rgba(16, 24, 40, 0.18), 0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
                     }),
                 }}
               >
