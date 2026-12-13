@@ -7,7 +7,7 @@ const mockReplace = jest.fn();
 const mockSearchParamsGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   useSearchParams: () => ({
     get: mockSearchParamsGet,
   }),
@@ -34,7 +34,7 @@ jest.mock('@/config', () => ({
 }));
 
 import { api } from '@/lib/api';
-import { SEARCH_CAP_NOTICE, SearchPageView } from '@/components/main/search/search-page-view';
+import { SearchPageView } from '@/components/main/search/search-page-view';
 import { searchColumns } from '@/components/main/search/search-columns';
 import { emotionCss, responsiveToken } from '@/test/theme-render';
 import { renderWithUser } from '@/test/render-with-user';
@@ -122,7 +122,7 @@ describe('Search grid kit', () => {
     expect(document.querySelector('[data-grid-chrome]')).toHaveAttribute('data-sticky', 'false');
     expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
 
-    const filters = screen.getByRole('button', { name: 'Filters (1)' });
+    const filters = screen.getByRole('button', { name: 'Filters (0)' });
     expect(responsiveToken(filters, 'min-height').xs).toBe('44px');
     expect(responsiveToken(filters, 'min-height').md).toBe('40px');
     await user.click(filters);
@@ -147,7 +147,7 @@ describe('Search grid kit', () => {
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveFocus();
   });
 
-  test('prefixes the flight for the API and does not reset Status', async () => {
+  test('prefixes the flight for the API and sets status to All when choosing a flight', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Flown' : null));
     window.history.pushState({}, '', '/search?status=Flown');
     const user = userEvent.setup();
@@ -162,47 +162,50 @@ describe('Search grid kit', () => {
     await waitFor(() => {
       const url = String(mockReplace.mock.calls.at(-1)[0]);
       expect(url).toContain('flight=May2026');
-      expect(url).toContain('status=Flown');
-      expect(url).not.toContain('status=All');
+      expect(url).toContain('status=All');
     });
     expect(mockReplace.mock.calls.at(-1)[1]).toEqual({ scroll: false });
   });
 
-  test('shows a hint when a flight is selected and still sends the prefixed flight', async () => {
+  test('shows the auto-updated status chip when a flight is selected', async () => {
     mockSearchParamsGet.mockImplementation((key) => {
       if (key === 'flight') return 'May2026';
-      if (key === 'status') return 'Active';
+      if (key === 'status') return 'All';
       return null;
     });
     renderWithUser(<SearchPageView />);
 
     expect(
-      await screen.findByText('Status stays Active. Choosing a flight does not change it.')
+      await screen.findByRole('button', { name: 'Remove Status: All (auto-updated for flight)' })
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(api.search).toHaveBeenCalledWith(
-        expect.objectContaining({ flight: 'SSHF-May2026', status: 'Active', limit: 25 })
+        expect.objectContaining({ flight: 'SSHF-May2026', status: 'All', limit: 25 })
       );
     });
   });
 
-  test('names the query in the empty state and says when the first 25 matches are all that came back', async () => {
+  test('uses the main empty-state copy when a filter matches nobody', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
-    api.search.mockResolvedValueOnce({ rows: [], total_rows: 0 }).mockResolvedValue({
-      rows: Array.from({ length: 25 }, (_, index) => person(index)),
-      total_rows: 25,
-    });
+    api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     const user = userEvent.setup();
-    const { unmount } = renderWithUser(<SearchPageView />);
+    renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: 'No veterans or guardians match "Quinn"' });
+    const empty = await screen.findByRole('status', { name: /No results match these filters/i });
     await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByRole('textbox', { name: 'Search by last name or phone' })).toHaveFocus();
-    unmount();
+  });
 
-    mockSearchParamsGet.mockImplementation(() => null);
+  test('closes the mobile filter sheet from Apply without changing filters', async () => {
+    installMatchMedia(true);
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    const user = userEvent.setup();
     renderWithUser(<SearchPageView />);
-    expect(await screen.findByText(SEARCH_CAP_NOTICE)).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Filters (0)' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(sheet).getByRole('button', { name: 'Apply' }));
+    expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
   test('uses the Phase 1 tint for a future status chip', async () => {

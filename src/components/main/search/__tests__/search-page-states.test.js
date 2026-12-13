@@ -185,7 +185,7 @@ describe('Search page error and empty states (#336)', () => {
 
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /No veterans or guardians match "Quinn"/i });
+    const empty = await screen.findByRole('status', { name: /No results match these filters/i });
     expect(empty).not.toHaveAttribute('aria-label');
     expect(empty).toHaveAttribute('aria-labelledby');
     await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
@@ -201,8 +201,8 @@ describe('Search page error and empty states (#336)', () => {
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /No veterans or guardians found/i });
-    expect(empty).not.toHaveTextContent(/match "/);
+    const empty = await screen.findByRole('status', { name: /No results found/i });
+    expect(empty).not.toHaveTextContent(/match these filters/i);
     expect(within(empty).queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
@@ -212,8 +212,8 @@ describe('Search page error and empty states (#336)', () => {
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /No veterans or guardians found/i });
-    expect(empty).not.toHaveTextContent(/match "/);
+    const empty = await screen.findByRole('status', { name: /No results found/i });
+    expect(empty).not.toHaveTextContent(/match these filters/i);
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
@@ -228,11 +228,12 @@ describe('Search page error and empty states (#336)', () => {
     renderWithUser(<SearchPageView />);
 
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('0 results')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /No results found/i })).not.toBeInTheDocument();
 
     resolveSearch({ rows: [], total_rows: 0 });
 
-    expect(await screen.findByRole('status', { name: /No veterans or guardians found/i })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: /No results found/i })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
@@ -290,12 +291,12 @@ describe('Search page error and empty states (#336)', () => {
     expect(
       await screen.findByText("No exact matches for 'Quinn' — showing 1 similar matches")
     ).toBeInTheDocument();
-    expect(await screen.findByText('Showing 1')).toBeInTheDocument();
+    expect(await screen.findByText('1 results')).toBeInTheDocument();
 
     const exactOnlyToggle = screen.getByRole('button', { name: /Exact only/i });
     await user.click(exactOnlyToggle);
 
-    expect(await screen.findByText('Showing 0')).toBeInTheDocument();
+    expect(await screen.findByText('0 results')).toBeInTheDocument();
     expect(
       screen.getByText("No exact matches for 'Quinn' — Exact only is on. Turn it off to see 1 similar match.")
     ).toBeInTheDocument();
@@ -304,7 +305,7 @@ describe('Search page error and empty states (#336)', () => {
     await user.click(exactOnlyToggle);
 
     expect(screen.getByText("No exact matches for 'Quinn' — showing 1 similar matches")).toBeInTheDocument();
-    expect(await screen.findByText('Showing 1')).toBeInTheDocument();
+    expect(await screen.findByText('1 results')).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });

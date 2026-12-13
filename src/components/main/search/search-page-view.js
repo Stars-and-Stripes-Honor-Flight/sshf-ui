@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -9,6 +10,7 @@ import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/C
 import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
 
 import { config } from '@/config';
+import { paths } from '@/paths';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
 import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
@@ -26,7 +28,7 @@ import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { GRID_TOOLBAR_CONTROL_SX } from '@/components/core/grid/grid-touch-targets';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { SearchResultCard, SearchSimilarDivider } from '@/components/main/search/search-card-view';
-import { searchColumns } from '@/components/main/search/search-columns';
+import { rememberGuardianPairing, searchColumns } from '@/components/main/search/search-columns';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { api } from '@/lib/api';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
@@ -35,7 +37,6 @@ import { isValidPhoneSearchTerm } from '@/lib/phone-search';
 import { classifySearchResults } from '@/lib/search-match';
 
 const RESULT_CAP = 25;
-export const SEARCH_CAP_NOTICE = 'Showing the first 25 matches. Refine your search to narrow results.';
 
 const STATUS_OPTIONS = [
   'All',
@@ -69,11 +70,8 @@ const SEARCH_CONTROLS = {
   phoneNum: { defaultValue: '' },
 };
 
-function flightHint(status) {
-  return `Status stays ${status}. Choosing a flight does not change it.`;
-}
-
 export function SearchPageView() {
+  const router = useRouter();
   const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
   const { values, setValues, clear } = useGridControls({
@@ -93,7 +91,6 @@ export function SearchPageView() {
   const flight = values.flight || 'All';
   const lastName = values.lastName || '';
   const phoneNum = values.phoneNum || '';
-  const queryText = phoneNum || lastName;
   const phoneSearch = isValidPhoneSearchTerm(phoneNum) ? phoneNum : '';
   const searchMatchQuery = phoneSearch || lastName;
   const searchMatchType = phoneSearch ? 'phone' : 'name';
@@ -115,10 +112,18 @@ export function SearchPageView() {
   };
 
   const handleFlightChange = (next) => {
+    if (next === 'All') {
+      setValues({ flight: 'All' });
+      return;
+    }
+    if (status !== 'All') {
+      setValues({ flight: next, status: 'All' });
+      return;
+    }
     setValues({ flight: next });
   };
 
-  const clearFilters = React.useCallback(() => {
+  const clearAll = React.useCallback(() => {
     clear();
     setExactOnly(false);
     searchInputRef.current?.focus();
@@ -252,31 +257,55 @@ export function SearchPageView() {
   }, [flight, flights]);
 
   const statusOptions = STATUS_OPTIONS.map((value) => ({ value, label: value }));
-  const filterCount = (status !== 'All' ? 1 : 0) + (flight !== 'All' ? 1 : 0);
-  const capped = rows.length === RESULT_CAP;
-  const countLabel = capped ? SEARCH_CAP_NOTICE : `Showing ${visibleCount}`;
-  const hasQuery = Boolean(queryText);
-  const hasNonDefaultFilters = status !== 'Active' || flight !== 'All';
-  const emptyMessage = hasQuery
-    ? `No veterans or guardians match "${queryText}"`
-    : hasNonDefaultFilters
-      ? 'No veterans or guardians match these filters.'
-      : 'No veterans or guardians found.';
 
-  const chips = [
-    {
+  const statusChipLabel =
+    status === 'Active'
+      ? null
+      : status === 'All' && flight !== 'All'
+        ? 'Status: All (auto-updated for flight)'
+        : `Status: ${status}`;
+
+  const filterCount = [status !== 'Active', flight !== 'All', Boolean(phoneSearch)].filter(Boolean).length;
+  const hasActiveFilters =
+    status !== 'Active' || flight !== 'All' || Boolean(lastName) || Boolean(phoneSearch);
+  const emptyFiltered =
+    (status !== 'Active' && status !== 'All') ||
+    flight !== 'All' ||
+    Boolean(lastName) ||
+    Boolean(phoneSearch);
+  const countLabel = `${visibleCount} results`;
+  const emptyMessage = emptyFiltered ? 'No results match these filters.' : 'No results found.';
+
+  const chips = [];
+  if (statusChipLabel) {
+    chips.push({
       id: 'status',
-      label: `Status: ${status}`,
-      onRemove: () => setValues({ status: status === 'Active' ? 'All' : 'Active' }),
-    },
-  ];
+      label: statusChipLabel,
+      onRemove: () => handleStatusChange('Active'),
+    });
+  }
   if (flight !== 'All') {
     chips.push({
       id: 'flight',
       label: `Flight: ${formatFlightNameForDisplay(flight)}`,
-      onRemove: () => setValues({ flight: 'All' }),
+      onRemove: () => handleFlightChange('All'),
     });
   }
+
+  const handleRowNavigate = React.useCallback(
+    (row) => {
+      if (row?.searchSectionDivider) {
+        return;
+      }
+      rememberGuardianPairing(row);
+      if (row?.type === 'Veteran') {
+        router.push(paths.main.veterans.details(row.id));
+      } else if (row?.type === 'Guardian') {
+        router.push(paths.main.guardians.details(row.id));
+      }
+    },
+    [router]
+  );
 
   const filters = (
     <Stack
@@ -323,9 +352,10 @@ export function SearchPageView() {
             <GridSearchField
               label="Search by last name or phone"
               placeholder="Search by last name or phone"
-              value={queryText}
+              value={lastName}
               onChange={handleSearchChange}
               inputRef={searchInputRef}
+              debounceMs={0}
             />
             {isCompact ? (
               <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
@@ -333,19 +363,15 @@ export function SearchPageView() {
               filters
             )}
           </GridToolbar>
-          {!isLoading && !showError ? (
+          {!showError ? (
             <GridResultStrip
               countLabel={countLabel}
               chips={chips}
-              showClear
-              onClear={clearFilters}
+              showClear={hasActiveFilters}
+              onClear={clearAll}
               searchInputRef={searchInputRef}
+              clearLabel="Clear all"
             />
-          ) : null}
-          {!isLoading && !showError && flight !== 'All' ? (
-            <Typography variant="body2" sx={{ px: { xs: 1.5, md: 2 }, pb: 1, color: 'text.secondary' }}>
-              {flightHint(status)}
-            </Typography>
           ) : null}
           {hasSimilarResults && !isLoading && !showError ? (
             <Stack
@@ -419,7 +445,12 @@ export function SearchPageView() {
         </GridChrome>
 
         {isCompact ? (
-          <GridFiltersSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters">
+          <GridFiltersSheet
+            open={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+            onApply={() => setFiltersOpen(false)}
+            title="Filters"
+          >
             {filters}
           </GridFiltersSheet>
         ) : null}
@@ -440,8 +471,8 @@ export function SearchPageView() {
         {showEmpty ? (
           <GridEmptyState
             message={emptyMessage}
-            actionLabel={hasQuery || hasNonDefaultFilters ? 'Clear filters' : undefined}
-            onAction={hasQuery || hasNonDefaultFilters ? clearFilters : undefined}
+            actionLabel={emptyFiltered ? 'Clear filters' : undefined}
+            onAction={emptyFiltered ? clearAll : undefined}
           />
         ) : null}
 
@@ -454,6 +485,7 @@ export function SearchPageView() {
             rows={displayedRows}
             stickyTop
             sx={{ width: '100%', tableLayout: 'fixed' }}
+            onClick={(event, row) => handleRowNavigate(row)}
             renderRowDivider={(row) =>
               row.searchSectionDivider ? <SearchSimilarDivider count={row.similarCount} /> : null
             }

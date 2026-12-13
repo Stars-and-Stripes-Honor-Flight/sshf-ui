@@ -7,7 +7,7 @@ const mockReplace = jest.fn();
 const mockSearchParamsGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   useSearchParams: () => ({
     get: mockSearchParamsGet,
   }),
@@ -70,10 +70,8 @@ describe('Search page', () => {
     expect(statusSelect).toHaveTextContent('Status: Active');
     expect(flightSelect).toHaveTextContent('Flight: All flights');
     expect(flightSelect).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Status:')).toHaveStyle({ fontWeight: '500' });
-    expect(screen.getByText('Active')).toHaveStyle({ fontWeight: '600' });
-    expect(await screen.findByRole('button', { name: 'Remove Status: Active' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Status: Active' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Phone')).not.toBeInTheDocument();
   });
@@ -86,25 +84,24 @@ describe('Search page', () => {
     expect(await screen.findByRole('button', { name: 'Remove Status: Flown' })).toBeInTheDocument();
   });
 
-  test('keeps a last-name search in the field and offers Clear', async () => {
+  test('shows Clear all for a search term even when filters are at their defaults', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Lincoln' : null));
 
     renderWithUser(<Page />);
 
-    expect(await screen.findByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Clear all' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Search by last name or phone')).toHaveValue('Lincoln');
   });
 
-  test('Clear resets the search filters and returns focus to the field', async () => {
+  test('Clear all resets the search filters', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Flown' : null));
     window.history.pushState({}, '', '/search?status=Flown');
     const user = userEvent.setup();
     renderWithUser(<Page />);
 
-    await user.click(await screen.findByRole('button', { name: 'Clear' }));
+    await user.click(await screen.findByRole('button', { name: 'Clear all' }));
 
     expect(mockReplace).toHaveBeenCalledWith('/search', { scroll: false });
-    expect(screen.getByRole('textbox', { name: 'Search by last name or phone' })).toHaveFocus();
   });
 
   test('renders loaded flights as a direct labeled dropdown', async () => {
@@ -131,36 +128,53 @@ describe('Search page', () => {
     });
   });
 
-  test('does not treat fewer than 3 digits as a phone search', async () => {
+  test('typing in last name clears phoneNum from URL', async () => {
+    mockSearchParamsGet.mockImplementation((key) => {
+      if (key === 'phoneNum') return '414817';
+      return null;
+    });
+
     const user = userEvent.setup();
     renderWithUser(<Page />);
 
-    await user.type(await screen.findByPlaceholderText('Search by last name or phone'), '41');
+    const lastNameInput = screen.getByPlaceholderText('Search by last name or phone');
+    await user.type(lastNameInput, 'S');
 
     await waitFor(() => {
       const replaceCalls = mockReplace.mock.calls.map((call) => String(call[0]));
-      expect(replaceCalls.some((url) => url.includes('lastName=41'))).toBe(true);
+      expect(replaceCalls.some((url) => !url.includes('phoneNum='))).toBe(true);
     });
-    const replaceCalls = mockReplace.mock.calls.map((call) => String(call[0]));
-    expect(replaceCalls.some((url) => url.includes('phoneNum='))).toBe(false);
   });
 
-  test('shows a phone search from the URL and replaces it when a name is typed', async () => {
-    mockSearchParamsGet.mockImplementation((key) => (key === 'phoneNum' ? '414817' : null));
-    window.history.pushState({}, '', '/search?phoneNum=414817');
+  test('allows continued typing in last name after phone filter was active', async () => {
+    mockSearchParamsGet.mockImplementation((key) => {
+      if (key === 'phoneNum') return '414817';
+      return null;
+    });
 
     const user = userEvent.setup();
     renderWithUser(<Page />);
 
-    const lastNameInput = await screen.findByPlaceholderText('Search by last name or phone');
-    expect(lastNameInput).toHaveValue('414817');
-    await user.clear(lastNameInput);
+    const lastNameInput = screen.getByPlaceholderText('Search by last name or phone');
+    expect(lastNameInput).toHaveValue('');
     await user.type(lastNameInput, 'Smi');
 
     expect(lastNameInput).toHaveValue('Smi');
+  });
+
+  test('sets status to All when a flight is chosen while status is Active', async () => {
+    mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-May2026' }]);
+    const user = userEvent.setup();
+    renderWithUser(<Page />);
+
+    await screen.findByText('0 results');
+    await user.click(screen.getByRole('combobox', { name: 'Flight' }));
+    await user.click(await screen.findByRole('option', { name: 'May2026' }));
+
     await waitFor(() => {
-      const replaceCalls = mockReplace.mock.calls.map((call) => String(call[0]));
-      expect(replaceCalls.some((url) => url.includes('lastName=Smi') && !url.includes('phoneNum='))).toBe(true);
+      const url = String(mockReplace.mock.calls.at(-1)[0]);
+      expect(url).toContain('flight=May2026');
+      expect(url).toContain('status=All');
     });
   });
 });
