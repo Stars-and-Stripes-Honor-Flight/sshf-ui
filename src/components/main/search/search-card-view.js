@@ -1,5 +1,6 @@
 'use client';
 
+import RouterLink from 'next/link';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -10,11 +11,10 @@ import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/s
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
-import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
 import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
+import { DateTile } from '@/components/core/date-tile';
 import {
   SearchStatusChip,
-  formatSearchAppDate,
   rememberGuardianPairing,
   searchDetailHref,
   searchFlightLabel,
@@ -65,7 +65,22 @@ export function SearchResultCard({ row }) {
   const paired = row.pairing && row.pairing !== 'None';
 
   return (
-    <Card variant="outlined" sx={{ minWidth: 0 }}>
+    <Card
+      component={RouterLink}
+      href={searchDetailHref(row)}
+      onClick={() => rememberGuardianPairing(row)}
+      variant="outlined"
+      sx={{
+        minWidth: 0,
+        cursor: 'pointer',
+        textDecoration: 'none',
+        color: 'inherit',
+        transition: 'box-shadow 0.2s',
+        '&:hover': {
+          boxShadow: 3,
+        },
+      }}
+    >
       <CardContent sx={{ '&:last-child': { pb: 2 } }}>
         <Stack spacing={1.5}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
@@ -92,13 +107,10 @@ export function SearchResultCard({ row }) {
             </Box>
             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between', minWidth: 0 }}>
-                <Box
-                  component="a"
-                  href={searchDetailHref(row)}
-                  onClick={() => rememberGuardianPairing(row)}
+                <Typography
+                  component="span"
                   sx={(theme) => ({
                     ...gridLinkSx(theme),
-                    ...GRID_TOUCH_TARGET_SX,
                     fontSize: '1rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -112,7 +124,7 @@ export function SearchResultCard({ row }) {
                   ) : (
                     name
                   )}
-                </Box>
+                </Typography>
                 <SearchStatusChip status={row.status} />
               </Stack>
               <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -141,7 +153,9 @@ export function SearchResultCard({ row }) {
                 phone
               )}
             </DetailField>
-            <DetailField label="App date">{formatSearchAppDate(row.appdate)}</DetailField>
+            <DetailField label="App date">
+              <DateTile value={row.appdate} />
+            </DetailField>
           </Box>
         </Stack>
       </CardContent>

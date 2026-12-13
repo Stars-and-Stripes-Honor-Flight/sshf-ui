@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 
+import { DateTile } from '@/components/core/date-tile';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 import { dayjs } from '@/lib/dayjs';
@@ -80,6 +81,10 @@ export function formatSearchAppDate(value) {
     return '—';
   }
   return parsed.format('MMM D, YYYY');
+}
+
+export function SearchAppDateTile({ value }) {
+  return <DateTile value={value} />;
 }
 
 export function rememberGuardianPairing(row) {
@@ -251,7 +256,7 @@ export const searchColumns = [
   {
     name: 'App date',
     width: '14%',
-    cellSx: { ...cellSx, whiteSpace: 'nowrap' },
-    formatter: (row) => formatSearchAppDate(row.appdate),
+    cellSx: { ...cellSx, verticalAlign: 'middle' },
+    formatter: (row) => <SearchAppDateTile value={row.appdate} />,
   },
 ];

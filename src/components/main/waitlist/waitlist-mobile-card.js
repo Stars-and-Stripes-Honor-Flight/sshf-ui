@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 
 import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
+import { DateTile } from '@/components/core/date-tile';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
@@ -28,7 +29,6 @@ export function WaitlistMobileCard({ entry, type, position }) {
   const detailUrl =
     type === 'veterans' ? paths.main.veterans.details(entry.id) : paths.main.guardians.details(entry.id);
 
-  const appDate = dayjs(entry.appdate).format('MMM D, YYYY');
   const birthDate = entry.birth_date ? dayjs(entry.birth_date).format('MMM D, YYYY') : '—';
 
   return (
@@ -87,7 +87,9 @@ export function WaitlistMobileCard({ entry, type, position }) {
               <DetailField label="Birth Date">{birthDate}</DetailField>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <DetailField label="Application Date">{appDate}</DetailField>
+              <DetailField label="Application Date">
+                <DateTile value={entry.appdate} />
+              </DetailField>
               {type === 'veterans' && <DetailField label="Group">{entry.group || '—'}</DetailField>}
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
@@ -105,7 +107,19 @@ export function WaitlistMobileCard({ entry, type, position }) {
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                   Notes
                 </Typography>
-                <Typography variant="body2">{entry.prefs}</Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontSize: '0.8125rem',
+                    lineHeight: 1.45,
+                    color: 'text.secondary',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'normal',
+                    whiteSpace: 'normal',
+                  }}
+                >
+                  {entry.prefs}
+                </Typography>
               </Stack>
             </>
           )}
