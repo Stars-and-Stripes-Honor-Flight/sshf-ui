@@ -4,8 +4,11 @@
 
 import { cleanup } from '@testing-library/react';
 
+import { resetFlightDetailsNavigationMock } from '@/test/flight-details-navigation-mock';
+
 /** Clear DOM, browser storage, and mock call history between roster screen tests. */
-export function resetRosterTestIsolation() {
+export function resetRosterTestIsolation(flightId = 'flight-362') {
+  resetFlightDetailsNavigationMock(flightId);
   cleanup();
   document.querySelectorAll('.MuiModal-root, .MuiDrawer-root').forEach((node) => {
     node.remove();

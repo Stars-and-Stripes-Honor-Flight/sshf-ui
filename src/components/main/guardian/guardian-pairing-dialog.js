@@ -6,7 +6,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -17,8 +16,6 @@ import Typography from '@mui/material/Typography';
 import { Users, X, CheckCircle, AirplaneTilt } from '@phosphor-icons/react';
 
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
-import { PairingPartnerIndicator } from '@/components/main/shared/pairing-status-visual';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
 
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
@@ -47,7 +44,6 @@ export function GuardianPairingDialog({
 }) {
   // Veteran search state
   const [searchQuery, setSearchQuery] = React.useState('');
-  const debouncedSearchQuery = useDebouncedValue(searchQuery, 300);
   const [searchResults, setSearchResults] = React.useState([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
   const [selectedVeterans, setSelectedVeterans] = React.useState([]);
@@ -62,7 +58,7 @@ export function GuardianPairingDialog({
     if (!open) return;
     
     const performSearch = async () => {
-      if (debouncedSearchQuery.trim().length < 2) {
+      if (searchQuery.trim().length < 2) {
         setSearchResults([]);
         return;
       }
@@ -70,7 +66,7 @@ export function GuardianPairingDialog({
       try {
         setSearchLoading(true);
         const results = await api.searchVeterans({
-          lastname: debouncedSearchQuery.trim(),
+          lastname: searchQuery.trim(),
           limit: 25,
           status: 'Active'
         });
@@ -86,7 +82,7 @@ export function GuardianPairingDialog({
     };
 
     performSearch();
-  }, [debouncedSearchQuery, open]);
+  }, [searchQuery, open]);
 
   // Initialize selected veterans ONLY when dialog opens
   React.useEffect(() => {
@@ -303,12 +299,8 @@ export function GuardianPairingDialog({
                 value={searchQuery}
                 onChange={setSearchQuery}
                 debounceMs={300}
+                loading={searchLoading}
               />
-              {searchLoading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
-                  <CircularProgress size={20} />
-                </Box>
-              ) : null}
             </Box>
             
             {/* Search Results */}
@@ -420,27 +412,33 @@ export function GuardianPairingDialog({
               Selected Veterans ({selectedVeterans.length})
             </Typography>
             {selectedVeterans.length > 0 ? (
-              <Stack spacing={1}>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {selectedVeterans.map((veteran, index) => (
-                  <Stack
+                  <Chip
                     key={veteran.id || `selected-veteran-${index}`}
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                  >
-                    <PairingPartnerIndicator partnerName={veteran.name} />
-                    <Button
-                      size="small"
-                      color="inherit"
-                      onClick={() => {
-                        const updated = selectedVeterans.filter((v) => v.id !== veteran.id);
-                        setSelectedVeterans(updated);
-                      }}
-                      aria-label={`Remove ${veteran.name}`}
-                    >
-                      Remove
-                    </Button>
-                  </Stack>
+                    label={veteran.name}
+                    onDelete={() => {
+                      const updated = selectedVeterans.filter((v) => v.id !== veteran.id);
+                      setSelectedVeterans(updated);
+                    }}
+                    deleteIcon={<X size={16} />}
+                    slotProps={{
+                      deleteIcon: { 'aria-label': `Remove ${veteran.name}` },
+                    }}
+                    color="primary"
+                    variant="filled"
+                    sx={{
+                      height: 'auto',
+                      '& .MuiChip-label': {
+                        py: 0.5,
+                        px: 1,
+                      },
+                      '& .MuiChip-deleteIcon': {
+                        fontSize: '1rem',
+                        marginRight: '4px',
+                      },
+                    }}
+                  />
                 ))}
               </Stack>
             ) : (

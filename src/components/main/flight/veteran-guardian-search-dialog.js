@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogActions,
   Button,
-  CircularProgress,
   Stack,
   Box,
   List,
@@ -21,7 +20,6 @@ import {
 } from '@mui/material';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { PairingPartnerIndicator } from '@/components/main/shared/pairing-status-visual';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
 
 import { logger } from '@/lib/default-logger';
 import { api } from '@/lib/api';
@@ -49,7 +47,6 @@ export function VeteranGuardianSearchDialog({
 }) {
   
   const [searchQuery, setSearchQuery] = React.useState('');
-  const debouncedSearchQuery = useDebouncedValue(searchQuery, 300);
   const [searchResults, setSearchResults] = React.useState([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
   const [selectedGuardian, setSelectedGuardian] = React.useState(null);
@@ -68,7 +65,7 @@ export function VeteranGuardianSearchDialog({
   React.useEffect(() => {
     if (!open) return;
     
-    if (!debouncedSearchQuery.trim()) {
+    if (!searchQuery.trim()) {
       setSearchResults([]);
       return;
     }
@@ -78,7 +75,7 @@ export function VeteranGuardianSearchDialog({
       try {
         // Use the general search endpoint which searches for both veterans and guardians
         const response = await api.search({
-          lastname: debouncedSearchQuery.trim(),
+          lastname: searchQuery.trim(),
           limit: 25,
           status: 'Active'
         });
@@ -102,7 +99,7 @@ export function VeteranGuardianSearchDialog({
     };
 
     performSearch();
-  }, [debouncedSearchQuery, open]);
+  }, [searchQuery, open]);
 
   // Handle guardian selection
   const handleGuardianSelect = React.useCallback((guardian) => {
@@ -135,8 +132,8 @@ export function VeteranGuardianSearchDialog({
   };
 
   const { exactMatches, similarMatches } = React.useMemo(
-    () => classifySearchResults(searchResults, debouncedSearchQuery, 'name'),
-    [searchResults, debouncedSearchQuery]
+    () => classifySearchResults(searchResults, searchQuery, 'name'),
+    [searchResults, searchQuery]
   );
 
   return (
@@ -165,6 +162,7 @@ export function VeteranGuardianSearchDialog({
           value={searchQuery}
           onChange={setSearchQuery}
           debounceMs={300}
+          loading={searchLoading}
         />
         {currentGuardian?.name || currentGuardian?.value?.name ? (
           <PairingPartnerIndicator
@@ -172,19 +170,13 @@ export function VeteranGuardianSearchDialog({
           />
         ) : null}
 
-        {searchLoading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-            <CircularProgress size={40} />
-          </Box>
-        )}
-
         {!searchLoading && searchQuery.trim() && searchResults.length === 0 && (
           <Alert severity="info">
             No guardians found matching &quot;{searchQuery}&quot;
           </Alert>
         )}
 
-        {!searchLoading && searchResults.length > 0 && (
+        {searchResults.length > 0 && (
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary' }}>
               Select a guardian:
@@ -220,7 +212,7 @@ export function VeteranGuardianSearchDialog({
                           <Typography component="span" variant="body1">
                             <SearchMatchHighlight
                               text={formatName(guardianRow)}
-                              query={debouncedSearchQuery}
+                              query={searchQuery}
                             />
                           </Typography>
                         }
@@ -302,7 +294,7 @@ export function VeteranGuardianSearchDialog({
           </Box>
         )}
 
-        {!searchLoading && !searchQuery.trim() && (
+        {!searchQuery.trim() && (
           <Alert severity="info">
             Start typing a guardian last name to search
           </Alert>

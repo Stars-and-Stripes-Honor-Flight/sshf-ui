@@ -38,13 +38,15 @@ import {
 import { chooseViewPreset } from '../test-fixtures/roster-toolbar-interaction';
 
 import Page from '../page';
+import {
+  FlightDetailsPageUnderTest,
+  resetFlightDetailsNavigationMock,
+} from '@/test/flight-details-navigation-mock';
 
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => ({
-    get: (key) => (key === 'id' ? 'flight-340' : null),
-  }),
-  useRouter: () => ({ push: jest.fn() }),
-}));
+jest.mock('next/navigation', () => {
+  const { createFlightDetailsNavigationMock } = require('@/test/flight-details-navigation-mock');
+  return createFlightDetailsNavigationMock('flight-340');
+});
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -90,7 +92,7 @@ const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' })
 function renderPage() {
   return render(
     <ThemeProvider theme={theme}>
-      <Page />
+      <FlightDetailsPageUnderTest Page={Page} />
     </ThemeProvider>
   );
 }
@@ -98,6 +100,7 @@ function renderPage() {
 async function renderLoaded(width = 1280) {
   mockViewport(width);
   localStorage.clear();
+  resetFlightDetailsNavigationMock('flight-340');
   primeApi();
   renderPage();
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();

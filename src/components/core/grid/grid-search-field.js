@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
@@ -22,6 +23,7 @@ export function GridSearchField({
   onChange,
   inputRef,
   debounceMs = 250,
+  loading = false,
 }) {
   const localRef = React.useRef(null);
   const fieldRef = inputRef || localRef;
@@ -80,7 +82,11 @@ export function GridSearchField({
       fullWidth
       startAdornment={
         <InputAdornment position="start">
-          <MagnifyingGlassIcon size={18} aria-hidden />
+          {loading ? (
+            <CircularProgress size={18} aria-hidden color="inherit" />
+          ) : (
+            <MagnifyingGlassIcon size={18} aria-hidden />
+          )}
         </InputAdornment>
       }
       endAdornment={

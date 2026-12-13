@@ -19,13 +19,12 @@ import {
 } from '../test-fixtures/roster-screen-fixture';
 
 import Page from '../page';
+import { FlightDetailsPageUnderTest } from '@/test/flight-details-navigation-mock';
 
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => ({
-    get: (key) => (key === 'id' ? 'flight-362' : null),
-  }),
-  useRouter: () => ({ push: jest.fn() }),
-}));
+jest.mock('next/navigation', () => {
+  const { createFlightDetailsNavigationMock } = require('@/test/flight-details-navigation-mock');
+  return createFlightDetailsNavigationMock('flight-362');
+});
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -154,7 +153,7 @@ async function renderRoster(width = 390) {
   mockViewport(width);
   localStorage.clear();
   primeApi();
-  render(<Page />);
+  render(<FlightDetailsPageUnderTest Page={Page} />);
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
   return screen.getByRole('tabpanel', { name: 'Roster' });
 }
