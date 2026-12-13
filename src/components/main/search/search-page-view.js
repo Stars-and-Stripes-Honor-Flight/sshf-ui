@@ -1,32 +1,41 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import Drawer from '@mui/material/Drawer';
-import FormControl from '@mui/material/FormControl';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
-import MenuItem from '@mui/material/MenuItem';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
-import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
+import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
+import { Funnel as FunnelIcon } from '@phosphor-icons/react/dist/ssr/Funnel';
 
 import { config } from '@/config';
-import { ApiTable } from '@/components/core/table/api-table';
-import { Option } from '@/components/core/option';
+import { DataTable } from '@/components/core/data-table';
+import { ErrorState } from '@/components/core/error-state';
+import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
+import { GridCardList } from '@/components/core/grid/grid-card-list';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
+import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
+import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
+import { GridShell } from '@/components/core/grid/grid-shell';
+import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
+import { GridToolbar } from '@/components/core/grid/grid-toolbar';
+import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import { SearchResultCard, SearchSimilarDivider } from '@/components/main/search/search-card-view';
 import { searchColumns } from '@/components/main/search/search-columns';
-import { SearchCardView } from '@/components/main/search/search-card-view';
+import { useGridControls } from '@/hooks/use-grid-controls';
+import { api } from '@/lib/api';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
-import { getFlights, formatFlightNameForDisplay } from '@/lib/flights';
+import { ensureFlightPrefix, formatFlightNameForDisplay, getFlights } from '@/lib/flights';
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
+import { classifySearchResults } from '@/lib/search-match';
+
+const RESULT_CAP = 25;
+export const SEARCH_CAP_NOTICE = 'Showing the first 25 matches. Refine your search to narrow results.';
 
 const STATUS_OPTIONS = [
   'All',
@@ -40,154 +49,92 @@ const STATUS_OPTIONS = [
   'Copied',
 ];
 
-function FilterSelect({ label, value, options, onChange, disabled = false }) {
-  return (
-    <FormControl size="medium" sx={{ minWidth: label === 'Status' ? 124 : 160 }} disabled={disabled}>
-      <Select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        inputProps={{ 'aria-label': label }}
-        renderValue={(selected) => {
-          const prefix = label === 'Flight' ? 'Flight:' : 'Status:';
-          const selectedValue =
-            label === 'Flight' && selected === 'All' ? 'All flights' : selected;
+const SEARCH_CONTROLS = {
+  lastName: { defaultValue: '' },
+  status: {
+    defaultValue: 'Active',
+    parse: (raw) => (raw == null || raw === '' ? 'Active' : raw),
+    serialize: (value) => (value == null || value === '' || value === 'Active' ? '' : String(value)),
+  },
+  flight: {
+    defaultValue: 'All',
+    parse: (raw) => {
+      if (raw == null || raw === '' || raw === 'All') {
+        return 'All';
+      }
+      return formatFlightNameForDisplay(raw);
+    },
+    serialize: (value) => (value == null || value === '' || value === 'All' ? '' : String(value)),
+  },
+  phoneNum: { defaultValue: '' },
+};
 
-          return (
-            <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', columnGap: 1 }}>
-              <Box component="span" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-                {prefix}
-              </Box>
-              {'\u00a0'}
-              <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>
-                {selectedValue}
-              </Box>
-            </Box>
-          );
-        }}
-      >
-        {options.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
+function flightHint(status) {
+  return `Status stays ${status}. Choosing a flight does not change it.`;
 }
 
 export function SearchPageView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-
+  const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
-  const [quickSearch, setQuickSearch] = React.useState('');
+  const { values, setValues, clear } = useGridControls({
+    schema: SEARCH_CONTROLS,
+    pathname: '/search',
+  });
+
   const [flights, setFlights] = React.useState([]);
-  const [resultCount, setResultCount] = React.useState(0);
-  const [filterDrawerOpen, setFilterDrawerOpen] = React.useState(false);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [rows, setRows] = React.useState([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(null);
+  const [exactOnly, setExactOnly] = React.useState(false);
+  const [reloadKey, setReloadKey] = React.useState(0);
 
-  const status = searchParams.get('status') || 'Active';
-  const flight = searchParams.get('flight') || 'All';
-  const phoneSearch = searchParams.get('phoneNum') || '';
+  const status = values.status || 'Active';
+  const flight = values.flight || 'All';
+  const lastName = values.lastName || '';
+  const phoneNum = values.phoneNum || '';
+  const queryText = phoneNum || lastName;
+  const phoneSearch = isValidPhoneSearchTerm(phoneNum) ? phoneNum : '';
+  const searchMatchQuery = phoneSearch || lastName;
+  const searchMatchType = phoneSearch ? 'phone' : 'name';
 
-  const replaceFilterParams = React.useCallback((updates, clear = false) => {
-    const params = clear
-      ? new URLSearchParams()
-      : new URLSearchParams(window.location.search);
-
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === undefined || value === '') {
-        params.delete(key);
-      } else if (key !== 'status' && value === 'All') {
-        params.delete(key);
-      } else {
-        params.set(key, value);
+  const handleSearchChange = React.useCallback(
+    (value) => {
+      const next = value ?? '';
+      if (isValidPhoneSearchTerm(next)) {
+        setValues({ phoneNum: next, lastName: '' });
+        return;
       }
-    });
-
-    const newUrl = params.toString() ? `?${params.toString()}` : '/search';
-    router.replace(newUrl, { scroll: false });
-  }, [router]);
-
-  const [searchFilters, setSearchFilters] = React.useState([
-    { property: 'lastName', propertyFriendlyName: 'Last Name', filterType: 'text', hidden: true },
-    {
-      property: 'status',
-      propertyFriendlyName: 'Status',
-      filterType: 'combo',
-      defaultValue: 'Active',
-      options: STATUS_OPTIONS.map((value) => <Option key={value} value={value}>{value}</Option>),
+      setValues({ lastName: next, phoneNum: '' });
     },
-    { property: 'phoneNum', propertyFriendlyName: 'Phone', filterType: 'phone', hidden: true },
-  ]);
+    [setValues]
+  );
 
-  const [readyToFetch, setReadyToFetch] = React.useState(false);
-
-  const handleQuickSearch = (event) => {
-    const value = event.target.value;
-    setQuickSearch(value);
-
-    const params = new URLSearchParams(window.location.search);
-    if (isValidPhoneSearchTerm(value)) {
-      params.delete('lastName');
-      params.set('phoneNum', value);
-    } else {
-      params.delete('phoneNum');
-      if (value) params.set('lastName', value);
-      else params.delete('lastName');
-    }
-    const newUrl = params.toString() ? `?${params.toString()}` : '/search';
-    router.replace(newUrl, { scroll: false });
+  const handleStatusChange = (next) => {
+    setValues({ status: next });
   };
 
-  const clearSearch = () => {
-    setQuickSearch('');
-    const params = new URLSearchParams(window.location.search);
-    params.delete('lastName');
-    params.delete('phoneNum');
-    const newUrl = params.toString() ? `?${params.toString()}` : '/search';
-    router.replace(newUrl, { scroll: false });
+  const handleFlightChange = (next) => {
+    setValues({ flight: next });
   };
 
-  const handleStatusChange = (value) => {
-    replaceFilterParams({ status: value });
-  };
-
-  const handleFlightChange = (value) => {
-    if (value === 'All') {
-      replaceFilterParams({ flight: undefined });
-      return;
-    }
-
-    if (status !== 'All') {
-      replaceFilterParams({ flight: value, status: 'All' });
-    } else {
-      replaceFilterParams({ flight: value });
-    }
-  };
-
-  const clearAll = () => {
-    setQuickSearch('');
-    replaceFilterParams({}, true);
-  };
+  const clearFilters = React.useCallback(() => {
+    clear();
+    setExactOnly(false);
+    searchInputRef.current?.focus();
+  }, [clear]);
 
   React.useEffect(() => {
     document.title = `Veterans & Guardians | ${config.site.name}`;
-
-    const urlSearch = searchParams.get('lastName') || '';
-    setQuickSearch(urlSearch);
-
-    const cachedFlights = getFlights();
-    setFlights(cachedFlights);
     focusOnDesktop(searchInputRef);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize once from the first URL
   }, []);
 
   React.useEffect(() => {
     const checkFlights = () => {
       const cachedFlights = getFlights();
-      if (cachedFlights.length > 0) setFlights(cachedFlights);
+      if (cachedFlights.length > 0) {
+        setFlights(cachedFlights);
+      }
     };
     checkFlights();
     const timer = setInterval(checkFlights, 200);
@@ -199,229 +146,340 @@ export function SearchPageView() {
   }, []);
 
   React.useEffect(() => {
-    setSearchFilters((previous) => {
-      const lastNameFilter = previous.find((filter) => filter.property === 'lastName');
-      const statusFilter = previous.find((filter) => filter.property === 'status');
-      const phoneFilter = previous.find((filter) => filter.property === 'phoneNum');
-      const flightFilter = flights.length > 0
-        ? {
-            property: 'flight',
-            propertyFriendlyName: 'Flight',
-            filterType: 'combo',
-            options: [
-              <Option key="All" value="All">All Flights</Option>,
-              ...flights.map((flightOption) => {
-                const displayName = formatFlightNameForDisplay(flightOption.name);
-                return <Option key={flightOption._id} value={displayName}>{displayName}</Option>;
-              }),
-            ],
-          }
-        : null;
-      return [lastNameFilter, statusFilter, flightFilter, phoneFilter].filter(Boolean);
-    });
-  }, [flights]);
+    setExactOnly(false);
+  }, [searchMatchQuery, searchMatchType]);
 
   React.useEffect(() => {
-    if (searchFilters.length > 0) setReadyToFetch(true);
-  }, [searchFilters.length]);
+    let cancelled = false;
 
-  const flightOptions = [
-    { value: 'All', label: 'All flights' },
-    ...flights.map((flightOption) => {
-      const displayName = formatFlightNameForDisplay(flightOption.name);
-      return { value: displayName, label: displayName };
-    }),
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const response = await api.search({
+          limit: RESULT_CAP,
+          lastname: phoneSearch ? '' : lastName,
+          phone_num: phoneSearch,
+          status,
+          flight: flight !== 'All' ? ensureFlightPrefix(flight) : 'All',
+        });
+        if (cancelled) {
+          return;
+        }
+        const results = Array.isArray(response?.rows)
+          ? response.rows.map((row) => ({
+              ...row.value,
+              id: row.id || row.value?.id,
+            }))
+          : [];
+        setRows(results);
+        setLoadError(null);
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setRows([]);
+        setLoadError({
+          status: error?.status,
+          message: "Couldn't load these results.",
+        });
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [flight, lastName, phoneSearch, reloadKey, status]);
+
+  const { exactMatches, similarMatches } = React.useMemo(() => {
+    if (!searchMatchQuery) {
+      return { exactMatches: rows, similarMatches: [] };
+    }
+    return classifySearchResults(rows, searchMatchQuery, searchMatchType);
+  }, [rows, searchMatchQuery, searchMatchType]);
+
+  const hasSimilarResults = Boolean(searchMatchQuery) && similarMatches.length > 0;
+  const visibleCount = searchMatchQuery && exactOnly ? exactMatches.length : rows.length;
+
+  const displayedRows = React.useMemo(() => {
+    if (!searchMatchQuery) {
+      return rows;
+    }
+
+    const exactRows = exactMatches.map((row) => ({
+      ...row,
+      searchMatch: 'exact',
+      searchQuery: searchMatchQuery,
+      searchType: searchMatchType,
+    }));
+    const visibleSimilarRows = exactOnly ? [] : similarMatches;
+    const similarRows = visibleSimilarRows.map((row) => ({
+      ...row,
+      searchMatch: 'similar',
+      searchQuery: searchMatchQuery,
+      searchType: searchMatchType,
+    }));
+    const divider =
+      exactRows.length > 0 && similarRows.length > 0
+        ? [
+            {
+              id: '__similar-results-divider__',
+              searchSectionDivider: true,
+              similarCount: similarRows.length,
+            },
+          ]
+        : [];
+
+    return [...exactRows, ...divider, ...similarRows];
+  }, [exactMatches, exactOnly, rows, searchMatchQuery, searchMatchType, similarMatches]);
+
+  const flightOptions = React.useMemo(() => {
+    const options = [
+      { value: 'All', label: 'All flights' },
+      ...flights.map((flightOption) => {
+        const displayName = formatFlightNameForDisplay(flightOption.name);
+        return { value: displayName, label: displayName };
+      }),
+    ];
+    if (flight !== 'All' && !options.some((option) => option.value === flight)) {
+      options.push({ value: flight, label: flight });
+    }
+    return options;
+  }, [flight, flights]);
+
+  const statusOptions = STATUS_OPTIONS.map((value) => ({ value, label: value }));
+  const filterCount = (status !== 'All' ? 1 : 0) + (flight !== 'All' ? 1 : 0);
+  const capped = rows.length === RESULT_CAP;
+  const countLabel = capped ? SEARCH_CAP_NOTICE : `Showing ${visibleCount}`;
+  const hasQuery = Boolean(queryText);
+  const hasNonDefaultFilters = status !== 'Active' || flight !== 'All';
+  const emptyMessage = hasQuery
+    ? `No veterans or guardians match "${queryText}"`
+    : hasNonDefaultFilters
+      ? 'No veterans or guardians match these filters.'
+      : 'No veterans or guardians found.';
+
+  const chips = [
+    {
+      id: 'status',
+      label: `Status: ${status}`,
+      onRemove: () => setValues({ status: status === 'Active' ? 'All' : 'Active' }),
+    },
   ];
-
-  const statusOptions = STATUS_OPTIONS.map((value) => ({
-    value,
-    label: value,
-  }));
-
-  const statusChipLabel =
-    status === 'Active'
-      ? null
-      : status === 'All' && flight !== 'All'
-        ? 'Status: All (auto-updated for flight)'
-        : `Status: ${status}`;
-
-  const filterCount = [
-    status !== 'Active',
-    flight !== 'All',
-    Boolean(phoneSearch),
-  ].filter(Boolean).length;
-  const hasActiveFilters =
-    status !== 'Active' ||
-    flight !== 'All' ||
-    Boolean(searchParams.get('lastName')) ||
-    Boolean(phoneSearch);
+  if (flight !== 'All') {
+    chips.push({
+      id: 'flight',
+      label: `Flight: ${formatFlightNameForDisplay(flight)}`,
+      onRemove: () => setValues({ flight: 'All' }),
+    });
+  }
 
   const filters = (
-    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-      <FilterSelect
+    <Stack
+      direction={{ xs: 'column', md: 'row' }}
+      spacing={1.5}
+      sx={{ width: { xs: '100%', md: 'auto' }, flex: '0 0 auto' }}
+    >
+      <GridFilterSelect
         label="Status"
         value={status}
         options={statusOptions}
         onChange={handleStatusChange}
+        minWidth={236}
       />
-      <FilterSelect
+      <GridFilterSelect
         label="Flight"
         value={flight}
         options={flightOptions}
         onChange={handleFlightChange}
         disabled={flights.length === 0}
+        minWidth={188}
+        displayValue={(selected) => (selected === 'All' ? 'All flights' : selected)}
       />
     </Stack>
   );
 
+  const showError = !isLoading && Boolean(loadError);
+  const showEmpty = !isLoading && !loadError && rows.length === 0;
+  const showResults = !isLoading && !loadError && displayedRows.length > 0;
+  const canRetry = loadError?.status !== 403 && loadError?.status !== 404;
+
+  const resultNodes = displayedRows.map((row) => {
+    if (row.searchSectionDivider) {
+      return <SearchSimilarDivider key={row.id} count={row.similarCount} />;
+    }
+    return <SearchResultCard key={row.id} row={row} />;
+  });
+
   return (
-    <Stack spacing={0}>
-      {isMobile ? (
-        <Box sx={{ position: 'sticky', top: 0, zIndex: 4, backgroundColor: 'background.paper', p: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-          <OutlinedInput
-            inputRef={searchInputRef}
-            placeholder="Search last name or phone"
-            value={quickSearch}
-            onChange={handleQuickSearch}
-            fullWidth
-            startAdornment={
-              <InputAdornment position="start">
-                <MagnifyingGlassIcon fontSize="var(--icon-fontSize-md)" />
-              </InputAdornment>
-            }
-            endAdornment={
-              quickSearch ? (
-                <InputAdornment position="end">
-                  <IconButton aria-label="Clear search" edge="end" onClick={clearSearch} size="small">
-                    <XIcon />
-                  </IconButton>
-                </InputAdornment>
-              ) : null
-            }
-          />
-          <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', overflowX: 'auto' }}>
-            <Button
-              variant="outlined"
-              onClick={() => setFilterDrawerOpen(true)}
+    <GridShell>
+      <Stack spacing={0}>
+        <GridChrome>
+          <GridToolbar label="Search Veterans & Guardians">
+            <GridSearchField
+              label="Search by last name or phone"
+              placeholder="Search by last name or phone"
+              value={queryText}
+              onChange={handleSearchChange}
+              inputRef={searchInputRef}
+            />
+            {isCompact ? (
+              <Button
+                type="button"
+                variant="outlined"
+                startIcon={<FunnelIcon size={16} aria-hidden />}
+                onClick={() => setFiltersOpen(true)}
+                size="small"
+                sx={{
+                  ...GRID_TOUCH_TARGET_SX,
+                  alignSelf: 'flex-start',
+                  px: 1.5,
+                  fontWeight: 500,
+                  textTransform: 'none',
+                  color: 'text.primary',
+                  borderColor: 'divider',
+                }}
+              >
+                {`Filters (${filterCount})`}
+              </Button>
+            ) : (
+              filters
+            )}
+          </GridToolbar>
+          {!isLoading && !showError ? (
+            <GridResultStrip
+              countLabel={countLabel}
+              chips={chips}
+              showClear
+              onClear={clearFilters}
+              searchInputRef={searchInputRef}
+            />
+          ) : null}
+          {!isLoading && !showError && flight !== 'All' ? (
+            <Typography variant="body2" sx={{ px: { xs: 1.5, md: 2 }, pb: 1, color: 'text.secondary' }}>
+              {flightHint(status)}
+            </Typography>
+          ) : null}
+          {hasSimilarResults && !isLoading && !showError ? (
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={1}
               sx={{
-                flexShrink: 0,
-                '.dark &': { color: 'primary.300', borderColor: 'primary.300' },
+                px: { xs: 1.5, md: 2 },
+                pb: 1,
+                alignItems: { md: 'center' },
+                justifyContent: 'space-between',
               }}
             >
-              Filters ({filterCount})
-            </Button>
-            {statusChipLabel ? (
-              <Chip
-                size="small"
-                label={statusChipLabel}
-                onDelete={() => handleStatusChange('Active')}
-              />
-            ) : null}
-            {flight !== 'All' ? (
-              <Chip
-                size="small"
-                label={`Flight: ${formatFlightNameForDisplay(flight)}`}
-                onDelete={() => handleFlightChange('All')}
-              />
-            ) : null}
-            {hasActiveFilters ? (
+              <Typography variant="body2" color="text.secondary">
+                {exactMatches.length} exact · {similarMatches.length} similar matches
+              </Typography>
               <Button
+                type="button"
+                aria-pressed={exactOnly}
+                onClick={() => setExactOnly((current) => !current)}
                 size="small"
-                onClick={clearAll}
-                sx={{ flexShrink: 0, '.dark &': { color: 'primary.300' } }}
+                startIcon={exactOnly ? <CheckCircleIcon size={16} weight="fill" aria-hidden /> : <CircleIcon size={16} aria-hidden />}
+                variant={exactOnly ? 'contained' : 'outlined'}
+                sx={(theme) => ({
+                  ...GRID_TOUCH_TARGET_SX,
+                  flexShrink: 0,
+                  alignSelf: 'flex-start',
+                  px: 1.5,
+                  textTransform: 'none',
+                  fontWeight: exactOnly ? 600 : 500,
+                  ...(exactOnly
+                    ? {}
+                    : {
+                        color: theme.palette.primary.main,
+                        borderColor: theme.palette.primary.main,
+                        ...theme.applyStyles('dark', {
+                          color: GRID_DARK_ACCENT,
+                          borderColor: GRID_DARK_ACCENT,
+                        }),
+                      }),
+                })}
               >
-                Clear all
+                Exact only
               </Button>
-            ) : null}
-            <Typography variant="caption" sx={{ flexShrink: 0, ml: 'auto !important' }}>
-              {resultCount} results
-            </Typography>
-          </Stack>
-        </Box>
-      ) : (
-        <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <OutlinedInput
-              inputRef={searchInputRef}
-              placeholder="Search by last name or phone"
-              value={quickSearch}
-              onChange={handleQuickSearch}
-              fullWidth
-              startAdornment={
-                <InputAdornment position="start">
-                  <MagnifyingGlassIcon fontSize="var(--icon-fontSize-md)" />
-                </InputAdornment>
-              }
-              endAdornment={
-                quickSearch ? (
-                  <InputAdornment position="end">
-                    <IconButton aria-label="Clear search" edge="end" onClick={clearSearch} size="small">
-                      <XIcon />
-                    </IconButton>
-                  </InputAdornment>
-                ) : null
-              }
-              sx={{ flex: '1 1 auto', minWidth: 0 }}
-            />
+            </Stack>
+          ) : null}
+          {hasSimilarResults && exactMatches.length === 0 && !isLoading && !showError ? (
+            <Box
+              role="status"
+              sx={(theme) => ({
+                mx: { xs: 1.5, md: 2 },
+                mb: 1,
+                px: 1.5,
+                py: 1,
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 1,
+                bgcolor: theme.palette.mode === 'dark' ? 'background.level1' : 'action.hover',
+              })}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {exactOnly ? (
+                  <>
+                    No exact matches for &apos;{searchMatchQuery}&apos; — Exact only is on. Turn it off to see{' '}
+                    {similarMatches.length} {similarMatches.length === 1 ? 'similar match' : 'similar matches'}.
+                  </>
+                ) : (
+                  <>
+                    No exact matches for &apos;{searchMatchQuery}&apos; — showing {similarMatches.length} similar matches
+                  </>
+                )}
+              </Typography>
+            </Box>
+          ) : null}
+        </GridChrome>
+
+        {isCompact ? (
+          <GridFiltersSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters">
             {filters}
-          </Stack>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', minHeight: 32, overflowX: 'auto' }}>
-            {statusChipLabel ? (
-              <Chip
-                size="small"
-                label={statusChipLabel}
-                onDelete={() => handleStatusChange('Active')}
-              />
-            ) : null}
-            {flight !== 'All' ? (
-              <Chip
-                size="small"
-                label={`Flight: ${formatFlightNameForDisplay(flight)}`}
-                onDelete={() => handleFlightChange('All')}
-              />
-            ) : null}
-            {hasActiveFilters ? (
-              <Button
-                size="small"
-                onClick={clearAll}
-                sx={{ flexShrink: 0, '.dark &': { color: 'primary.300' } }}
-              >
-                Clear all
-              </Button>
-            ) : null}
-            <Typography variant="caption" sx={{ ml: 'auto !important', flexShrink: 0 }}>
-              {resultCount} results
-            </Typography>
-          </Stack>
-        </Box>
-      )}
+          </GridFiltersSheet>
+        ) : null}
 
-      <Drawer
-        anchor="bottom"
-        open={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        PaperProps={{ sx: { borderTopLeftRadius: 16, borderTopRightRadius: 16, p: 2 } }}
-      >
-        <Typography variant="h6" sx={{ mb: 2 }}>Filters</Typography>
-        {filters}
-        <Button fullWidth variant="contained" sx={{ mt: 2 }} onClick={() => setFilterDrawerOpen(false)}>
-          Apply
-        </Button>
-      </Drawer>
+        {isLoading ? <GridSkeleton label="Loading search results" /> : null}
 
-      <ApiTable
-        entity="VeteransAndGuardians"
-        entityFriendlyName="Search Veterans & Guardians"
-        columns={searchColumns}
-        readyToFetch={readyToFetch}
-        filters={searchFilters}
-        defaultRowsPerPage={25}
-        hidePagination
-        hideFilters
-        mobileCardView={<SearchCardView />}
-        onRowsChange={setResultCount}
-        stickyHeader
-      />
-    </Stack>
+        {showError ? (
+          <Box sx={{ p: 2 }}>
+            <ErrorState
+              message="Couldn't load these results."
+              actionLabel="Try again"
+              onAction={canRetry ? () => setReloadKey((key) => key + 1) : undefined}
+              actionDisabled={isLoading}
+            />
+          </Box>
+        ) : null}
+
+        {showEmpty ? (
+          <GridEmptyState
+            message={emptyMessage}
+            actionLabel={hasQuery || hasNonDefaultFilters ? 'Clear filters' : undefined}
+            onAction={hasQuery || hasNonDefaultFilters ? clearFilters : undefined}
+          />
+        ) : null}
+
+        {showResults && isCompact ? <GridCardList label="Search results">{resultNodes}</GridCardList> : null}
+
+        {showResults && !isCompact ? (
+          <DataTable
+            columns={searchColumns}
+            hover
+            rows={displayedRows}
+            stickyTop
+            sx={{ width: '100%', tableLayout: 'fixed' }}
+            renderRowDivider={(row) =>
+              row.searchSectionDivider ? <SearchSimilarDivider count={row.similarCount} /> : null
+            }
+          />
+        ) : null}
+      </Stack>
+    </GridShell>
   );
 }

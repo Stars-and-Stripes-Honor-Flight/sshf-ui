@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import RouterLink from 'next/link';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 
 import { ListPageLayout } from '@/components/main/layout/list-page-layout';
@@ -33,9 +33,9 @@ export default function Page() {
       title="Search Veterans & Guardians"
       description="Search by last name or phone"
     >
-      <Card>
+      <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'visible', minWidth: 0 }}>
         <SearchPageView />
-      </Card>
+      </Box>
     </ListPageLayout>
   );
 }
