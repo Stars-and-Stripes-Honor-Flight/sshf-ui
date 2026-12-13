@@ -4,14 +4,45 @@ import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import {
+  readyPair,
+  twoProblemPair,
+  unpairedPair,
+} from '@/app/(main)/flights/details/test-fixtures/roster-screen-fixture';
+
+import {
   computeReadinessVisibleChipCount,
   getRosterReadiness,
   getRosterReadinessLabels,
   ReadinessChipsCell,
   readinessChipTone,
+  readyChipTextColor,
   resetReadinessChipMeasureCache,
 } from '@/components/main/flight/roster-readiness';
-import { readyPair, twoProblemPair, unpairedPair } from '@/app/(main)/flights/details/test-fixtures/roster-screen-fixture';
+import { kepple } from '@/styles/theme/colors';
+
+function contrastRatio(foreground, background) {
+  const linear = (hex, offset) => {
+    const channel = Number.parseInt(hex.replace('#', '').slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex) => 0.2126 * linear(hex, 0) + 0.7152 * linear(hex, 2) + 0.0722 * linear(hex, 4);
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+describe('readyChipTextColor', () => {
+  test('uses kepple 700 on the light ready chip so the label clears 4.5:1', () => {
+    expect(readyChipTextColor(false)).toBe(kepple[700]);
+    // Chip fill is alpha(success.main, 0.12) on white (#e3f6f3). kepple[600] is 3.40:1.
+    expect(contrastRatio(kepple[700], '#e3f6f3')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(kepple[600], '#e3f6f3')).toBeLessThan(4.5);
+  });
+
+  test('keeps the light success tone in dark mode', () => {
+    expect(readyChipTextColor(true)).toBe('success.light');
+  });
+});
 
 describe('roster readiness priority', () => {
   test('ready pair yields Ready with no extras', () => {

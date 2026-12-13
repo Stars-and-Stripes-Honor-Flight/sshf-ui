@@ -56,6 +56,30 @@ describe('SideNav version line', () => {
   });
 });
 
+describe('SideNav list structure', () => {
+  beforeEach(() => {
+    resetApiVersionCache();
+    mockGetPublicApiVersion.mockResolvedValue('2.1.0');
+  });
+
+  test('keeps the flat sidebar as one list of links', () => {
+    render(
+      <SideNav
+        items={[
+          { key: 'search', title: 'Search Records', href: '/search', icon: 'address-book' },
+          { key: 'flights', title: 'Flights', href: '/flights', icon: 'airplane' },
+        ]}
+      />
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('list')).toHaveLength(1);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(nav).getByRole('link', { name: 'Search Records' })).toHaveAttribute('href', '/search');
+    expect(within(nav).getByRole('link', { name: 'Flights' })).toHaveAttribute('href', '/flights');
+  });
+});
+
 describe('SideNav collapsed icon rail', () => {
   const onCollapsedChange = jest.fn();
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import * as React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
@@ -27,6 +27,32 @@ jest.mock('@/lib/api', () => ({
     getPublicApiVersion: (...args) => mockGetPublicApiVersion(...args),
   },
 }));
+
+describe('MobileNav list structure', () => {
+  beforeEach(() => {
+    resetApiVersionCache();
+    mockGetPublicApiVersion.mockResolvedValue('2.1.0');
+  });
+
+  test('keeps the flat menu as one list of links', () => {
+    render(
+      <MobileNav
+        open
+        onClose={() => {}}
+        items={[
+          { key: 'search', title: 'Search Records', href: '/search', icon: 'address-book' },
+          { key: 'flights', title: 'Flights', href: '/flights', icon: 'airplane' },
+        ]}
+      />
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('list')).toHaveLength(1);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(nav).getByRole('link', { name: 'Search Records' })).toHaveAttribute('href', '/search');
+    expect(within(nav).getByRole('link', { name: 'Flights' })).toHaveAttribute('href', '/flights');
+  });
+});
 
 describe('MobileNav version line', () => {
   beforeEach(() => {

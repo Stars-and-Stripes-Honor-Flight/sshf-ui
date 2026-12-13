@@ -56,6 +56,7 @@ export function renderBusCell(person, personType, handlers) {
 
   if (personType === 'Veteran') {
     const { BusSelector, handleBusChange, readOnly } = handlers;
+    const name = `${person.name_first ?? ''} ${person.name_last ?? ''}`.trim();
     return (
       <BusSelector
         value={person.bus}
@@ -63,6 +64,7 @@ export function renderBusCell(person, personType, handlers) {
         personId={person.id}
         personType={personType}
         disabled={readOnly}
+        ariaLabel={name ? `Bus for ${name}` : `${personType} bus`}
       />
     );
   }

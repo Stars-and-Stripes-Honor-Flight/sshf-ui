@@ -1,12 +1,12 @@
 import React from 'react';
+import { Headset } from '@phosphor-icons/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Headset } from '@phosphor-icons/react';
 
 import '@testing-library/jest-dom';
 
-import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
+import { toast } from '@/components/core/toaster';
 
 import { ACTIVITY_PRESETS } from '../column-configs';
 import { FlightDetailsGrid } from '../flight-details-grid';
@@ -93,6 +93,29 @@ describe('FlightDetailsGrid unpinned identifier column (#350)', () => {
   });
 });
 
+describe('FlightDetailsGrid accessible names', () => {
+  test('names the veteran bus select and the status icons', () => {
+    render(
+      <FlightDetailsGrid
+        pairs={[buildPair()]}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-1"
+        flightName="Test Flight"
+      />
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Bus for Daniel Schneider' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Confirmed' })).toHaveLength(2);
+    expect(screen.getByRole('img', { name: 'Flying' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'No Fly: No - Can fly' })).toBeInTheDocument();
+  });
+});
+
 describe('FlightDetailsGrid readOnly', () => {
   test('disables roster edits and hides Add Guardian', () => {
     const pair = buildPair();
@@ -147,25 +170,19 @@ describe('FlightDetailsGrid readOnly', () => {
       readOnly: true,
     };
 
-    const { rerender } = render(
-      <FlightDetailsGrid {...props} activityPreset={ACTIVITY_PRESETS.OPS} />
-    );
+    const { rerender } = render(<FlightDetailsGrid {...props} activityPreset={ACTIVITY_PRESETS.OPS} />);
 
     const seat = screen.getByRole('textbox', { name: 'Veteran seat assignment' });
-    const bus = screen.getByRole('combobox');
+    const bus = screen.getByRole('combobox', { name: 'Bus for Vic Veteran' });
     expect(seat).toBeDisabled();
     expect(bus).toHaveAttribute('aria-disabled', 'true');
 
-    rerender(
-      <FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.OPS} />
-    );
+    rerender(<FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.OPS} />);
 
     expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBe(seat);
-    expect(screen.getByRole('combobox')).toBe(bus);
+    expect(screen.getByRole('combobox', { name: 'Bus for Vic Veteran' })).toBe(bus);
 
-    rerender(
-      <FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.APPAREL} />
-    );
+    rerender(<FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.APPAREL} />);
 
     const shirt = screen.getByRole('combobox', { name: 'Shirt size' });
     const jacket = screen.getByRole('combobox', { name: 'Jacket size' });
@@ -174,9 +191,7 @@ describe('FlightDetailsGrid readOnly', () => {
     expect(jacket).toHaveAttribute('aria-disabled', 'true');
     expect(notes).toBeDisabled();
 
-    rerender(
-      <FlightDetailsGrid {...props} nameFilter="veteran" activityPreset={ACTIVITY_PRESETS.APPAREL} />
-    );
+    rerender(<FlightDetailsGrid {...props} nameFilter="veteran" activityPreset={ACTIVITY_PRESETS.APPAREL} />);
 
     expect(screen.getByRole('combobox', { name: 'Shirt size' })).toBe(shirt);
     expect(screen.getByRole('combobox', { name: 'Jacket size' })).toBe(jacket);
