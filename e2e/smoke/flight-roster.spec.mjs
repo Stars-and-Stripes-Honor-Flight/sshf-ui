@@ -14,7 +14,10 @@ test.describe('Flight roster smoke', () => {
     await expect(page.getByRole('link', { name: 'Pat Paired' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('link', { name: 'Uma Unpaired' })).toBeVisible();
     const umaRow = page.getByRole('link', { name: 'Uma Unpaired' }).locator('xpath=ancestor::tr[1]');
-    await expect(umaRow.getByText('No Guardian')).toBeVisible();
+    await expect(umaRow.getByText('Needs guardian')).toBeVisible();
+
+    await expect(page.getByRole('region', { name: 'Flight summary' })).toContainText('Unpaired');
+    await expect(page.getByRole('button', { name: /issues\s+1/i })).toBeVisible();
   });
 
 });
