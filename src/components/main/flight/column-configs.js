@@ -85,8 +85,8 @@ export function getColumnConfig(preset, guardiansFocus = false, options = {}) {
             ...column,
             id: 'readiness',
             label: 'Readiness',
-            width: undefined,
-            minWidth: compactRoster ? 168 : column.minWidth,
+            width: column.width,
+            minWidth: column.width,
           };
         }
         return column;

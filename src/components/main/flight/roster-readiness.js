@@ -228,6 +228,9 @@ const MEASURE_ROW_SX = {
   alignItems: 'center',
 };
 
+/** Table cell horizontal padding (MUI small) reserved from chip row width. */
+export const READINESS_CHIP_ROW_PADDING_PX = 16;
+
 /** Fallback when layout metrics are unavailable (e.g. jsdom). */
 function measureNodeWidth(node, fallback) {
   const width = node?.getBoundingClientRect().width ?? 0;
@@ -248,6 +251,14 @@ export function resetReadinessChipMeasureCache() {
  * @param {number} badgeWidth
  * @param {number} available
  */
+function sumChipWidths(chipWidths, count, gap = 6) {
+  let used = 0;
+  for (let i = 0; i < count; i += 1) {
+    used += (chipWidths[i] ?? 0) + (i > 0 ? gap : 0);
+  }
+  return used;
+}
+
 export function computeReadinessVisibleChipCount(chipWidths, badgeWidth, available) {
   if (available <= 0 || chipWidths.length === 0) {
     return chipWidths.length;
@@ -268,7 +279,16 @@ export function computeReadinessVisibleChipCount(chipWidths, badgeWidth, availab
       break;
     }
   }
-  return Math.max(1, Math.min(count, chipWidths.length));
+  let visible = Math.max(1, Math.min(count, chipWidths.length));
+  while (visible > 1) {
+    const hidden = chipWidths.length - visible;
+    const badge = hidden > 0 ? badgeReserve : 0;
+    if (sumChipWidths(chipWidths, visible, gap) + badge <= available) {
+      break;
+    }
+    visible -= 1;
+  }
+  return visible;
 }
 
 export function ReadinessChipsCell({ pair }) {
@@ -287,7 +307,10 @@ export function ReadinessChipsCell({ pair }) {
     if (!container) {
       return;
     }
-    const available = container.clientWidth;
+    const available = Math.max(
+      0,
+      container.clientWidth - READINESS_CHIP_ROW_PADDING_PX
+    );
     if (available <= 0) {
       return;
     }
@@ -360,6 +383,7 @@ export function ReadinessChipsCell({ pair }) {
         alignItems: 'center',
         minWidth: 0,
         width: '100%',
+        overflow: 'hidden',
       }}
     >
       {measuring ? (

@@ -8,8 +8,9 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 
+import { rosterOutlinedSemanticChipSx } from '@/components/main/flight/roster-accessible-chips';
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
@@ -103,15 +104,19 @@ export function renderBusCell(person, personType, handlers) {
   );
 }
 
-/**
- * Render status cell (only on veteran row)
- * Shows issue chips or OK when no issues exist
- */
-export function renderStatusCell(pair) {
+function PairStatusChips({ pair }) {
+  const theme = useTheme();
   const issues = getPairStatusIssues(pair);
 
   if (issues.length === 0) {
-    return <Chip label="OK" size="small" color="success" variant="outlined" />;
+    return (
+      <Chip
+        label="OK"
+        size="small"
+        variant="outlined"
+        sx={rosterOutlinedSemanticChipSx(theme, 'success')}
+      />
+    );
   }
 
   return (
@@ -121,13 +126,25 @@ export function renderStatusCell(pair) {
           key={issue.id}
           label={issue.label}
           size="small"
-          color={issue.severity === 'error' ? 'error' : 'warning'}
           variant="outlined"
-          sx={{ fontSize: '0.75rem', height: 'auto', py: 0.25 }}
+          sx={{
+            ...rosterOutlinedSemanticChipSx(theme, issue.severity === 'error' ? 'error' : 'warning'),
+            fontSize: '0.75rem',
+            height: 'auto',
+            py: 0.25,
+          }}
         />
       ))}
     </Stack>
   );
+}
+
+/**
+ * Render status cell (only on veteran row)
+ * Shows issue chips or OK when no issues exist
+ */
+export function renderStatusCell(pair) {
+  return <PairStatusChips pair={pair} />;
 }
 
 /**

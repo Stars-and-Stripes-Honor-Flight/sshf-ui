@@ -68,7 +68,7 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-// Mobile roster integration loops can exceed 60s on CI (--maxWorkers=2) when the full suite is busy.
+// Many sheet/view loops; coverage + GitHub (--maxWorkers=2) can exceed 60s vs local.
 jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
