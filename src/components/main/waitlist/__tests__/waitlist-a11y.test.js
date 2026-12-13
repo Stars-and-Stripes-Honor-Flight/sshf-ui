@@ -98,23 +98,33 @@ describe('Waitlist contrast, width, and touch targets', () => {
     });
     expect(widths.reduce((sum, width) => sum + width, 0)).toBe(100);
     expect(screen.queryByRole('columnheader', { name: 'Birth Date' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument();
     expect(cssText(screen.getByRole('columnheader', { name: 'Group' }))).toContain('overflow-wrap: normal');
     expect(cssText(screen.getByRole('link', { name: 'Jamie Testcase' }))).toContain('word-break: normal');
-    expect(screen.getByText(entry.prefs).getAttribute('title')).toBe(entry.prefs);
+    const notes = screen.getByText(entry.prefs);
+    expect(notes).not.toHaveAttribute('title');
+    expect(cssText(notes)).toContain('overflow-wrap: anywhere');
 
     const guardian = screen.getByRole('link', { name: 'Jamie Testcase' });
     expect(cssText(guardian)).toContain('#93c5fd');
     expect(cssText(screen.getByRole('link', { name: 'Finley Demoson' }))).toContain('#93c5fd');
   });
 
-  test('keeps a Notes column of at least 180px only at 1536px and wider', () => {
-    const columns = waitlistTableColumns('veterans', true);
-    const notes = columns.find((column) => column.name === 'Notes');
+  test('always keeps Notes as the last column with the veteran width budget', () => {
+    const columns = waitlistTableColumns('veterans');
+    const notes = columns.at(-1);
+    expect(notes.name).toBe('Notes');
+    expect(notes.width).toBe('22%');
     const widths = columns.map((column) => Number.parseInt(column.width, 10));
-    expect(notes.cellSx.minWidth).toBeGreaterThanOrEqual(180);
     expect(widths.reduce((sum, width) => sum + width, 0)).toBe(100);
-    expect(waitlistTableColumns('veterans', false).some((column) => column.name === 'Notes')).toBe(false);
+  });
+
+  test('uses the guardian width budget with Notes last', () => {
+    const columns = waitlistTableColumns('guardians');
+    expect(columns.at(-1).name).toBe('Notes');
+    expect(columns.at(-1).width).toBe('26%');
+    const widths = columns.map((column) => Number.parseInt(column.width, 10));
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBe(100);
   });
 
   test('gives card pairing links a 44px target', () => {

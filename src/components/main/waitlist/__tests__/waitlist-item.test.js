@@ -109,17 +109,20 @@ describe('WaitlistItem', () => {
       '/veterans/details?id=vet-3'
     );
     expect(screen.queryByText('Korea')).not.toBeInTheDocument();
-    // #, name, age, city, application date, veteran(s)
-    expect(screen.getAllByRole('cell')).toHaveLength(6);
+    // #, name, age, city, application date, veteran(s), notes
+    expect(screen.getAllByRole('cell')).toHaveLength(7);
   });
 
-  test('veteran rows combine age and birth date and keep notes under the name', () => {
+  test('veteran rows combine age and birth date and show full notes in the last column', () => {
     renderRow(<WaitlistItem entry={veteranEntry} type="veterans" position={1} />);
 
-    expect(screen.getAllByRole('cell')).toHaveLength(8);
+    expect(screen.getAllByRole('cell')).toHaveLength(9);
     expect(screen.getByText('90')).toBeInTheDocument();
     expect(screen.getByText('Apr 1, 1935')).toBeInTheDocument();
-    expect(screen.getByText('Guardian fee waiver.mm')).toHaveAttribute('title', 'Guardian fee waiver.mm');
+    const notes = screen.getByText('Guardian fee waiver.mm');
+    expect(notes).toBeInTheDocument();
+    expect(notes).not.toHaveAttribute('title');
+    expect(notes.closest('td')).toBe(screen.getAllByRole('cell').at(-1));
   });
 
   test('shows em-dash for missing pairing, conflict and group', () => {
@@ -131,7 +134,7 @@ describe('WaitlistItem', () => {
       />
     );
 
-    // conflict, group, and pairing fall back to em-dash; empty notes stay off the row
-    expect(screen.getAllByText('—')).toHaveLength(3);
+    // conflict, group, pairing, and notes fall back to em-dash
+    expect(screen.getAllByText('—')).toHaveLength(4);
   });
 });

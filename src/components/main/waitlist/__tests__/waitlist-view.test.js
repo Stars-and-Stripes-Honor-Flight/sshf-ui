@@ -230,12 +230,21 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     expect(await screen.findByText('James Weimer')).toBeInTheDocument();
-    for (const header of ['#', 'Name', 'Age', 'City', 'Application Date', 'Conflict', 'Group', 'Guardian']) {
+    for (const header of [
+      '#',
+      'Name',
+      'Age',
+      'City',
+      'Application Date',
+      'Conflict',
+      'Group',
+      'Guardian',
+      'Notes',
+    ]) {
       expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
     }
     expect(screen.queryByRole('columnheader', { name: 'Birth Date' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Flight Group' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument();
   });
 
   test('renders guardian columns with Veteran(s) and without Conflict or Flight Group', async () => {

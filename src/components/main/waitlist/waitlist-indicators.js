@@ -52,7 +52,23 @@ export function ConflictChip({ vetType }) {
     return null;
   }
   const style = CONFLICT_CHIP_STYLES[vetType];
-  return <Chip label={vetType} size="small" sx={{ fontWeight: 500, ...(style || {}) }} />;
+  return (
+    <Chip
+      label={vetType}
+      size="small"
+      sx={{
+        fontWeight: 500,
+        maxWidth: '100%',
+        height: 'auto',
+        ...(style || {}),
+        '& .MuiChip-label': {
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
+          wordBreak: 'normal',
+        },
+      }}
+    />
+  );
 }
 
 export function PairingLinks({ pairings, type, touchTarget = false }) {
