@@ -35,7 +35,11 @@ import {
   buildCompleteFlightHelp,
   formatFlightSubtitle,
 } from '@/components/main/flight/flight-details-meta';
-import { FlightDetailsSummary } from '@/components/main/flight/flight-details-summary';
+import {
+  countFlightSummaryMetrics,
+  FlightDetailsSummary,
+} from '@/components/main/flight/flight-details-summary';
+import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
@@ -564,6 +568,8 @@ function FlightDetailsPage() {
   });
 
   const busMismatchCount = pairs.filter((pair) => pair.busMismatch).length;
+  const rosterMetrics = countFlightSummaryMetrics(pairs);
+  const rosterFilled = rosterMetrics.veterans + rosterMetrics.guardians + rosterMetrics.crew;
 
   return (
     <Box
@@ -606,6 +612,13 @@ function FlightDetailsPage() {
           
           {!loading && !error && flight && (
             <>
+              <FlightStickyHeader
+                flightName={flight.name}
+                flightDate={flight.flight_date}
+                isCompleted={isCompleted}
+                filled={rosterFilled}
+                capacity={flight.capacity}
+              />
               <FlightDetailsHeader
                 flightName={flight.name}
                 flightDate={flight.flight_date}

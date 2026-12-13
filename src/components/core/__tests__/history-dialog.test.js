@@ -44,8 +44,37 @@ describe('HistoryDialog (#387)', () => {
     );
 
     expect(screen.getByText('Phone updated')).toBeInTheDocument();
-    const by = screen.getByText('by: casey@example.com');
-    expect(by).toHaveStyle({ color: 'var(--mui-palette-text-secondary)' });
+    expect(screen.getByText(/by casey@example.com/i)).toHaveStyle({
+      color: 'var(--mui-palette-text-secondary)',
+    });
+  });
+
+  test('renders field-change pills for Call Center and booleans (#387)', () => {
+    renderWithTheme(
+      <HistoryDialog
+        open
+        title="Call Center"
+        onClose={() => {}}
+        history={[
+          {
+            id: '2026-03-15T12:00:00Z',
+            change: 'changed assigned caller from:  to: Mark by: Debbie Krueger',
+          },
+          {
+            id: '2026-03-15T11:00:00Z',
+            change: 'changed paid from: false to: true by: Debbie Krueger',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('assigned caller')).toBeInTheDocument();
+    expect(screen.getByText('empty')).toBeInTheDocument();
+    expect(screen.getByText('Mark')).toBeInTheDocument();
+    expect(screen.getByText('paid')).toBeInTheDocument();
+    expect(screen.getByText('No')).toBeInTheDocument();
+    expect(screen.getByText('Yes')).toBeInTheDocument();
+    expect(screen.getAllByText(/by Debbie Krueger/i).length).toBeGreaterThanOrEqual(2);
   });
 
   test('groups entries under date headings', () => {

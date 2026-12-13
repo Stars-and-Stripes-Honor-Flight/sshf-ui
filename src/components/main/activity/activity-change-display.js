@@ -5,16 +5,22 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 
+import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
+import { SearchFlightChip } from '@/components/main/search/search-columns';
 import {
   activityChangeFallbackLabel,
-  formatActivityChangeValue,
+  formatActivityChangeDisplayValue,
   isActivityChangeEmpty,
   parseActivityFieldChange,
+  parseActivityPairingChange,
+  splitActivityChangeAttribution,
 } from '@/lib/activity-change';
 
 function ChangeValuePill({ value, variant }) {
-  const text = formatActivityChangeValue(value);
+  const text = formatActivityChangeDisplayValue(value);
   if (!text) {
     return (
       <Box
@@ -57,6 +63,14 @@ function ChangeValuePill({ value, variant }) {
       {text}
     </Box>
   );
+}
+
+function FieldValueDisplay({ field, value, variant }) {
+  if (field?.toLowerCase() === 'flight') {
+    const flightValue = value == null || String(value).trim() === '' ? 'None' : value;
+    return <SearchFlightChip flight={flightValue} />;
+  }
+  return <ChangeValuePill value={value} variant={variant} />;
 }
 
 function FreeformChange({ text }) {
@@ -109,9 +123,35 @@ function FreeformChange({ text }) {
   );
 }
 
-export function ActivityChangeDisplay({ change, viewType }) {
-  const parsed = parseActivityFieldChange(change);
+function ActivityPairingChangeVisual({ pairing, subjectType }) {
+  const partnerType = subjectType === 'Veteran' ? 'Guardian' : 'Veteran';
+  const isUnpair = pairing.action === 'unpaired';
 
+  return (
+    <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+      {isUnpair ? (
+        <LinkBreak size={18} color="var(--mui-palette-warning-main)" weight="regular" aria-hidden />
+      ) : (
+        <Users size={18} color="var(--mui-palette-success-main)" weight="fill" aria-hidden />
+      )}
+      <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+        {isUnpair ? 'Unpaired from' : 'Paired to'}
+      </Typography>
+      <PersonRoleMark personType={partnerType} />
+      <Typography component="span" variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+        {pairing.partnerName}
+      </Typography>
+    </Stack>
+  );
+}
+
+function ChangeBody({ change, viewType, subjectType }) {
+  const pairing = parseActivityPairingChange(change);
+  if (pairing) {
+    return <ActivityPairingChangeVisual pairing={pairing} subjectType={subjectType} />;
+  }
+
+  const parsed = parseActivityFieldChange(change);
   if (parsed) {
     return (
       <Stack spacing={0.75} sx={{ minWidth: 0 }}>
@@ -119,11 +159,11 @@ export function ActivityChangeDisplay({ change, viewType }) {
           {parsed.field}
         </Typography>
         <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
-          <ChangeValuePill value={parsed.from} variant="old" />
+          <FieldValueDisplay field={parsed.field} value={parsed.from} variant="old" />
           <Typography component="span" variant="body2" color="text.secondary" aria-hidden>
             →
           </Typography>
-          <ChangeValuePill value={parsed.to} variant="new" />
+          <FieldValueDisplay field={parsed.field} value={parsed.to} variant="new" />
         </Stack>
       </Stack>
     );
@@ -137,5 +177,27 @@ export function ActivityChangeDisplay({ change, viewType }) {
     <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
       {activityChangeFallbackLabel(viewType)}
     </Typography>
+  );
+}
+
+export function ActivityChangeDisplay({
+  change,
+  viewType,
+  subjectType,
+  showAttribution = false,
+  attribution,
+}) {
+  const { body, byUser } = splitActivityChangeAttribution(change);
+  const attributionText = attribution ?? byUser;
+
+  return (
+    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+      <ChangeBody change={body} viewType={viewType} subjectType={subjectType} />
+      {showAttribution && attributionText ? (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          by {attributionText}
+        </Typography>
+      ) : null}
+    </Stack>
   );
 }

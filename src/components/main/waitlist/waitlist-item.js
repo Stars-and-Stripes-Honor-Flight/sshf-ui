@@ -10,6 +10,7 @@ import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
 import { DateTile } from '@/components/core/date-tile';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
+import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
 const nameLinkSx = (theme) => ({
@@ -78,12 +79,16 @@ function PositionCell({ position, type }) {
 function NameCell({ entry, type }) {
   const detailUrl =
     type === 'veterans' ? paths.main.veterans.details(entry.id) : paths.main.guardians.details(entry.id);
+  const personType = type === 'veterans' ? 'Veteran' : 'Guardian';
 
   return (
     <Stack spacing={0.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
-      <Box component="a" href={detailUrl} sx={nameLinkSx}>
-        {entry.name}
-      </Box>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <PersonRoleMark personType={personType} />
+        <Box component="a" href={detailUrl} sx={nameLinkSx}>
+          {entry.name}
+        </Box>
+      </Stack>
       <StatusChip status={entry.status} />
     </Stack>
   );
@@ -160,7 +165,7 @@ function columnSet(type) {
     {
       name: 'Application Date',
       width: widths['Application Date'],
-      cellSx: { ...cellSx, verticalAlign: 'middle' },
+      cellSx,
       render: (entry) => <DateTile value={entry.appdate} />,
     },
   ];

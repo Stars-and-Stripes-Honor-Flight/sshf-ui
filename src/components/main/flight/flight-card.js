@@ -6,24 +6,16 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import { Airplane as AirplaneIcon } from '@phosphor-icons/react/dist/ssr/Airplane';
-import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
-import { Circle } from '@phosphor-icons/react/dist/ssr/Circle';
 
 import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { paths } from '@/paths';
 import { FlightExportMenu } from './flight-export-menu';
-
-function getActiveStatusChipSx(isDark) {
-  return isDark
-    ? { bgcolor: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7' }
-    : { bgcolor: '#e6f4ea', color: '#137333' };
-}
+import { FlightStatusChip } from '@/components/main/flight/flight-status-chip';
 
 function getActiveIconColors(isDark, theme) {
   if (isDark) {
@@ -38,48 +30,6 @@ function getActiveIconColors(isDark, theme) {
   };
 }
 
-function StatusChip({ isCompleted, isDark, statusLabel }) {
-  return (
-    <Chip
-      label={
-        <span
-          style={{
-            overflow: 'visible',
-            textOverflow: 'clip',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {statusLabel}
-        </span>
-      }
-      size="small"
-      icon={isCompleted ? <CheckCircle weight="fill" /> : <Circle weight="fill" />}
-      sx={{
-        borderRadius: 1,
-        fontWeight: 600,
-        height: '24px',
-        flexShrink: 0,
-        maxWidth: 'none',
-        width: 'fit-content',
-        ...(isCompleted
-          ? {}
-          : {
-              ...getActiveStatusChipSx(isDark),
-              '& .MuiChip-icon': {
-                color: 'inherit',
-              },
-            }),
-        '& .MuiChip-label': {
-          overflow: 'visible !important',
-          textOverflow: 'clip !important',
-          whiteSpace: 'nowrap !important',
-          maxWidth: 'none',
-        },
-      }}
-    />
-  );
-}
-
 export function FlightCard({ flight }) {
   const router = useRouter();
   const theme = useTheme();
@@ -90,7 +40,6 @@ export function FlightCard({ flight }) {
   }
 
   const isCompleted = flight.completed;
-  const statusLabel = isCompleted ? 'Completed' : 'Active';
   const displayName = formatFlightNameForDisplay(flight.name);
   const activeIcon = getActiveIconColors(isDark, theme);
   const iconTileBg = isCompleted
@@ -111,6 +60,7 @@ export function FlightCard({ flight }) {
 
   return (
     <Card
+      elevation={0}
       onClick={handleFlightClick}
       sx={{
         height: '100%',
@@ -119,8 +69,12 @@ export function FlightCard({ flight }) {
         display: 'flex',
         flexDirection: 'column',
         minWidth: 0,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        boxShadow: 1,
         '&:hover': {
-          boxShadow: 3,
+          boxShadow: 4,
         },
       }}
     >
@@ -180,7 +134,7 @@ export function FlightCard({ flight }) {
             sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', pt: 0.5 }}
           >
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
-              <StatusChip isCompleted={isCompleted} isDark={isDark} statusLabel={statusLabel} />
+              <FlightStatusChip isCompleted={isCompleted} />
               <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
                 Capacity {flight.capacity}
               </Typography>

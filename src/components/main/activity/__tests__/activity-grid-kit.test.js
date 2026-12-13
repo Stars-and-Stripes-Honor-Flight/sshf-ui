@@ -65,6 +65,39 @@ describe('Activity grid kit (#384 Phase A)', () => {
     expect(screen.getByText('Record modified')).toBeInTheDocument();
   });
 
+  test('renders pairing activity with role icon and partner name', async () => {
+    api.getRecentActivity.mockResolvedValue([
+      activity({
+        type: 'Veteran',
+        name: 'Jamie Testcase',
+        change: 'paired to: Timothy Quinn',
+      }),
+    ]);
+    renderWithUser(<ActivityList />);
+
+    await screen.findByRole('link', { name: 'Jamie Testcase' });
+    expect(screen.getByText('Paired to')).toBeInTheDocument();
+    expect(screen.getByText('Timothy Quinn')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
+    expect(screen.queryByText('paired to: Timothy Quinn')).not.toBeInTheDocument();
+  });
+
+  test('renders unpaired from with warning link-break styling', async () => {
+    api.getRecentActivity.mockResolvedValue([
+      activity({
+        type: 'Guardian',
+        name: 'Riley Quinn',
+        change: 'unpaired from: Heather Newman',
+      }),
+    ]);
+    renderWithUser(<ActivityList />);
+
+    await screen.findByRole('link', { name: 'Riley Quinn' });
+    expect(screen.getByText('Unpaired from')).toBeInTheDocument();
+    expect(screen.getByText('Heather Newman')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
+  });
+
   test('renders parsed from/to diff pills', async () => {
     api.getRecentActivity.mockResolvedValue([
       activity({ change: 'changed status from: Active to: Flown' }),

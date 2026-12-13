@@ -17,9 +17,23 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Clock, X as XIcon } from '@phosphor-icons/react';
 
+import { ActivityChangeDisplay } from '@/components/main/activity/activity-change-display';
+import { dayjs } from '@/lib/dayjs';
+
 function stickyHeaderDivider(theme) {
   return `inset 0 -1px 0 0 ${theme.palette.divider}`;
 }
+
+const historyCellSx = {
+  px: 1,
+  py: 1.25,
+  overflow: 'visible',
+  minWidth: 0,
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+  wordBreak: 'normal',
+  verticalAlign: 'top',
+};
 
 function historyEntryTimestamp(entry) {
   if (entry?.change && entry?.id) {
@@ -35,40 +49,26 @@ function historyEntryDetailsText(entry) {
   return entry?.details || entry?.changes || 'N/A';
 }
 
-function splitDetailsAndBy(details) {
-  const text = String(details ?? '');
-  const match = text.match(/^(.*?)(\sby:\s.+)$/is);
-  if (!match) {
-    return { body: text, byLine: null };
-  }
-  return { body: match[1].trimEnd(), byLine: match[2].trim() };
-}
-
 function formatHistoryDate(value) {
   if (!value) {
     return 'N/A';
   }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  const parsed = dayjs(value);
+  if (!parsed.isValid()) {
     return 'N/A';
   }
-  return date.toLocaleString();
+  return parsed.format('MMM D, YYYY h:mm A');
 }
 
 function historyDateGroupLabel(value) {
   if (!value) {
     return 'Unknown date';
   }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  const parsed = dayjs(value);
+  if (!parsed.isValid()) {
     return 'Unknown date';
   }
-  return date.toLocaleDateString(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  return parsed.format('dddd, MMMM D, YYYY');
 }
 
 function groupHistoryEntries(entries) {
@@ -90,24 +90,20 @@ function groupHistoryEntries(entries) {
   return groups;
 }
 
-function HistoryDetailsCell({ entry }) {
+function HistoryDetailsCell({ entry, recordType }) {
   const details = historyEntryDetailsText(entry);
-  const { body, byLine } = splitDetailsAndBy(details);
 
   return (
-    <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', minWidth: 0 }}>
-      {body}
-      {byLine ? (
-        <Box component="span" sx={{ color: 'text.secondary' }}>
-          {body ? ' ' : null}
-          {byLine}
-        </Box>
-      ) : null}
-    </Typography>
+    <ActivityChangeDisplay
+      change={details}
+      viewType="modified"
+      subjectType={recordType}
+      showAttribution
+    />
   );
 }
 
-export function HistoryDialog({ open, onClose, history, title }) {
+export function HistoryDialog({ open, onClose, history, title, recordType = 'Veteran' }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const groups = React.useMemo(() => groupHistoryEntries(history ?? []), [history]);
@@ -177,28 +173,34 @@ export function HistoryDialog({ open, onClose, history, title }) {
               <TableHead>
                 <TableRow>
                   <TableCell
-                    sx={(theme) => ({
+                    component="th"
+                    scope="col"
+                    sx={(themeArg) => ({
+                      ...historyCellSx,
                       fontWeight: 700,
-                      width: { xs: '36%', sm: '30%' },
+                      width: { xs: '34%', sm: '28%' },
                       position: 'sticky',
                       top: 0,
                       zIndex: 2,
                       bgcolor: 'background.paper',
                       borderBottom: 'none',
-                      boxShadow: `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
+                      boxShadow: `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(themeArg)}`,
                     })}
                   >
                     Date
                   </TableCell>
                   <TableCell
-                    sx={(theme) => ({
+                    component="th"
+                    scope="col"
+                    sx={(themeArg) => ({
+                      ...historyCellSx,
                       fontWeight: 700,
                       position: 'sticky',
                       top: 0,
                       zIndex: 2,
                       bgcolor: 'background.paper',
                       borderBottom: 'none',
-                      boxShadow: `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
+                      boxShadow: `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(themeArg)}`,
                     })}
                   >
                     Details
@@ -219,6 +221,7 @@ export function HistoryDialog({ open, onClose, history, title }) {
                           borderBottom: '1px solid',
                           borderColor: 'divider',
                           py: 1,
+                          px: 1,
                         }}
                       >
                         {group.label}
@@ -226,11 +229,13 @@ export function HistoryDialog({ open, onClose, history, title }) {
                     </TableRow>
                     {group.entries.map(({ entry, timestamp }, idx) => (
                       <TableRow key={`${group.label}-${idx}`} hover>
-                        <TableCell sx={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>
-                          {formatHistoryDate(timestamp)}
+                        <TableCell sx={historyCellSx}>
+                          <Typography variant="body2" sx={{ whiteSpace: 'normal' }}>
+                            {formatHistoryDate(timestamp)}
+                          </Typography>
                         </TableCell>
-                        <TableCell sx={{ verticalAlign: 'top', minWidth: 0 }}>
-                          <HistoryDetailsCell entry={entry} />
+                        <TableCell sx={{ ...historyCellSx, minWidth: 0 }}>
+                          <HistoryDetailsCell entry={entry} recordType={recordType} />
                         </TableCell>
                       </TableRow>
                     ))}

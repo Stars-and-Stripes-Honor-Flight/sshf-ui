@@ -58,6 +58,7 @@ describe('WaitlistItem', () => {
       'href',
       '/veterans/details?id=vet-1'
     );
+    expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
     expect(screen.getByText('Korea')).toBeInTheDocument();
     expect(screen.getByText('855-1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'James Weimer Jr' })).toHaveAttribute(
@@ -100,6 +101,7 @@ describe('WaitlistItem', () => {
     renderRow(<WaitlistItem entry={guardianEntry} type="guardians" position={7} />);
 
     expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gary Stubner' })).toHaveAttribute(
       'href',
       '/veterans/details?id=vet-2'

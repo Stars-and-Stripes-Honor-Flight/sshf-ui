@@ -1,11 +1,9 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
-import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
+import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 import { ActivityChangeDisplay } from '@/components/main/activity/activity-change-display';
 import { dayjs } from '@/lib/dayjs';
 import { paths } from '@/paths';
@@ -22,36 +20,6 @@ const cellSx = {
   verticalAlign: 'middle',
 };
 
-function ActivityRoleMark({ type }) {
-  const isVeteran = type === 'Veteran';
-  const label = isVeteran ? 'Veteran' : 'Guardian';
-  return (
-    <Tooltip title={label} arrow placement="top">
-      <Box
-        component="span"
-        role="img"
-        aria-label={label}
-        sx={{
-          bgcolor: 'var(--mui-palette-background-level1)',
-          borderRadius: 1.5,
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 32,
-          height: 32,
-          flex: '0 0 auto',
-        }}
-      >
-        {isVeteran ? (
-          <MedalMilitaryIcon size={20} color="#b5ccf6" weight="fill" aria-hidden />
-        ) : (
-          <UserIcon size={18} color="#ff9999" weight="regular" aria-hidden />
-        )}
-      </Box>
-    </Tooltip>
-  );
-}
-
 function activityDetailHref(activity) {
   if (activity?.type === 'Veteran') {
     return paths.main.veterans.details(activity.id);
@@ -67,7 +35,7 @@ export function activityTableColumns(viewType) {
       cellSx,
       formatter: (row) => (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <ActivityRoleMark type={row.type} />
+          <PersonRoleMark personType={row.type} />
           <Box
             component="a"
             href={activityDetailHref(row)}
@@ -88,7 +56,9 @@ export function activityTableColumns(viewType) {
       name: 'Change',
       width: '34%',
       cellSx,
-      formatter: (row) => <ActivityChangeDisplay change={row.change} viewType={viewType} />,
+      formatter: (row) => (
+        <ActivityChangeDisplay change={row.change} viewType={viewType} subjectType={row.type} />
+      ),
     },
     {
       name: 'Changed By',

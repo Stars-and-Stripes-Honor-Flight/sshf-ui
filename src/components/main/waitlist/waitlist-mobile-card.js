@@ -10,6 +10,7 @@ import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
 import { DateTile } from '@/components/core/date-tile';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
+import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
 function DetailField({ label, children }) {
@@ -54,20 +55,24 @@ export function WaitlistMobileCard({ entry, type, position }) {
                 {position}
               </Box>
             </Tooltip>
-            <Stack spacing={0.5} sx={{ flex: 1 }}>
-              <Box
-                component="a"
-                href={detailUrl}
-                sx={(theme) => ({
-                  ...gridLinkSx(theme),
-                  fontSize: '0.95rem',
-                  minHeight: 44,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                })}
-              >
-                {entry.name}
-              </Box>
+            <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <PersonRoleMark personType={type === 'veterans' ? 'Veteran' : 'Guardian'} size="lg" />
+                <Box
+                  component="a"
+                  href={detailUrl}
+                  sx={(theme) => ({
+                    ...gridLinkSx(theme),
+                    fontSize: '0.95rem',
+                    minHeight: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minWidth: 0,
+                  })}
+                >
+                  {entry.name}
+                </Box>
+              </Stack>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {entry.city}
               </Typography>
