@@ -59,8 +59,8 @@ export const COLUMN_CONFIGS = {
     { id: 'flight_training_see_doc', label: 'See Medical', width: 96, align: 'center' },
   ],
   [ACTIVITY_PRESETS.MAIL_CALL]: [
-    { id: 'mail_call_received', label: 'Mail Rcvd', width: 120, align: 'center' },
-    { id: 'mail_call_adopt', label: 'Mail Adopt', width: 120, align: 'center' },
+    { id: 'mail_call_received', label: 'Mail Rcvd', width: 132, align: 'center' },
+    { id: 'mail_call_adopt', label: 'Mail Adopt', width: 132, align: 'center' },
     { id: 'mail_call_notes', label: 'Mail Call Notes', width: 260, minWidth: 200 },
   ],
 };

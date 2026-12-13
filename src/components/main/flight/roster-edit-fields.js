@@ -139,15 +139,16 @@ function sharedEditableLabel(edit, role) {
  * column order. Guardians focus (Training) hides the veteran section when a
  * guardian exists, matching the grid.
  */
-export function getSheetSections(pair, preset, guardiansFocus = false) {
+export function getSheetSections(pair, preset, guardiansFocus = false, veteransFocus = false) {
   const columns = getColumnConfig(preset, guardiansFocus);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
   const showVeteran = Boolean(veteran) && (!guardiansFocus || !guardian);
+  const showGuardian = Boolean(guardian) && !(veteransFocus && veteran);
   const sections = [];
   for (const [role, person, show] of [
     ['Veteran', veteran, showVeteran],
-    ['Guardian', guardian, Boolean(guardian)],
+    ['Guardian', guardian, showGuardian],
   ]) {
     if (!show || !person) continue;
     const fields = [];
@@ -164,6 +165,8 @@ export function getSheetSections(pair, preset, guardiansFocus = false) {
   return sections;
 }
 
-export function sheetHasEditableFields(pair, preset, guardiansFocus = false) {
-  return getSheetSections(pair, preset, guardiansFocus).some((s) => s.fields.some((f) => f.kind !== 'readonly'));
+export function sheetHasEditableFields(pair, preset, guardiansFocus = false, veteransFocus = false) {
+  return getSheetSections(pair, preset, guardiansFocus, veteransFocus).some((s) =>
+    s.fields.some((f) => f.kind !== 'readonly')
+  );
 }

@@ -7,7 +7,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -15,26 +15,29 @@ import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
-const CHIP_TONE_SX = {
-  accent: {
-    bgcolor: '#f0f6ff',
-    borderColor: '#bfdbfe',
-    color: '#0052cc',
-    '&:hover': {
-      bgcolor: '#e0edff',
-      borderColor: '#93c5fd',
-    },
-  },
-  neutral: {
-    bgcolor: '#f3f4f6',
-    borderColor: '#e5e7eb',
+function chipToneSx(theme, tone) {
+  const isDark = theme.palette.mode === 'dark';
+  if (tone === 'accent') {
+    return {
+      bgcolor: alpha(theme.palette.primary.main, isDark ? 0.18 : 0.08),
+      borderColor: alpha(theme.palette.primary.main, isDark ? 0.4 : 0.28),
+      color: isDark ? theme.palette.primary.light : theme.palette.primary.main,
+      '&:hover': {
+        bgcolor: alpha(theme.palette.primary.main, isDark ? 0.24 : 0.12),
+        borderColor: alpha(theme.palette.primary.main, isDark ? 0.48 : 0.36),
+      },
+    };
+  }
+  return {
+    bgcolor: theme.palette.action.selected,
+    borderColor: theme.palette.divider,
     color: 'text.primary',
     '&:hover': {
-      bgcolor: '#e5e7eb',
-      borderColor: '#d1d5db',
+      bgcolor: theme.palette.action.hover,
+      borderColor: theme.palette.divider,
     },
-  },
-};
+  };
+}
 
 const STATUS_LABELS = {
   ok: 'OK only',
@@ -43,6 +46,7 @@ const STATUS_LABELS = {
 };
 
 export function RemovableFilterChip({ label, onRemove, tone = 'neutral' }) {
+  const theme = useTheme();
   return (
     <Button
       type="button"
@@ -67,7 +71,7 @@ export function RemovableFilterChip({ label, onRemove, tone = 'neutral' }) {
           marginLeft: 0.5,
           marginRight: 0,
         },
-        ...CHIP_TONE_SX[tone],
+        ...chipToneSx(theme, tone),
       }}
     >
       {label}
@@ -96,6 +100,8 @@ function buildActiveChips({
   onMissingMailClear,
   trainingGuardiansFocus,
   onGuardiansFocusClear,
+  mailCallVeteransFocus,
+  onMailCallVeteransFocusClear,
 }) {
   /** @type {{ key: string, label: string, onRemove: () => void, tone: 'accent' | 'neutral' }[]} */
   const chips = [];
@@ -165,6 +171,14 @@ function buildActiveChips({
       tone: 'accent',
     });
   }
+  if (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && !mailCallVeteransFocus) {
+    chips.push({
+      key: 'mail-veterans-focus',
+      label: 'Guardians shown',
+      onRemove: onMailCallVeteransFocusClear,
+      tone: 'accent',
+    });
+  }
   if (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly) {
     chips.push({
       key: 'missing-mail',
@@ -203,6 +217,8 @@ export function RosterResultStrip({
   onMissingMailClear,
   trainingGuardiansFocus,
   onGuardiansFocusClear,
+  mailCallVeteransFocus,
+  onMailCallVeteransFocusClear,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -228,6 +244,8 @@ export function RosterResultStrip({
     onMissingMailClear,
     trainingGuardiansFocus,
     onGuardiansFocusClear,
+    mailCallVeteransFocus,
+    onMailCallVeteransFocusClear,
   });
 
   const showingLabel = hasActiveFilters

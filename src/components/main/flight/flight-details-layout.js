@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -20,6 +21,8 @@ const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
 const PANEL_ID_STOPS_STATS = 'flight-details-panel-stops-stats';
 
 function TabCountPill({ count, tone = 'neutral' }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   if (count == null) {
     return null;
   }
@@ -27,9 +30,9 @@ function TabCountPill({ count, tone = 'neutral' }) {
   const styles =
     tone === 'warning'
       ? {
-          bgcolor: 'warning.100',
-          color: 'warning.dark',
-          borderColor: 'warning.main',
+          bgcolor: alpha(theme.palette.warning.main, isDark ? 0.22 : 0.14),
+          color: isDark ? theme.palette.warning.light : theme.palette.warning.dark,
+          borderColor: theme.palette.warning.main,
         }
       : {
           bgcolor: 'action.selected',

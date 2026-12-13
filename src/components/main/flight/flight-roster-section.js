@@ -11,7 +11,7 @@ import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
 import {
   TrainingCheckInMode,
-  useTrainingSessionDefault,
+  useTrainingSessionFilter,
 } from '@/components/main/flight/training-check-in-mode';
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
@@ -62,6 +62,8 @@ export function FlightRosterSection({
   setTrainingGuardiansFocus,
   missingMailOnly,
   setMissingMailOnly,
+  mailCallVeteransFocus,
+  setMailCallVeteransFocus,
   sortBy,
   setSortBy,
   activityPreset,
@@ -94,9 +96,12 @@ export function FlightRosterSection({
 
   const callers = React.useMemo(() => getUniqueAssignedCallers(pairs), [pairs]);
   const trainingTypeOptions = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
-  const [sessionDefault, setSessionDefault, sessionTypeOptions] = useTrainingSessionDefault(pairs);
-  const effectiveTrainingTypeOptions =
-    sessionTypeOptions.length > 0 ? sessionTypeOptions : trainingTypeOptions;
+  const {
+    sessionFilter,
+    setSessionFilter,
+    sessionOptions,
+    drawerTrainingTypeOptions,
+  } = useTrainingSessionFilter(pairs);
   const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING;
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
@@ -148,6 +153,7 @@ export function FlightRosterSection({
     trainingTypeFilter,
     missingMailOnly,
     trainingGuardiansFocus,
+    mailCallVeteransFocus,
   });
 
   const handleOpenFilters = React.useCallback((event) => {
@@ -177,6 +183,7 @@ export function FlightRosterSection({
     onTrainingTypeClear: () => setTrainingTypeFilter([]),
     onMissingMailClear: () => setMissingMailOnly(false),
     onGuardiansFocusClear: () => setTrainingGuardiansFocus(true),
+    onMailCallVeteransFocusClear: () => setMailCallVeteransFocus(true),
   };
 
   const rosterToolbarChrome = (
@@ -211,6 +218,8 @@ export function FlightRosterSection({
         onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
         missingMailOnly={missingMailOnly}
         onMissingMailOnlyChange={setMissingMailOnly}
+        mailCallVeteransFocus={mailCallVeteransFocus}
+        onMailCallVeteransFocusChange={setMailCallVeteransFocus}
       />
 
       <RosterResultStrip
@@ -228,6 +237,7 @@ export function FlightRosterSection({
         trainingTypeFilter={trainingTypeFilter}
         missingMailOnly={missingMailOnly}
         trainingGuardiansFocus={trainingGuardiansFocus}
+        mailCallVeteransFocus={mailCallVeteransFocus}
         crewFilter={crewFilter}
         assignedCallerFilter={assignedCallerFilter}
         {...chipClearHandlers}
@@ -264,9 +274,10 @@ export function FlightRosterSection({
         flightName={flightName}
         flightDate={flightDate}
         readOnly={!canWriteRecords || isCompleted}
-        sessionDefault={sessionDefault}
-        onSessionDefaultChange={setSessionDefault}
-        trainingTypeOptions={effectiveTrainingTypeOptions}
+        sessionFilter={sessionFilter}
+        onSessionFilterChange={setSessionFilter}
+        sessionOptions={sessionOptions}
+        trainingTypeOptions={drawerTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
         mainNavHeightPx={mainNavHeightPx}
@@ -285,6 +296,7 @@ export function FlightRosterSection({
       flightName={flightName}
       activityPreset={activityPreset}
       guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+      veteransFocus={activityPreset === ACTIVITY_PRESETS.MAIL_CALL && mailCallVeteransFocus}
       readOnly={!canWriteRecords || isCompleted}
       onRosterSheetDirtyChange={onRosterSheetDirtyChange}
       desktopScrollInStickyUnit={isDesktopRoster}

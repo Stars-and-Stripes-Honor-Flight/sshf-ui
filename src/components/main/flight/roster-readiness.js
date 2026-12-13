@@ -1,17 +1,17 @@
+'use client';
+
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
 import { Check as CheckIcon } from '@phosphor-icons/react/dist/ssr/Check';
 
 import { getPairStatusIssues, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 
-const READY_FILL = '#e8f5e9';
-const READY_TEXT = '#2e7d32';
 const AMBER_DOT = '#ed6c02';
 const RED_DOT = '#d32f2f';
-const CHIP_BORDER = '1px solid rgba(0,0,0,0.12)';
 
 /**
  * @param {import('@/components/main/flight/roster-helpers').Pair} pair
@@ -94,6 +94,8 @@ export function getPairReadinessAccent(pair) {
 }
 
 function ReadinessChip({ label, ellipsis = false }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const tone = readinessChipTone(label);
   if (tone === 'ready') {
     return (
@@ -107,8 +109,8 @@ function ReadinessChip({ label, ellipsis = false }) {
           px: 1,
           py: 0.25,
           borderRadius: '999px',
-          bgcolor: READY_FILL,
-          color: READY_TEXT,
+          bgcolor: alpha(theme.palette.success.main, isDark ? 0.2 : 0.12),
+          color: isDark ? theme.palette.success.light : theme.palette.success.dark,
           fontWeight: 500,
           fontSize: '0.8125rem',
           lineHeight: 1.4,
@@ -137,7 +139,8 @@ function ReadinessChip({ label, ellipsis = false }) {
         px: 1,
         py: 0.25,
         borderRadius: '999px',
-        border: CHIP_BORDER,
+        border: 1,
+        borderColor: 'divider',
         bgcolor: 'background.paper',
         fontWeight: 700,
         fontSize: '0.8125rem',
@@ -193,7 +196,8 @@ function OverflowBadge({ hiddenLabels }) {
           px: 1,
           py: 0.25,
           borderRadius: '999px',
-          border: CHIP_BORDER,
+          border: 1,
+          borderColor: 'divider',
           bgcolor: 'background.paper',
           fontWeight: 600,
           fontSize: '0.8125rem',
@@ -381,7 +385,8 @@ export function ReadinessChipsCell({ pair }) {
                   px: 1,
                   py: 0.25,
                   borderRadius: '999px',
-                  border: CHIP_BORDER,
+                  border: 1,
+                  borderColor: 'divider',
                   fontWeight: 600,
                   fontSize: '0.8125rem',
                   lineHeight: 1.4,

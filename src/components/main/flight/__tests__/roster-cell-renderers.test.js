@@ -346,7 +346,20 @@ function MockTrainingField({ value, onBlur, multiline, inputProps }) {
   return <input {...shared} />;
 }
 
-function MockTrainingCheckbox({ checked, onChange, ariaLabel, disabled }) {
+function MockTrainingCheckbox({ checked, onChange, ariaLabel, disabled, variant, label }) {
+  if (variant === 'toggle') {
+    return (
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-pressed={Boolean(checked)}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+      >
+        {label}
+      </button>
+    );
+  }
   return (
     <input
       type="checkbox"
@@ -784,9 +797,9 @@ describe('mail call roster cells (issue #284)', () => {
     const user = userEvent.setup();
     const { rerender } = renderColumn('Mail Rcvd', { id: 'vet-1', mail_call_received: false }, 'Veteran');
 
-    const received = screen.getByRole('checkbox', { name: 'Mail call received' });
+    const received = screen.getByRole('button', { name: 'Mail call received' });
     expect(received).toBeEnabled();
-    expect(received).not.toBeChecked();
+    expect(received).toHaveAttribute('aria-pressed', 'false');
     await user.click(received);
     expect(mailCallHandlers.handleMailCallReceivedChange).toHaveBeenCalledWith(true, 'vet-1');
 
@@ -801,7 +814,7 @@ describe('mail call roster cells (issue #284)', () => {
         )}
       </div>
     );
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toHaveAttribute('aria-pressed', 'true');
 
     rerender(
       <div>
@@ -814,7 +827,7 @@ describe('mail call roster cells (issue #284)', () => {
         )}
       </div>
     );
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mail call received' })).not.toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
@@ -822,9 +835,9 @@ describe('mail call roster cells (issue #284)', () => {
     const user = userEvent.setup();
     const view = renderColumn('Mail Adopt', { id: 'vet-1', mail_call_adopt: true }, 'Veteran');
 
-    const adopt = screen.getByRole('checkbox', { name: 'Mail call adoption' });
+    const adopt = screen.getByRole('button', { name: 'Mail call adopt' });
     expect(adopt).toBeEnabled();
-    expect(adopt).toBeChecked();
+    expect(adopt).toHaveAttribute('aria-pressed', 'true');
     await user.click(adopt);
     expect(mailCallHandlers.handleMailCallAdoptChange).toHaveBeenCalledWith(false, 'vet-1');
 
@@ -839,7 +852,7 @@ describe('mail call roster cells (issue #284)', () => {
         )}
       </div>
     );
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mail call adopt' })).not.toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
@@ -900,8 +913,8 @@ describe('mail call roster cells (issue #284)', () => {
       </div>
     );
 
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
   });
 });

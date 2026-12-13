@@ -19,15 +19,15 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { paths } from '@/paths';
 import { formatBusDisplay } from '@/lib/bus-display';
 import { formatPhoneNumber } from '@/lib/format-phone-number';
-import { getTrainingTypeOptions } from '@/components/main/flight/roster-helpers';
 import { formatRosterBirthDate } from '@/components/main/flight/roster-format';
+import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import {
@@ -39,6 +39,9 @@ import {
   initialDrawerFormState,
   loadCheckedInTodayIds,
   saveCheckedInTodayIds,
+  SESSION_FILTER_ALL,
+  VALID_TRAINING_TYPES,
+  buildSessionFilterOptions,
   trainingCheckInDetailPersonPatch,
   veteranDisplayName,
 } from '@/components/main/flight/training-check-in-helpers';
@@ -46,15 +49,8 @@ import {
 const FILTER_LABELS = {
   [TRAINING_QUICK_FILTERS.NOT_TRAINED]: 'Not trained',
   [TRAINING_QUICK_FILTERS.MISSING_WAIVER]: 'Missing waiver',
-  [TRAINING_QUICK_FILTERS.SEE_DOC]: 'See Doc',
+  [TRAINING_QUICK_FILTERS.SEE_DOC]: 'See Medical',
   [TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]: 'Checked in today',
-};
-
-const TOGGLE_BUTTON_SX = {
-  ...TOUCH_TARGET_SX,
-  minHeight: { xs: 44, md: 48 },
-  textTransform: 'none',
-  fontWeight: 600,
 };
 
 const TOGGLE_GRID_SX = {
@@ -70,6 +66,20 @@ const VETERAN_LINK_SX = {
   '&:hover': { textDecoration: 'underline' },
 };
 
+const GUARDIAN_ROLE_BADGE_SX = {
+  height: 20,
+  fontSize: '0.6875rem',
+  fontWeight: 600,
+  flexShrink: 0,
+  '& .MuiChip-label': { px: 0.75, lineHeight: 1.2 },
+};
+
+function GuardianRoleBadge() {
+  return (
+    <Chip size="small" label="Guardian" variant="outlined" color="default" sx={GUARDIAN_ROLE_BADGE_SX} />
+  );
+}
+
 const CHECK_IN_BUTTON_SX = {
   ...TOUCH_TARGET_SX,
   '--Button-minHeight': { xs: '44px', md: '48px' },
@@ -77,11 +87,14 @@ const CHECK_IN_BUTTON_SX = {
 };
 
 function TrainingProgressStrip({ stats }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const { total, trained, waivers, seeDoc, percent } = stats;
+  const trackBg = alpha(theme.palette.success.main, isDark ? 0.18 : 0.12);
   return (
     <Stack spacing={0.75} sx={{ width: '100%' }} aria-live="polite">
       <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-        {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Doc`}
+        {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Medical`}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <LinearProgress
@@ -92,7 +105,7 @@ function TrainingProgressStrip({ stats }) {
             flex: 1,
             height: 10,
             borderRadius: 1,
-            bgcolor: 'success.50',
+            bgcolor: trackBg,
             '& .MuiLinearProgress-bar': { bgcolor: 'success.main', borderRadius: 1 },
           }}
         />
@@ -115,7 +128,7 @@ function StatusPills({ guardian }) {
     pills.push({ key: 'waiver', label: 'Waiver ✓', color: 'default' });
   }
   if (guardian.flight_training_see_doc === true) {
-    pills.push({ key: 'see', label: 'See Doc', color: 'info' });
+    pills.push({ key: 'see', label: 'See Medical', color: 'info' });
   }
   return (
     <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
@@ -167,12 +180,15 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
             >
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ width: '100%', alignItems: { md: 'center' } }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    {guardianDisplayName(guardian)}
-                  </Typography>
+                  <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>
+                      {guardianDisplayName(guardian)}
+                    </Typography>
+                    <GuardianRoleBadge />
+                  </Stack>
                   {veteranLine ? (
                     <Typography variant="body2" color="text.secondary" noWrap>
-                      {veteranLine}
+                      {`Veteran: ${veteranLine}`}
                     </Typography>
                   ) : null}
                 </Box>
@@ -193,7 +209,6 @@ function TrainingCheckInDrawer({
   onClose,
   guardian,
   veteran,
-  sessionDefault,
   trainingTypeOptions,
   formState,
   onFormChange,
@@ -213,16 +228,16 @@ function TrainingCheckInDrawer({
     ? [veteran.group, veteran.bus ? formatBusDisplay(veteran.bus) : null].filter(Boolean).join(' · ')
     : '';
 
-  const toggleField = (key) => {
-    onFormChange({ ...formState, [key]: !formState[key] });
+  const setToggleField = (key, value) => {
+    onFormChange({ ...formState, [key]: value });
   };
 
-  const trainedLabel = `Trained (${(formState.trainingType || sessionDefault).trim() || sessionDefault})`;
+  const trainedLabel = `Trained (${(formState.trainingType || 'Main').trim() || 'Main'})`;
 
   const toggleButtons = [
     { key: 'trained', label: trainedLabel },
     { key: 'waiver', label: 'Waiver Signed' },
-    { key: 'seeDoc', label: 'See Doc' },
+    { key: 'seeDoc', label: 'See Medical' },
     { key: 'paid', label: 'Paid' },
   ];
 
@@ -237,9 +252,12 @@ function TrainingCheckInDrawer({
         <Stack spacing={2}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                {guardianDisplayName(guardian)}
-              </Typography>
+              <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'wrap', rowGap: 0.25 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  {guardianDisplayName(guardian)}
+                </Typography>
+                <GuardianRoleBadge />
+              </Stack>
               {veteran ? (
                 <Typography variant="body2" color="text.secondary">
                   Paired veteran:{' '}
@@ -282,16 +300,16 @@ function TrainingCheckInDrawer({
 
           <Box sx={TOGGLE_GRID_SX}>
             {toggleButtons.map(({ key, label }) => (
-              <Button
+              <RosterFilterToggleButton
                 key={key}
-                variant={formState[key] ? 'contained' : 'outlined'}
-                onClick={() => toggleField(key)}
+                active={Boolean(formState[key])}
+                onChange={(next) => setToggleField(key, next)}
+                aria-label={label}
+                density="drawer"
                 disabled={readOnly || saving}
-                fullWidth
-                sx={TOGGLE_BUTTON_SX}
               >
                 {label}
-              </Button>
+              </RosterFilterToggleButton>
             ))}
           </Box>
 
@@ -421,6 +439,8 @@ function TrainingFilterChips({ chipCounts, activeFilter, onFilterChange, isMobil
 }
 
 function UndoBar({ undoState, onUndo }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   if (!undoState) {
     return null;
   }
@@ -432,7 +452,7 @@ function UndoBar({ undoState, onUndo }) {
         alignItems: 'center',
         px: 2,
         py: 1,
-        bgcolor: 'success.50',
+        bgcolor: alpha(theme.palette.success.main, isDark ? 0.18 : 0.12),
         borderTop: 1,
         borderColor: 'divider',
       }}
@@ -462,8 +482,9 @@ export function TrainingCheckInMode({
   flightName: _flightName,
   flightDate: _flightDate,
   readOnly,
-  sessionDefault,
-  onSessionDefaultChange,
+  sessionFilter,
+  onSessionFilterChange,
+  sessionOptions,
   trainingTypeOptions,
   onBatchCheckIn,
   rosterToolbarProps,
@@ -488,13 +509,13 @@ export function TrainingCheckInMode({
   }, [flightId]);
 
   const stats = React.useMemo(
-    () => computeTrainingProgressStats(pairs, checkedInTodayIds),
-    [pairs, checkedInTodayIds]
+    () => computeTrainingProgressStats(pairs, checkedInTodayIds, sessionFilter),
+    [pairs, checkedInTodayIds, sessionFilter]
   );
 
   const queueRows = React.useMemo(
-    () => filterTrainingQueueRows(pairs, { search, quickFilter, checkedInTodayIds }),
-    [pairs, search, quickFilter, checkedInTodayIds]
+    () => filterTrainingQueueRows(pairs, { search, quickFilter, checkedInTodayIds, sessionFilter }),
+    [pairs, search, quickFilter, checkedInTodayIds, sessionFilter]
   );
 
   const selectedRow = React.useMemo(() => {
@@ -508,11 +529,11 @@ export function TrainingCheckInMode({
 
   React.useEffect(() => {
     if (selectedRow?.guardian) {
-      setFormState(initialDrawerFormState(selectedRow.guardian, sessionDefault));
+      setFormState(initialDrawerFormState(selectedRow.guardian, sessionFilter));
     } else {
       setFormState(null);
     }
-  }, [selectedRow?.guardian?.id, sessionDefault, selectedRow?.guardian]);
+  }, [selectedRow?.guardian?.id, sessionFilter, selectedRow?.guardian]);
 
   React.useEffect(() => {
     const el = drawerScrollRef.current;
@@ -559,7 +580,7 @@ export function TrainingCheckInMode({
       return;
     }
     const guardianId = selectedRow.guardian.id;
-    const previous = initialDrawerFormState(selectedRow.guardian, sessionDefault);
+    const previous = initialDrawerFormState(selectedRow.guardian, sessionFilter);
     const payload = buildTrainingCheckInUpdatePayload(formState);
     const detailPatch = trainingCheckInDetailPersonPatch(formState);
 
@@ -589,7 +610,7 @@ export function TrainingCheckInMode({
     persistCheckedInToday,
     readOnly,
     selectedRow?.guardian,
-    sessionDefault,
+    sessionFilter,
   ]);
 
   React.useEffect(() => {
@@ -673,9 +694,8 @@ export function TrainingCheckInMode({
       }}
       guardian={selectedRow?.guardian}
       veteran={selectedRow?.veteran}
-      sessionDefault={sessionDefault}
       trainingTypeOptions={trainingTypeOptions}
-      formState={formState ?? initialDrawerFormState(selectedRow?.guardian, sessionDefault)}
+      formState={formState ?? initialDrawerFormState(selectedRow?.guardian, sessionFilter)}
       onFormChange={setFormState}
       onCheckIn={() => void handleCheckIn()}
       saving={saving}
@@ -753,13 +773,13 @@ export function TrainingCheckInMode({
               <Select
                 labelId="training-session-label"
                 label="Session"
-                value={sessionDefault}
-                onChange={(e) => onSessionDefaultChange(e.target.value)}
+                value={sessionFilter}
+                onChange={(e) => onSessionFilterChange(e.target.value)}
                 inputProps={{ 'aria-label': 'Session' }}
               >
-                {trainingTypeOptions.map((type) => (
+                {sessionOptions.map((type) => (
                   <MenuItem key={type} value={type}>
-                    {type}
+                    {type === SESSION_FILTER_ALL ? 'All sessions' : type}
                   </MenuItem>
                 ))}
               </Select>
@@ -861,15 +881,13 @@ export function TrainingCheckInMode({
   );
 }
 
-export function useTrainingSessionDefault(pairs) {
-  const options = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
-  const [sessionDefault, setSessionDefault] = React.useState('Main');
-  React.useEffect(() => {
-    if (options.includes('Main')) {
-      setSessionDefault('Main');
-    } else if (options[0]) {
-      setSessionDefault(options[0]);
-    }
-  }, [options]);
-  return [sessionDefault, setSessionDefault, options];
+export function useTrainingSessionFilter(pairs) {
+  const sessionOptions = React.useMemo(() => buildSessionFilterOptions(), []);
+  const [sessionFilter, setSessionFilter] = React.useState(SESSION_FILTER_ALL);
+  return {
+    sessionFilter,
+    setSessionFilter,
+    sessionOptions,
+    drawerTrainingTypeOptions: VALID_TRAINING_TYPES,
+  };
 }

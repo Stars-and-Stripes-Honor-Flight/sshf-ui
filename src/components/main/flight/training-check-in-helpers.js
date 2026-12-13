@@ -11,6 +11,11 @@ export const TRAINING_QUICK_FILTERS = {
   CHECKED_IN_TODAY: 'checked_in_today',
 };
 
+/** Allowed `flight.training` values on sshf-api Guardian model. */
+export const VALID_TRAINING_TYPES = ['Main', 'Web', 'Make-up', 'Previous', 'Phone', 'None'];
+
+export const SESSION_FILTER_ALL = 'all';
+
 /** @typedef {'not_trained' | 'missing_waiver' | 'see_doc' | 'checked_in_today'} TrainingQuickFilter */
 
 /**
@@ -39,6 +44,66 @@ export function veteranDisplayName(veteran) {
     return '';
   }
   return `${veteran.name_first ?? ''} ${veteran.name_last ?? ''}`.trim();
+}
+
+/** Strips CouchDB medical suffix brackets (e.g. `[]`, `[A]`) from roster training labels. */
+export function normalizeTrainingType(value) {
+  return String(value ?? '')
+    .replace(/\s*\[[^\]]*\]\s*$/g, '')
+    .trim();
+}
+
+export function normalizeGuardianTrainingValue(training) {
+  const trimmed = normalizeTrainingType(training);
+  if (!trimmed) {
+    return 'None';
+  }
+  return trimmed;
+}
+
+export function isValidTrainingType(value) {
+  return VALID_TRAINING_TYPES.includes(normalizeTrainingType(value));
+}
+
+/**
+ * @param {object | undefined} guardian
+ * @param {string} sessionFilter
+ */
+export function resolveDrawerTrainingType(guardian, sessionFilter = SESSION_FILTER_ALL) {
+  const current = normalizeTrainingType(guardian?.training);
+  if (current !== '' && isValidTrainingType(current)) {
+    return current;
+  }
+  if (
+    sessionFilter &&
+    sessionFilter !== SESSION_FILTER_ALL &&
+    sessionFilter !== 'None' &&
+    isValidTrainingType(sessionFilter)
+  ) {
+    return sessionFilter;
+  }
+  return 'Main';
+}
+
+/**
+ * Session filter dropdown: All sessions, API types on roster, plus legacy values (e.g. Alt).
+ * @param {Array} pairs
+ */
+export function buildSessionFilterOptions() {
+  return [SESSION_FILTER_ALL, ...VALID_TRAINING_TYPES];
+}
+
+/**
+ * @param {object} guardian
+ * @param {string} sessionFilter
+ */
+export function guardianMatchesSessionFilter(guardian, sessionFilter) {
+  if (!sessionFilter || sessionFilter === SESSION_FILTER_ALL) {
+    return true;
+  }
+  const guardianType = normalizeGuardianTrainingValue(guardian.training);
+  const filterType = normalizeGuardianTrainingValue(sessionFilter);
+  return guardianType === filterType;
 }
 
 function normalizeSearch(value) {
@@ -104,12 +169,17 @@ export function guardianMatchesQuickFilter(guardian, filter, checkedInTodayIds) 
 
 /**
  * @param {Array} pairs
- * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string> }} options
+ * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string>, sessionFilter?: string }} options
  */
 export function filterTrainingQueueRows(pairs, options = {}) {
-  const { search = '', quickFilter = TRAINING_QUICK_FILTERS.NOT_TRAINED, checkedInTodayIds = new Set() } =
-    options;
+  const {
+    search = '',
+    quickFilter = TRAINING_QUICK_FILTERS.NOT_TRAINED,
+    checkedInTodayIds = new Set(),
+    sessionFilter = SESSION_FILTER_ALL,
+  } = options;
   return listTrainingGuardianRows(pairs)
+    .filter((row) => guardianMatchesSessionFilter(row.guardian, sessionFilter))
     .filter((row) => rowMatchesTrainingSearch(row, search))
     .filter((row) => guardianMatchesQuickFilter(row.guardian, quickFilter, checkedInTodayIds));
 }
@@ -117,9 +187,12 @@ export function filterTrainingQueueRows(pairs, options = {}) {
 /**
  * @param {Array} pairs
  * @param {Set<string>} checkedInTodayIds
+ * @param {string} sessionFilter
  */
-export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set()) {
-  const rows = listTrainingGuardianRows(pairs);
+export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(), sessionFilter = SESSION_FILTER_ALL) {
+  const rows = listTrainingGuardianRows(pairs).filter((row) =>
+    guardianMatchesSessionFilter(row.guardian, sessionFilter)
+  );
   const total = rows.length;
   let trained = 0;
   let waivers = 0;
@@ -162,7 +235,7 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
  * @param {object} values
  */
 export function buildTrainingCheckInUpdatePayload(values) {
-  const trainingType = (values.trainingType ?? '').trim();
+  const trainingType = normalizeTrainingType(values.trainingType);
   const payload = {
     name: { middle: values.middleName ?? '' },
     address: { phone_mbl: formatPhoneNumber(values.mobile ?? '') },
@@ -171,10 +244,10 @@ export function buildTrainingCheckInUpdatePayload(values) {
       training_notes: values.trainingNotes ?? '',
       training_see_doc: Boolean(values.seeDoc),
       paid: Boolean(values.paid),
+      waiver: Boolean(values.waiver),
     },
-    flight_waiver: Boolean(values.waiver),
   };
-  if (trainingType) {
+  if (isValidTrainingType(trainingType)) {
     payload.flight.training = trainingType;
   }
   return payload;
@@ -185,7 +258,7 @@ export function buildTrainingCheckInUpdatePayload(values) {
  * @param {object} values - same shape as buildTrainingCheckInUpdatePayload input
  */
 export function trainingCheckInDetailPersonPatch(values) {
-  const trainingType = (values.trainingType ?? '').trim();
+  const trainingType = normalizeTrainingType(values.trainingType);
   return {
     name_middle: values.middleName ?? '',
     phone_mbl: formatPhoneNumber(values.mobile ?? ''),
@@ -194,7 +267,7 @@ export function trainingCheckInDetailPersonPatch(values) {
     flight_training_see_doc: Boolean(values.seeDoc),
     flight_paid: Boolean(values.paid),
     flight_waiver: Boolean(values.waiver),
-    ...(trainingType ? { training: trainingType } : {}),
+    ...(isValidTrainingType(trainingType) ? { training: trainingType } : {}),
   };
 }
 
@@ -246,9 +319,9 @@ export function saveCheckedInTodayIds(flightId, ids) {
 
 /**
  * @param {object} guardian
- * @param {string} sessionDefault
+ * @param {string} sessionFilter
  */
-export function initialDrawerFormState(guardian, sessionDefault) {
+export function initialDrawerFormState(guardian, sessionFilter = SESSION_FILTER_ALL) {
   return {
     middleName: guardian?.name_middle ?? '',
     mobile: guardian?.phone_mbl ?? '',
@@ -256,7 +329,7 @@ export function initialDrawerFormState(guardian, sessionDefault) {
     waiver: guardian?.flight_waiver === true,
     paid: guardian?.flight_paid === true,
     seeDoc: guardian?.flight_training_see_doc === true,
-    trainingType: (guardian?.training ?? '').trim() || sessionDefault,
+    trainingType: resolveDrawerTrainingType(guardian, sessionFilter),
     trainingNotes: guardian?.flight_training_notes ?? '',
   };
 }

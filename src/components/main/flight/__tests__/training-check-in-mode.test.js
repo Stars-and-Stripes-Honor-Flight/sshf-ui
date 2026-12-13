@@ -7,6 +7,11 @@ import '@testing-library/jest-dom';
 import { ThemeProvider } from '@mui/material/styles';
 
 import { createTheme } from '@/styles/theme/create-theme';
+import {
+  SESSION_FILTER_ALL,
+  VALID_TRAINING_TYPES,
+  buildSessionFilterOptions,
+} from '../training-check-in-helpers';
 
 import { TrainingCheckInMode } from '../training-check-in-mode';
 
@@ -32,7 +37,7 @@ function buildPairs() {
           flight_waiver: false,
           flight_paid: false,
           flight_training_see_doc: false,
-          training: '',
+          training: 'Web',
           flight_training_notes: '',
         },
       ],
@@ -49,6 +54,7 @@ function buildPairs() {
           phone_mbl: '555-300-4000',
           training_complete: false,
           flight_waiver: false,
+          training: 'Main',
         },
       ],
     },
@@ -57,15 +63,17 @@ function buildPairs() {
 
 function renderMode(overrides = {}) {
   const onBatchCheckIn = jest.fn().mockResolvedValue(undefined);
+  const pairs = buildPairs();
   const props = {
-    pairs: buildPairs(),
+    pairs,
     flightId: 'flight-1',
     flightName: 'Fall Flight',
     flightDate: '2026-10-17',
     readOnly: false,
-    sessionDefault: 'Main',
-    onSessionDefaultChange: jest.fn(),
-    trainingTypeOptions: ['Main', 'Make-up'],
+    sessionFilter: SESSION_FILTER_ALL,
+    onSessionFilterChange: jest.fn(),
+    sessionOptions: buildSessionFilterOptions(),
+    trainingTypeOptions: VALID_TRAINING_TYPES,
     onBatchCheckIn,
     rosterToolbarProps: {},
     ...overrides,
@@ -82,20 +90,107 @@ describe('TrainingCheckInMode', () => {
   test('renders progress summary and queue row', () => {
     renderMode();
     expect(screen.getByText(/0 of 2 trained/)).toBeInTheDocument();
+    expect(screen.getByText(/waivers · 0 See Medical/)).toBeInTheDocument();
     expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
-    expect(within(screen.getByRole('listbox')).getByText('Amy Alpha')).toBeInTheDocument();
+    const queue = within(screen.getByRole('listbox'));
+    expect(queue.getByText('Amy Alpha')).toBeInTheDocument();
+    expect(queue.getAllByText('Guardian').length).toBeGreaterThanOrEqual(1);
+    expect(queue.getByText('Veteran: Vera Vet')).toBeInTheDocument();
   });
 
-  test('Check in & Next sends one batch update and advances selection', async () => {
+  test('uses See Medical label on drawer toggle and filter chip', () => {
+    renderMode();
+    expect(screen.getByRole('button', { name: 'See Medical', pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^See Medical \(\d+\)/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See Doc' })).not.toBeInTheDocument();
+  });
+
+  test('check-in toggle buttons use checkbox-style pressed state', async () => {
+    const user = userEvent.setup();
+    renderMode();
+    const waiver = screen.getByRole('button', { name: 'Waiver Signed' });
+    expect(waiver).toHaveAttribute('aria-pressed', 'false');
+    await user.click(waiver);
+    expect(waiver).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('session and training type menus exclude bracket training junk', () => {
+    const pairsWithBrackets = buildPairs().map((pair) => ({
+      ...pair,
+      people: pair.people.map((person) =>
+        person.type === 'Guardian' ? { ...person, training: 'Web []' } : person
+      ),
+    }));
+    renderMode({ pairs: pairsWithBrackets, sessionOptions: buildSessionFilterOptions() });
+    expect(screen.queryByRole('option', { name: '[]' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'None []' })).not.toBeInTheDocument();
+  });
+
+  test('session filter defaults to All sessions and filters the queue', async () => {
+    const user = userEvent.setup();
+    const onSessionFilterChange = jest.fn();
+    const { rerender, props } = renderMode({ onSessionFilterChange });
+
+    const session = screen.getByRole('combobox', { name: 'Session' });
+    expect(session).toHaveTextContent('All sessions');
+
+    await user.click(session);
+    await user.click(screen.getByRole('option', { name: 'Web' }));
+    expect(onSessionFilterChange).toHaveBeenCalledWith('Web');
+
+    rerender(
+      <ThemeProvider theme={theme}>
+        <TrainingCheckInMode {...props} sessionFilter="Web" />
+      </ThemeProvider>
+    );
+    expect(within(screen.getByRole('listbox')).getByText('Amy Alpha')).toBeInTheDocument();
+    expect(within(screen.getByRole('listbox')).queryByText('Ben Beta')).not.toBeInTheDocument();
+    expect(screen.getByText(/0 of 1 trained/)).toBeInTheDocument();
+  });
+
+  test('session filter choice survives after check-in save', async () => {
+    const user = userEvent.setup();
+    const pairs = buildPairs();
+    const Wrapper = ({ sessionFilter, onSessionFilterChange }) => (
+      <ThemeProvider theme={theme}>
+        <TrainingCheckInMode
+          pairs={pairs}
+          flightId="flight-1"
+          flightName="Fall Flight"
+          flightDate="2026-10-17"
+          readOnly={false}
+          sessionFilter={sessionFilter}
+          onSessionFilterChange={onSessionFilterChange}
+          sessionOptions={buildSessionFilterOptions(pairs)}
+          trainingTypeOptions={VALID_TRAINING_TYPES}
+          onBatchCheckIn={jest.fn().mockResolvedValue(undefined)}
+          rosterToolbarProps={{}}
+        />
+      </ThemeProvider>
+    );
+
+    const { rerender } = render(<Wrapper sessionFilter="Web" onSessionFilterChange={jest.fn()} />);
+    await user.click(screen.getByRole('button', { name: /^Trained \(Web\)/ }));
+    await user.click(screen.getByRole('button', { name: /Check in & Next/ }));
+
+    rerender(<Wrapper sessionFilter="Web" onSessionFilterChange={jest.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Session' })).toHaveTextContent('Web');
+    expect(within(screen.getByRole('listbox')).queryByText('Ben Beta')).not.toBeInTheDocument();
+  });
+
+  test('Check in & Next sends one batch update with flight.waiver and advances selection', async () => {
     const user = userEvent.setup();
     const { onBatchCheckIn } = renderMode();
 
-    await user.click(screen.getByRole('button', { name: /^Trained \(Main\)/ }));
+    await user.click(screen.getByRole('button', { name: /^Trained \(Web\)/ }));
+    await user.click(screen.getByRole('button', { name: 'Waiver Signed' }));
     await user.click(screen.getByRole('button', { name: /Check in & Next/ }));
 
     await waitFor(() => expect(onBatchCheckIn).toHaveBeenCalledTimes(1));
     expect(onBatchCheckIn.mock.calls[0][0]).toBe('g1');
     expect(onBatchCheckIn.mock.calls[0][1].flight.training_complete).toBe(true);
+    expect(onBatchCheckIn.mock.calls[0][1].flight.waiver).toBe(true);
+    expect(onBatchCheckIn.mock.calls[0][1].flight_waiver).toBeUndefined();
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('Saved ✓ Amy Alpha');
     });

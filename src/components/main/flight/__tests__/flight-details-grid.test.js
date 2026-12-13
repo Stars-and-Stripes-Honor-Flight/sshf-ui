@@ -1383,21 +1383,35 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     toast.error.mockClear();
   });
 
+  test('hides guardian rows when veterans focus is on (default mail call behavior)', () => {
+    renderMailGrid([buildMailPair()], { veteransFocus: true });
+
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
+  });
+
+  test('shows guardian rows when veterans focus is off', () => {
+    renderMailGrid([buildMailPair()], { veteransFocus: false });
+
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
+  });
+
   test('shows mail call columns, editable veteran cells, and an em dash for guardians', () => {
-    renderMailGrid([buildMailPair()]);
+    renderMailGrid([buildMailPair()], { veteransFocus: false });
 
     expect(screen.getByRole('columnheader', { name: /^Mail Rcvd$/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Mail Adopt$/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Mail Call Notes$/ })).toBeInTheDocument();
 
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    const received = within(veteranRow).getByRole('checkbox', { name: 'Mail call received' });
-    const adopt = within(veteranRow).getByRole('checkbox', { name: 'Mail call adoption' });
+    const received = within(veteranRow).getByRole('button', { name: 'Mail call received' });
+    const adopt = within(veteranRow).getByRole('button', { name: 'Mail call adopt' });
     const notes = within(veteranRow).getByRole('textbox', { name: 'Mail call notes' });
     expect(received).toBeEnabled();
-    expect(received).not.toBeChecked();
+    expect(received).toHaveAttribute('aria-pressed', 'false');
     expect(adopt).toBeEnabled();
-    expect(adopt).toBeChecked();
+    expect(adopt).toHaveAttribute('aria-pressed', 'true');
     expect(notes.tagName).toBe('TEXTAREA');
     expect(notes).toHaveAttribute('rows', '2');
     expect(notes).toHaveValue('Call Tuesday');
@@ -1419,8 +1433,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const { onUpdate } = renderMailGrid([buildMailPair()]);
 
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(veteranRow).getByRole('checkbox', { name: 'Mail call received' }));
-    await user.click(within(veteranRow).getByRole('checkbox', { name: 'Mail call adoption' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mail call received' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mail call adopt' }));
 
     await waitFor(() => {
       expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_received: true });
@@ -1454,8 +1468,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
   test('disables mail call controls when readOnly', () => {
     renderMailGrid([buildMailPair()], { readOnly: true });
 
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
   });
 
@@ -1474,8 +1488,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     const { rerender } = render(<FlightDetailsGrid {...props} />);
 
-    const received = screen.getByRole('checkbox', { name: 'Mail call received' });
-    const adopt = screen.getByRole('checkbox', { name: 'Mail call adoption' });
+    const received = screen.getByRole('button', { name: 'Mail call received' });
+    const adopt = screen.getByRole('button', { name: 'Mail call adopt' });
     const notes = screen.getByRole('textbox', { name: 'Mail call notes' });
     expect(received).toBeDisabled();
     expect(adopt).toBeDisabled();
@@ -1483,8 +1497,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     rerender(<FlightDetailsGrid {...props} nameFilter="zoe" />);
 
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBe(received);
-    expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBe(adopt);
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toBe(received);
+    expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBe(adopt);
     expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBe(notes);
   });
 

@@ -2,6 +2,8 @@
  * Helper functions for filtering and sorting flight roster pairs
  */
 
+import { normalizeTrainingType } from '@/components/main/flight/training-check-in-helpers';
+
 /**
  * Get the assigned-to caller value from a person
  * @param {Object} person - The person object
@@ -549,7 +551,7 @@ export function getTrainingTypeOptions(pairs) {
 
   for (const pair of pairs || []) {
     const guardian = pair.people?.find((person) => person.type === 'Guardian');
-    const training = (guardian?.training ?? '').trim();
+    const training = normalizeTrainingType(guardian?.training);
     if (training) {
       present.add(training);
     }

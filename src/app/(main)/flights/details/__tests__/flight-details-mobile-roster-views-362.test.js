@@ -429,7 +429,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Mobile' })).toBeInTheDocument();
     expect(view.getByRole('combobox', { name: 'Training Type' })).toBeInTheDocument();
     expect(view.getByRole('button', { name: 'Waiver Signed' })).toBeInTheDocument();
-    expect(view.getByRole('button', { name: 'See Doc' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: 'See Medical' })).toBeInTheDocument();
     expect(view.getByRole('button', { name: /Check in & Next/ })).toBeInTheDocument();
   });
 

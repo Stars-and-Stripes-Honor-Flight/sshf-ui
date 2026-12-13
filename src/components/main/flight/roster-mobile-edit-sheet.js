@@ -93,8 +93,8 @@ function personName(person) {
   return person ? `${person.name_first ?? ''} ${person.name_last ?? ''}`.trim() : '';
 }
 
-function buildFormState(pair, preset, guardiansFocus) {
-  const sections = getSheetSections(pair, preset, guardiansFocus);
+function buildFormState(pair, preset, guardiansFocus, veteransFocus) {
+  const sections = getSheetSections(pair, preset, guardiansFocus, veteransFocus);
   const values = {};
   for (const section of sections) {
     for (const field of section.fields) {
@@ -176,6 +176,7 @@ export function RosterMobileEditSheet({
   returnFocusRef,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
+  veteransFocus = false,
 }) {
   const titleId = React.useId();
   const dialogRef = React.useRef(null);
@@ -200,7 +201,7 @@ export function RosterMobileEditSheet({
           }
         }
       }
-      const next = buildFormState(pair, activityPreset, guardiansFocus);
+      const next = buildFormState(pair, activityPreset, guardiansFocus, veteransFocus);
       setBaseline(next);
       setForm(next);
       setSaving(false);

@@ -451,7 +451,7 @@ describe('Flight details roster — training preset (issue #212)', () => {
     await openTrainingPreset(user);
 
     expect(screen.getByRole('progressbar', { name: 'Training progress' })).toBeInTheDocument();
-    expect(screen.getByText(/trained · .* waivers · .* See Doc/)).toBeInTheDocument();
+    expect(screen.getByText(/trained · .* waivers · .* See Medical/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
   });
@@ -495,8 +495,8 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
     await openMailCallPreset(user);
 
     const dawnRow = screen.getByRole('link', { name: 'Dawn Brust' }).closest('tr');
-    await user.click(within(dawnRow).getByRole('checkbox', { name: 'Mail call received' }));
-    await user.click(within(dawnRow).getByRole('checkbox', { name: 'Mail call adoption' }));
+    await user.click(within(dawnRow).getByRole('button', { name: 'Mail call received' }));
+    await user.click(within(dawnRow).getByRole('button', { name: 'Mail call adopt' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-main', true);
@@ -506,17 +506,17 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
     await chooseViewPreset(user, 'Training');
     await screen.findByRole('textbox', { name: 'Search guardians' });
     await user.click(screen.getByRole('button', { name: 'Waiver Signed' }));
-    await user.click(screen.getByRole('button', { name: 'See Doc' }));
+    await user.click(screen.getByRole('button', { name: 'See Medical' }));
     await user.click(screen.getByRole('button', { name: /Check in & Next/ }));
 
     await waitFor(() => {
       expect(api.updateGuardian).toHaveBeenCalledWith(
         'grd-main',
         expect.objectContaining({
-          flight_waiver: false,
-          flight: expect.objectContaining({ training_see_doc: false }),
+          flight: expect.objectContaining({ waiver: false, training_see_doc: false }),
         })
       );
+      expect(api.updateGuardian.mock.calls[0][1].flight_waiver).toBeUndefined();
     });
     expect(api.updateGuardianWaiver).not.toHaveBeenCalled();
     expect(api.updateGuardianTrainingSeeDoc).not.toHaveBeenCalled();
@@ -1859,18 +1859,29 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(localStorage.getItem(ACTIVITY_PRESET_STORAGE_KEY)).toBe('mailcall');
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' })).toBeEnabled();
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' })).not.toBeChecked();
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call adoption' })).toBeEnabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeEnabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeEnabled();
     expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toHaveValue('Call Tuesday');
 
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
+    const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
+    expect(within(mailContext).getByRole('button', { name: 'Veterans focus' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    await user.click(within(mailContext).getByRole('button', { name: 'Veterans focus' }));
     const garyRow = screen.getByRole('link', { name: 'Gary Zeta' }).closest('tr');
-    expect(within(garyRow).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(garyRow).queryByRole('button', { name: 'Mail call received' })).not.toBeInTheDocument();
     expect(within(garyRow).queryByRole('textbox')).not.toBeInTheDocument();
     for (const label of ['Mail Rcvd', 'Mail Adopt', 'Mail Call Notes']) {
       const cell = rosterColumnCell(garyRow, label);
       expect(cell).toHaveTextContent('—');
-      expect(within(cell).queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(within(cell).queryByRole('button', { name: 'Mail call received' })).not.toBeInTheDocument();
       expect(within(cell).queryByRole('textbox')).not.toBeInTheDocument();
     }
   });
@@ -1896,7 +1907,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const detailsBefore = api.getFlightDetails.mock.calls.length;
     const assignmentsBefore = api.getFlightAssignments.mock.calls.length;
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' }));
+    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call received' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-zeta', true);
@@ -1905,7 +1916,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     });
     expect(toast.success.mock.calls.filter(([message]) => message === 'Mail call received updated')).toHaveLength(1);
 
-    await user.click(within(zoeRow).getByRole('checkbox', { name: 'Mail call adoption' }));
+    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call adopt' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallAdopt).toHaveBeenCalledWith('vet-zeta', true);
@@ -1933,7 +1944,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     api.getFlightDetails.mockResolvedValue(refreshed);
 
     const receivedRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(receivedRow).getByRole('checkbox', { name: 'Mail call received' }));
+    await user.click(within(receivedRow).getByRole('button', { name: 'Mail call received' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-zeta', true);
@@ -1956,7 +1967,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     toast.success.mockClear();
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' }));
+    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call received' }));
 
     await waitFor(() => {
       expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-zeta', true);
@@ -1997,8 +2008,8 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await openMailCall(user);
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
     expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
     expect(viewButton('Ops')).toBeEnabled();
   });
@@ -2009,8 +2020,8 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await openMailCall(user);
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
-    expect(within(zoeRow).getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
     expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
   });
@@ -2084,7 +2095,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await user.click(toggle);
 
     expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Gail Apple' })).not.toBeInTheDocument();
@@ -2093,6 +2104,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
       expect(saved.missingMailOnly).toBe(true);
+      expect(saved.mailCallVeteransFocus).toBe(true);
     });
 
     await chooseColumns(user, 'Ops');
@@ -2111,6 +2123,29 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
       expect(saved.missingMailOnly).toBe(false);
+      expect(saved.mailCallVeteransFocus).toBe(true);
+    });
+  });
+
+  test('Veterans focus defaults on for Mail Call, hides guardian rows, and persists when turned off', async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
+
+    await chooseColumns(user, 'Mail Call');
+    const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
+    const veteransFocus = within(mailContext).getByRole('button', { name: 'Veterans focus' });
+    expect(veteransFocus).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
+
+    await user.click(veteransFocus);
+    expect(veteransFocus).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
+      expect(saved.mailCallVeteransFocus).toBe(false);
     });
   });
 

@@ -8,6 +8,7 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
@@ -259,7 +260,12 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
           label={displayAssignedTo}
           size="small"
           variant="outlined"
-          sx={{ fontWeight: 500, backgroundColor: hasCallMismatch ? '#fff3e0' : 'transparent' }}
+          sx={(theme) => ({
+            fontWeight: 500,
+            backgroundColor: hasCallMismatch
+              ? alpha(theme.palette.warning.main, theme.palette.mode === 'dark' ? 0.18 : 0.1)
+              : 'transparent',
+          })}
         />
       )}
       {hasCallMismatch && (
@@ -585,6 +591,8 @@ export function renderMailCallReceivedCell(person, personType, handlers) {
   const { EditableCheckbox, handleMailCallReceivedChange, readOnly } = handlers;
   return (
     <EditableCheckbox
+      variant="toggle"
+      label="Received"
       checked={Boolean(person.mail_call_received)}
       onChange={(next) => handleMailCallReceivedChange(next, person.id)}
       ariaLabel="Mail call received"
@@ -603,9 +611,11 @@ export function renderMailCallAdoptCell(person, personType, handlers) {
   const { EditableCheckbox, handleMailCallAdoptChange, readOnly } = handlers;
   return (
     <EditableCheckbox
+      variant="toggle"
+      label="Adopted"
       checked={Boolean(person.mail_call_adopt)}
       onChange={(next) => handleMailCallAdoptChange(next, person.id)}
-      ariaLabel="Mail call adoption"
+      ariaLabel="Mail call adopt"
       disabled={readOnly}
     />
   );

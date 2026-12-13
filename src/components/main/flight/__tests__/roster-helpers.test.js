@@ -788,6 +788,15 @@ describe('roster-helpers', () => {
       const pairs = [{ people: [{ type: 'Guardian', training: 'Web' }] }];
       expect(getTrainingTypeOptions(pairs)).toEqual(['Main', 'Web']);
     });
+
+    test('strips medical bracket suffixes from training values', () => {
+      const pairs = [
+        { people: [{ type: 'Guardian', training: '[]' }] },
+        { people: [{ type: 'Guardian', training: 'None []' }] },
+        { people: [{ type: 'Guardian', training: 'Web [A]' }] },
+      ];
+      expect(getTrainingTypeOptions(pairs)).toEqual(['Main', 'Web', 'None']);
+    });
   });
 
   describe('sortPairs', () => {

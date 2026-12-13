@@ -46,11 +46,13 @@ export function rosterHasActiveDisplayFilters({
   trainingTypeFilter,
   missingMailOnly,
   trainingGuardiansFocus,
+  mailCallVeteransFocus,
 }) {
   const viewSpecificActive =
     (activityPreset === ACTIVITY_PRESETS.TRAINING &&
       (trainingTypeFilter.length > 0 || !trainingGuardiansFocus)) ||
-    (activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly);
+    (activityPreset === ACTIVITY_PRESETS.MAIL_CALL &&
+      (missingMailOnly || !mailCallVeteransFocus));
 
   return (
     nameFilter.trim() !== '' ||

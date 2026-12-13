@@ -26,6 +26,7 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { alpha, useTheme } from '@mui/material/styles';
 import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { Car as CarIcon } from '@phosphor-icons/react/dist/ssr/Car';
@@ -48,6 +49,7 @@ import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/colu
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
+import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
 import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
@@ -210,29 +212,36 @@ function RosterStatusIcons({ person, type, size = 16 }) {
   );
 }
 
-const MOBILE_CARD_SURFACE = {
-  ready: {
-    bgcolor: 'background.paper',
-    border: '1px solid',
-    borderColor: 'divider',
-  },
-  red: {
-    bgcolor: '#fff8f7',
+function mobileCardSurfaceSx(theme, accent) {
+  const isDark = theme.palette.mode === 'dark';
+  const frame = {
     borderTop: '1px solid',
     borderRight: '1px solid',
     borderBottom: '1px solid',
     borderColor: 'divider',
-    borderLeft: '4px solid #d32f2f',
-  },
-  amber: {
-    bgcolor: '#fffcf3',
-    borderTop: '1px solid',
-    borderRight: '1px solid',
-    borderBottom: '1px solid',
-    borderColor: 'divider',
-    borderLeft: '4px solid #ed6c02',
-  },
-};
+  };
+  if (accent === 'ready') {
+    return {
+      bgcolor: 'background.paper',
+      border: '1px solid',
+      borderColor: 'divider',
+    };
+  }
+  if (accent === 'red') {
+    return {
+      ...frame,
+      borderLeft: '4px solid',
+      borderLeftColor: 'error.main',
+      bgcolor: alpha(theme.palette.error.main, isDark ? 0.14 : 0.06),
+    };
+  }
+  return {
+    ...frame,
+    borderLeft: '4px solid',
+    borderLeftColor: 'warning.main',
+    bgcolor: alpha(theme.palette.warning.main, isDark ? 0.14 : 0.07),
+  };
+}
 
 function MobileBusPill({ pair, veteran, guardian }) {
   if (!veteran?.bus || veteran.bus === 'None') {
@@ -278,9 +287,9 @@ function MobileBusPill({ pair, veteran, guardian }) {
   );
 }
 
-function mobileCardSurface(pair) {
+function mobileCardSurface(theme, pair) {
   const accent = getPairReadinessAccent(pair);
-  return MOBILE_CARD_SURFACE[accent] ?? MOBILE_CARD_SURFACE.amber;
+  return mobileCardSurfaceSx(theme, accent);
 }
 
 // Component for editing a single field with save-on-blur
@@ -346,7 +355,14 @@ function EditableField({
   );
 }
 
-function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
+function EditableCheckbox({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled = false,
+  variant = 'checkbox',
+  label,
+}) {
   const [localChecked, setLocalChecked] = React.useState(Boolean(checked));
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -354,24 +370,47 @@ function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
     setLocalChecked(Boolean(checked));
   }, [checked]);
 
-  const handleChange = async (event) => {
-    const next = event.target.checked;
-    setLocalChecked(next);
-    setIsSaving(true);
-    try {
-      await onChange(next);
-    } catch (error) {
-      setLocalChecked(Boolean(checked));
-    } finally {
-      setIsSaving(false);
-    }
+  const applyChange = React.useCallback(
+    async (next) => {
+      setLocalChecked(next);
+      setIsSaving(true);
+      try {
+        await onChange(next);
+      } catch {
+        setLocalChecked(Boolean(checked));
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [checked, onChange]
+  );
+
+  const handleCheckboxChange = async (event) => {
+    await applyChange(event.target.checked);
   };
+
+  if (variant === 'toggle') {
+    return (
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'center' }}>
+        <RosterFilterToggleButton
+          active={localChecked}
+          onChange={applyChange}
+          aria-label={ariaLabel}
+          density="compact"
+          disabled={disabled || isSaving}
+        >
+          {label}
+        </RosterFilterToggleButton>
+        {isSaving ? <CircularProgress size={12} aria-hidden /> : null}
+      </Stack>
+    );
+  }
 
   return (
     <Checkbox
       size="small"
       checked={localChecked}
-      onChange={handleChange}
+      onChange={handleCheckboxChange}
       disabled={disabled || isSaving}
       inputProps={{ 'aria-label': ariaLabel }}
       sx={{ p: 0.5 }}
@@ -384,7 +423,15 @@ function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
 // every render and that new function is a context dependency, so every
 // visible Select re-runs InputBase effects for as long as the row renders.
 const BusSelector = React.memo(function BusSelector({ value, onChange, personId, personType, disabled = false }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const isNone = value === 'None' || !value;
+  const noneFill = isDark ? alpha(theme.palette.error.main, 0.22) : '#FCE4EC';
+  const assignedFill = isDark ? alpha(theme.palette.success.main, 0.22) : '#c8e6c9';
+  const noneText = isDark ? theme.palette.error.light : '#C2185B';
+  const assignedText = isDark ? theme.palette.success.light : '#1b5e20';
+  const noneBorder = isDark ? theme.palette.error.main : '#C2185B';
+  const assignedBorder = isDark ? theme.palette.success.main : '#4caf50';
   const menuItems = React.useMemo(
     () =>
       BUS_OPTIONS.map((bus) => (
@@ -431,17 +478,17 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
       )}
       sx={{
         minWidth: 120,
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
+        backgroundColor: isNone ? noneFill : assignedFill,
+        color: isNone ? noneText : assignedText,
         borderRadius: '16px',
         '& .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50',
+          borderColor: isNone ? noneBorder : assignedBorder,
         },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50',
+          borderColor: isNone ? noneBorder : assignedBorder,
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50',
+          borderColor: isNone ? noneBorder : assignedBorder,
         },
       }}
     >
@@ -541,10 +588,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
   onOpenPairingDialog,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
+  veteransFocus = false,
   readOnly = false,
   compactRoster = false,
   stickyEnabled = false,
 }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
@@ -556,9 +606,17 @@ const PairRowStacked = React.memo(function PairRowStacked({
     compactRoster && activityPreset === ACTIVITY_PRESETS.OPS ? getPairReadinessAccent(pair) : 'ready';
   const accentSx =
     readinessAccent === 'red'
-      ? { borderLeft: '3px solid #d32f2f', backgroundColor: '#fff8f7' }
+      ? {
+          borderLeft: '3px solid',
+          borderLeftColor: 'error.main',
+          backgroundColor: alpha(theme.palette.error.main, isDark ? 0.14 : 0.06),
+        }
       : readinessAccent === 'amber'
-        ? { borderLeft: '3px solid #ed6c02', backgroundColor: '#fffcf3' }
+        ? {
+            borderLeft: '3px solid',
+            borderLeftColor: 'warning.main',
+            backgroundColor: alpha(theme.palette.warning.main, isDark ? 0.14 : 0.07),
+          }
         : {};
   const pairRowSx = {
     backgroundColor: rowSurface,
@@ -827,6 +885,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
   // Guardians focus keeps the guardian row as the one staff see first. A veteran
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
   const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
+  const showGuardianRow = Boolean(guardian) && !(veteransFocus && veteran);
 
   const renderLeadingCells = (isPrimary) => (
     <>
@@ -891,7 +950,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
       )}
 
       {/* Guardian Row (if guardian exists) - same background as veteran */}
-      {guardian && (
+      {showGuardianRow && (
         <TableRow sx={pairRowSx}>
           {renderLeadingCells(!showVeteranRow)}
           <TableCell
@@ -1003,7 +1062,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
                     </Stack>
                   </Box>
                 )}
-                {guardian && (
+                {showGuardianRow && (
                   <Box>
                     <Typography variant="h6" sx={{ mb: 1 }}>
                       Guardian: {guardian.name_first} {guardian.name_last}
@@ -1085,7 +1144,10 @@ function RosterMobileCardList({
   onEditPair,
   onAddGuardian,
   activityPreset,
+  veteransFocus = false,
 }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const showEdit = activityPreset !== ACTIVITY_PRESETS.MEDICAL;
   return (
     <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -1096,6 +1158,7 @@ function RosterMobileCardList({
         const unpaired = veteranHasNoGuardian(pair);
         const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
         const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
+        const showGuardianBlock = Boolean(guardian) && !(veteransFocus && veteran);
 
         return (
           <Box component="li" key={pair.pairId} sx={{ mb: 1.5 }}>
@@ -1106,7 +1169,7 @@ function RosterMobileCardList({
               sx={{
                 p: 1.5,
                 overflow: 'hidden',
-                ...mobileCardSurface(pair),
+                ...mobileCardSurface(theme, pair),
               }}
             >
               <Stack spacing={0} sx={{ minWidth: 0 }}>
@@ -1119,8 +1182,8 @@ function RosterMobileCardList({
                         height: 34,
                         fontSize: '0.8125rem',
                         fontWeight: 700,
-                        bgcolor: '#e3f2fd',
-                        color: '#1565c0',
+                        bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
+                        color: isDark ? theme.palette.info.light : theme.palette.info.dark,
                         flexShrink: 0,
                       }}
                     >
@@ -1161,8 +1224,8 @@ function RosterMobileCardList({
                   <ReadinessChipsCollapsed pair={pair} />
                 </Stack>
 
-                {guardian ? (
-                  <Box sx={{ borderTop: '1px dashed #e2e8f0', mt: 1.25, pt: 1.25 }}>
+                {showGuardianBlock ? (
+                  <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                       <Tooltip title="Guardian">
                         <span style={{ display: 'flex', flexShrink: 0 }}>
@@ -1187,7 +1250,7 @@ function RosterMobileCardList({
                     </Stack>
                   </Box>
                 ) : unpaired ? (
-                  <Box sx={{ borderTop: '1px dashed #e2e8f0', mt: 1.25, pt: 1.25 }}>
+                  <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
                     <Stack
                       direction="row"
                       spacing={1}
@@ -1261,6 +1324,7 @@ export function FlightDetailsGrid({
   flightName,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
+  veteransFocus = false,
   readOnly = false,
   compactRoster: compactRosterProp,
   onRosterSheetDirtyChange,
@@ -1329,6 +1393,7 @@ export function FlightDetailsGrid({
             onEditPair={handleOpenEditPair}
             onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
             activityPreset={activityPreset}
+            veteransFocus={veteransFocus}
           />
         ) : (
           <Box
@@ -1454,6 +1519,7 @@ export function FlightDetailsGrid({
                     busFilter={busFilter}
                     activityPreset={activityPreset}
                     guardiansFocus={guardiansFocus}
+                    veteransFocus={veteransFocus}
                     onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
                     readOnly={readOnly}
                     compactRoster={compactRoster}
@@ -1476,6 +1542,7 @@ export function FlightDetailsGrid({
           returnFocusRef={editReturnFocusRef}
           activityPreset={activityPreset}
           guardiansFocus={guardiansFocus}
+          veteransFocus={veteransFocus}
         />
       ) : null}
 

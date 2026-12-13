@@ -424,14 +424,14 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Guardian Seat' })).toHaveValue('1B');
   });
 
-  test('shows waiver and See Doc toggles in Training Check-In Mode', async () => {
+  test('shows waiver and See Medical toggles in Training Check-In Mode', async () => {
     const user = userEvent.setup();
     await renderRoster(390);
     const drawer = await openTrainingCheckIn(user, 'Gus Example');
     const view = within(drawer);
 
-    expect(view.getByRole('button', { name: 'Waiver Signed' })).toHaveClass('MuiButton-contained');
-    expect(view.getByRole('button', { name: 'See Doc' })).toHaveClass('MuiButton-outlined');
+    expect(view.getByRole('button', { name: 'Waiver Signed' })).toHaveAttribute('aria-pressed', 'true');
+    expect(view.getByRole('button', { name: 'See Medical' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('leaves guardian fields out when the veteran has no guardian', async () => {
@@ -614,14 +614,14 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const view = within(drawer);
 
     api.updateGuardian.mockRejectedValue(new Error('nope'));
-    await user.click(view.getByRole('button', { name: 'See Doc' }));
+    await user.click(view.getByRole('button', { name: 'See Medical' }));
     await user.click(view.getByRole('button', { name: /Check in & Next/ }));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to save check-in');
     });
     expect(screen.getByLabelText('Training check-in drawer')).toBeInTheDocument();
-    expect(view.getByRole('button', { name: 'See Doc' })).toHaveClass('MuiButton-contained');
+    expect(view.getByRole('button', { name: 'See Medical' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('shows Saving… and disables the check-in drawer while the write is in progress', async () => {
@@ -646,7 +646,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Middle name' })).toBeDisabled();
     expect(view.getByRole('textbox', { name: 'Mobile' })).toBeDisabled();
     expect(view.getByRole('button', { name: 'Waiver Signed' })).toBeDisabled();
-    expect(view.getByRole('button', { name: 'See Doc' })).toBeDisabled();
+    expect(view.getByRole('button', { name: 'See Medical' })).toBeDisabled();
 
     release({ ok: true });
     await waitFor(() => {

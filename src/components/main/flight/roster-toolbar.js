@@ -15,7 +15,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import { SlidersHorizontal as SlidersIcon } from '@phosphor-icons/react/dist/ssr/SlidersHorizontal';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -102,6 +102,7 @@ export function RosterToolbar({
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const isDark = theme.palette.mode === 'dark';
 
   const scope = statusFilter === 'issues' ? 'issues' : 'all';
   const filtersAccessibleName =
@@ -120,7 +121,10 @@ export function RosterToolbar({
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
         borderColor: activeSecondaryFilterCount > 0 ? 'primary.main' : 'divider',
-        bgcolor: activeSecondaryFilterCount > 0 ? 'primary.50' : 'transparent',
+        bgcolor:
+          activeSecondaryFilterCount > 0
+            ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
+            : 'transparent',
         whiteSpace: 'nowrap',
         ...TOUCH_TARGET_SX,
       }}

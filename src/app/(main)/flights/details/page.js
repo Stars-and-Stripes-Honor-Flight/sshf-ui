@@ -103,6 +103,7 @@ function FlightDetailsPage() {
   const [trainingTypeFilter, setTrainingTypeFilter] = React.useState([]);
   const [trainingGuardiansFocus, setTrainingGuardiansFocus] = React.useState(true);
   const [missingMailOnly, setMissingMailOnly] = React.useState(false);
+  const [mailCallVeteransFocus, setMailCallVeteransFocus] = React.useState(true);
   const [sortBy, setSortBy] = React.useState('name'); // name, guardianName, bus, assignment, group, medExprnc, status, seat
   const [activityPreset, setActivityPreset] = React.useState(ACTIVITY_PRESETS.OPS);
   const [assignmentData, setAssignmentData] = React.useState(null);
@@ -305,6 +306,7 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(savedControls.trainingTypeFilter);
     setTrainingGuardiansFocus(savedControls.trainingGuardiansFocus);
     setMissingMailOnly(savedControls.missingMailOnly);
+    setMailCallVeteransFocus(savedControls.mailCallVeteransFocus);
     setSortBy(savedControls.sortBy);
   }, [flightId]);
 
@@ -336,16 +338,17 @@ function FlightDetailsPage() {
         trainingTypeFilter,
         trainingGuardiansFocus,
         missingMailOnly,
+        mailCallVeteransFocus,
       });
     },
-    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly]
+    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus]
   );
 
   // Persist roster controls when values change. The coordinator skips the first persist
   // pass after hydrate so pending setState does not overwrite saved localStorage.
   React.useEffect(() => {
     persistRosterControls(nameFilter);
-  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, persistRosterControls]);
+  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus, persistRosterControls]);
 
   // Debounce name filter persistence while typing
   React.useEffect(() => {
@@ -376,6 +379,7 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(defaults.trainingTypeFilter);
     setTrainingGuardiansFocus(defaults.trainingGuardiansFocus);
     setMissingMailOnly(defaults.missingMailOnly);
+    setMailCallVeteransFocus(defaults.mailCallVeteransFocus);
     setSortBy(defaults.sortBy);
     rosterPersistCoordinatorRef.current = {
       skipNextPersist: false,
@@ -655,6 +659,8 @@ function FlightDetailsPage() {
                     setTrainingGuardiansFocus={setTrainingGuardiansFocus}
                     missingMailOnly={missingMailOnly}
                     setMissingMailOnly={setMissingMailOnly}
+                    mailCallVeteransFocus={mailCallVeteransFocus}
+                    setMailCallVeteransFocus={setMailCallVeteransFocus}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
                     activityPreset={activityPreset}
