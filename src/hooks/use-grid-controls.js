@@ -40,13 +40,22 @@ export function useGridControls({ schema, pathname }) {
   const schemaRef = React.useRef(schema);
   schemaRef.current = schema;
 
+  const fallbackSignature = React.useMemo(() => {
+    return Object.keys(schema)
+      .map((key) => `${key}=${searchParams.get(key) ?? ''}`)
+      .join('&');
+  }, [schema, searchParams]);
+
+  const querySignature =
+    typeof searchParams?.toString === 'function' ? searchParams.toString() : fallbackSignature;
+
   const values = React.useMemo(() => {
     const next = {};
     for (const [key, field] of Object.entries(schema)) {
       next[key] = readField(field, searchParams.get(key));
     }
     return next;
-  }, [schema, searchParams]);
+  }, [schema, querySignature, searchParams]);
 
   const commit = React.useCallback(
     (mutate) => {

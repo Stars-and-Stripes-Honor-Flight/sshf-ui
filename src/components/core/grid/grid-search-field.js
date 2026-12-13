@@ -44,10 +44,11 @@ export function GridSearchField({
     if (debounceMs === 0) {
       return;
     }
-    if (debounced !== (value ?? '')) {
+    // Commit only when debounced value matches what the user sees (avoids stale debounce after clear).
+    if (debounced === text && debounced !== (value ?? '')) {
       onChangeRef.current?.(debounced);
     }
-  }, [debounced, debounceMs, value]);
+  }, [debounced, debounceMs, text, value]);
 
   const clear = () => {
     setText('');
