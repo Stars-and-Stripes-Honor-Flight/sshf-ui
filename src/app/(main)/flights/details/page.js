@@ -20,11 +20,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
-import {
-  ACTIVITY_PRESETS,
-  loadSavedPreset,
-  savePreset,
-} from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESETS, loadSavedPreset } from '@/components/main/flight/column-configs';
 import { FlightAssignmentsPanel } from '@/components/main/flight/flight-assignments-panel';
 import {
   FLIGHT_DETAILS_SECTIONS,
@@ -49,16 +45,14 @@ import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
 import {
-  loadFlightRosterControls,
-  saveFlightRosterControls,
-  resetFlightRosterControls,
-  DEFAULT_ROSTER_CONTROLS,
-} from '@/components/main/flight/flight-roster-controls-storage';
-import {
-  beginRosterControlsHydrate,
-  createInitialRosterPersistCoordinatorState,
-  evaluateRosterControlsPersist,
-} from '@/components/main/flight/roster-controls-persist-coordinator';
+  ROSTER_GRID_CONTROLS,
+  buildRosterControlsFromUrl,
+  buildRosterUrlUpdatesFromSaved,
+  rosterSavedControlsDifferFromDefaults,
+  rosterUrlHasControlParams,
+} from '@/components/main/flight/roster-grid-controls';
+import { useGridControls } from '@/hooks/use-grid-controls';
+import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 function FlightDetailsPage() {
   const { can } = usePermissions();
@@ -96,27 +90,63 @@ function FlightDetailsPage() {
     entityType: rosterSheetDirty ? 'roster entry' : 'flight',
   });
   
-  // Filter states
-  const [nameFilter, setNameFilter] = React.useState('');
-  const [statusFilter, setStatusFilter] = React.useState('all'); // all, ok, issues, nofly
-  const [busFilter, setBusFilter] = React.useState('all');
-  const [crewFilter, setCrewFilter] = React.useState('all');
-  const [planeFilter, setPlaneFilter] = React.useState('all');
-  const [assignedCallerFilter, setAssignedCallerFilter] = React.useState('all');
-  const [noGuardianOnly, setNoGuardianOnly] = React.useState(false);
-  const [trainingTypeFilter, setTrainingTypeFilter] = React.useState([]);
-  const [trainingGuardiansFocus, setTrainingGuardiansFocus] = React.useState(true);
-  const [missingMailOnly, setMissingMailOnly] = React.useState(false);
-  const [mailCallVeteransFocus, setMailCallVeteransFocus] = React.useState(true);
-  const [sortBy, setSortBy] = React.useState('name'); // name, guardianName, bus, assignment, group, medExprnc, status, seat
-  const [activityPreset, setActivityPreset] = React.useState(ACTIVITY_PRESETS.OPS);
+  useAppHeaderHeight();
+  const { values: rosterUrlValues, setValues: setRosterUrlValues, clear: clearRosterUrl } = useGridControls({
+    schema: ROSTER_GRID_CONTROLS,
+    pathname: '/flights/details',
+  });
+  const rosterControls = React.useMemo(() => buildRosterControlsFromUrl(rosterUrlValues), [rosterUrlValues]);
+  const {
+    nameFilter,
+    statusFilter,
+    busFilter,
+    crewFilter,
+    planeFilter,
+    assignedCallerFilter,
+    noGuardianOnly,
+    trainingTypeFilter,
+    trainingGuardiansFocus,
+    missingMailOnly,
+    mailCallVeteransFocus,
+    sortBy,
+    activityPreset,
+  } = rosterControls;
+  const setNameFilter = React.useCallback((name) => setRosterUrlValues({ name }), [setRosterUrlValues]);
+  const setStatusFilter = React.useCallback((status) => setRosterUrlValues({ status }), [setRosterUrlValues]);
+  const setBusFilter = React.useCallback((bus) => setRosterUrlValues({ bus }), [setRosterUrlValues]);
+  const setCrewFilter = React.useCallback((crew) => setRosterUrlValues({ crew }), [setRosterUrlValues]);
+  const setPlaneFilter = React.useCallback((plane) => setRosterUrlValues({ plane }), [setRosterUrlValues]);
+  const setAssignedCallerFilter = React.useCallback(
+    (caller) => setRosterUrlValues({ caller }),
+    [setRosterUrlValues]
+  );
+  const setNoGuardianOnly = React.useCallback(
+    (noGuardian) => setRosterUrlValues({ noGuardian }),
+    [setRosterUrlValues]
+  );
+  const setTrainingTypeFilter = React.useCallback(
+    (trainingTypes) => setRosterUrlValues({ trainingTypes }),
+    [setRosterUrlValues]
+  );
+  const setTrainingGuardiansFocus = React.useCallback(
+    (trainingFocus) => setRosterUrlValues({ trainingFocus }),
+    [setRosterUrlValues]
+  );
+  const setMissingMailOnly = React.useCallback(
+    (missingMail) => setRosterUrlValues({ missingMail }),
+    [setRosterUrlValues]
+  );
+  const setMailCallVeteransFocus = React.useCallback(
+    (mailFocus) => setRosterUrlValues({ mailFocus }),
+    [setRosterUrlValues]
+  );
+  const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
+  const setActivityPreset = React.useCallback((view) => setRosterUrlValues({ view }), [setRosterUrlValues]);
   const [assignmentData, setAssignmentData] = React.useState(null);
   const [showAddAssignmentDialog, setShowAddAssignmentDialog] = React.useState(false);
   const [assignmentCount, setAssignmentCount] = React.useState('1');
   const [addingAssignments, setAddingAssignments] = React.useState(false);
-  const rosterPersistCoordinatorRef = React.useRef(createInitialRosterPersistCoordinatorState());
-  const activityPresetPersistRef = React.useRef(createInitialRosterPersistCoordinatorState());
-  
+  const rosterStorageMigratedRef = React.useRef(false);
   const [showCompleteFlightDialog, setShowCompleteFlightDialog] = React.useState(false);
   const [completingFlight, setCompletingFlight] = React.useState(false);
 
@@ -268,137 +298,37 @@ function FlightDetailsPage() {
 
   React.useEffect(() => {
     document.title = `Flight Details | ${config.site.name}`;
-    // Load the saved column layout, then skip the first persist so the default
-    // Ops value is not written over localStorage. Strict mode runs this effect
-    // twice; the coordinator keeps both passes from saving until state updates.
-    activityPresetPersistRef.current = beginRosterControlsHydrate(
-      activityPresetPersistRef.current
-    );
-    setActivityPreset(loadSavedPreset());
   }, []);
 
   React.useEffect(() => {
-    const evaluation = evaluateRosterControlsPersist(
-      activityPresetPersistRef.current,
-      'activity-preset'
-    );
-    activityPresetPersistRef.current = evaluation.state;
-    if (!evaluation.shouldPersist) {
+    if (!flightId || rosterStorageMigratedRef.current) {
       return;
     }
-    savePreset(activityPreset);
-  }, [activityPreset]);
-
-  // Hydrate roster filters/sort from localStorage when flight is known
-  React.useEffect(() => {
-    if (!flightId) {
+    if (rosterUrlHasControlParams(searchParams)) {
+      rosterStorageMigratedRef.current = true;
       return;
     }
-
-    rosterPersistCoordinatorRef.current = beginRosterControlsHydrate(
-      rosterPersistCoordinatorRef.current
-    );
-
-    const savedControls = loadFlightRosterControls(flightId);
-    setNameFilter(savedControls.nameFilter);
-    setStatusFilter(savedControls.statusFilter);
-    setBusFilter(savedControls.busFilter);
-    setCrewFilter(savedControls.crewFilter);
-    setPlaneFilter(savedControls.planeFilter);
-    setAssignedCallerFilter(savedControls.assignedCallerFilter);
-    setNoGuardianOnly(savedControls.noGuardianOnly);
-    setTrainingTypeFilter(savedControls.trainingTypeFilter);
-    setTrainingGuardiansFocus(savedControls.trainingGuardiansFocus);
-    setMissingMailOnly(savedControls.missingMailOnly);
-    setMailCallVeteransFocus(savedControls.mailCallVeteransFocus);
-    setSortBy(savedControls.sortBy);
-  }, [flightId]);
-
-  const persistRosterControls = React.useCallback(
-    (nameValue) => {
-      if (!flightId) {
-        return;
-      }
-
-      const evaluation = evaluateRosterControlsPersist(
-        rosterPersistCoordinatorRef.current,
-        flightId
-      );
-      rosterPersistCoordinatorRef.current = evaluation.state;
-
-      if (!evaluation.shouldPersist) {
-        return;
-      }
-
-      saveFlightRosterControls(flightId, {
-        nameFilter: nameValue,
-        statusFilter,
-        busFilter,
-        crewFilter,
-        planeFilter,
-        assignedCallerFilter,
-        sortBy,
-        noGuardianOnly,
-        trainingTypeFilter,
-        trainingGuardiansFocus,
-        missingMailOnly,
-        mailCallVeteransFocus,
-      });
-    },
-    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus]
-  );
-
-  // Persist roster controls when values change. The coordinator skips the first persist
-  // pass after hydrate so pending setState does not overwrite saved localStorage.
-  React.useEffect(() => {
-    persistRosterControls(nameFilter);
-  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus, persistRosterControls]);
-
-  // Debounce name filter persistence while typing
-  React.useEffect(() => {
-    if (!flightId) {
+    const savedPreset = loadSavedPreset();
+    if (!rosterSavedControlsDifferFromDefaults(flightId, savedPreset)) {
+      rosterStorageMigratedRef.current = true;
       return;
     }
-
-    const timer = setTimeout(() => {
-      persistRosterControls(nameFilter);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [nameFilter, flightId, persistRosterControls]);
+    setRosterUrlValues(buildRosterUrlUpdatesFromSaved(flightId, savedPreset));
+    rosterStorageMigratedRef.current = true;
+  }, [flightId, searchParams, setRosterUrlValues]);
 
   const handleResetRosterFilters = React.useCallback(() => {
-    if (!flightId) {
-      return;
-    }
-
-    const defaults = resetFlightRosterControls(flightId);
-    setNameFilter(defaults.nameFilter);
-    setStatusFilter(defaults.statusFilter);
-    setBusFilter(defaults.busFilter);
-    setCrewFilter(defaults.crewFilter);
-    setPlaneFilter(defaults.planeFilter);
-    setAssignedCallerFilter(defaults.assignedCallerFilter);
-    setNoGuardianOnly(defaults.noGuardianOnly);
-    setTrainingTypeFilter(defaults.trainingTypeFilter);
-    setTrainingGuardiansFocus(defaults.trainingGuardiansFocus);
-    setMissingMailOnly(defaults.missingMailOnly);
-    setMailCallVeteransFocus(defaults.mailCallVeteransFocus);
-    setSortBy(defaults.sortBy);
-    rosterPersistCoordinatorRef.current = {
-      skipNextPersist: false,
-      hydratedFlightId: flightId,
-    };
-  }, [flightId]);
+    clearRosterUrl();
+  }, [clearRosterUrl]);
 
   const handleResetSecondaryRosterFilters = React.useCallback(() => {
-    setCrewFilter('all');
-    setPlaneFilter('all');
-    setAssignedCallerFilter('all');
-    if (statusFilter !== 'issues') {
-      setStatusFilter('all');
-    }
-  }, [statusFilter]);
+    setRosterUrlValues({
+      crew: 'all',
+      plane: 'all',
+      caller: 'all',
+      status: statusFilter === 'issues' ? 'issues' : 'all',
+    });
+  }, [setRosterUrlValues, statusFilter]);
 
   const handleGuardianTrainingCheckIn = React.useCallback(
     async (guardianId, updates, detailPatch) => {

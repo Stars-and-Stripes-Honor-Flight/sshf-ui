@@ -29,7 +29,8 @@ import {
   getTrainingTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
-import { useMainNavHeightPx } from '@/hooks/use-main-nav-height';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 const ROSTER_STICKY_Z_INDEX = 6;
 /** Viewport gap below the sticky roster unit: main `py: 1` (8px) + content `pb: 2` (16px) on md+. */
@@ -78,7 +79,7 @@ export function FlightRosterSection({
 }) {
   const theme = useTheme();
   const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
-  const mainNavHeightPx = useMainNavHeightPx();
+  const appHeaderHeightPx = useAppHeaderHeight();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
@@ -280,7 +281,7 @@ export function FlightRosterSection({
         trainingTypeOptions={drawerTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
-        mainNavHeightPx={mainNavHeightPx}
+        mainNavHeightPx={appHeaderHeightPx}
       />
     );
 
@@ -320,7 +321,7 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: { xs: 'relative', md: 'sticky' },
-                top: { md: `${mainNavHeightPx}px` },
+                top: { md: 'var(--AppHeader-height, 56px)' },
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
@@ -330,7 +331,7 @@ export function FlightRosterSection({
                 flex: { md: '1 1 auto' },
                 minHeight: { md: 0 },
                 maxHeight: {
-                  md: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                  md: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 },
               }}
             >
@@ -341,30 +342,18 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: 'sticky',
-                top: `${mainNavHeightPx}px`,
+                top: 'var(--AppHeader-height, 56px)',
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 display: 'flex',
                 flexDirection: 'column',
-                maxHeight: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                maxHeight: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
                 overflow: 'hidden',
               }}
             >
-              <Box
-                data-roster-sticky-chrome="true"
-                sx={{
-                  flexShrink: 0,
-                  px: 2,
-                  pt: 0,
-                  pb: 1,
-                  borderBottom: 1,
-                  borderColor: 'divider',
-                  borderTopLeftRadius: 'inherit',
-                  borderTopRightRadius: 'inherit',
-                }}
-              >
-                {rosterToolbarChrome}
+              <Box data-roster-sticky-chrome="true" sx={{ flexShrink: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}>
+                <GridChrome>{rosterToolbarChrome}</GridChrome>
               </Box>
               <Box
                 sx={{
@@ -380,19 +369,8 @@ export function FlightRosterSection({
             </Box>
           ) : (
             <>
-              <Box
-                data-roster-sticky-chrome="true"
-                sx={{
-                  position: 'relative',
-                  zIndex: 0,
-                  px: 2,
-                  pt: 2,
-                  pb: 1,
-                  borderBottom: 1,
-                  borderColor: 'divider',
-                }}
-              >
-                {rosterToolbarChrome}
+              <Box data-roster-sticky-chrome="true" sx={{ position: 'relative', zIndex: 0 }}>
+                <GridChrome>{rosterToolbarChrome}</GridChrome>
               </Box>
               <Box sx={{ px: 2, pt: 1, pb: 2 }}>{rosterGrid}</Box>
             </>

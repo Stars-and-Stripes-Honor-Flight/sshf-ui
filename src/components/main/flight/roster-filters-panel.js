@@ -4,12 +4,11 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
-import Drawer from '@mui/material/Drawer';
+import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
 import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
-import Popover from '@mui/material/Popover';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -308,140 +307,29 @@ export function RosterFiltersPanel({
     }
   };
 
-  if (isBottomSheet) {
-    return (
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={handleClose}
-        ModalProps={{ keepMounted: true }}
-        PaperProps={{
-          sx: {
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            maxHeight: '85dvh',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          },
-        }}
-      >
-        <Box
-          id="roster-filters-surface"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="roster-filters-title"
-          data-presentation="bottom-sheet"
-          sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, outline: 'none' }}
-        >
-          <Box
-            sx={{
-              pt: 1,
-              pb: 0.5,
-              flexShrink: 0,
-              display: 'flex',
-              justifyContent: 'center',
-            }}
-          >
-            <Box
-              sx={{
-                width: 40,
-                height: 4,
-                borderRadius: 2,
-                bgcolor: 'divider',
-              }}
-            />
-          </Box>
-          <Box
-            sx={{
-              px: 2,
-              py: 1.5,
-              borderBottom: 1,
-              borderColor: 'divider',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexShrink: 0,
-            }}
-          >
-            <Stack spacing={0.25}>
-              <Typography id="roster-filters-title" variant="h6">
-                Filters
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {headerSubtitle}
-              </Typography>
-            </Stack>
-            <IconButton aria-label="Close filters" onClick={handleClose} sx={TOUCH_ICON_BUTTON_SX}>
-              <XIcon size={20} />
-            </IconButton>
-          </Box>
-          <Box sx={{ flex: 1, overflow: 'auto', px: 2, py: 2 }}>
-            <FiltersBody {...bodyProps} />
-          </Box>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              px: 2,
-              py: 2,
-              borderTop: 1,
-              borderColor: 'divider',
-              flexShrink: 0,
-            }}
-          >
-            <Button variant="outlined" fullWidth onClick={onResetSecondary} sx={TOUCH_TARGET_SX}>
-              Reset
-            </Button>
-            <Button variant="contained" fullWidth onClick={handleClose} sx={TOUCH_TARGET_SX}>
-              {`Show ${filteredCount} pairs`}
-            </Button>
-          </Stack>
-        </Box>
-      </Drawer>
-    );
-  }
-
   return (
-    <Popover
+    <GridFiltersSheet
       open={open}
-      anchorEl={anchorEl}
       onClose={handleClose}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      slotProps={{
-        paper: {
-          id: 'roster-filters-surface',
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-label': 'Filters',
-          'aria-labelledby': 'roster-filters-title',
-          sx: { width: 392, maxWidth: 'calc(100vw - 16px)', p: 0 },
-        },
+      title="Filters"
+      onApply={() => {
+        handleClose();
       }}
     >
-      <Stack spacing={0}>
-        <Box sx={{ px: 2, pt: 2, pb: 1 }}>
-          <Typography id="roster-filters-title" variant="h6">
-            Filters
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {headerSubtitle}
-          </Typography>
-        </Box>
-        <Box sx={{ px: 2, pb: 1 }}>
-          <FiltersBody {...bodyProps} />
-        </Box>
-        <Divider />
-        <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ p: 2 }}>
-          <Button variant="outlined" onClick={onResetSecondary} sx={TOUCH_TARGET_SX}>
+      <Stack spacing={2}>
+        <Typography variant="body2" color="text.secondary">
+          {headerSubtitle}
+        </Typography>
+        <FiltersBody {...bodyProps} />
+        <Stack direction={isBottomSheet ? 'column' : 'row'} spacing={1}>
+          <Button variant="outlined" fullWidth={isBottomSheet} onClick={onResetSecondary} sx={TOUCH_TARGET_SX}>
             Reset
           </Button>
-          <Button variant="contained" onClick={handleClose} sx={TOUCH_TARGET_SX}>
-            Done
+          <Button variant="contained" fullWidth={isBottomSheet} onClick={handleClose} sx={TOUCH_TARGET_SX}>
+            {isBottomSheet ? `Show ${filteredCount} pairs` : 'Done'}
           </Button>
         </Stack>
       </Stack>
-    </Popover>
+    </GridFiltersSheet>
   );
 }
