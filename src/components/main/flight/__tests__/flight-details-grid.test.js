@@ -1464,8 +1464,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     await waitFor(() => {
       expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_received: true });
-      expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_adopt: false });
     });
+    expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_adopt: false });
     expect(toast.success).toHaveBeenCalledTimes(2);
     expect(toast.success).toHaveBeenNthCalledWith(1, 'Mail call received updated');
     expect(toast.success).toHaveBeenNthCalledWith(2, 'Mail call adoption updated');
@@ -1612,6 +1612,7 @@ function rosterPerson(type, first, last, position) {
 describe('FlightDetailsGrid - crew marker (issue #240)', () => {
   let headsetSignatures;
 
+  /* eslint-disable testing-library/no-render-in-lifecycle -- isolated Headset SVG fingerprints, not a page render */
   beforeAll(() => {
     headsetSignatures = new Set(
       HEADSET_WEIGHTS.map((weight) => {
@@ -1623,6 +1624,7 @@ describe('FlightDetailsGrid - crew marker (issue #240)', () => {
     );
     expect([...headsetSignatures].every((signature) => signature.length > 20)).toBe(true);
   });
+  /* eslint-enable testing-library/no-render-in-lifecycle */
 
   function nameCell(personName) {
     return screen.getByRole('link', { name: personName }).closest('td');

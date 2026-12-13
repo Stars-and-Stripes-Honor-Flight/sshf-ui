@@ -57,8 +57,6 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(15000);
-
 const sideNavItems = [
   {
     key: 'general',

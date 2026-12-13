@@ -1,8 +1,9 @@
+/* eslint-disable testing-library/no-manual-cleanup -- helper resets DOM between back-to-back renders in one example */
 import { cleanup, render } from '@testing-library/react';
 
 /**
- * Testing Library leaves prior PDF mock trees in the DOM when render() is called
- * twice in one example; cleanup() keeps the tree consistent for layout assertions.
+ * Flight packet layout tests call render() twice in one example; cleanup keeps the
+ * DOM tree consistent for row/cell assertions.
  */
 export function renderFlightPacketDocument(element) {
   cleanup();

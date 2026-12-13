@@ -14,6 +14,22 @@
     "jsx-a11y/no-noninteractive-element-interactions": "warn",
     "jsx-a11y/label-has-associated-control": "warn",
     "jsx-a11y/no-autofocus": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/__tests__/**/*.{js,jsx,mjs}",
+        "**/*.test.{js,jsx,mjs}",
+        "**/*.spec.{js,jsx,mjs}"
+      ],
+      "extends": ["plugin:testing-library/react", "plugin:jest-dom/recommended"],
+      "rules": {
+        "testing-library/no-node-access": "warn",
+        "testing-library/no-container": "warn",
+        "testing-library/prefer-screen-queries": "warn",
+        "testing-library/no-await-sync-queries": "error",
+        "testing-library/no-wait-for-side-effects": "warn"
+      }
+    }
+  ]
 }
-

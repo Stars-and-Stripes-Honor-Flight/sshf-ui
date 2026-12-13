@@ -31,8 +31,7 @@ jest.mock('@/hooks/use-permissions', () => ({
  * Received (flight.waiver). Saving must still send the hidden values.
  */
 describe('Veteran legacy waiver checkboxes (issue #278)', () => {
-  jest.setTimeout(15000);
-
+  
   const veteran = {
     _id: 'vet-hidden-waivers',
     _rev: '1-waiver',
