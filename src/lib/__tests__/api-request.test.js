@@ -103,7 +103,7 @@ describe('ApiClient request()', () => {
     expect(tokenManagerMocks.clearTokens).toHaveBeenCalled();
   });
 
-  test('handles unauthorized again when the retried request still fails', async () => {
+  test('does not clear the session when the retried request returns 403', async () => {
     global.fetch = jest
       .fn()
       .mockResolvedValueOnce({
@@ -122,6 +122,50 @@ describe('ApiClient request()', () => {
 
     const api = loadApi();
     await expect(api.request('/veterans/vet-1')).rejects.toMatchObject({ status: 403 });
+    expect(tokenManagerMocks.clearTokens).not.toHaveBeenCalled();
+  });
+
+  test('does not clear the session when the retried request returns 500', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ message: 'Internal server error' }),
+      });
+
+    tokenManagerMocks.hasRefreshSession.mockReturnValue(true);
+    tokenManagerMocks.refreshToken.mockResolvedValue('refreshed-token');
+
+    const api = loadApi();
+    await expect(api.request('/veterans/vet-1')).rejects.toMatchObject({ status: 500 });
+    expect(tokenManagerMocks.clearTokens).not.toHaveBeenCalled();
+  });
+
+  test('clears the session when the retried request still returns 401', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ message: 'Unauthorized' }),
+      });
+
+    tokenManagerMocks.hasRefreshSession.mockReturnValue(true);
+    tokenManagerMocks.refreshToken.mockResolvedValue('refreshed-token');
+
+    const api = loadApi();
+    await expect(api.request('/veterans/vet-1')).rejects.toMatchObject({ status: 401 });
     expect(tokenManagerMocks.clearTokens).toHaveBeenCalled();
   });
 

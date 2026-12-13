@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { FLIGHT_ID } from '../fixtures/records.mjs';
 import { seedAuthenticatedSession } from '../helpers/auth.mjs';
+import { expectAccessible } from '../helpers/axe.mjs';
 import { installMockApi } from '../helpers/mock-api.mjs';
 test.describe('Flight roster smoke', () => {
   test.beforeEach(async ({ page }) => {
@@ -18,6 +19,7 @@ test.describe('Flight roster smoke', () => {
 
     await expect(page.getByRole('region', { name: 'Flight summary' })).toContainText('Unpaired');
     await expect(page.getByRole('button', { name: /issues\s+1/i })).toBeVisible();
+    await expectAccessible(page);
   });
 
 });
