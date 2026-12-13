@@ -8,16 +8,21 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { alpha } from '@mui/material/styles';
+
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
 import { formatLegacyPhoneDisplay } from '@/lib/format-phone-number';
+import { formatBusDisplay, getBusSwatch } from '@/lib/bus-display';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
 
 import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
+import { ReadinessChipsCell } from './roster-readiness';
 
 /**
  * Render seat cell (editable for veteran and guardian)
@@ -30,7 +35,7 @@ export function renderSeatCell(person, personType, handlers) {
     <EditableField
       value={person.seat || ''}
       onBlur={(newValue) => handleSeatChange(newValue, person.id, personType)}
-      placeholder="e.g., 04A"
+      placeholder="04A"
       maxWidth={112}
       minWidth={72}
       disabled={readOnly}
@@ -62,31 +67,38 @@ export function renderBusCell(person, personType, handlers) {
   }
 
   const isNone = person.bus === 'None' || !person.bus;
+  const swatch = getBusSwatch(person.bus);
+  const label = isNone ? 'None' : formatBusDisplay(person.bus);
   return (
     <Stack
       direction="row"
-      spacing={0.5}
+      spacing={0.75}
       sx={{
         alignItems: 'center',
-        display: 'flex',
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
-        padding: '4px 12px',
-        borderRadius: '16px',
-        width: 'fit-content',
+        display: 'inline-flex',
+        maxWidth: '100%',
+        minWidth: 0,
       }}
+      title="Guardian bus follows the veteran's bus"
     >
-      {isNone ? (
-        <>
-          <XIcon size={14} weight="bold" />
-          <span>None</span>
-        </>
-      ) : (
-        <>
-          <BusIcon size={14} weight="fill" />
-          <span>{person.bus}</span>
-        </>
-      )}
+      {swatch ? (
+        <Box
+          component="span"
+          aria-hidden
+          sx={{
+            width: 10,
+            height: 10,
+            borderRadius: '2px',
+            bgcolor: swatch.hex,
+            border: swatch.colorName === 'White' ? '1px solid rgba(0,0,0,0.2)' : 'none',
+            flexShrink: 0,
+          }}
+        />
+      ) : null}
+      {isNone ? <XIcon size={14} weight="bold" /> : <BusIcon size={14} weight="fill" />}
+      <Typography variant="body2" component="span" sx={{ minWidth: 0, whiteSpace: 'nowrap' }}>
+        {label}
+      </Typography>
     </Stack>
   );
 }
@@ -129,7 +141,11 @@ export function renderGroupCell(person, personType) {
   }
 
   const group = getVeteranGroup(person);
-  return <Typography variant="body2">{group || '—'}</Typography>;
+  return (
+    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+      {group || '—'}
+    </Typography>
+  );
 }
 
 /**
@@ -233,32 +249,47 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
       <EditableField
         value={getAssignedTo(person)}
         onBlur={handleAssignedToCallChange}
-        placeholder="Assign to call"
+        placeholder="Unassigned"
         maxWidth={150}
         disabled={readOnly}
       />
     );
   }
 
-  const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(person);
+  const displayAssignedTo = String(localAssignedTo !== null ? localAssignedTo : getAssignedTo(person)).trim();
   const { handleSyncCallAssignment } = handlers;
+
+  if (!displayAssignedTo) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Unassigned
+      </Typography>
+    );
+  }
 
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      {displayAssignedTo && (
-        <Chip
-          label={displayAssignedTo}
-          size="small"
-          variant="outlined"
-          sx={{ fontWeight: 500, backgroundColor: hasCallMismatch ? '#fff3e0' : 'transparent' }}
-        />
-      )}
+      <Chip
+        label={displayAssignedTo}
+        size="small"
+        variant="outlined"
+        sx={(theme) => ({
+          fontWeight: 500,
+          backgroundColor: hasCallMismatch
+            ? alpha(theme.palette.warning.main, theme.palette.mode === 'dark' ? 0.18 : 0.1)
+            : 'transparent',
+        })}
+      />
       {hasCallMismatch && (
         <Button
           size="small"
           variant="outlined"
           onClick={handleSyncCallAssignment}
-          sx={{ fontSize: '0.75rem', padding: '4px 8px' }}
+          sx={(theme) => ({
+            fontSize: '0.75rem',
+            padding: '4px 8px',
+            ...rosterOutlinedPrimarySx(theme),
+          })}
         >
           Sync
         </Button>
@@ -576,6 +607,8 @@ export function renderMailCallReceivedCell(person, personType, handlers) {
   const { EditableCheckbox, handleMailCallReceivedChange, readOnly } = handlers;
   return (
     <EditableCheckbox
+      variant="toggle"
+      label="Received"
       checked={Boolean(person.mail_call_received)}
       onChange={(next) => handleMailCallReceivedChange(next, person.id)}
       ariaLabel="Mail call received"
@@ -594,9 +627,11 @@ export function renderMailCallAdoptCell(person, personType, handlers) {
   const { EditableCheckbox, handleMailCallAdoptChange, readOnly } = handlers;
   return (
     <EditableCheckbox
+      variant="toggle"
+      label="Adopted"
       checked={Boolean(person.mail_call_adopt)}
       onChange={(next) => handleMailCallAdoptChange(next, person.id)}
-      ariaLabel="Mail call adoption"
+      ariaLabel="Mail call adopt"
       disabled={readOnly}
     />
   );
@@ -637,6 +672,8 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
       return renderBusCell(person, personType, handlers);
     case 'status':
       return personType === 'Veteran' ? renderStatusCell(pair) : null;
+    case 'readiness':
+      return personType === 'Veteran' ? <ReadinessChipsCell pair={pair} /> : null;
     case 'group':
       return renderGroupCell(person, personType);
     case 'flt_grp_med_exp':

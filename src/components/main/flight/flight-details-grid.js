@@ -1,57 +1,74 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { APPAREL_JACKET_SIZE_VALUES, APPAREL_SHIRT_SIZE_VALUES } from '@/constants/apparel-size-options';
+import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import GlobalStyles from '@mui/material/GlobalStyles';
 import IconButton from '@mui/material/IconButton';
+import MuiLink from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
-import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
-import CircularProgress from '@mui/material/CircularProgress';
-import MuiLink from '@mui/material/Link';
-import GlobalStyles from '@mui/material/GlobalStyles';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import { Headset as HeadsetIcon } from '@phosphor-icons/react/dist/ssr/Headset';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { alpha, useTheme } from '@mui/material/styles';
+import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
+import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
+import { Car as CarIcon } from '@phosphor-icons/react/dist/ssr/Car';
 import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/CaretDown';
 import { CaretUp as CaretUpIcon } from '@phosphor-icons/react/dist/ssr/CaretUp';
-import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
-import { Car as CarIcon } from '@phosphor-icons/react/dist/ssr/Car';
-import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
+import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { Headset as HeadsetIcon } from '@phosphor-icons/react/dist/ssr/Headset';
+import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { Phone as PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
 import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
-import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
-import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
-import { toast } from '@/components/core/toaster';
 import { paths } from '@/paths';
-import { logger } from '@/lib/default-logger';
 import { api } from '@/lib/api';
-import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
-import { getColumnConfig, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
-import { getAssignedTo } from '@/components/main/flight/roster-helpers';
+import { formatBusDisplay, getBusSwatch } from '@/lib/bus-display';
+import { logger } from '@/lib/default-logger';
+import { toast } from '@/components/core/toaster';
+import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
-import {
-  APPAREL_JACKET_SIZE_VALUES,
-  APPAREL_SHIRT_SIZE_VALUES,
-} from '@/constants/apparel-size-options';
+import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
+import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
+import { RosterNameLink } from '@/components/main/flight/roster-name-link';
+import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
+import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
 
-const BUS_OPTIONS = ['None', 'Alpha1', 'Alpha2', 'Alpha3', 'Alpha4', 'Alpha5', 'Bravo1', 'Bravo2', 'Bravo3', 'Bravo4', 'Bravo5'];
+const BUS_OPTIONS = [
+  'None',
+  'Alpha1',
+  'Alpha2',
+  'Alpha3',
+  'Alpha4',
+  'Alpha5',
+  'Bravo1',
+  'Bravo2',
+  'Bravo3',
+  'Bravo4',
+  'Bravo5',
+];
 
 function normalizeApparelSizeValue(value) {
   if (value === undefined || value === null || value === '') {
@@ -68,52 +85,42 @@ const ROSTER_INPUT_KEYFRAMES = {
 };
 
 // Helper component to render person name with status icons
-function PersonDisplay({ person, type = 'Veteran' }) {
+function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   if (!person) {
-    return <Typography variant="body2" color="text.secondary">N/A</Typography>;
+    return (
+      <Typography variant="body2" color="text.secondary">
+        N/A
+      </Typography>
+    );
   }
 
-  const detailUrl = type === 'Veteran'
-    ? paths.main.veterans.details(person.id)
-    : paths.main.guardians.details(person.id);
+  const detailUrl =
+    type === 'Veteran' ? paths.main.veterans.details(person.id) : paths.main.guardians.details(person.id);
 
   const crewPosition =
-    type === 'Guardian' && typeof person.crew?.crew_position === 'string'
-      ? person.crew.crew_position
-      : '';
+    type === 'Guardian' && typeof person.crew?.crew_position === 'string' ? person.crew.crew_position : '';
   const showCrewHeadset = crewPosition.trim() !== '';
 
+  const fullName = `${person.name_first} ${person.name_last}`.trim();
+
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {type === 'Veteran' ? (
         <Tooltip title="Veteran">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <MedalMilitaryIcon size={18} weight="fill" color="#b5ccf6" />
           </span>
         </Tooltip>
       ) : (
         <Tooltip title="Guardian">
-          <span style={{ display: 'flex' }}>
+          <span style={{ display: 'flex', flexShrink: 0 }}>
             <UserIcon size={16} weight="regular" color="#ff9999" />
           </span>
         </Tooltip>
       )}
-      <MuiLink
-        component={Link}
-        href={detailUrl}
-        sx={{
-          color: 'primary.main',
-          textDecoration: 'none',
-          cursor: 'pointer',
-          fontSize: 'inherit',
-          fontWeight: 'inherit',
-          '&:hover': {
-            textDecoration: 'underline'
-          }
-        }}
-      >
-        {person.name_first} {person.name_last}
-      </MuiLink>
+      <RosterNameLink href={detailUrl} tapTarget44={tapTarget44}>
+        {fullName}
+      </RosterNameLink>
       {showCrewHeadset ? (
         <Tooltip title={crewPosition}>
           <span style={{ display: 'flex' }}>
@@ -150,6 +157,140 @@ function PersonDisplay({ person, type = 'Veteran' }) {
       )}
     </Stack>
   );
+}
+
+function personInitials(person) {
+  const first = person?.name_first?.[0] ?? '';
+  const last = person?.name_last?.[0] ?? '';
+  const initials = `${first}${last}`.toUpperCase();
+  return initials || '?';
+}
+
+function RosterStatusIcons({ person, type, size = 16 }) {
+  if (!person) {
+    return null;
+  }
+  const crewPosition =
+    type === 'Guardian' && typeof person.crew?.crew_position === 'string' ? person.crew.crew_position : '';
+  const showCrewHeadset = crewPosition.trim() !== '';
+
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      {!person.confirmed ? (
+        <Tooltip title="Not Confirmed - Needs to be called">
+          <span style={{ display: 'flex' }}>
+            <PhoneIcon size={size} weight="fill" color="red" />
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title="Confirmed">
+          <span style={{ display: 'flex' }}>
+            <CheckCircleIcon size={size} weight="fill" color="green" />
+          </span>
+        </Tooltip>
+      )}
+      {person.nofly ? (
+        <Tooltip title="No Fly: Yes - Ground transportation only">
+          <span style={{ display: 'flex' }}>
+            <CarIcon size={size} weight="fill" />
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
+          <span style={{ display: 'flex' }}>
+            <AirplaneTiltIcon size={size} weight="fill" />
+          </span>
+        </Tooltip>
+      )}
+      {showCrewHeadset ? (
+        <Tooltip title={crewPosition}>
+          <span style={{ display: 'flex' }}>
+            <HeadsetIcon size={size} weight="regular" />
+          </span>
+        </Tooltip>
+      ) : null}
+    </Stack>
+  );
+}
+
+function mobileCardSurfaceSx(theme, accent) {
+  const isDark = theme.palette.mode === 'dark';
+  const frame = {
+    borderTop: '1px solid',
+    borderRight: '1px solid',
+    borderBottom: '1px solid',
+    borderColor: 'divider',
+  };
+  if (accent === 'ready') {
+    return {
+      bgcolor: 'background.paper',
+      border: '1px solid',
+      borderColor: 'divider',
+    };
+  }
+  if (accent === 'red') {
+    return {
+      ...frame,
+      borderLeft: '4px solid',
+      borderLeftColor: 'error.main',
+      bgcolor: alpha(theme.palette.error.main, isDark ? 0.14 : 0.06),
+    };
+  }
+  return {
+    ...frame,
+    borderLeft: '4px solid',
+    borderLeftColor: 'warning.main',
+    bgcolor: alpha(theme.palette.warning.main, isDark ? 0.14 : 0.07),
+  };
+}
+
+function MobileBusPill({ pair, veteran, guardian }) {
+  if (!veteran?.bus || veteran.bus === 'None') {
+    return <Box sx={{ minWidth: 0 }} />;
+  }
+
+  if (pair.busMismatch && guardian?.bus) {
+    return (
+      <Stack spacing={0.25} sx={{ minWidth: 0, maxWidth: 'calc(100% - 88px)' }}>
+        <Chip
+          size="small"
+          variant="outlined"
+          label={`Vet: ${formatBusDisplay(veteran.bus)}`}
+          sx={{ maxWidth: '100%', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+        />
+        <Chip
+          size="small"
+          variant="outlined"
+          color="warning"
+          label={`Grd: ${formatBusDisplay(guardian.bus)}`}
+          sx={{ maxWidth: '100%', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
+        />
+      </Stack>
+    );
+  }
+
+  const swatch = getBusSwatch(veteran.bus);
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      icon={<BusIcon size={14} weight="fill" />}
+      label={formatBusDisplay(veteran.bus)}
+      sx={{
+        maxWidth: 'calc(100% - 88px)',
+        '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
+        ...(swatch && {
+          borderColor: swatch.hex,
+          '& .MuiChip-icon': { color: swatch.hex },
+        }),
+      }}
+    />
+  );
+}
+
+function mobileCardSurface(theme, pair) {
+  const accent = getPairReadinessAccent(pair);
+  return mobileCardSurfaceSx(theme, accent);
 }
 
 // Component for editing a single field with save-on-blur
@@ -204,22 +345,25 @@ function EditableField({
         minWidth: minWidth ?? undefined,
         width: minWidth ? '100%' : undefined,
         position: 'relative',
-        '& .MuiOutlinedInput-root': minWidth
-          ? { minWidth }
-          : undefined,
+        '& .MuiOutlinedInput-root': minWidth ? { minWidth } : undefined,
       }}
       inputProps={inputProps}
       InputProps={{
         disableInjectingGlobalStyles: true,
-        endAdornment: isSaving ? (
-          <CircularProgress size={16} sx={{ mr: 1 }} />
-        ) : null,
+        endAdornment: isSaving ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null,
       }}
     />
   );
 }
 
-function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
+function EditableCheckbox({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled = false,
+  variant = 'checkbox',
+  label,
+}) {
   const [localChecked, setLocalChecked] = React.useState(Boolean(checked));
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -227,24 +371,47 @@ function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
     setLocalChecked(Boolean(checked));
   }, [checked]);
 
-  const handleChange = async (event) => {
-    const next = event.target.checked;
-    setLocalChecked(next);
-    setIsSaving(true);
-    try {
-      await onChange(next);
-    } catch (error) {
-      setLocalChecked(Boolean(checked));
-    } finally {
-      setIsSaving(false);
-    }
+  const applyChange = React.useCallback(
+    async (next) => {
+      setLocalChecked(next);
+      setIsSaving(true);
+      try {
+        await onChange(next);
+      } catch {
+        setLocalChecked(Boolean(checked));
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [checked, onChange]
+  );
+
+  const handleCheckboxChange = async (event) => {
+    await applyChange(event.target.checked);
   };
+
+  if (variant === 'toggle') {
+    return (
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: 'center' }}>
+        <RosterFilterToggleButton
+          active={localChecked}
+          onChange={applyChange}
+          aria-label={ariaLabel}
+          density="compact"
+          disabled={disabled || isSaving}
+        >
+          {label}
+        </RosterFilterToggleButton>
+        {isSaving ? <CircularProgress size={12} aria-hidden /> : null}
+      </Stack>
+    );
+  }
 
   return (
     <Checkbox
       size="small"
       checked={localChecked}
-      onChange={handleChange}
+      onChange={handleCheckboxChange}
       disabled={disabled || isSaving}
       inputProps={{ 'aria-label': ariaLabel }}
       sx={{ p: 0.5 }}
@@ -257,24 +424,36 @@ function EditableCheckbox({ checked, onChange, ariaLabel, disabled = false }) {
 // every render and that new function is a context dependency, so every
 // visible Select re-runs InputBase effects for as long as the row renders.
 const BusSelector = React.memo(function BusSelector({ value, onChange, personId, personType, disabled = false }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const isNone = value === 'None' || !value;
-  const menuItems = React.useMemo(() => BUS_OPTIONS.map((bus) => (
-    <MenuItem key={bus} value={bus}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        {bus === 'None' ? (
-          <>
-            <XIcon size={16} weight="bold" />
-            <span>{bus}</span>
-          </>
-        ) : (
-          <>
-            <BusIcon size={16} weight="fill" />
-            <span>{bus}</span>
-          </>
-        )}
-      </Stack>
-    </MenuItem>
-  )), []);
+  const noneFill = isDark ? alpha(theme.palette.error.main, 0.22) : '#FCE4EC';
+  const assignedFill = isDark ? alpha(theme.palette.success.main, 0.22) : '#c8e6c9';
+  const noneText = isDark ? theme.palette.error.light : '#C2185B';
+  const assignedText = isDark ? theme.palette.success.light : '#1b5e20';
+  const noneBorder = isDark ? theme.palette.error.main : '#C2185B';
+  const assignedBorder = isDark ? theme.palette.success.main : '#4caf50';
+  const menuItems = React.useMemo(
+    () =>
+      BUS_OPTIONS.map((bus) => (
+        <MenuItem key={bus} value={bus}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            {bus === 'None' ? (
+              <>
+                <XIcon size={16} weight="bold" />
+                <span>{bus}</span>
+              </>
+            ) : (
+              <>
+                <BusIcon size={16} weight="fill" />
+                <span>{bus}</span>
+              </>
+            )}
+          </Stack>
+        </MenuItem>
+      )),
+    []
+  );
 
   return (
     <Select
@@ -293,25 +472,31 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
           ) : (
             <>
               <BusIcon size={14} weight="fill" />
-              <span>{selected}</span>
+              <span>{formatBusDisplay(selected)}</span>
             </>
           )}
         </Stack>
       )}
       sx={{
-        minWidth: 120,
-        backgroundColor: isNone ? '#FCE4EC' : '#c8e6c9',
-        color: isNone ? '#C2185B' : '#1b5e20',
+        minWidth: 145,
+        maxWidth: '100%',
+        width: '100%',
+        backgroundColor: isNone ? noneFill : assignedFill,
+        '& .MuiSelect-select': {
+          paddingRight: '32px !important',
+          whiteSpace: 'nowrap',
+        },
+        color: isNone ? noneText : assignedText,
         borderRadius: '16px',
         '& .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50'
+          borderColor: isNone ? noneBorder : assignedBorder,
         },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50'
+          borderColor: isNone ? noneBorder : assignedBorder,
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? '#C2185B' : '#4caf50'
-        }
+          borderColor: isNone ? noneBorder : assignedBorder,
+        },
       }}
     >
       {menuItems}
@@ -337,11 +522,12 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
   }, [options, selected]);
 
   const menuItems = React.useMemo(
-    () => menuOptions.map((size) => (
-      <MenuItem key={size} value={size}>
-        {size}
-      </MenuItem>
-    )),
+    () =>
+      menuOptions.map((size) => (
+        <MenuItem key={size} value={size}>
+          {size}
+        </MenuItem>
+      )),
     [menuOptions]
   );
 
@@ -361,45 +547,102 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
 });
 
 const ApparelShirtSizeSelect = React.memo(function ApparelShirtSizeSelect(props) {
-  return (
-    <ApparelSizeSelect
-      {...props}
-      options={APPAREL_SHIRT_SIZE_VALUES}
-      ariaLabel="Shirt size"
-    />
-  );
+  return <ApparelSizeSelect {...props} options={APPAREL_SHIRT_SIZE_VALUES} ariaLabel="Shirt size" />;
 });
 
 const ApparelJacketSizeSelect = React.memo(function ApparelJacketSizeSelect(props) {
-  return (
-    <ApparelSizeSelect
-      {...props}
-      options={APPAREL_JACKET_SIZE_VALUES}
-      ariaLabel="Jacket size"
-    />
-  );
+  return <ApparelSizeSelect {...props} options={APPAREL_JACKET_SIZE_VALUES} ariaLabel="Jacket size" />;
 });
+
+const HEADER_Z_INDEX = 3;
+const HEADER_SURFACE = 'var(--mui-palette-background-level1)';
+const STICKY_HEADER_CELL_SX = {
+  borderBottom: '1px solid var(--mui-palette-divider)',
+  boxShadow: '0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+};
+
+const EXPAND_COL_WIDTH_PX = 40;
+const INDEX_COL_WIDTH_PX = 40;
+const NAME_COL_WIDTH_PX = 232;
+const NAME_COL_MIN_PX = 216;
+
+function leadingColumnBox(width) {
+  return {
+    width,
+    minWidth: width,
+    maxWidth: width,
+    boxSizing: 'border-box',
+  };
+}
+
+function rosterDataColumnSx(column) {
+  return {
+    width: column.width,
+    minWidth: column.minWidth ?? column.width,
+    ...(column.maxWidth != null ? { maxWidth: column.maxWidth } : {}),
+  };
+}
 
 // Memoized so a parent render (new callback, filter state that does not change
 // this pair) does not re-render every visible row's Select/TextField.
-const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdate, nameFilter, statusFilter, busFilter, onOpenPairingDialog, activityPreset = ACTIVITY_PRESETS.OPS, guardiansFocus = false, readOnly = false }) {
+const PairRowStacked = React.memo(function PairRowStacked({
+  pair,
+  index,
+  onUpdate,
+  nameFilter,
+  statusFilter,
+  busFilter,
+  onOpenPairingDialog,
+  activityPreset = ACTIVITY_PRESETS.OPS,
+  guardiansFocus = false,
+  veteransFocus = false,
+  readOnly = false,
+  compactRoster = false,
+  stickyEnabled = false,
+}) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
-  const veteran = pair.people.find(p => p.type === 'Veteran');
-  const guardian = pair.people.find(p => p.type === 'Guardian');
+  const veteran = pair.people.find((p) => p.type === 'Veteran');
+  const guardian = pair.people.find((p) => p.type === 'Guardian');
 
-  // Calculate pair background color (alternates for entire pair group)
-  const pairBg = index % 2 === 0 ? 'rgba(0, 0, 0, 0.02)' : 'transparent';
+  const rowSurface = index % 2 === 0 ? ROW_SURFACE_DEFAULT : ROW_SURFACE_PAPER;
+  const rowHoverSurface = opaqueRowHoverSurface(rowSurface);
+  const readinessAccent =
+    compactRoster && activityPreset === ACTIVITY_PRESETS.OPS ? getPairReadinessAccent(pair) : 'ready';
+  const accentSx =
+    readinessAccent === 'red'
+      ? {
+          borderLeft: '3px solid',
+          borderLeftColor: 'error.main',
+          backgroundColor: alpha(theme.palette.error.main, isDark ? 0.14 : 0.06),
+        }
+      : readinessAccent === 'amber'
+        ? {
+            borderLeft: '3px solid',
+            borderLeftColor: 'warning.main',
+            backgroundColor: alpha(theme.palette.warning.main, isDark ? 0.14 : 0.07),
+          }
+        : {};
+  const pairRowSx = {
+    backgroundColor: rowSurface,
+    ...accentSx,
+    '&:hover': {
+      backgroundColor: rowHoverSurface,
+    },
+  };
 
   // Display the local value if being edited, otherwise show the saved value
   const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(guardian);
-  
+
   // Check if veteran and guardian have mismatched call assignments
   const veteranAssignedTo = getAssignedTo(veteran);
   const hasCallMismatch = guardian && veteranAssignedTo && displayAssignedTo && veteranAssignedTo !== displayAssignedTo;
-  
+
   // Get column configuration for the current activity preset
-  const columns = getColumnConfig(activityPreset, guardiansFocus);
+  const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
+  const veteranRowLabel = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : undefined;
 
   const handleSyncCallAssignment = async () => {
     // Sync guardian to veteran's call assignment
@@ -421,15 +664,15 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
       try {
         // Update local state for immediate visual feedback
         setLocalAssignedTo(newValue);
-        
+
         // Update the veteran
         await onUpdate(veteran.id, 'Veteran', { call: { assigned_to: newValue } });
-        
+
         // Also update the paired guardian if one exists
         if (guardian) {
           await onUpdate(guardian.id, 'Guardian', { call: { assigned_to: newValue } });
         }
-        
+
         // Clear local state after successful update
         setLocalAssignedTo(null);
         toast.success('Call assignment updated');
@@ -456,7 +699,7 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
     if (onUpdate) {
       try {
         await onUpdate(personId, personType, { flight: { bus: newValue } });
-        
+
         // If updating veteran's bus, also update guardian's bus
         if (personType === 'Veteran' && guardian && guardian.id) {
           await onUpdate(guardian.id, 'Guardian', { flight: { bus: newValue } });
@@ -617,7 +860,7 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
       }
     }
   };
-  
+
   // Stable component types plus a disabled flag. Inline wrappers such as
   // `(props) => <Component {...props} disabled />` are a new component type
   // on every render and remount the memoized selects.
@@ -649,21 +892,29 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
   // Guardians focus keeps the guardian row as the one staff see first. A veteran
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
   const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
+  const showGuardianRow = Boolean(guardian) && !(veteransFocus && veteran);
 
   const renderLeadingCells = (isPrimary) => (
     <>
-      <TableCell width={40} sx={{ borderBottom: 'none' }}>
+      <TableCell
+        sx={{
+          borderBottom: 'none',
+          ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+        }}
+      >
         {isPrimary ? (
-          <IconButton
-            aria-label="expand row"
-            size="small"
-            onClick={() => setOpen(!open)}
-          >
+          <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
             {open ? <CaretUpIcon /> : <CaretDownIcon />}
           </IconButton>
         ) : null}
       </TableCell>
-      <TableCell width={40} sx={{ textAlign: 'center', borderBottom: 'none' }}>
+      <TableCell
+        sx={{
+          textAlign: 'center',
+          borderBottom: 'none',
+          ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+        }}
+      >
         {isPrimary ? (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {index + 1}
@@ -677,42 +928,56 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
     <>
       {/* Veteran Row */}
       {showVeteranRow && (
-      <TableRow sx={{ backgroundColor: pairBg }}>
-        {renderLeadingCells(true)}
-        <TableCell sx={{ borderBottom: 'none' }}>
-          <PersonDisplay person={veteran} type="Veteran" />
-        </TableCell>
-        {columns.map((column) => (
-          <TableCell 
-            key={column.id} 
-            sx={{ 
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
+          {renderLeadingCells(true)}
+          <TableCell
+            sx={{
               borderBottom: 'none',
-              width: column.width,
-              minWidth: column.minWidth ?? column.width,
-              textAlign: column.align || 'left',
+              width: NAME_COL_WIDTH_PX,
+              minWidth: NAME_COL_MIN_PX,
+              maxWidth: NAME_COL_WIDTH_PX,
             }}
           >
-            {renderActivityCell(column.id, veteran, pair, 'Veteran', handlers, localAssignedTo, hasCallMismatch)}
+            <PersonDisplay person={veteran} type="Veteran" />
           </TableCell>
-        ))}
-      </TableRow>
+          {columns.map((column) => (
+            <TableCell
+              key={column.id}
+              sx={{
+                borderBottom: 'none',
+                ...rosterDataColumnSx(column),
+                textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
+              }}
+            >
+              {renderActivityCell(column.id, veteran, pair, 'Veteran', handlers, localAssignedTo, hasCallMismatch)}
+            </TableCell>
+          ))}
+        </TableRow>
       )}
 
       {/* Guardian Row (if guardian exists) - same background as veteran */}
-      {guardian && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
+      {showGuardianRow && (
+        <TableRow sx={pairRowSx}>
           {renderLeadingCells(!showVeteranRow)}
-          <TableCell sx={{ borderBottom: 'none' }}>
+          <TableCell
+            sx={{
+              borderBottom: 'none',
+              width: NAME_COL_WIDTH_PX,
+              minWidth: NAME_COL_MIN_PX,
+              maxWidth: NAME_COL_WIDTH_PX,
+            }}
+          >
             <PersonDisplay person={guardian} type="Guardian" />
           </TableCell>
           {columns.map((column) => (
-            <TableCell 
-              key={column.id} 
-              sx={{ 
+            <TableCell
+              key={column.id}
+              sx={{
                 borderBottom: 'none',
-                width: column.width,
-                minWidth: column.minWidth ?? column.width,
+                ...rosterDataColumnSx(column),
                 textAlign: column.align || 'left',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
               {renderActivityCell(column.id, guardian, pair, 'Guardian', handlers, localAssignedTo, hasCallMismatch)}
@@ -723,20 +988,29 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
 
       {/* Add Guardian button row if no guardian */}
       {!guardian && !readOnly && (
-        <TableRow sx={{ backgroundColor: pairBg }}>
-          <TableCell colSpan={1} sx={{ borderBottom: 'none' }} />
-          <TableCell sx={{ borderBottom: 'none' }} />
+        <TableRow sx={pairRowSx}>
+          <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(EXPAND_COL_WIDTH_PX) }} />
+          <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(INDEX_COL_WIDTH_PX) }} />
           <TableCell sx={{ borderBottom: 'none' }}>
             <Button
               startIcon={<PlusIcon size={16} />}
               size="small"
               variant="outlined"
               onClick={handleAddGuardian}
+              sx={rosterOutlinedPrimarySx(theme)}
             >
               Add Guardian
             </Button>
           </TableCell>
-          <TableCell colSpan={columns.length} sx={{ borderBottom: 'none' }} />
+          {columns.map((column) => (
+            <TableCell
+              key={column.id}
+              sx={{
+                borderBottom: 'none',
+                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
+              }}
+            />
+          ))}
         </TableRow>
       )}
 
@@ -753,70 +1027,102 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
                     </Typography>
                     <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap' }}>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">City</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          City
+                        </Typography>
                         <Typography variant="body2">{veteran.city}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Bus / Seat</Typography>
-                        <Typography variant="body2">{veteran.bus} / {veteran.seat}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Bus / Seat
+                        </Typography>
+                        <Typography variant="body2">
+                          {veteran.bus} / {veteran.seat}
+                        </Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Shirt Size</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Shirt Size
+                        </Typography>
                         <Typography variant="body2">{veteran.shirt}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Med Limits</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Med Limits
+                        </Typography>
                         <Typography variant="body2">{veteran.med_limits}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">No Fly</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          No Fly
+                        </Typography>
                         <Typography variant="body2">{veteran.nofly ? 'Yes' : 'No'}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Confirmed</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Confirmed
+                        </Typography>
                         <Typography variant="body2">{veteran.confirmed ? 'Yes' : 'No'}</Typography>
                       </Box>
                       {veteran.group && (
                         <Box>
-                          <Typography variant="caption" color="text.secondary">Group</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Group
+                          </Typography>
                           <Typography variant="body2">{veteran.group}</Typography>
                         </Box>
                       )}
                     </Stack>
                   </Box>
                 )}
-                {guardian && (
+                {showGuardianRow && (
                   <Box>
                     <Typography variant="h6" sx={{ mb: 1 }}>
                       Guardian: {guardian.name_first} {guardian.name_last}
                     </Typography>
                     <Stack direction="row" spacing={3} sx={{ flexWrap: 'wrap' }}>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">City</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          City
+                        </Typography>
                         <Typography variant="body2">{guardian.city}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Bus / Seat</Typography>
-                        <Typography variant="body2">{guardian.bus} / {guardian.seat}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Bus / Seat
+                        </Typography>
+                        <Typography variant="body2">
+                          {guardian.bus} / {guardian.seat}
+                        </Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Shirt Size</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Shirt Size
+                        </Typography>
                         <Typography variant="body2">{guardian.shirt}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Med Exp.</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Med Exp.
+                        </Typography>
                         <Typography variant="body2">{guardian.med_exprnc}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Training</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Training
+                        </Typography>
                         <Typography variant="body2">{guardian.training}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">No Fly</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          No Fly
+                        </Typography>
                         <Typography variant="body2">{guardian.nofly ? 'Yes' : 'No'}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant="caption" color="text.secondary">Confirmed</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Confirmed
+                        </Typography>
                         <Typography variant="body2">{guardian.confirmed ? 'Yes' : 'No'}</Typography>
                       </Box>
                     </Stack>
@@ -837,72 +1143,428 @@ const PairRowStacked = React.memo(function PairRowStacked({ pair, index, onUpdat
   );
 });
 
+const ROW_SURFACE_DEFAULT = 'var(--mui-palette-background-default)';
+const ROW_SURFACE_PAPER = 'var(--mui-palette-background-paper)';
+
+/** Solid hover fill for striped rows (action.hover is translucent). */
+function opaqueRowHoverSurface(rowSurface) {
+  return `color-mix(in srgb, var(--mui-palette-text-primary) 7%, ${rowSurface})`;
+}
+
+function RosterMobileCardList({
+  pairs,
+  readOnly,
+  onEditPair,
+  onAddGuardian,
+  activityPreset,
+  veteransFocus = false,
+}) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+  const showEdit = activityPreset !== ACTIVITY_PRESETS.MEDICAL;
+  return (
+    <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {pairs.map((pair) => {
+        const veteran = pair.people.find((person) => person.type === 'Veteran');
+        const guardian = pair.people.find((person) => person.type === 'Guardian');
+        const label = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry';
+        const unpaired = veteranHasNoGuardian(pair);
+        const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
+        const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
+        const showGuardianBlock = Boolean(guardian) && !(veteransFocus && veteran);
+
+        return (
+          <Box component="li" key={pair.pairId} sx={{ mb: 1.5 }}>
+            <Card
+              component="article"
+              aria-label={label}
+              variant="outlined"
+              sx={{
+                p: 1.5,
+                overflow: 'hidden',
+                ...mobileCardSurface(theme, pair),
+              }}
+            >
+              <Stack spacing={0} sx={{ minWidth: 0 }}>
+                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+                  {veteran ? (
+                    <Avatar
+                      aria-hidden
+                      sx={{
+                        width: 34,
+                        height: 34,
+                        fontSize: '0.8125rem',
+                        fontWeight: 700,
+                        bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
+                        color: isDark ? theme.palette.info.light : theme.palette.info.dark,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {personInitials(veteran)}
+                    </Avatar>
+                  ) : null}
+                  <Box sx={{ flex: 1, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
+                    {veteran ? (
+                      <RosterNameLink href={veteranUrl} tapTarget44>
+                        {label}
+                      </RosterNameLink>
+                    ) : (
+                      <Typography variant="body2">Roster entry</Typography>
+                    )}
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
+                    >
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                        Veteran
+                      </Typography>
+                      <RosterStatusIcons person={veteran} type="Veteran" size={14} />
+                    </Stack>
+                  </Box>
+                </Stack>
+
+                <Stack
+                  direction="row"
+                  sx={{
+                    flexWrap: 'wrap',
+                    gap: 0.5,
+                    mt: 1,
+                    minWidth: 0,
+                    maxWidth: '100%',
+                  }}
+                >
+                  <ReadinessChipsCollapsed pair={pair} />
+                </Stack>
+
+                {showGuardianBlock ? (
+                  <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                      <Tooltip title="Guardian">
+                        <span style={{ display: 'flex', flexShrink: 0 }}>
+                          <UserIcon size={16} weight="regular" color="#ff9999" />
+                        </span>
+                      </Tooltip>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <RosterNameLink
+                          href={guardianUrl}
+                          tapTarget44
+                          aria-label={`${guardian.name_first} ${guardian.name_last}`.trim()}
+                        >
+                          {`${guardian.name_first} ${guardian.name_last}`.trim()}
+                        </RosterNameLink>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.25 }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                            Guardian
+                          </Typography>
+                          <RosterStatusIcons person={guardian} type="Guardian" size={14} />
+                        </Stack>
+                      </Box>
+                    </Stack>
+                  </Box>
+                ) : unpaired ? (
+                  <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
+                    >
+                      <Typography variant="body2" sx={{ color: '#d32f2f', fontWeight: 600 }}>
+                        No guardian assigned
+                      </Typography>
+                      {!readOnly && onAddGuardian && veteran ? (
+                        <Button
+                          startIcon={<PlusIcon size={16} />}
+                          variant="outlined"
+                          size="small"
+                          onClick={() => onAddGuardian(veteran)}
+                          sx={{
+                            ...TOUCH_TARGET_SX,
+                            '--Button-minHeight': '44px',
+                            flexShrink: 0,
+                            ...rosterOutlinedPrimarySx(theme),
+                          }}
+                        >
+                          Add Guardian
+                        </Button>
+                      ) : null}
+                    </Stack>
+                  </Box>
+                ) : null}
+
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    mt: 1.5,
+                    minWidth: 0,
+                    gap: 1,
+                  }}
+                >
+                  <MobileBusPill pair={pair} veteran={veteran} guardian={guardian} />
+                  {!readOnly && veteran && showEdit ? (
+                    <Button
+                      variant="outlined"
+                      aria-label={`Edit ${label}`}
+                      onClick={(event) => onEditPair(pair, event.currentTarget)}
+                      sx={{
+                        ...TOUCH_TARGET_SX,
+                        '--Button-minHeight': '44px',
+                        minHeight: 44,
+                        minWidth: 72,
+                        flexShrink: 0,
+                        ...rosterOutlinedPrimarySx(theme),
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
+                </Stack>
+              </Stack>
+            </Card>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 // Main FlightDetailsGrid component
-export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, busFilter, onPairingComplete, flightId, flightName, activityPreset = ACTIVITY_PRESETS.OPS, guardiansFocus = false, readOnly = false }) {
-  const columns = getColumnConfig(activityPreset, guardiansFocus);
+export function FlightDetailsGrid({
+  pairs,
+  onUpdate,
+  nameFilter,
+  statusFilter,
+  busFilter,
+  onPairingComplete,
+  flightId,
+  flightName,
+  activityPreset = ACTIVITY_PRESETS.OPS,
+  guardiansFocus = false,
+  veteransFocus = false,
+  readOnly = false,
+  compactRoster: compactRosterProp,
+  onRosterSheetDirtyChange,
+  desktopScrollInStickyUnit = false,
+  mainNavHeightPx = 56,
+  rosterToolbarHeight = 0,
+}) {
+  const isMobile = useMediaQuery('(max-width:899px)');
+  const stickyEnabled = !isMobile;
+  const compactRoster =
+    compactRosterProp ?? (!isMobile && activityPreset === ACTIVITY_PRESETS.OPS);
+  const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
+  const headerBackground = HEADER_SURFACE;
+
+  const gridMaxHeightCss =
+    rosterToolbarHeight > 0
+      ? `calc(100dvh - ${mainNavHeightPx}px - ${rosterToolbarHeight}px - 16px)`
+      : `calc(100dvh - ${mainNavHeightPx}px - 12rem - 16px)`;
   const [pairingDialogOpen, setPairingDialogOpen] = React.useState(false);
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
+  const [editingPair, setEditingPair] = React.useState(null);
+  const editReturnFocusRef = React.useRef(null);
+
   const handleOpenPairingDialog = React.useCallback((veteran) => {
     setSelectedVeteranForPairing(veteran);
     setPairingDialogOpen(true);
+  }, []);
+  const handleOpenEditPair = React.useCallback((pair, trigger) => {
+    editReturnFocusRef.current = trigger instanceof HTMLElement ? trigger : null;
+    setEditingPair(pair);
+  }, []);
+  const handleCloseEditSheet = React.useCallback(() => {
+    setEditingPair(null);
+    editReturnFocusRef.current = null;
   }, []);
 
   if (pairs.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography color="text.secondary">
-          No results found
-        </Typography>
+        <Typography color="text.secondary">No results found</Typography>
       </Box>
     );
   }
 
-
   return (
     <>
       <GlobalStyles styles={ROSTER_INPUT_KEYFRAMES} />
-      <TableContainer component={Card}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: 'rgba(0, 0, 0, 0.04)' }}>
-              <TableCell width={40} />
-              <TableCell width={40} />
-              <TableCell sx={{ fontWeight: 600 }}>Veteran/Guardian</TableCell>
-              {columns.map((column) => (
-                <TableCell 
-                  key={column.id} 
-                  sx={{ 
-                    fontWeight: 600,
-                    width: column.width,
-                    minWidth: column.minWidth ?? column.width,
-                    textAlign: column.align || 'left',
-                  }}
-                >
-                  {column.label}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pairs.map((pair, index) => (
-              <PairRowStacked
-                key={pair.pairId}
-                pair={pair}
-                index={index}
-                onUpdate={onUpdate}
-                nameFilter={nameFilter}
-                statusFilter={statusFilter}
-                busFilter={busFilter}
-                activityPreset={activityPreset}
-                guardiansFocus={guardiansFocus}
-                onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
-                readOnly={readOnly}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      
+      <Box
+        component="section"
+        aria-label="Roster grid"
+        data-sticky={stickyEnabled ? 'true' : 'false'}
+        sx={{
+          width: '100%',
+          ...(desktopScrollInStickyUnit && {
+            flex: '1 1 auto',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+          }),
+        }}
+      >
+        {isMobile ? (
+          <RosterMobileCardList
+            pairs={pairs}
+            readOnly={readOnly}
+            onEditPair={handleOpenEditPair}
+            onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
+            activityPreset={activityPreset}
+            veteransFocus={veteransFocus}
+          />
+        ) : (
+          <Box
+            data-scroll-container="true"
+            data-sticky="true"
+            sx={{
+              width: '100%',
+              overflow: 'auto',
+              overscrollBehavior: 'auto',
+              ...(desktopScrollInStickyUnit
+                ? {
+                    flex: '1 1 auto',
+                    minHeight: 0,
+                    maxHeight: 'none',
+                    borderTop: 1,
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    borderBottomLeftRadius: 'inherit',
+                    borderBottomRightRadius: 'inherit',
+                  }
+                : {
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1,
+                    maxHeight: gridMaxHeightCss,
+                    minHeight: '360px',
+                  }),
+            }}
+          >
+            <Table
+              stickyHeader
+              size={compactRoster ? 'small' : 'medium'}
+              sx={compactRoster ? { tableLayout: 'fixed', width: '100%' } : undefined}
+            >
+              <TableHead
+                data-header-surface="opaque"
+                data-header-background={headerBackground}
+                data-header-shadow="true"
+                data-z-index={String(HEADER_Z_INDEX)}
+              >
+                <TableRow>
+                  <TableCell
+                    data-sticky="true"
+                    sx={{
+                      ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
+                      ...(stickyEnabled && {
+                        position: 'sticky',
+                        top: 0,
+                        zIndex: HEADER_Z_INDEX,
+                        backgroundColor: headerBackground,
+                        ...STICKY_HEADER_CELL_SX,
+                      }),
+                    }}
+                  />
+                  <TableCell
+                    data-sticky="true"
+                    sx={{
+                      ...leadingColumnBox(INDEX_COL_WIDTH_PX),
+                      ...(stickyEnabled && {
+                        position: 'sticky',
+                        top: 0,
+                        zIndex: HEADER_Z_INDEX,
+                        backgroundColor: headerBackground,
+                        ...STICKY_HEADER_CELL_SX,
+                      }),
+                    }}
+                  />
+                  <TableCell
+                    component="th"
+                    scope="col"
+                    role="columnheader"
+                    data-sticky={stickyEnabled ? 'true' : 'false'}
+                    sx={{
+                      fontWeight: 600,
+                      width: NAME_COL_WIDTH_PX,
+                      minWidth: NAME_COL_MIN_PX,
+                      maxWidth: NAME_COL_WIDTH_PX,
+                      ...(stickyEnabled && {
+                        position: 'sticky',
+                        top: 0,
+                        zIndex: HEADER_Z_INDEX,
+                        backgroundColor: headerBackground,
+                        ...STICKY_HEADER_CELL_SX,
+                      }),
+                    }}
+                  >
+                    Veteran/Guardian
+                  </TableCell>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.id}
+                      component="th"
+                      scope="col"
+                      role="columnheader"
+                      data-sticky={stickyEnabled ? 'true' : 'false'}
+                      sx={{
+                        fontWeight: 600,
+                        ...rosterDataColumnSx(column),
+                        textAlign: column.align || 'left',
+                        ...(stickyEnabled && {
+                          position: 'sticky',
+                          top: 0,
+                          zIndex: HEADER_Z_INDEX,
+                          backgroundColor: headerBackground,
+                          ...STICKY_HEADER_CELL_SX,
+                        }),
+                      }}
+                    >
+                      {column.label}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pairs.map((pair, index) => (
+                  <PairRowStacked
+                    key={pair.pairId}
+                    pair={pair}
+                    index={index}
+                    onUpdate={onUpdate}
+                    nameFilter={nameFilter}
+                    statusFilter={statusFilter}
+                    busFilter={busFilter}
+                    activityPreset={activityPreset}
+                    guardiansFocus={guardiansFocus}
+                    veteransFocus={veteransFocus}
+                    onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
+                    readOnly={readOnly}
+                    compactRoster={compactRoster}
+                    stickyEnabled={stickyEnabled}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
+        )}
+      </Box>
+
+      {isMobile || editingPair ? (
+        <RosterMobileEditSheet
+          pair={editingPair}
+          open={Boolean(editingPair)}
+          onClose={handleCloseEditSheet}
+          onUpdate={onUpdate}
+          onDirtyChange={onRosterSheetDirtyChange}
+          returnFocusRef={editReturnFocusRef}
+          activityPreset={activityPreset}
+          guardiansFocus={guardiansFocus}
+          veteransFocus={veteransFocus}
+        />
+      ) : null}
+
       {/* Veteran Guardian Search Dialog */}
       <VeteranGuardianSearchDialog
         open={pairingDialogOpen}
@@ -915,16 +1577,16 @@ export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, b
             try {
               // Get the guardian ID from the search result (which has id property)
               const guardianId = selectedGuardian.id;
-              
+
               // Get the full guardian record
               const fullGuardian = await api.getGuardian(guardianId);
-              
+
               // Build veteran pairing object
               const veteranPairing = {
                 id: selectedVeteranForPairing.id,
-                name: `${selectedVeteranForPairing.name_first} ${selectedVeteranForPairing.name_last}`.trim()
+                name: `${selectedVeteranForPairing.name_first} ${selectedVeteranForPairing.name_last}`.trim(),
               };
-              
+
               // Get the veteran's flight assignment to add the guardian to the same flight
               const veteranFlightId = selectedVeteranForPairing.flight?.id;
 
@@ -934,35 +1596,33 @@ export function FlightDetailsGrid({ pairs, onUpdate, nameFilter, statusFilter, b
                 ? fullGuardian.veteran.pairings
                 : [];
               const alreadyPaired = existingPairings.some((pairing) => pairing?.id === veteranPairing.id);
-              const pairings = alreadyPaired
-                ? existingPairings
-                : [...existingPairings, veteranPairing];
-              
+              const pairings = alreadyPaired ? existingPairings : [...existingPairings, veteranPairing];
+
               // Update guardian's veteran.pairings array and flight assignment
               const updatedGuardian = {
                 ...fullGuardian,
                 veteran: {
                   ...fullGuardian.veteran,
-                  pairings
-                }
+                  pairings,
+                },
               };
-              
+
               // Add guardian to the flight (use current flightName from page, fall back to veteran's flight)
               const guardianFlightName = flightName || selectedVeteranForPairing.flight?.name;
               if (guardianFlightName) {
                 updatedGuardian.flight = {
                   ...updatedGuardian.flight,
-                  id: guardianFlightName
+                  id: guardianFlightName,
                 };
               }
-              
+
               // Save the updated guardian
               await api.updateGuardian(guardianId, updatedGuardian);
-              
+
               setPairingDialogOpen(false);
               setSelectedVeteranForPairing(null);
               toast.success('Guardian paired successfully');
-              
+
               // Trigger parent component to refresh flight data
               if (onPairingComplete) {
                 await onPairingComplete();

@@ -11,7 +11,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 ## Workflow
 
 1. Before writing new UI, find the matching shared component and extend it. Do not create a one-off variant.
-2. Build and check every change at desktop 1280×800 and at mobile 390px. Staff rely heavily on mobile.
+2. Build and check every change at desktop 1280×800 and mobile 390px, in **Light Mode and Dark Mode**. Staff rely heavily on mobile.
 3. Use only fictional data in mockups, screenshots, and tests. Never post real veteran or guardian personal information to GitHub.
 4. Run the "Before you finish a UI change" checklist below and say in the PR which items you checked.
 
@@ -24,17 +24,21 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 - Put create actions (`+ New Veteran`) in the list header via `ListPageLayout`'s `headerActions`.
 
 ### 2. List screens, search, and toolbars
-- Use one toolbar row inside the list card: view switcher on the left; full-width search with a short placeholder and an `×` clear button; then filters that show their value (`Status: Active ▾`) or one `Filters (n)` popover.
+- Use one toolbar row inside the list card: view switcher on the left; full-width search with a leading `MagnifyingGlass` icon (`InputAdornment position="start"`, Phosphor SSR), a short placeholder, and an `×` clear button; then filters that show their value (`Status: Active ▾`) or one `Filters (n)` popover.
 - Apply simple picks instantly, reserve space for async options, and show a hint when one filter resets another.
 - Below the toolbar, show removable active-filter chips (`Bus: Alpha Green ×`) and a result count.
 - Roster: one row of view switcher, then `Issues | All` (a segmented control, not a dropdown), then search, then Bus.
 - Status-issue chips (#215, #350) are single-select; tapping the active chip clears it. Show only the types present on the flight, each with a count, in plain ops wording, highest count first, with overflow in `+N more`.
 - No Guardian is a chip, not a separate toggle. Save the selection per flight and quietly reset it if that type is gone.
 - While a chip is active, show a strip like `Showing N … · Clear`. Do not style issue chips like removable filter chips.
+- Use `RosterFilterToggleButton` (`src/components/main/flight/roster-filter-toggle-button.js`) for boolean roster filters and inline status toggles (view-context filters, Mail Call Received/Adopted, Training Check-In toggles). No bare checkboxes or one-off pills.
+- Show Veteran and Guardian with the shared roster icons and tooltips (`MedalMilitary` `#b5ccf6`, `User` `#ff9999`, `aria-label`), not spelled-out `Guardian` chips or `Veteran:` prefixes (grid, Training queue/drawer, cards).
+- Trim whitespace-only values; use muted **Unassigned** / `placeholder="Unassigned"` on caller fields. Short table placeholders (`04A`); Bus/Group columns `nowrap` and wide enough for `Alpha Green`, `923-3`.
+- Training Check-In: desktop split-pane without close `X`; mobile drawer keeps close `X`. Mobile Mail Call paired toggles use flex + wrap.
 
 ### 3. Tables and sticky-header grids
 - The shared sticky-header, bounded-scroll table lands in #340. Until then, extend `DataTable` and use `stickyHeaderBarSurfaceSx` for any header surface.
-- Make the header solid and opaque, pin the primary identifier column, and use exactly one scroll container.
+- Make the header solid and opaque and use exactly one scroll container. Pin a primary identifier only when a screen still needs it; **Flight Details roster (#350)** keeps the name column **unpinned** so sticky headers work on narrow viewports.
 - Do not invent a new shared table wrapper or a one-off sticky table. Once #340 lands, use its wrapper on every listed screen.
 
 ### 4. Detail forms and section cards
@@ -59,7 +63,8 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 - Show consistent loading skeletons, empty states with a next action, and plain, safe error banners.
 - Pair every disabled button with visible helper copy. A tooltip alone is not enough.
 - Give icon-only buttons an `aria-label` and every input a label. Support the keyboard with visible focus.
-- Text, icons, and focus rings meet accessible contrast (#324). Never show status by color alone.
+- Text, icons, and focus rings meet accessible contrast (#324) in light and dark. Never show status by color alone.
+- No hardcoded light-only hex or `*.50`/`*.100` surface fills; use `alpha(theme.palette.<role>.main, …)` and semantic tokens (`background.paper`, `divider`, `text.primary`). In dark mode, use `roster-accessible-primary.js` (`honorFlightBlue[300]`) for links, outlined buttons, active tabs, and pressed toggles; keep navy `primary.main` on contained fills.
 - Apply `AGENTS.md` domain rules: bus colors (Alpha4 → Alpha Green), Medical Team as a crew position, no SSNs.
 
 ## Checklist: Before you finish a UI change
@@ -71,12 +76,15 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 - [ ] Create and edit forms use `useUnsavedChanges` and `UnsavedChangesDialog`
 - [ ] Reports actions are disabled with helper copy until params are set
 - [ ] Works at 390px: no horizontal overflow, bottom-sheet filters, sticky save bar
+- [ ] Light and dark at 1280×800 and 390px; theme-aware surfaces; dark outlined primary via `honorFlightBlue[300]` where needed
 - [ ] Loading, empty, and error states, plus accessible labels and contrast
+- [ ] Roster: `RosterFilterToggleButton`, role icons, unpinned Flight name column per #350, unassigned/compact cells, split-pane vs drawer chrome
 
 ## Guardrails
 
-- Do not add a new table, toolbar, filter, or form-field variant when a shared component covers it. Extend the shared one.
-- Do not ship a screen you have not checked at both 1280×800 and 390px, or use real veteran or guardian data anywhere on GitHub.
+- Do not add a new table, toolbar, filter, or form-field variant when a shared component covers it. Extend the shared one (including `RosterFilterToggleButton` for boolean roster toggles).
+- Do not ship a screen you have not checked at 1280×800 and 390px in **light and dark**, or use real veteran or guardian data anywhere on GitHub.
+- Do not hardcode light-only surface colors; do not spell out Veteran/Guardian role labels where the shared icons apply.
 - Do not add a Settings sidebar item or rename "Veterans & Guardians" to "People".
 - Say "See Medical", never "See Doc" (#274). Do not show the legacy Media Waiver or Medical Waiver Received fields (#278).
 - This wording overrides older mockups (#350, #338) that still use those labels.
