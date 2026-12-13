@@ -24,6 +24,7 @@ import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-
 import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { paths } from '@/paths';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 const ACTION_BUTTON_SX = {
   height: { xs: 44, md: 40 },
@@ -62,6 +63,10 @@ export function FlightDetailsHeader({
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const outlinedActionSx = React.useMemo(
+    () => ({ ...ACTION_BUTTON_SX, ...rosterOutlinedPrimarySx(theme) }),
+    [theme]
+  );
   const [mobileAnchor, setMobileAnchor] = React.useState(null);
   const [exportAnchor, setExportAnchor] = React.useState(null);
 
@@ -89,17 +94,17 @@ export function FlightDetailsHeader({
           pairs={pairs}
           flightName={flightName}
           flightDate={flightDate}
-          buttonSx={ACTION_BUTTON_SX}
+          buttonSx={outlinedActionSx}
         />
         {canExport && flightId ? (
-          <FlightPacketPrintButton flightId={flightId} buttonSx={ACTION_BUTTON_SX} icon={FileTextIcon} />
+          <FlightPacketPrintButton flightId={flightId} buttonSx={outlinedActionSx} icon={FileTextIcon} />
         ) : null}
         {canExport ? (
           <FlightExportMenu
             flightName={flightName}
             stopPropagation={false}
             triggerVariant="button"
-            buttonSx={ACTION_BUTTON_SX}
+            buttonSx={outlinedActionSx}
             anchorEl={exportAnchor}
             onAnchorChange={setExportAnchor}
           />
@@ -111,7 +116,7 @@ export function FlightDetailsHeader({
             aria-describedby={completeFlightHelp ? completeFlightDateHelpId : undefined}
             onClick={onCompleteFlight}
             startIcon={<CheckSquareIcon size={18} />}
-            sx={ACTION_BUTTON_SX}
+            sx={outlinedActionSx}
           >
             Complete Flight
           </Button>
@@ -210,31 +215,30 @@ export function FlightDetailsHeader({
             Export flight data…
           </MenuItem>
         ) : null}
+        {canManageFlights && !isCompleted ? <Divider key="complete-flight-divider" /> : null}
         {canManageFlights && !isCompleted ? (
-          <>
-            <Divider />
-            <MenuItem
-              disabled={!completeFlightEnabled && !completeFlightHelp}
-              onClick={() => {
-                if (completeFlightEnabled) {
-                  closeMobileMenu();
-                  onCompleteFlight();
-                }
-              }}
-              aria-describedby={completeFlightHelp ? completeFlightDateHelpId : undefined}
-              sx={{ minHeight: 48, alignItems: 'flex-start', flexDirection: 'column', py: 1 }}
-            >
-              <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CheckSquareIcon size={18} />
-                Complete Flight
-              </Box>
-              {!completeFlightEnabled && completeFlightHelp ? (
-                <Typography variant="caption" color="text.secondary" sx={{ pl: 3.5, pt: 0.25 }}>
-                  {completeFlightHelp}
-                </Typography>
-              ) : null}
-            </MenuItem>
-          </>
+          <MenuItem
+            key="complete-flight"
+            disabled={!completeFlightEnabled && !completeFlightHelp}
+            onClick={() => {
+              if (completeFlightEnabled) {
+                closeMobileMenu();
+                onCompleteFlight();
+              }
+            }}
+            aria-describedby={completeFlightHelp ? completeFlightDateHelpId : undefined}
+            sx={{ minHeight: 48, alignItems: 'flex-start', flexDirection: 'column', py: 1 }}
+          >
+            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckSquareIcon size={18} />
+              Complete Flight
+            </Box>
+            {!completeFlightEnabled && completeFlightHelp ? (
+              <Typography variant="caption" color="text.secondary" sx={{ pl: 3.5, pt: 0.25 }}>
+                {completeFlightHelp}
+              </Typography>
+            ) : null}
+          </MenuItem>
         ) : null}
       </Menu>
 

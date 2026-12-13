@@ -15,7 +15,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import { SlidersHorizontal as SlidersIcon } from '@phosphor-icons/react/dist/ssr/SlidersHorizontal';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -23,6 +23,10 @@ import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
+import {
+  ROSTER_DARK_PRIMARY,
+  rosterOutlinedPrimarySx,
+} from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const TOGGLE_GROUP_SX = {
@@ -98,9 +102,11 @@ export function RosterToolbar({
   activeSecondaryFilterCount = 0,
   noGuardianOnly,
   onNoGuardianOnlyChange,
+  trainingToolbarMode = false,
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const isDark = theme.palette.mode === 'dark';
 
   const scope = statusFilter === 'issues' ? 'issues' : 'all';
   const filtersAccessibleName =
@@ -118,10 +124,21 @@ export function RosterToolbar({
       sx={{
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
-        borderColor: activeSecondaryFilterCount > 0 ? 'primary.main' : 'divider',
-        bgcolor: activeSecondaryFilterCount > 0 ? 'primary.50' : 'transparent',
+        borderColor:
+          activeSecondaryFilterCount > 0
+            ? isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.55)
+              : 'primary.main'
+            : isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.45)
+              : 'divider',
+        bgcolor:
+          activeSecondaryFilterCount > 0
+            ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
+            : 'transparent',
         whiteSpace: 'nowrap',
         ...TOUCH_TARGET_SX,
+        ...rosterOutlinedPrimarySx(theme),
       }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
@@ -266,6 +283,8 @@ export function RosterToolbar({
             </Select>
           </FormControl>
 
+          {trainingToolbarMode ? null : (
+            <>
           {issuesAllGroup}
           {searchField}
 
@@ -286,6 +305,45 @@ export function RosterToolbar({
               sx={{ width: '100%', minWidth: 0 }}
             />
             <Box sx={{ flexShrink: 0 }}>{filtersButton}</Box>
+          </Box>
+            </>
+          )}
+        </Stack>
+      </Box>
+    );
+  }
+
+  if (trainingToolbarMode) {
+    return (
+      <Box
+        component="div"
+        role="toolbar"
+        aria-label="Roster toolbar"
+        sx={{ width: '100%', maxWidth: '100%', overflow: 'hidden', flexShrink: 0 }}
+      >
+        <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
+            View
+          </Typography>
+          <Box sx={{ flexShrink: 0, overflow: 'visible' }}>
+            <ToggleButtonGroup
+              exclusive
+              value={activityPreset}
+              onChange={(_event, value) => {
+                if (value) {
+                  onActivityPresetChange(value);
+                }
+              }}
+              aria-label="View"
+              role="group"
+              sx={{ flexWrap: 'nowrap', ...TOGGLE_GROUP_SX }}
+            >
+              {Object.values(ACTIVITY_PRESETS).map((preset) => (
+                <ToggleButton key={preset} value={preset} aria-label={ACTIVITY_PRESET_LABELS[preset]}>
+                  {ACTIVITY_PRESET_LABELS[preset]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
           </Box>
         </Stack>
       </Box>

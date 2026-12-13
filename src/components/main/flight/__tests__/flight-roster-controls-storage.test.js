@@ -62,6 +62,7 @@ describe('flight-roster-controls-storage', () => {
           trainingTypeFilter: [],
           trainingGuardiansFocus: true,
           missingMailOnly: false,
+          mailCallVeteransFocus: true,
         })
       );
     });
@@ -353,6 +354,60 @@ describe('flight-roster-controls-storage', () => {
       expect(loadFlightRosterControls('flight-1').missingMailOnly).toBe(false);
     });
   });
+
+  describe('mail call veterans focus', () => {
+    test('defaults mailCallVeteransFocus to true for a new flight and for legacy saved controls', () => {
+      expect(loadFlightRosterControls('flight-mail-focus').mailCallVeteransFocus).toBe(true);
+
+      localStorage.setItem(
+        getFlightRosterControlsStorageKey('legacy-mail-focus'),
+        JSON.stringify({
+          version: ROSTER_CONTROLS_SCHEMA_VERSION,
+          nameFilter: 'smith',
+        })
+      );
+
+      expect(loadFlightRosterControls('legacy-mail-focus').mailCallVeteransFocus).toBe(true);
+    });
+
+    test('round-trips mailCallVeteransFocus per flight', () => {
+      saveFlightRosterControls('flight-a', {
+        ...DEFAULT_ROSTER_CONTROLS,
+        mailCallVeteransFocus: false,
+      });
+      saveFlightRosterControls('flight-b', {
+        ...DEFAULT_ROSTER_CONTROLS,
+        mailCallVeteransFocus: true,
+      });
+
+      expect(loadFlightRosterControls('flight-a').mailCallVeteransFocus).toBe(false);
+      expect(loadFlightRosterControls('flight-b').mailCallVeteransFocus).toBe(true);
+    });
+
+    test('coerces a non-boolean mailCallVeteransFocus value to true', () => {
+      localStorage.setItem(
+        getFlightRosterControlsStorageKey('flight-bad-mail-focus'),
+        JSON.stringify({
+          version: ROSTER_CONTROLS_SCHEMA_VERSION,
+          mailCallVeteransFocus: 'no',
+        })
+      );
+
+      expect(loadFlightRosterControls('flight-bad-mail-focus').mailCallVeteransFocus).toBe(true);
+    });
+
+    test('reset restores mailCallVeteransFocus to true', () => {
+      saveFlightRosterControls('flight-1', {
+        ...DEFAULT_ROSTER_CONTROLS,
+        mailCallVeteransFocus: false,
+        nameFilter: 'smith',
+      });
+
+      expect(resetFlightRosterControls('flight-1').mailCallVeteransFocus).toBe(true);
+      expect(loadFlightRosterControls('flight-1').mailCallVeteransFocus).toBe(true);
+    });
+  });
+
   describe('crew filter (issue #240)', () => {
     test('defaults crewFilter to all for a new flight and for legacy saved controls', () => {
       expect(DEFAULT_ROSTER_CONTROLS.crewFilter).toBe('all');

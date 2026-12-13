@@ -81,6 +81,26 @@ function buildPair({ veteranAssignedTo, guardianAssignedTo } = {}) {
   };
 }
 
+describe('FlightDetailsGrid unpinned identifier column (#350)', () => {
+  test('does not pin the Veteran/Guardian header on desktop', () => {
+    const pair = buildPair();
+    render(
+      <FlightDetailsGrid
+        pairs={[pair]}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-1"
+        flightName="Test Flight"
+      />
+    );
+
+    const nameHeader = screen.getByRole('columnheader', { name: 'Veteran/Guardian' });
+    expect(nameHeader).not.toHaveAttribute('data-pinned', 'true');
+  });
+});
+
 describe('FlightDetailsGrid readOnly', () => {
   test('disables roster edits and hides Add Guardian', () => {
     const pair = buildPair();
@@ -325,7 +345,7 @@ describe('FlightDetailsGrid - ops flight group column (issue #165)', () => {
     );
 
     expect(screen.getByText('Alpha Flight')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Flight Group' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Group' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Crew' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Flt Grp / Med Exp' })).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('Karyn')).not.toBeInTheDocument();
@@ -359,10 +379,10 @@ describe('FlightDetailsGrid - Med Lvl column (issue #264)', () => {
       'Veteran/Guardian',
       'Seat',
       'Bus',
-      'Flight Group',
+      'Group',
       'Crew',
       'Med Lvl',
-      'Status',
+      'Readiness',
     ]);
 
     const medLvlIndex = headers.indexOf('Med Lvl');
@@ -399,7 +419,7 @@ describe('FlightDetailsGrid - Med Lvl column (issue #264)', () => {
   });
 });
 
-describe('FlightDetailsGrid - issue #141: OK status with validation issues', () => {
+describe('FlightDetailsGrid - issue #141: Readiness with validation issues', () => {
   test('never shows OK status chip when pair has bus mismatch', () => {
     const pair = buildPair({ veteranAssignedTo: 'Karyn', guardianAssignedTo: 'Karyn' });
     pair.busMismatch = true;
@@ -416,8 +436,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Bus Mismatch', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Bus mismatch')).toBeInTheDocument();
   });
 
   test('never shows OK status chip when pair has missing paired person', () => {
@@ -436,8 +456,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Missing Person', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Missing Person')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran not confirmed', () => {
@@ -458,8 +478,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Not Confirmed')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran missing medical form', () => {
@@ -480,8 +500,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Medical Form', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Medical Form')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran missing medical level', () => {
@@ -502,8 +522,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet Medical Level', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet Medical Level')).toBeInTheDocument();
   });
 
   test('never shows OK when veteran has no bus', () => {
@@ -524,8 +544,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Vet No Bus', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Vet No Bus')).toBeInTheDocument();
   });
 
   test('never shows OK when guardian not confirmed', () => {
@@ -546,8 +566,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Grd Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Grd Not Confirmed')).toBeInTheDocument();
   });
 
   test('never shows OK when guardian training incomplete', () => {
@@ -568,8 +588,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Grd Training', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Grd Training')).toBeInTheDocument();
   });
 
   test('shows No Guardian instead of OK when the veteran has no guardian pairing', () => {
@@ -588,8 +608,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('No Guardian', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add guardian/i })).toBeInTheDocument();
   });
 
@@ -609,8 +629,8 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.getByText('OK', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.queryByText('No Guardian', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('Needs guardian')).not.toBeInTheDocument();
   });
 
   test('shows OK status only when pair has no validation issues', () => {
@@ -639,9 +659,9 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.getByText('OK', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.queryByText('Bus Mismatch', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Missing Person', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('Bus mismatch')).not.toBeInTheDocument();
+    expect(screen.queryByText('Missing Person')).not.toBeInTheDocument();
   });
 
   test('shows multiple issue chips when pair has multiple validation issues', () => {
@@ -663,11 +683,11 @@ describe('FlightDetailsGrid - issue #141: OK status with validation issues', () 
       />
     );
 
-    expect(screen.queryByText('OK', { selector: '.MuiChip-label' })).not.toBeInTheDocument();
-    expect(screen.getByText('Bus Mismatch', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Missing Person', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Vet Not Confirmed', { selector: '.MuiChip-label' })).toBeInTheDocument();
-    expect(screen.getByText('Grd Training', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(screen.queryByText('Ready')).not.toBeInTheDocument();
+    expect(screen.getByText('Bus mismatch')).toBeInTheDocument();
+    expect(screen.getByText('Missing Person')).toBeInTheDocument();
+    expect(screen.getByText('Vet Not Confirmed')).toBeInTheDocument();
+    expect(screen.getByText('Grd Training')).toBeInTheDocument();
   });
 });
 
@@ -1363,21 +1383,35 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     toast.error.mockClear();
   });
 
+  test('hides guardian rows when veterans focus is on (default mail call behavior)', () => {
+    renderMailGrid([buildMailPair()], { veteransFocus: true });
+
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
+  });
+
+  test('shows guardian rows when veterans focus is off', () => {
+    renderMailGrid([buildMailPair()], { veteransFocus: false });
+
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
+  });
+
   test('shows mail call columns, editable veteran cells, and an em dash for guardians', () => {
-    renderMailGrid([buildMailPair()]);
+    renderMailGrid([buildMailPair()], { veteransFocus: false });
 
     expect(screen.getByRole('columnheader', { name: /^Mail Rcvd$/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Mail Adopt$/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Mail Call Notes$/ })).toBeInTheDocument();
 
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    const received = within(veteranRow).getByRole('checkbox', { name: 'Mail call received' });
-    const adopt = within(veteranRow).getByRole('checkbox', { name: 'Mail call adoption' });
+    const received = within(veteranRow).getByRole('button', { name: 'Mail call received' });
+    const adopt = within(veteranRow).getByRole('button', { name: 'Mail call adopt' });
     const notes = within(veteranRow).getByRole('textbox', { name: 'Mail call notes' });
     expect(received).toBeEnabled();
-    expect(received).not.toBeChecked();
+    expect(received).toHaveAttribute('aria-pressed', 'false');
     expect(adopt).toBeEnabled();
-    expect(adopt).toBeChecked();
+    expect(adopt).toHaveAttribute('aria-pressed', 'true');
     expect(notes.tagName).toBe('TEXTAREA');
     expect(notes).toHaveAttribute('rows', '2');
     expect(notes).toHaveValue('Call Tuesday');
@@ -1399,8 +1433,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const { onUpdate } = renderMailGrid([buildMailPair()]);
 
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(veteranRow).getByRole('checkbox', { name: 'Mail call received' }));
-    await user.click(within(veteranRow).getByRole('checkbox', { name: 'Mail call adoption' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mail call received' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mail call adopt' }));
 
     await waitFor(() => {
       expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { mail_call_received: true });
@@ -1434,8 +1468,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
   test('disables mail call controls when readOnly', () => {
     renderMailGrid([buildMailPair()], { readOnly: true });
 
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
   });
 
@@ -1454,8 +1488,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     const { rerender } = render(<FlightDetailsGrid {...props} />);
 
-    const received = screen.getByRole('checkbox', { name: 'Mail call received' });
-    const adopt = screen.getByRole('checkbox', { name: 'Mail call adoption' });
+    const received = screen.getByRole('button', { name: 'Mail call received' });
+    const adopt = screen.getByRole('button', { name: 'Mail call adopt' });
     const notes = screen.getByRole('textbox', { name: 'Mail call notes' });
     expect(received).toBeDisabled();
     expect(adopt).toBeDisabled();
@@ -1463,8 +1497,8 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     rerender(<FlightDetailsGrid {...props} nameFilter="zoe" />);
 
-    expect(screen.getByRole('checkbox', { name: 'Mail call received' })).toBe(received);
-    expect(screen.getByRole('checkbox', { name: 'Mail call adoption' })).toBe(adopt);
+    expect(screen.getByRole('button', { name: 'Mail call received' })).toBe(received);
+    expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBe(adopt);
     expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBe(notes);
   });
 
@@ -1520,10 +1554,10 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
     const umaRow = screen.getByRole('link', { name: 'Uma Solo' }).closest('tr');
     expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('OK')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
     expect(within(annRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
     expect(within(umaRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(umaRow).getByText('No Guardian')).toBeInTheDocument();
+    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
   });
 });
 

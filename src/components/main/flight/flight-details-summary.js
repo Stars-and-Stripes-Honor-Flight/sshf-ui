@@ -4,6 +4,7 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
 import { Airplane as AirplaneIcon } from '@phosphor-icons/react/dist/ssr/Airplane';
 
 import { isCrewGuardian, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
@@ -78,6 +79,8 @@ function KpiTile({
   onActivate,
   activateLabel,
 }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const valueColor =
     tone === 'warning'
       ? 'warning.main'
@@ -85,15 +88,17 @@ function KpiTile({
         ? 'error.main'
         : 'text.primary';
 
+  const toneFill =
+    tone === 'warning'
+      ? alpha(theme.palette.warning.main, isDark ? 0.18 : 0.1)
+      : tone === 'error'
+        ? alpha(theme.palette.error.main, isDark ? 0.18 : 0.1)
+        : theme.palette.background.paper;
+
   const tileSx = {
     p: 1.5,
     borderRadius: 1,
-    bgcolor:
-      tone === 'warning'
-        ? 'warning.50'
-        : tone === 'error'
-          ? 'error.50'
-          : 'background.paper',
+    bgcolor: toneFill,
     border: 1,
     borderColor: 'divider',
     minWidth: 0,

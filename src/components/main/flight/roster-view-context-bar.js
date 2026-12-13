@@ -8,30 +8,30 @@ import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
+import { ROSTER_DARK_PRIMARY, rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
-const STRIP_SX = {
-  py: 1,
-  px: 1.5,
-  mt: 0.5,
-  bgcolor: '#f0f6ff',
-  border: '1px solid #dbeafe',
-  borderRadius: 1,
-};
-
 function ContextTitle({ children }) {
+  const theme = useTheme();
+  const titleColor = rosterAccessiblePrimaryColor(theme);
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
       <Box
         component="span"
         aria-hidden
-        sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0 }}
+        sx={{
+          width: 6,
+          height: 6,
+          borderRadius: '50%',
+          bgcolor: theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : 'primary.main',
+          flexShrink: 0,
+        }}
       />
-      <Typography variant="body2" component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>
+      <Typography variant="body2" component="span" sx={{ fontWeight: 600, color: titleColor }}>
         {children}
       </Typography>
     </Stack>
@@ -39,6 +39,7 @@ function ContextTitle({ children }) {
 }
 
 function TrainingTypeSelect({ trainingTypeFilter, onTrainingTypeFilterChange, trainingTypeOptions, fullWidth }) {
+  const theme = useTheme();
   return (
     <FormControl
       size="small"
@@ -50,7 +51,7 @@ function TrainingTypeSelect({ trainingTypeFilter, onTrainingTypeFilterChange, tr
         maxWidth: { md: 320 },
         ...TOUCH_FIELD_SX,
         '& .MuiOutlinedInput-root': {
-          bgcolor: '#fff',
+          bgcolor: theme.palette.background.paper,
           fontSize: '0.875rem',
         },
       }}
@@ -86,9 +87,12 @@ export function RosterViewContextBar({
   onTrainingGuardiansFocusChange,
   missingMailOnly,
   onMissingMailOnlyChange,
+  mailCallVeteransFocus,
+  onMailCallVeteransFocusChange,
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const isDark = theme.palette.mode === 'dark';
 
   if (activityPreset !== ACTIVITY_PRESETS.TRAINING && activityPreset !== ACTIVITY_PRESETS.MAIL_CALL) {
     return null;
@@ -101,7 +105,15 @@ export function RosterViewContextBar({
       role="region"
       aria-label={isTraining ? 'Training view filters' : 'Mail Call view filters'}
       data-roster-view-context-bar="true"
-      sx={STRIP_SX}
+      sx={{
+        py: 1,
+        px: 1.5,
+        mt: 0.5,
+        borderRadius: 1,
+        bgcolor: alpha(theme.palette.primary.main, isDark ? 0.14 : 0.06),
+        border: '1px solid',
+        borderColor: alpha(theme.palette.primary.main, isDark ? 0.32 : 0.2),
+      }}
     >
       {isTraining ? (
         isDesktop ? (
@@ -158,6 +170,13 @@ export function RosterViewContextBar({
         <Stack direction="row" spacing={1} alignItems="center" sx={{ gap: 1, minHeight: 40 }}>
           <ContextTitle>Mail Call filters</ContextTitle>
           <RosterFilterToggleButton
+            active={mailCallVeteransFocus}
+            onChange={onMailCallVeteransFocusChange}
+            aria-label="Veterans focus"
+          >
+            Veterans focus
+          </RosterFilterToggleButton>
+          <RosterFilterToggleButton
             active={missingMailOnly}
             onChange={onMissingMailOnlyChange}
             aria-label="Missing mail only"
@@ -172,14 +191,32 @@ export function RosterViewContextBar({
       ) : (
         <Stack spacing={1}>
           <ContextTitle>Mail Call filters</ContextTitle>
-          <RosterFilterToggleButton
-            active={missingMailOnly}
-            onChange={onMissingMailOnlyChange}
-            aria-label="Missing mail only"
-            sx={{ width: '100%', ...TOUCH_TARGET_SX }}
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 1,
+              width: '100%',
+              minWidth: 0,
+            }}
           >
-            Missing mail only
-          </RosterFilterToggleButton>
+            <RosterFilterToggleButton
+              active={mailCallVeteransFocus}
+              onChange={onMailCallVeteransFocusChange}
+              aria-label="Veterans focus"
+              sx={{ flex: '1 1 auto', width: 'auto', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
+            >
+              Veterans focus
+            </RosterFilterToggleButton>
+            <RosterFilterToggleButton
+              active={missingMailOnly}
+              onChange={onMissingMailOnlyChange}
+              aria-label="Missing mail only"
+              sx={{ flex: '1 1 auto', width: 'auto', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
+            >
+              Missing mail only
+            </RosterFilterToggleButton>
+          </Box>
         </Stack>
       )}
     </Box>

@@ -39,6 +39,7 @@ import { FlightDetailsSummary } from '@/components/main/flight/flight-details-su
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
+import { patchGuardianInFlightPairs } from '@/components/main/flight/training-check-in-helpers';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
@@ -71,6 +72,7 @@ function FlightDetailsPage() {
   const [retryKey, setRetryKey] = React.useState(0);
   const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
   const [stopsDirty, setStopsDirty] = React.useState(false);
+  const [rosterSheetDirty, setRosterSheetDirty] = React.useState(false);
 
   React.useEffect(() => {
     if (!canManageFlights || !flightDocument) {
@@ -85,9 +87,9 @@ function FlightDetailsPage() {
     handleCloseDialog,
     entityType: unsavedEntityType,
   } = useUnsavedChanges({
-    isDirty: stopsDirty,
+    isDirty: stopsDirty || rosterSheetDirty,
     onNavigate: baseHandleGoBack,
-    entityType: 'flight',
+    entityType: rosterSheetDirty ? 'roster entry' : 'flight',
   });
   
   // Filter states
@@ -101,6 +103,7 @@ function FlightDetailsPage() {
   const [trainingTypeFilter, setTrainingTypeFilter] = React.useState([]);
   const [trainingGuardiansFocus, setTrainingGuardiansFocus] = React.useState(true);
   const [missingMailOnly, setMissingMailOnly] = React.useState(false);
+  const [mailCallVeteransFocus, setMailCallVeteransFocus] = React.useState(true);
   const [sortBy, setSortBy] = React.useState('name'); // name, guardianName, bus, assignment, group, medExprnc, status, seat
   const [activityPreset, setActivityPreset] = React.useState(ACTIVITY_PRESETS.OPS);
   const [assignmentData, setAssignmentData] = React.useState(null);
@@ -303,6 +306,7 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(savedControls.trainingTypeFilter);
     setTrainingGuardiansFocus(savedControls.trainingGuardiansFocus);
     setMissingMailOnly(savedControls.missingMailOnly);
+    setMailCallVeteransFocus(savedControls.mailCallVeteransFocus);
     setSortBy(savedControls.sortBy);
   }, [flightId]);
 
@@ -334,16 +338,17 @@ function FlightDetailsPage() {
         trainingTypeFilter,
         trainingGuardiansFocus,
         missingMailOnly,
+        mailCallVeteransFocus,
       });
     },
-    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly]
+    [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus]
   );
 
   // Persist roster controls when values change. The coordinator skips the first persist
   // pass after hydrate so pending setState does not overwrite saved localStorage.
   React.useEffect(() => {
     persistRosterControls(nameFilter);
-  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, persistRosterControls]);
+  }, [flightId, statusFilter, busFilter, crewFilter, planeFilter, assignedCallerFilter, sortBy, noGuardianOnly, trainingTypeFilter, trainingGuardiansFocus, missingMailOnly, mailCallVeteransFocus, persistRosterControls]);
 
   // Debounce name filter persistence while typing
   React.useEffect(() => {
@@ -374,6 +379,7 @@ function FlightDetailsPage() {
     setTrainingTypeFilter(defaults.trainingTypeFilter);
     setTrainingGuardiansFocus(defaults.trainingGuardiansFocus);
     setMissingMailOnly(defaults.missingMailOnly);
+    setMailCallVeteransFocus(defaults.mailCallVeteransFocus);
     setSortBy(defaults.sortBy);
     rosterPersistCoordinatorRef.current = {
       skipNextPersist: false,
@@ -389,6 +395,29 @@ function FlightDetailsPage() {
       setStatusFilter('all');
     }
   }, [statusFilter]);
+
+  const handleGuardianTrainingCheckIn = React.useCallback(
+    async (guardianId, updates, detailPatch) => {
+      try {
+        const fullPerson = await api.getGuardian(guardianId);
+        const payload = buildPersonUpdatePayload(fullPerson, updates, 'Guardian');
+        await api.updateGuardian(guardianId, payload);
+        setFlightData((previous) =>
+          previous
+            ? {
+                ...previous,
+                pairs: patchGuardianInFlightPairs(previous.pairs, guardianId, detailPatch),
+              }
+            : previous
+        );
+      } catch (error) {
+        console.error('Failed to check in guardian:', error);
+        toast.error('Failed to save check-in');
+        throw error;
+      }
+    },
+    []
+  );
 
   const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
     try {
@@ -550,6 +579,8 @@ function FlightDetailsPage() {
           maxWidth: 'var(--Content-maxWidth)',
           m: 'var(--Content-margin)',
           p: 'var(--Content-padding)',
+          // Match roster sticky unit maxHeight bottom margin (16px); default --Content-paddingY is 64px on lg+.
+          pb: { xs: 3, md: 2 },
           width: 'var(--Content-width)',
         }}
       >
@@ -628,6 +659,8 @@ function FlightDetailsPage() {
                     setTrainingGuardiansFocus={setTrainingGuardiansFocus}
                     missingMailOnly={missingMailOnly}
                     setMissingMailOnly={setMissingMailOnly}
+                    mailCallVeteransFocus={mailCallVeteransFocus}
+                    setMailCallVeteransFocus={setMailCallVeteransFocus}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
                     activityPreset={activityPreset}
@@ -636,7 +669,10 @@ function FlightDetailsPage() {
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
                     detailsLoading={false}
                     onUpdatePerson={handleUpdatePerson}
+                    onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
+                    flightDate={flight?.flight_date}
                     onPairingComplete={handlePairingComplete}
+                    onRosterSheetDirtyChange={setRosterSheetDirty}
                   />
                 }
                 assignmentsPanel={
