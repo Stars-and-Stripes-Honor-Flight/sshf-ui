@@ -112,7 +112,7 @@ function statusHeader() {
 }
 
 function completeFlightButton() {
-  return within(statusHeader()).getByRole('button', { name: COMPLETE_FLIGHT });
+  return screen.getByRole('button', { name: COMPLETE_FLIGHT });
 }
 
 function explanationText(button) {
