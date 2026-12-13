@@ -189,9 +189,7 @@ Source issues: [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
 - Keyboard focus uses `scroll-margin-top` of header plus chrome so focus is never hidden behind the sticky bar.
 - **Flight Details roster** ([#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340), [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350)): keep the bounded grid scroller. The **Veteran/Guardian name column stays unpinned**. Do not refactor that roster onto this kit in the Waitlist change.
 - Screens still to move onto the kit:
-  - Activity Log (`src/components/main/activity/activity-list.js`)
   - Application Review (`src/components/main/review/review-applications-view.js`)
-  - History dialog (`src/components/core/history-dialog.js`)
 
 **Why.** Without a sticky header, users lose track of which column is which partway down a 100-row roster. A translucent header lets row text show through and become unreadable. A table that scrolls inside a page that also scrolls traps the scroll wheel and thumb, which is especially bad on a phone.
 
