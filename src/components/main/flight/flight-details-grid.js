@@ -501,13 +501,7 @@ const ApparelJacketSizeSelect = React.memo(function ApparelJacketSizeSelect(prop
 });
 
 const HEADER_Z_INDEX = 3;
-const PINNED_HEADER_Z_INDEX = 4;
-const PINNED_BODY_Z_INDEX = 2;
 const HEADER_SURFACE = 'var(--mui-palette-background-level1)';
-const PINNED_EDGE_SX = {
-  borderRight: '1px solid var(--mui-palette-divider)',
-  boxShadow: '6px 0 8px -4px rgba(16, 24, 40, 0.18)',
-};
 const STICKY_HEADER_CELL_SX = {
   borderBottom: '1px solid var(--mui-palette-divider)',
   boxShadow: '0 2px 6px -2px rgba(16, 24, 40, 0.18)',
@@ -517,8 +511,6 @@ const EXPAND_COL_WIDTH_PX = 40;
 const INDEX_COL_WIDTH_PX = 40;
 const NAME_COL_WIDTH_PX = 232;
 const NAME_COL_MIN_PX = 216;
-const PINNED_INDEX_LEFT_PX = EXPAND_COL_WIDTH_PX;
-const PINNED_NAME_LEFT_PX = EXPAND_COL_WIDTH_PX + INDEX_COL_WIDTH_PX;
 
 function leadingColumnBox(width) {
   return {
@@ -568,31 +560,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
       : readinessAccent === 'amber'
         ? { borderLeft: '3px solid #ed6c02', backgroundColor: '#fffcf3' }
         : {};
-  const pinnedSurface = accentSx.backgroundColor ?? rowSurface;
-  const pinnedHoverSurface = opaqueRowHoverSurface(pinnedSurface);
   const pairRowSx = {
     backgroundColor: rowSurface,
     ...accentSx,
     '&:hover': {
       backgroundColor: rowHoverSurface,
     },
-    ...(stickyEnabled && {
-      '&:hover .roster-pinned-cell': {
-        backgroundColor: pinnedHoverSurface,
-      },
-    }),
   };
-
-  const pinnedBodySx = (left, includeEdge = false) =>
-    stickyEnabled
-      ? {
-          position: 'sticky',
-          left,
-          zIndex: PINNED_BODY_Z_INDEX,
-          backgroundColor: pinnedSurface,
-          ...(includeEdge ? PINNED_EDGE_SX : {}),
-        }
-      : {};
 
   // Display the local value if being edited, otherwise show the saved value
   const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(guardian);
@@ -857,11 +831,9 @@ const PairRowStacked = React.memo(function PairRowStacked({
   const renderLeadingCells = (isPrimary) => (
     <>
       <TableCell
-        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
         sx={{
           borderBottom: 'none',
           ...leadingColumnBox(EXPAND_COL_WIDTH_PX),
-          ...pinnedBodySx(0),
         }}
       >
         {isPrimary ? (
@@ -871,12 +843,10 @@ const PairRowStacked = React.memo(function PairRowStacked({
         ) : null}
       </TableCell>
       <TableCell
-        className={stickyEnabled ? 'roster-pinned-cell' : undefined}
         sx={{
           textAlign: 'center',
           borderBottom: 'none',
           ...leadingColumnBox(INDEX_COL_WIDTH_PX),
-          ...pinnedBodySx(PINNED_INDEX_LEFT_PX),
         }}
       >
         {isPrimary ? (
@@ -895,13 +865,11 @@ const PairRowStacked = React.memo(function PairRowStacked({
         <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
           {renderLeadingCells(true)}
           <TableCell
-            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               width: NAME_COL_WIDTH_PX,
               minWidth: NAME_COL_MIN_PX,
               maxWidth: NAME_COL_WIDTH_PX,
-              ...pinnedBodySx(PINNED_NAME_LEFT_PX, true),
             }}
           >
             <PersonDisplay person={veteran} type="Veteran" />
@@ -927,13 +895,11 @@ const PairRowStacked = React.memo(function PairRowStacked({
         <TableRow sx={pairRowSx}>
           {renderLeadingCells(!showVeteranRow)}
           <TableCell
-            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
             sx={{
               borderBottom: 'none',
               width: NAME_COL_WIDTH_PX,
               minWidth: NAME_COL_MIN_PX,
               maxWidth: NAME_COL_WIDTH_PX,
-              ...pinnedBodySx(PINNED_NAME_LEFT_PX, true),
             }}
           >
             <PersonDisplay person={guardian} type="Guardian" />
@@ -957,22 +923,9 @@ const PairRowStacked = React.memo(function PairRowStacked({
       {/* Add Guardian button row if no guardian */}
       {!guardian && !readOnly && (
         <TableRow sx={pairRowSx}>
-          <TableCell
-            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
-            sx={{ borderBottom: 'none', ...leadingColumnBox(EXPAND_COL_WIDTH_PX), ...pinnedBodySx(0) }}
-          />
-          <TableCell
-            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
-            sx={{
-              borderBottom: 'none',
-              ...leadingColumnBox(INDEX_COL_WIDTH_PX),
-              ...pinnedBodySx(PINNED_INDEX_LEFT_PX),
-            }}
-          />
-          <TableCell
-            className={stickyEnabled ? 'roster-pinned-cell' : undefined}
-            sx={{ borderBottom: 'none', ...pinnedBodySx(PINNED_NAME_LEFT_PX, true) }}
-          >
+          <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(EXPAND_COL_WIDTH_PX) }} />
+          <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(INDEX_COL_WIDTH_PX) }} />
+          <TableCell sx={{ borderBottom: 'none' }}>
             <Button startIcon={<PlusIcon size={16} />} size="small" variant="outlined" onClick={handleAddGuardian}>
               Add Guardian
             </Button>
@@ -1424,8 +1377,7 @@ export function FlightDetailsGrid({
                       ...(stickyEnabled && {
                         position: 'sticky',
                         top: 0,
-                        left: 0,
-                        zIndex: PINNED_HEADER_Z_INDEX,
+                        zIndex: HEADER_Z_INDEX,
                         backgroundColor: headerBackground,
                         ...STICKY_HEADER_CELL_SX,
                       }),
@@ -1438,8 +1390,7 @@ export function FlightDetailsGrid({
                       ...(stickyEnabled && {
                         position: 'sticky',
                         top: 0,
-                        left: PINNED_INDEX_LEFT_PX,
-                        zIndex: PINNED_HEADER_Z_INDEX,
+                        zIndex: HEADER_Z_INDEX,
                         backgroundColor: headerBackground,
                         ...STICKY_HEADER_CELL_SX,
                       }),
@@ -1449,7 +1400,6 @@ export function FlightDetailsGrid({
                     component="th"
                     scope="col"
                     role="columnheader"
-                    data-pinned={stickyEnabled ? 'true' : undefined}
                     data-sticky={stickyEnabled ? 'true' : 'false'}
                     sx={{
                       fontWeight: 600,
@@ -1459,11 +1409,9 @@ export function FlightDetailsGrid({
                       ...(stickyEnabled && {
                         position: 'sticky',
                         top: 0,
-                        left: PINNED_NAME_LEFT_PX,
-                        zIndex: PINNED_HEADER_Z_INDEX,
+                        zIndex: HEADER_Z_INDEX,
                         backgroundColor: headerBackground,
                         ...STICKY_HEADER_CELL_SX,
-                        ...PINNED_EDGE_SX,
                       }),
                     }}
                   >

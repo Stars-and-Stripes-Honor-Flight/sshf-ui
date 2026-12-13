@@ -39,6 +39,7 @@ import { FlightDetailsSummary } from '@/components/main/flight/flight-details-su
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
+import { patchGuardianInFlightPairs } from '@/components/main/flight/training-check-in-helpers';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
@@ -391,6 +392,32 @@ function FlightDetailsPage() {
     }
   }, [statusFilter]);
 
+  const handleGuardianTrainingCheckIn = React.useCallback(
+    async (guardianId, updates, detailPatch) => {
+      try {
+        const fullPerson = await api.getGuardian(guardianId);
+        const payload = buildPersonUpdatePayload(fullPerson, updates, 'Guardian');
+        const updated = await api.updateGuardian(guardianId, payload);
+        setFlightData((previous) =>
+          previous
+            ? {
+                ...previous,
+                pairs: patchGuardianInFlightPairs(previous.pairs, guardianId, {
+                  ...detailPatch,
+                  ...(updated?._rev ? {} : {}),
+                }),
+              }
+            : previous
+        );
+      } catch (error) {
+        console.error('Failed to check in guardian:', error);
+        toast.error('Failed to save check-in');
+        throw error;
+      }
+    },
+    []
+  );
+
   const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
     try {
       // Handle seat updates using dedicated endpoints
@@ -639,6 +666,8 @@ function FlightDetailsPage() {
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
                     detailsLoading={false}
                     onUpdatePerson={handleUpdatePerson}
+                    onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
+                    flightDate={flight?.flight_date}
                     onPairingComplete={handlePairingComplete}
                     onRosterSheetDirtyChange={setRosterSheetDirty}
                   />

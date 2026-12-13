@@ -81,6 +81,26 @@ function buildPair({ veteranAssignedTo, guardianAssignedTo } = {}) {
   };
 }
 
+describe('FlightDetailsGrid unpinned identifier column (#350)', () => {
+  test('does not pin the Veteran/Guardian header on desktop', () => {
+    const pair = buildPair();
+    render(
+      <FlightDetailsGrid
+        pairs={[pair]}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-1"
+        flightName="Test Flight"
+      />
+    );
+
+    const nameHeader = screen.getByRole('columnheader', { name: 'Veteran/Guardian' });
+    expect(nameHeader).not.toHaveAttribute('data-pinned', 'true');
+  });
+});
+
 describe('FlightDetailsGrid readOnly', () => {
   test('disables roster edits and hides Add Guardian', () => {
     const pair = buildPair();

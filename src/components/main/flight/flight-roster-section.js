@@ -9,6 +9,10 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { FlightDetailsGrid } from '@/components/main/flight/flight-details-grid';
+import {
+  TrainingCheckInMode,
+  useTrainingSessionDefault,
+} from '@/components/main/flight/training-check-in-mode';
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
@@ -65,8 +69,10 @@ export function FlightRosterSection({
   onResetRosterFilters,
   onResetSecondaryRosterFilters,
   onUpdatePerson,
+  onGuardianTrainingCheckIn,
   onPairingComplete,
   onRosterSheetDirtyChange,
+  flightDate,
 }) {
   const theme = useTheme();
   const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
@@ -88,6 +94,10 @@ export function FlightRosterSection({
 
   const callers = React.useMemo(() => getUniqueAssignedCallers(pairs), [pairs]);
   const trainingTypeOptions = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
+  const [sessionDefault, setSessionDefault, sessionTypeOptions] = useTrainingSessionDefault(pairs);
+  const effectiveTrainingTypeOptions =
+    sessionTypeOptions.length > 0 ? sessionTypeOptions : trainingTypeOptions;
+  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING;
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
   const filteredPairs = React.useMemo(
@@ -225,6 +235,43 @@ export function FlightRosterSection({
     </>
   );
 
+  const rosterToolbarProps = {
+    activityPreset,
+    onActivityPresetChange: setActivityPreset,
+    statusFilter,
+    onStatusFilterChange: handleStatusFilterChange,
+    issuesCount,
+    allCount,
+    nameFilter,
+    onNameFilterChange: setNameFilter,
+    busFilter,
+    onBusFilterChange: setBusFilter,
+    busOptions: allBuses,
+    sortBy,
+    onSortByChange: setSortBy,
+    filtersOpen,
+    onOpenFilters: handleOpenFilters,
+    activeSecondaryFilterCount: secondaryFilterCount,
+    noGuardianOnly,
+    onNoGuardianOnlyChange: setNoGuardianOnly,
+  };
+
+  const trainingCheckInPanel =
+    detailsLoading || !onGuardianTrainingCheckIn ? null : (
+      <TrainingCheckInMode
+        pairs={pairs}
+        flightId={flightId}
+        flightName={flightName}
+        flightDate={flightDate}
+        readOnly={!canWriteRecords || isCompleted}
+        sessionDefault={sessionDefault}
+        onSessionDefaultChange={setSessionDefault}
+        trainingTypeOptions={effectiveTrainingTypeOptions}
+        onBatchCheckIn={onGuardianTrainingCheckIn}
+        rosterToolbarProps={rosterToolbarProps}
+      />
+    );
+
   const rosterGrid = detailsLoading ? null : (
     <FlightDetailsGrid
       pairs={sortedPairs}
@@ -255,7 +302,21 @@ export function FlightRosterSection({
     >
       <CardContent sx={{ p: 0, borderRadius: 'inherit', '&:last-child': { pb: 0 } }}>
         <Stack spacing={0} sx={{ borderRadius: 'inherit' }}>
-          {isDesktopRoster ? (
+          {isTrainingCheckIn ? (
+            <Box
+              data-roster-sticky-unit="true"
+              sx={{
+                position: { xs: 'relative', md: 'sticky' },
+                top: { md: `${mainNavHeightPx}px` },
+                zIndex: ROSTER_STICKY_Z_INDEX,
+                bgcolor: 'background.paper',
+                borderRadius: 'inherit',
+                overflow: 'hidden',
+              }}
+            >
+              {trainingCheckInPanel}
+            </Box>
+          ) : isDesktopRoster ? (
             <Box
               data-roster-sticky-unit="true"
               sx={{

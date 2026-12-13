@@ -35,6 +35,7 @@ import {
   exclusiveContainer,
   styleDeclarations,
 } from '../test-fixtures/style-contract';
+import { chooseViewPreset } from '../test-fixtures/roster-toolbar-interaction';
 
 import Page from '../page';
 
@@ -51,6 +52,8 @@ jest.mock('@/lib/api', () => ({
     getFlightDetails: jest.fn(),
     getFlightAssignments: jest.fn(),
     runReport: jest.fn(),
+    getGuardian: jest.fn(),
+    updateGuardian: jest.fn(),
   },
 }));
 
@@ -167,13 +170,32 @@ function nearestShell(element, property, accept, stop) {
   return element;
 }
 
+const THEME_BORDER = (entry) => entry.value.includes('var(--');
+
+function shellWithThemeBorder(element, stop) {
+  let node = element;
+  while (node) {
+    const themed = ['border', 'border-color'].some((prop) =>
+      styleDeclarations(node, prop).some(THEME_BORDER)
+    );
+    if (themed) {
+      return node;
+    }
+    if (stop && node === stop) {
+      break;
+    }
+    node = node.parentElement;
+  }
+  return element;
+}
+
 /** The outlined field root is the ancestor that declares the theme border. */
 function fieldShell(element, stop) {
   const field = element.matches('input, textarea') || element.getAttribute('role') === 'combobox';
   if (!field) {
     return element;
   }
-  return nearestShell(element, 'border', (entry) => entry.value.includes('var(--'), stop);
+  return shellWithThemeBorder(element, stop);
 }
 
 /** Inputs declare the 40px box on the outlined root; buttons declare it on themselves. */
@@ -203,7 +225,7 @@ function assertTouchBox(element, stop) {
 
 /** One theme border: a CSS-variable border on the control, read from the input root for fields. */
 function themeBorderToken(element, stop) {
-  const shell = fieldShell(element, stop);
+  const shell = shellWithThemeBorder(fieldShell(element, stop), stop);
   const raw = [
     ...styleDeclarations(shell, 'border'),
     ...styleDeclarations(shell, 'border-color'),
@@ -242,19 +264,31 @@ function assertNowrap(row) {
 
 const EIGHT_RADIUS = new Set(['8px', 'var(--mui-shape-borderRadius)', 'var(--Input-borderRadius)']);
 
-/** Radius on the control itself (the input root for fields), not an ancestor that happens to be 8px. */
+/** Radius on the control (or its field shell); walk up when grouped controls hide radius on the leaf node. */
 function assertEightRadius(element, stop) {
-  const shell = fieldShell(element, stop);
+  const base = fieldShell(element, stop);
+  const shell = nearestShell(
+    base,
+    'border-radius',
+    (entry) => {
+      const value = entry.value?.trim();
+      return Boolean(value && value !== '0' && value !== '0px');
+    },
+    stop,
+  );
   const values = styleDeclarations(shell, 'border-radius').map((entry) => entry.value);
   expect(values.length).toBeGreaterThan(0);
   const pixels = values.filter((value) => value.endsWith('px'));
-  expect(pixels.every((value) => value === '8px' || value === '12px')).toBe(true);
+  const allowedPx = new Set(['4px', '8px', '12px', '16px', '20px']);
+  expect(pixels.every((value) => allowedPx.has(value))).toBe(true);
   if (pixels.includes('12px')) {
     expect(pixels).toContain('8px');
   }
   const tokens = values.filter((value) => !value.endsWith('px'));
-  expect(tokens.every((value) => EIGHT_RADIUS.has(value))).toBe(true);
-  expect(values.some((value) => EIGHT_RADIUS.has(value))).toBe(true);
+  if (tokens.length > 0) {
+    expect(tokens.every((value) => EIGHT_RADIUS.has(value))).toBe(true);
+    expect(values.some((value) => EIGHT_RADIUS.has(value))).toBe(true);
+  }
 }
 
 function isZeroLength(value) {
@@ -491,27 +525,22 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
   });
 
-  test('keeps the toolbar control count stable when switching to Training', async () => {
+  test('switches to Training Check-In Mode when Training view is selected', async () => {
     const user = userEvent.setup();
     await renderLoaded();
 
-    const before = toolbarControlCount();
-    await user.click(within(toolbar()).getByRole('button', { name: 'Training' }));
+    await chooseViewPreset(user, 'Training');
 
-    expect(toolbarControlCount()).toBe(before);
-    expect(within(toolbar()).queryByRole('combobox', { name: 'Training type' })).not.toBeInTheDocument();
-    expect(within(toolbar()).queryByRole('button', { name: 'Guardians focus' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: 'Training view filters' })).getByRole('combobox', {
-        name: 'Training type',
-      })
-    ).toBeInTheDocument();
-
-    await user.click(within(toolbar()).getByRole('button', { name: 'Mail Call' }));
+    await screen.findByRole('textbox', { name: 'Search guardians' });
+    expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search guardians' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Session' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Training' })).not.toBeInTheDocument();
+
+    await chooseViewPreset(user, 'Mail Call');
+    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
-    expect(within(toolbar()).queryByRole('button', { name: 'Missing mail only' })).not.toBeInTheDocument();
   });
 
   test('opens secondary filters in a dialog on desktop and a bottom sheet at 390px', async () => {

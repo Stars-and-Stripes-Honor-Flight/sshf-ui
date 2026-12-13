@@ -161,6 +161,9 @@ describe('Shared sticky scroll table (#340)', () => {
     const scrollers = within(region).getAllByRole('table').length;
     expect(region.querySelectorAll('[data-scroll-container="true"]')).toHaveLength(1);
     expect(scrollers).toBe(1);
-    expect(within(region).getByRole('columnheader', { name: /Veteran\s*\/\s*Guardian/i })).toHaveAttribute('data-pinned', 'true');
+    expect(within(region).getByRole('columnheader', { name: /Veteran\s*\/\s*Guardian/i })).not.toHaveAttribute(
+      'data-pinned',
+      'true'
+    );
   });
 });
