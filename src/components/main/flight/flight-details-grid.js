@@ -1108,36 +1108,38 @@ function RosterMobileCardList({
                       {personInitials(veteran)}
                     </Avatar>
                   ) : null}
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                    {veteran ? (
+                      <RosterNameLink href={veteranUrl} tapTarget44>
+                        {label}
+                      </RosterNameLink>
+                    ) : (
+                      <Typography variant="body2">Roster entry</Typography>
+                    )}
                     <Stack
                       direction="row"
-                      spacing={1}
-                      sx={{ alignItems: 'flex-start', justifyContent: 'space-between', minWidth: 0 }}
+                      spacing={0.75}
+                      sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
                     >
-                      <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
-                        {veteran ? (
-                          <RosterNameLink href={veteranUrl} tapTarget44>
-                            {label}
-                          </RosterNameLink>
-                        ) : (
-                          <Typography variant="body2">Roster entry</Typography>
-                        )}
-                        <Stack
-                          direction="row"
-                          spacing={0.75}
-                          sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
-                        >
-                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                            Veteran
-                          </Typography>
-                          <RosterStatusIcons person={veteran} type="Veteran" size={14} />
-                        </Stack>
-                      </Box>
-                      <Box sx={{ flexShrink: 0, maxWidth: '48%', minWidth: 0 }}>
-                        <ReadinessChipsCollapsed pair={pair} />
-                      </Box>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                        Veteran
+                      </Typography>
+                      <RosterStatusIcons person={veteran} type="Veteran" size={14} />
                     </Stack>
                   </Box>
+                </Stack>
+
+                <Stack
+                  direction="row"
+                  sx={{
+                    flexWrap: 'wrap',
+                    gap: 0.5,
+                    mt: 1,
+                    minWidth: 0,
+                    maxWidth: '100%',
+                  }}
+                >
+                  <ReadinessChipsCollapsed pair={pair} />
                 </Stack>
 
                 {guardian ? (

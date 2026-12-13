@@ -80,7 +80,6 @@ const SHEET_PAPER_SX = {
   display: 'flex',
   flexDirection: 'column',
   outline: 'none',
-  position: 'relative',
   bgcolor: 'background.paper',
 };
 

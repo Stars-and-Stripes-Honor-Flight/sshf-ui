@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
@@ -55,5 +55,33 @@ describe('ReadinessChipsCell', () => {
     for (const label of getRosterReadinessLabels(twoProblemPair)) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+  });
+
+  test('shows +N when chip row is narrower than the sum of chip widths', async () => {
+    const OriginalResizeObserver = global.ResizeObserver;
+    global.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+      }
+
+      observe(element) {
+        Object.defineProperty(element, 'clientWidth', { configurable: true, value: 88 });
+        this.callback();
+      }
+
+      disconnect() {}
+    };
+
+    render(
+      <div style={{ width: 88 }}>
+        <ReadinessChipsCell pair={twoProblemPair} />
+      </div>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: /more:/i })).toBeInTheDocument();
+    });
+
+    global.ResizeObserver = OriginalResizeObserver;
   });
 });
