@@ -312,7 +312,7 @@ export function FlightRosterSection({
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
-                overflow: 'hidden',
+                overflow: { xs: 'visible', md: 'hidden' },
                 display: 'flex',
                 flexDirection: 'column',
                 flex: { md: '1 1 auto' },

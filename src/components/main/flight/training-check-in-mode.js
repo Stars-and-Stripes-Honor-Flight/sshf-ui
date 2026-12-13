@@ -340,8 +340,7 @@ function TrainingCheckInDrawer({
           borderColor: 'divider',
         }}
       >
-        <UndoBar undoState={undoState} onUndo={onUndo} />
-        <Box sx={{ px: 2, pb: 2, pt: undoState ? 0 : 2 }}>
+        <Box sx={{ px: 2, pt: 2, pb: undoState ? 1 : 2 }}>
           <Button
             variant="contained"
             fullWidth
@@ -352,6 +351,7 @@ function TrainingCheckInDrawer({
             {checkInLabel}
           </Button>
         </Box>
+        <UndoBar undoState={undoState} onUndo={onUndo} />
       </Box>
     </Box>
   );
@@ -442,7 +442,14 @@ function UndoBar({ undoState, onUndo }) {
       <Typography variant="body2" sx={{ flex: 1 }}>
         Saved ✓ {undoState.name}
       </Typography>
-      <Button size="small" onClick={onUndo}>
+      <Button
+        size="small"
+        onClick={onUndo}
+        sx={{
+          minHeight: { xs: 44, md: 'auto' },
+          minWidth: { xs: 44, md: 'auto' },
+        }}
+      >
         Undo
       </Button>
     </Stack>
@@ -710,7 +717,7 @@ export function TrainingCheckInMode({
         height: '100%',
         flex: '1 1 auto',
         minHeight: 0,
-        overflow: 'hidden',
+        overflow: { xs: 'visible', md: 'hidden' },
       }}
     >
       <Box
