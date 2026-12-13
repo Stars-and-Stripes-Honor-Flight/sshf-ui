@@ -4,6 +4,7 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
 import { Airplane as AirplaneIcon } from '@phosphor-icons/react/dist/ssr/Airplane';
 
 import { isCrewGuardian, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
@@ -57,13 +58,12 @@ function segmentPercent(count, capacity) {
   return Math.min(100, (count / capacity) * 100);
 }
 
-function openCountColor(filled, capacity) {
-  const open = Math.max(0, capacity - filled);
-  if (open === 0) {
-    return 'var(--mui-palette-error-main)';
+/** Exported for unit tests — open seats tone matches capacity pressure. */
+export function openCountColor(filled, capacity) {
+  if (!capacity || capacity <= 0) {
+    return 'inherit';
   }
-  const percentage = capacity > 0 ? (filled / capacity) * 100 : 0;
-  if (percentage < 50) {
+  if (filled > capacity) {
     return 'var(--mui-palette-error-main)';
   }
   return chateauGreen[500];
@@ -79,6 +79,8 @@ function KpiTile({
   onActivate,
   activateLabel,
 }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const valueColor =
     tone === 'warning'
       ? 'warning.main'
@@ -86,15 +88,17 @@ function KpiTile({
         ? 'error.main'
         : 'text.primary';
 
+  const toneFill =
+    tone === 'warning'
+      ? alpha(theme.palette.warning.main, isDark ? 0.18 : 0.1)
+      : tone === 'error'
+        ? alpha(theme.palette.error.main, isDark ? 0.18 : 0.1)
+        : theme.palette.background.paper;
+
   const tileSx = {
     p: 1.5,
     borderRadius: 1,
-    bgcolor:
-      tone === 'warning'
-        ? 'warning.50'
-        : tone === 'error'
-          ? 'error.50'
-          : 'background.paper',
+    bgcolor: toneFill,
     border: 1,
     borderColor: 'divider',
     minWidth: 0,

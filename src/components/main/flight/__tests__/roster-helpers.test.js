@@ -39,6 +39,12 @@ describe('roster-helpers', () => {
       const person = { assigned_to: 'Karyn', call: { assigned_to: 'Jim K' } };
       expect(getAssignedTo(person)).toBe('Karyn');
     });
+
+    test('trims whitespace-only values to empty string', () => {
+      expect(getAssignedTo({ assigned_to: '   ' })).toBe('');
+      expect(getAssignedTo({ call: { assigned_to: '\t' } })).toBe('');
+      expect(getAssignedTo({ assigned_to: '  Karyn  ' })).toBe('Karyn');
+    });
   });
 
   describe('getVeteranGroup', () => {
@@ -787,6 +793,15 @@ describe('roster-helpers', () => {
     test('omits Alt when no guardian has that training type', () => {
       const pairs = [{ people: [{ type: 'Guardian', training: 'Web' }] }];
       expect(getTrainingTypeOptions(pairs)).toEqual(['Main', 'Web']);
+    });
+
+    test('strips medical bracket suffixes from training values', () => {
+      const pairs = [
+        { people: [{ type: 'Guardian', training: '[]' }] },
+        { people: [{ type: 'Guardian', training: 'None []' }] },
+        { people: [{ type: 'Guardian', training: 'Web [A]' }] },
+      ];
+      expect(getTrainingTypeOptions(pairs)).toEqual(['Main', 'Web', 'None']);
     });
   });
 

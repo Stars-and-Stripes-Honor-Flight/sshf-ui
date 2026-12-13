@@ -2,6 +2,27 @@
  * Fictional roster used by the Flight Details TDD suites (#330).
  */
 
+import { cleanup } from '@testing-library/react';
+
+/** Clear DOM, browser storage, and mock call history between roster screen tests. */
+export function resetRosterTestIsolation() {
+  cleanup();
+  document.querySelectorAll('.MuiModal-root, .MuiDrawer-root').forEach((node) => {
+    node.remove();
+  });
+  try {
+    localStorage.clear();
+  } catch {
+    // jsdom may not expose storage in some setups
+  }
+  try {
+    sessionStorage.clear();
+  } catch {
+    // same
+  }
+  jest.clearAllMocks();
+}
+
 export function veteran(overrides) {
   return {
     type: 'Veteran',
@@ -128,6 +149,11 @@ export const assignmentPayload = {
   },
 };
 
+/** Document order: `earlier` comes before `later`. */
+export function expectBefore(earlier, later) {
+  expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
+
 export function mockViewport(width) {
   Object.defineProperty(window, 'innerWidth', {
     writable: true,
@@ -138,7 +164,9 @@ export function mockViewport(width) {
     const max = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
     const min = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
     let matches = false;
-    if (max) {
+    if (/prefers-reduced-motion:\s*reduce/.test(query)) {
+      matches = true;
+    } else if (max) {
       matches = width <= Number(max[1]);
     } else if (min) {
       matches = width >= Number(min[1]);

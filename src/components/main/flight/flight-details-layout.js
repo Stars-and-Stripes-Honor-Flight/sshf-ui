@@ -6,6 +6,9 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
+
+import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -20,6 +23,8 @@ const PANEL_ID_ASSIGNMENTS = 'flight-details-panel-assignments';
 const PANEL_ID_STOPS_STATS = 'flight-details-panel-stops-stats';
 
 function TabCountPill({ count, tone = 'neutral' }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   if (count == null) {
     return null;
   }
@@ -27,9 +32,9 @@ function TabCountPill({ count, tone = 'neutral' }) {
   const styles =
     tone === 'warning'
       ? {
-          bgcolor: 'warning.100',
-          color: 'warning.dark',
-          borderColor: 'warning.main',
+          bgcolor: alpha(theme.palette.warning.main, isDark ? 0.22 : 0.14),
+          color: isDark ? theme.palette.warning.light : theme.palette.warning.dark,
+          borderColor: theme.palette.warning.main,
         }
       : {
           bgcolor: 'action.selected',
@@ -96,7 +101,9 @@ export function FlightDetailsLayout({
   assignmentsPanel,
   stopsStatsPanel,
 }) {
+  const theme = useTheme();
   const mismatches = busMismatchCount ?? 0;
+  const tabAccent = theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : theme.palette.primary.main;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -117,18 +124,26 @@ export function FlightDetailsLayout({
             textTransform: 'none',
             maxWidth: 'none',
           },
+          '& .MuiTab-root.Mui-selected': {
+            color: tabAccent,
+          },
+          '& .MuiTabs-indicator': {
+            backgroundColor: tabAccent,
+          },
         }}
       >
         <Tab
           id={TAB_ID_ROSTER}
           aria-controls={PANEL_ID_ROSTER}
           value={SECTION_ROSTER}
+          aria-label="Roster"
           label={<TabLabel text="Roster" pill={rosterCount} />}
         />
         <Tab
           id={TAB_ID_ASSIGNMENTS}
           aria-controls={PANEL_ID_ASSIGNMENTS}
           value={SECTION_ASSIGNMENTS}
+          aria-label="Assignments & Bus Check"
           label={
             <TabLabel
               text="Assignments & Bus Check"
@@ -141,6 +156,7 @@ export function FlightDetailsLayout({
           id={TAB_ID_STOPS_STATS}
           aria-controls={PANEL_ID_STOPS_STATS}
           value={SECTION_STOPS_STATS}
+          aria-label="Stops & Stats"
           label="Stops & Stats"
         />
       </Tabs>
