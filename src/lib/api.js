@@ -333,19 +333,6 @@ class ApiClient {
     return await response.json();
   }
 
-  // Delete a veteran
-  async deleteVeteran(id) {
-    try {
-      const response = await this.request(`/veterans/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete veteran: ${error.message}`);
-      throw error;
-    }
-  }
-
   // Get a guardian by ID
   async getGuardian(id) {
     try {
@@ -446,19 +433,6 @@ class ApiClient {
     return await response.json();
   }
 
-  // Delete a guardian
-  async deleteGuardian(id) {
-    try {
-      const response = await this.request(`/guardians/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete guardian: ${error.message}`);
-      throw error;
-    }
-  }
-
   // Get a flight by ID
   async getFlight(id) {
     try {
@@ -554,19 +528,6 @@ class ApiClient {
       return await response.json();
     } catch (error) {
       toast.error(`Failed to update flight: ${error.message}`);
-      throw error;
-    }
-  }
-
-  // Delete a flight
-  async deleteFlight(id) {
-    try {
-      const response = await this.request(`/flights/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete flight: ${error.message}`);
       throw error;
     }
   }

@@ -39,6 +39,14 @@ describe('computeReadinessVisibleChipCount', () => {
   test('reserves space for +N badge when trailing chips do not fit', () => {
     expect(computeReadinessVisibleChipCount([120, 120, 120], 40, 180)).toBe(1);
   });
+
+  test('does not show two chips when a third label still needs a +N badge', () => {
+    expect(computeReadinessVisibleChipCount([100, 80, 70], 30, 190)).toBe(1);
+  });
+
+  test('shows two chips when they fit with the +N badge', () => {
+    expect(computeReadinessVisibleChipCount([100, 80, 70], 30, 222)).toBe(2);
+  });
 });
 
 describe('ReadinessChipsCell', () => {

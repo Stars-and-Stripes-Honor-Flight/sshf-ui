@@ -31,6 +31,27 @@ const config = {
     '<rootDir>/e2e/',
   ],
   setupFilesAfterEnv: ['<rootDir>/src/test/jest-setup.js'],
+  collectCoverageFrom: [
+    'src/**/*.{js,jsx,mjs}',
+    '!src/**/__tests__/**',
+    '!src/test/**',
+    '!src/**/*.test.{js,jsx}',
+  ],
+  coverageReporters: ['text-summary', 'text'],
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 78,
+      lines: 80,
+      statements: 80,
+    },
+    './src/lib/': {
+      branches: 72,
+      functions: 75,
+      lines: 78,
+      statements: 78,
+    },
+  },
 };
 
 export default createJestConfig(config);

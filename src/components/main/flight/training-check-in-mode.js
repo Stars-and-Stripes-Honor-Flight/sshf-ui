@@ -22,6 +22,12 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, useTheme } from '@mui/material/styles';
 
+import {
+  rosterOutlinedSemanticChipSx,
+  rosterTrainingFilterChipSx,
+  rosterTrainingFilterChipSelectedSx,
+  rosterTrainingQueueNameColor,
+} from '@/components/main/flight/roster-accessible-chips';
 import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
@@ -132,6 +138,7 @@ function TrainingProgressStrip({ stats }) {
 }
 
 function StatusPills({ guardian }) {
+  const theme = useTheme();
   const pills = [];
   if (guardian.training_complete === true) {
     pills.push({ key: 'trained', label: 'Trained ✓', color: 'success' });
@@ -147,7 +154,15 @@ function StatusPills({ guardian }) {
   return (
     <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
       {pills.map((pill) => (
-        <Chip key={pill.key} size="small" label={pill.label} color={pill.color} variant="outlined" />
+        <Chip
+          key={pill.key}
+          size="small"
+          label={pill.label}
+          variant="outlined"
+          sx={
+            pill.color === 'default' ? undefined : rosterOutlinedSemanticChipSx(theme, pill.color)
+          }
+        />
       ))}
     </Stack>
   );
@@ -198,7 +213,7 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                     <Typography
                       variant="subtitle2"
-                      sx={{ fontWeight: 700, color: rosterAccessiblePrimaryColor(theme) }}
+                      sx={{ fontWeight: 700, color: rosterTrainingQueueNameColor(theme, selected) }}
                       noWrap
                     >
                       {guardianDisplayName(guardian)}
@@ -418,18 +433,27 @@ function TrainingFilterChips({ chipCounts, activeFilter, onFilterChange, isMobil
   const overflowOnMobile = order.filter((key) => !visibleOnMobile.includes(key));
   const [anchor, setAnchor] = React.useState(null);
 
-  const renderChip = (filterKey, { small = false } = {}) => (
-    <Chip
-      key={filterKey}
-      size={small ? 'small' : 'medium'}
-      label={`${FILTER_LABELS[filterKey]} (${chipCounts[filterKey] ?? 0})`}
-      clickable
-      color={activeFilter === filterKey ? 'primary' : 'default'}
-      variant={activeFilter === filterKey ? 'filled' : 'outlined'}
-      onClick={() => onFilterChange(activeFilter === filterKey ? null : filterKey)}
-      sx={{ flexShrink: 0, maxWidth: '100%' }}
-    />
-  );
+  const theme = useTheme();
+
+  const renderChip = (filterKey, { small = false } = {}) => {
+    const isActive = activeFilter === filterKey;
+    return (
+      <Chip
+        key={filterKey}
+        size={small ? 'small' : 'medium'}
+        label={`${FILTER_LABELS[filterKey]} (${chipCounts[filterKey] ?? 0})`}
+        clickable
+        color={isActive ? 'primary' : 'default'}
+        variant={isActive ? 'filled' : 'outlined'}
+        onClick={() => onFilterChange(isActive ? null : filterKey)}
+        sx={{
+          flexShrink: 0,
+          maxWidth: '100%',
+          ...(isActive ? rosterTrainingFilterChipSelectedSx(theme) : rosterTrainingFilterChipSx(theme)),
+        }}
+      />
+    );
+  };
 
   if (isMobile) {
     return (
