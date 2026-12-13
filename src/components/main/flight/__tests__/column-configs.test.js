@@ -161,7 +161,7 @@ describe('column-configs', () => {
       expect(
         getColumnConfig(ACTIVITY_PRESETS.OPS, true, { compactRoster: true }).find((column) => column.id === 'readiness')
           ?.minWidth
-      ).toBe(168);
+      ).toBe(200);
       expect(getColumnConfig('invalid', false)).toEqual(COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS]);
     });
 
