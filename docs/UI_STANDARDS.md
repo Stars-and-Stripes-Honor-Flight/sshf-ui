@@ -12,12 +12,13 @@ Stack, auth, API access, and test conventions are covered elsewhere ([`.cursor/i
 
 ## Ground rules
 
-1. **Two viewports, every time.** Every UI change must work at **desktop 1280×800** and **mobile 390px** wide. Staff use the app heavily on phones, at the airport, on the bus, and at events, so mobile is not a secondary target.
+1. **Two viewports and two themes, every time.** Every UI change must work at **desktop 1280×800** and **mobile 390px** wide, and must be checked in **both Light Mode and Dark Mode**. Staff use the app heavily on phones, at the airport, on the bus, and at events, so mobile is not a secondary target.
 2. **Reuse before you build.** Extend the shared components listed below instead of writing a one-off table, toolbar, filter, or form field. One-off variants are the main source of drift.
 3. **MUI 6 `Grid2` only.** Use `size={{ xs, md }}`. Legacy v5 props (`xs={12} md={6}`) are silently ignored by `Grid2` and cause the column bug in [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338).
 4. **Fictional data only.** Mockups, screenshots, fixtures, and PR comments must use made-up people. Never post real veteran or guardian personal information to GitHub, and never collect, display, or log SSNs.
 5. **Domain display rules apply everywhere.** Bus colors are 1 Red, 2 White, 3 Blue, 4 Green, 5 Gold, so `Alpha4` displays as **Alpha Green**. "Medical Team" is a guardian crew position, not a separate person type. See [`AGENTS.md`](../AGENTS.md#domain-facts-display-and-copy).
 6. **Current copy wins over older mockups.** Say **"See Medical"**, never "See Doc" ([#274](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/274)). Don't show the legacy **Media Waiver** or **Medical Waiver Received** fields ([#278](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/278)). Some earlier mockups (the [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350) and [#338](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/338) images) still use the old labels; this wording overrides them. These rules apply to user-visible labels only. API field names such as `flight_training_see_doc` stay as the contract defines them.
+7. **Theme-aware surfaces in dark mode.** Do not hardcode light-only hex fills (`#fff`, `#f0f6ff`, `#fff8f7`, `#e8f5e9`, and similar) or `*.50` / `*.100` palette shades for surfaces, pills, rows, or banners. Use `alpha(theme.palette.<role>.main, …)` with semantic tokens (`background.paper`, `divider`, `text.primary`, `action.selected`). Because `dark.palette.primary.main` stays **Honor Flight Navy** (`#003e80`) for filled buttons, use **`honorFlightBlue[300]`** (`#66a3ff`, helpers in [`roster-accessible-primary.js`](../src/components/main/flight/roster-accessible-primary.js)) for links, outlined buttons, active tabs, and pressed toggles in dark mode (~7.4:1 contrast on the app background).
 
 ---
 
@@ -41,10 +42,11 @@ Extend these rather than creating new variants. Paths are relative to the reposi
 | `useUnsavedChanges` | [`src/hooks/use-unsaved-changes.js`](../src/hooks/use-unsaved-changes.js) | Tracks a form's dirty state and intercepts navigation away from it. Required on every create and edit form (§4). |
 | `UnsavedChangesDialog` | [`src/components/core/unsaved-changes-dialog.js`](../src/components/core/unsaved-changes-dialog.js) | The confirm-or-discard dialog that pairs with `useUnsavedChanges`. |
 | `StatusChip` | [`src/components/main/shared/status-chip.js`](../src/components/main/shared/status-chip.js) | Status display that pairs color with a text label. |
+| `RosterFilterToggleButton` | [`src/components/main/flight/roster-filter-toggle-button.js`](../src/components/main/flight/roster-filter-toggle-button.js) | The **checkbox-inside-outlined-button** pattern for boolean filter and status toggles (toolbar filters, Mail Call **Received** / **Adopted**, Training Check-In drawer toggles). Do not use bare checkboxes or one-off pill styles for these. |
 
 The form wrappers each render their own `Grid2` item and pass `gridProps` through to it, so `gridProps` must use the `size` API too: `gridProps={{ size: { xs: 12, md: 6 } }}`, not `gridProps={{ xs: 12, md: 6 }}`.
 
-**Sticky-header tables.** The shared sticky-header, bounded-scroll table lands in [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340). Until it lands, extend `DataTable`, use `stickyHeaderBarSurfaceSx` for any header surface, and follow [§3](#3-tables-and-sticky-header-scrolling-grids): a solid opaque header, the primary identifier column pinned, and exactly one scroll container. Don't invent a new shared table wrapper or a one-off sticky table. After #340 lands, add its wrapper to this table and use it on every screen listed in §3.
+**Sticky-header tables.** The shared sticky-header, bounded-scroll table lands in [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340). Until it lands, extend `DataTable`, use `stickyHeaderBarSurfaceSx` for any header surface, and follow [§3](#3-tables-and-sticky-header-scrolling-grids): a solid opaque header, exactly one scroll container, and pinned identifier columns only where a screen still needs them (see §3 for the Flight Details roster exception in [#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350)). Don't invent a new shared table wrapper or a one-off sticky table. After #340 lands, add its wrapper to this table and use it on every screen listed in §3.
 
 ---
 
@@ -133,6 +135,15 @@ Chips:    (No guardian 6)  (Missing waiver 4)  (No bus 3)  (+2 more)
 Strip:    Showing 6 with no guardian · Clear
 ```
 
+### Roster filters, role cues, and Training Check-In ([#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350))
+
+- Use **`RosterFilterToggleButton`** for view-context filters (for example **Guardians focus**, **Veterans focus**, **Missing mail only**) and for inline mail/training boolean cells.
+- Show **Veteran** and **Guardian** with the shared roster icons (not spelled-out `Guardian` chips or `Veteran:` text prefixes): Veteran — `MedalMilitary` fill `#b5ccf6`; Guardian — `User` regular `#ff9999`; each wrapped in a `Tooltip` with matching `aria-label` (same as `flight-details-grid.js` / Training Check-In queue and drawer).
+- **Training Check-In:** desktop uses a **split pane** (queue + form always visible); **omit close `X`** on desktop. Mobile uses a **drawer**; keep **close `X`** to dismiss back to the queue.
+- **Caller / assigned-to:** trim whitespace-only API values; show muted **`Unassigned`** on read-only cells and `placeholder="Unassigned"` on editable veteran fields. Never render an empty outlined chip or a blank unlabeled box.
+- **Compact table cells:** short placeholders (`04A`, not `e.g., 04A`); size **Bus** and **Group** columns with `whiteSpace: 'nowrap'` for real values (`Alpha Green`, `923-3`).
+- On mobile Mail Call, lay out paired filter toggles with **flex + wrap** (`flex: 1 1 auto`) so long labels do not overflow at 390px.
+
 ---
 
 ## 3. Tables and sticky-header scrolling grids
@@ -141,11 +152,11 @@ Source issue: [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/i
 
 **Standards**
 
-- **The shared sticky-header, bounded-scroll table lands in [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340).** Until it lands, extend `DataTable`, use `stickyHeaderBarSurfaceSx` for any header surface, and follow this section: a solid opaque header, the primary identifier column pinned, and exactly one scroll container. Don't invent a new shared table wrapper or a one-off sticky table. After #340 lands, add its wrapper to the [shared components table](#shared-components-to-reuse) and use it on every screen listed below.
+- **The shared sticky-header, bounded-scroll table lands in [#340](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/340).** Until it lands, extend `DataTable`, use `stickyHeaderBarSurfaceSx` for any header surface, and follow this section: a solid opaque header and exactly one scroll container. Don't invent a new shared table wrapper or a one-off sticky table. After #340 lands, add its wrapper to the [shared components table](#shared-components-to-reuse) and use it on every screen listed below.
 - Whichever way you build it:
   - The header surface is **solid and opaque**, never semi-transparent, with a subtle bottom shadow.
-  - On wide tables, **pin the primary identifier column** (for example `Veteran / Guardian`).
-  - Set z-index so inline row menus and popovers render **above** the sticky header and pinned column.
+  - On wide tables that still pin an identifier column, **pin the primary identifier** (for example Search name columns). **Flight Details roster** ([#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350)): the **Veteran/Guardian name column is intentionally unpinned** so sticky vertical headers work without crowding narrower viewports; only the header row stays sticky in the grid scroll container.
+  - Set z-index so inline row menus and popovers render **above** the sticky header (and any pinned column, when used).
   - **No nested double-scroll traps:**
     - If the table is the page's main content, use one viewport-height scroll container.
     - If the table sits inside a tall scrolling page, pin the header to the page scroll just below the 56px top bar.
@@ -284,6 +295,9 @@ Source issues: [#274](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
   - full keyboard navigation and a visible focus ring
   - text, icons, and focus rings meet **accessible contrast** in both light and dark mode ([#324](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/324))
   - status is **never shown by color alone**; pair color with text or an icon
+- **Dark mode colors** ([#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350), [#373](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/373)): verify every UI change in **light and dark** at 1280×800 and 390px. Follow Ground rule §7: no hardcoded light-only fills; use `alpha(theme.palette.<role>.main, …)` and semantic tokens. For interactive **outlined** primary chrome in dark mode, use `roster-accessible-primary.js` (`honorFlightBlue[300]`) so text and borders stay readable while contained buttons keep Honor Flight Navy.
+- **Empty and unassigned values:** trim whitespace-only strings from the API before display. Show muted **Unassigned** (or a short placeholder on editable fields). Do not use empty chips or blank inputs without a label/placeholder.
+- **Role cues:** use the shared Veteran and Guardian icons with tooltips and `aria-label`s (see [§2 roster](#roster-filters-role-cues-and-training-check-in-350)) instead of spelling out role names beside person names.
 - **Copy:**
   - Say **"See Medical"**, never "See Doc" ([#274](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/274)). This includes `aria-label`s and column headers.
   - Don't show the legacy **Media Waiver** or **Medical Waiver Received** fields ([#278](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/278)).
@@ -309,15 +323,17 @@ Run this before you finish any UI change and say in the PR which items you check
 - [ ] Reports actions are disabled with helper copy until params are set
 - [ ] Works at 390px: no horizontal overflow, bottom-sheet filters, sticky save bar
 - [ ] Loading, empty, and error states, plus accessible labels and contrast
+- [ ] Checked in **Light Mode and Dark Mode** at 1280×800 and 390px; no hardcoded light-only surface hex or `*.50`/`*.100` fills; outlined primary chrome readable in dark mode (`honorFlightBlue[300]` where applicable)
 
 Also confirm:
 
-- [ ] Checked at both 1280×800 and 390px
+- [ ] Checked at both 1280×800 and 390px (both themes)
 - [ ] Shared components reused, with no new one-off variant
 - [ ] Only fictional data in screenshots, mockups, and fixtures
 - [ ] Bus colors and other `AGENTS.md` domain rules applied to every label
 - [ ] "See Medical" wording, and no legacy Media Waiver or Medical Waiver Received fields
 - [ ] Roster changes follow the roster toolbar and status-issue chip rules in §2
+- [ ] Boolean roster filters/toggles use `RosterFilterToggleButton`; Veteran/Guardian role icons (not spelled-out labels); Training desktop split-pane has no close `X`; unassigned/empty cells handled per §2 and §7
 
 ---
 

@@ -141,7 +141,11 @@ export function renderGroupCell(person, personType) {
   }
 
   const group = getVeteranGroup(person);
-  return <Typography variant="body2">{group || '—'}</Typography>;
+  return (
+    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+      {group || '—'}
+    </Typography>
+  );
 }
 
 /**
@@ -252,7 +256,7 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
     );
   }
 
-  const displayAssignedTo = localAssignedTo !== null ? localAssignedTo : getAssignedTo(person);
+  const displayAssignedTo = String(localAssignedTo !== null ? localAssignedTo : getAssignedTo(person)).trim();
   const { handleSyncCallAssignment } = handlers;
 
   if (!displayAssignedTo) {

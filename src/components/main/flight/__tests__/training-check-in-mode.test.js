@@ -94,8 +94,9 @@ describe('TrainingCheckInMode', () => {
     expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
     const queue = within(screen.getByRole('listbox'));
     expect(queue.getByText('Amy Alpha')).toBeInTheDocument();
-    expect(queue.getAllByText('Guardian').length).toBeGreaterThanOrEqual(1);
-    expect(queue.getByText('Veteran: Vera Vet')).toBeInTheDocument();
+    expect(queue.getAllByLabelText('Guardian').length).toBeGreaterThanOrEqual(1);
+    expect(queue.getAllByLabelText('Veteran').length).toBeGreaterThanOrEqual(1);
+    expect(queue.getByText('Vera Vet')).toBeInTheDocument();
   });
 
   test('uses See Medical label on drawer toggle and filter chip', () => {

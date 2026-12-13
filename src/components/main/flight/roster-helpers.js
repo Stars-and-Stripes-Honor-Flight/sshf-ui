@@ -10,7 +10,8 @@ import { normalizeTrainingType } from '@/components/main/flight/training-check-i
  * @returns {string} The assigned caller name
  */
 export function getAssignedTo(person) {
-  return person?.assigned_to ?? person?.call?.assigned_to ?? '';
+  const raw = person?.assigned_to ?? person?.call?.assigned_to ?? '';
+  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 /**

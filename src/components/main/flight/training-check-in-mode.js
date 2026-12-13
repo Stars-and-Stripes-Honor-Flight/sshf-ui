@@ -17,12 +17,15 @@ import Popover from '@mui/material/Popover';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
+import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { paths } from '@/paths';
@@ -70,17 +73,23 @@ function veteranLinkSx(theme) {
   };
 }
 
-const GUARDIAN_ROLE_BADGE_SX = {
-  height: 20,
-  fontSize: '0.6875rem',
-  fontWeight: 600,
-  flexShrink: 0,
-  '& .MuiChip-label': { px: 0.75, lineHeight: 1.2 },
-};
-
-function GuardianRoleBadge() {
+function GuardianRoleIcon() {
   return (
-    <Chip size="small" label="Guardian" variant="outlined" color="default" sx={GUARDIAN_ROLE_BADGE_SX} />
+    <Tooltip title="Guardian">
+      <span style={{ display: 'flex', flexShrink: 0 }} aria-label="Guardian">
+        <UserIcon size={16} weight="regular" color="#ff9999" aria-hidden />
+      </span>
+    </Tooltip>
+  );
+}
+
+function VeteranRoleIcon({ size = 18 }) {
+  return (
+    <Tooltip title="Veteran">
+      <span style={{ display: 'flex', flexShrink: 0 }} aria-label="Veteran">
+        <MedalMilitaryIcon size={size} weight="fill" color="#b5ccf6" aria-hidden />
+      </span>
+    </Tooltip>
   );
 }
 
@@ -193,12 +202,15 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
                     >
                       {guardianDisplayName(guardian)}
                     </Typography>
-                    <GuardianRoleBadge />
+                    <GuardianRoleIcon />
                   </Stack>
                   {veteranLine ? (
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      {`Veteran: ${veteranLine}`}
-                    </Typography>
+                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                      <VeteranRoleIcon size={16} />
+                      <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                        {veteranLine}
+                      </Typography>
+                    </Stack>
                   ) : null}
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
@@ -266,24 +278,33 @@ function TrainingCheckInDrawer({
                 <Typography variant="h6" sx={{ fontWeight: 700, color: rosterAccessiblePrimaryColor(theme) }}>
                   {guardianDisplayName(guardian)}
                 </Typography>
-                <GuardianRoleBadge />
+                <GuardianRoleIcon />
               </Stack>
               {veteran ? (
-                <Typography variant="body2" color="text.secondary">
-                  Paired veteran:{' '}
-                  <MuiLink component={Link} href={paths.main.veterans.details(veteran.id)} sx={veteranLinkSx(theme)}>
-                    {veteranDisplayName(veteran)}
-                  </MuiLink>
-                  {veteranMeta ? ` · ${veteranMeta}` : ''}
-                </Typography>
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  alignItems="center"
+                  sx={{ flexWrap: 'wrap', rowGap: 0.25, mt: 0.25, minWidth: 0 }}
+                >
+                  <VeteranRoleIcon />
+                  <Typography variant="body2" color="text.secondary" component="span" sx={{ minWidth: 0 }}>
+                    <MuiLink component={Link} href={paths.main.veterans.details(veteran.id)} sx={veteranLinkSx(theme)}>
+                      {veteranDisplayName(veteran)}
+                    </MuiLink>
+                    {veteranMeta ? ` · ${veteranMeta}` : ''}
+                  </Typography>
+                </Stack>
               ) : null}
               <Typography variant="body2" color="text.secondary">
                 DOB: {formatRosterBirthDate(guardian.birth_date)}
               </Typography>
             </Box>
-            <IconButton aria-label="Close check-in drawer" onClick={onClose} sx={TOUCH_ICON_BUTTON_SX}>
-              <XIcon size={20} />
-            </IconButton>
+            {isMobile ? (
+              <IconButton aria-label="Close check-in drawer" onClick={onClose} sx={TOUCH_ICON_BUTTON_SX}>
+                <XIcon size={20} />
+              </IconButton>
+            ) : null}
           </Stack>
 
           <Stack direction="row" spacing={1.5}>

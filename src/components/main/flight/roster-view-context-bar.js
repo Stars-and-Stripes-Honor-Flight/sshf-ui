@@ -193,8 +193,8 @@ export function RosterViewContextBar({
           <ContextTitle>Mail Call filters</ContextTitle>
           <Box
             sx={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+              display: 'flex',
+              flexWrap: 'wrap',
               gap: 1,
               width: '100%',
               minWidth: 0,
@@ -204,7 +204,7 @@ export function RosterViewContextBar({
               active={mailCallVeteransFocus}
               onChange={onMailCallVeteransFocusChange}
               aria-label="Veterans focus"
-              sx={{ width: '100%', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
+              sx={{ flex: '1 1 auto', width: 'auto', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
             >
               Veterans focus
             </RosterFilterToggleButton>
@@ -212,7 +212,7 @@ export function RosterViewContextBar({
               active={missingMailOnly}
               onChange={onMissingMailOnlyChange}
               aria-label="Missing mail only"
-              sx={{ width: '100%', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
+              sx={{ flex: '1 1 auto', width: 'auto', ...TOUCH_TARGET_SX, px: 1.5, whiteSpace: 'nowrap' }}
             >
               Missing mail only
             </RosterFilterToggleButton>
