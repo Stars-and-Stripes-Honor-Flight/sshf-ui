@@ -14,10 +14,10 @@ import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 import { DateTile } from '@/components/core/date-tile';
 import {
+  SearchFlightChip,
   SearchStatusChip,
   rememberGuardianPairing,
   searchDetailHref,
-  searchFlightLabel,
   searchPersonName,
 } from '@/components/main/search/search-columns';
 
@@ -144,7 +144,9 @@ export function SearchResultCard({ row }) {
             </Stack>
           </Stack>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, minWidth: 0 }}>
-            <DetailField label="Flight">{searchFlightLabel(row.flight)}</DetailField>
+            <DetailField label="Flight">
+              <SearchFlightChip flight={row.flight} />
+            </DetailField>
             <DetailField label="City">{row.city || '—'}</DetailField>
             <DetailField label="Phone">
               {highlightPhone ? (

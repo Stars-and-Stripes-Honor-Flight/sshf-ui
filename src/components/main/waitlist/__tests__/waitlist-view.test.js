@@ -124,15 +124,30 @@ function paginationRegionFrom(button) {
   return region;
 }
 
-function pageRegions() {
-  const nextButtons = screen.getAllByRole('button', { name: NEXT_PAGE });
+function pageControlName(kind, isMobile) {
+  if (isMobile) {
+    return kind === 'next' ? 'Next' : 'Prev';
+  }
+  return kind === 'next' ? NEXT_PAGE : PREVIOUS_PAGE;
+}
+
+function pageRegions(isMobile = false) {
+  const nextName = pageControlName('next', isMobile);
+  const nextButtons = screen.getAllByRole('button', { name: nextName });
   expect(nextButtons).toHaveLength(2);
   const regions = nextButtons.map(paginationRegionFrom);
   expect(new Set(regions).size).toBe(2);
   return { top: regions[0], bottom: regions[1] };
 }
 
-function pageButton(region, name) {
+function pageButton(region, kind, isMobile = false) {
+  const name = typeof kind === 'string' && (kind === 'next' || kind === 'prev')
+    ? pageControlName(kind, isMobile)
+    : isMobile && kind === NEXT_PAGE
+      ? 'Next'
+      : isMobile && kind === PREVIOUS_PAGE
+        ? 'Prev'
+        : kind;
   return within(region).getByRole('button', { name });
 }
 
@@ -294,7 +309,7 @@ describe('WaitlistView', () => {
     const anchor = isMobile
       ? screen.getByRole('link', { name: 'Casey Quinn' }).closest('.MuiCard-root')
       : screen.getByRole('table');
-    const { top, bottom } = pageRegions();
+    const { top, bottom } = pageRegions(isMobile);
 
     expect(anchor.contains(top)).toBe(false);
     expect(anchor.contains(bottom)).toBe(false);
@@ -302,10 +317,10 @@ describe('WaitlistView', () => {
     expect(isBefore(anchor, bottom)).toBe(true);
     expect(within(top).getByText('1–100')).toBeInTheDocument();
     expect(within(bottom).getByText('1–100')).toBeInTheDocument();
-    expect(pageButton(top, PREVIOUS_PAGE)).toBeDisabled();
-    expect(pageButton(bottom, PREVIOUS_PAGE)).toBeDisabled();
-    expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
-    expect(pageButton(bottom, NEXT_PAGE)).toBeEnabled();
+    expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeDisabled();
+    expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeDisabled();
+    expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
+    expect(pageButton(bottom, NEXT_PAGE, isMobile)).toBeEnabled();
     expect(screen.queryByRole('button', { name: /go to first page/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /go to last page/i })).not.toBeInTheDocument();
   });
@@ -323,24 +338,24 @@ describe('WaitlistView', () => {
       render(<WaitlistView />);
 
       expect(await screen.findByRole('link', { name: 'Riley Morgan' })).toBeInTheDocument();
-      const { top, bottom } = pageRegions();
+      const { top, bottom } = pageRegions(isMobile);
       const user = userEvent.setup();
       const callsBefore = api.getWaitlist.mock.calls.length;
 
       mockReplace.mockClear();
-      await user.click(pageButton(top, NEXT_PAGE));
+      await user.click(pageButton(top, NEXT_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=2', { scroll: false });
 
       mockReplace.mockClear();
-      await user.click(pageButton(bottom, NEXT_PAGE));
+      await user.click(pageButton(bottom, NEXT_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=2', { scroll: false });
 
       mockReplace.mockClear();
-      await user.click(pageButton(top, PREVIOUS_PAGE));
+      await user.click(pageButton(top, PREVIOUS_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=0', { scroll: false });
 
       mockReplace.mockClear();
-      await user.click(pageButton(bottom, PREVIOUS_PAGE));
+      await user.click(pageButton(bottom, PREVIOUS_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=0', { scroll: false });
 
       expect(api.getWaitlist).toHaveBeenCalledTimes(callsBefore);
@@ -360,33 +375,33 @@ describe('WaitlistView', () => {
       const { rerender } = render(<WaitlistView />);
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
-      let { top, bottom } = pageRegions();
+      let { top, bottom } = pageRegions(isMobile);
       expect(within(top).getByText('101–200')).toBeInTheDocument();
       expect(within(bottom).getByText('101–200')).toBeInTheDocument();
-      expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
-      expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
-      expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
-      expect(pageButton(bottom, NEXT_PAGE)).toBeEnabled();
+      expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(bottom, NEXT_PAGE, isMobile)).toBeEnabled();
 
       const user = userEvent.setup();
       mockReplace.mockClear();
-      await user.click(pageButton(top, NEXT_PAGE));
+      await user.click(pageButton(top, NEXT_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=veterans&page=2', { scroll: false });
 
       mockWaitlistQuery({ type: 'veterans', page: '2' });
       rerender(<WaitlistView />);
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
-      ({ top, bottom } = pageRegions());
+      ({ top, bottom } = pageRegions(isMobile));
       expect(within(top).getByText('201–300')).toBeInTheDocument();
       expect(within(bottom).getByText('201–300')).toBeInTheDocument();
-      expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
-      expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
-      expect(pageButton(top, NEXT_PAGE)).toBeEnabled();
-      expect(pageButton(bottom, NEXT_PAGE)).toBeEnabled();
+      expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
+      expect(pageButton(bottom, NEXT_PAGE, isMobile)).toBeEnabled();
 
       mockReplace.mockClear();
-      await user.click(pageButton(bottom, PREVIOUS_PAGE));
+      await user.click(pageButton(bottom, PREVIOUS_PAGE, isMobile));
       expect(mockReplace).toHaveBeenCalledWith('?type=veterans&page=1', { scroll: false });
     }
   );
@@ -402,25 +417,25 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     const empty = await screen.findByRole('status', { name: /no guardians on waitlist/i });
-    const { top, bottom } = pageRegions();
+    const { top, bottom } = pageRegions(isMobile);
 
     expect(isBefore(top, empty)).toBe(true);
     expect(isBefore(empty, bottom)).toBe(true);
     // An empty page 1 still counts the offset, so the current label is 101–100.
     expect(within(top).getByText('101–100')).toBeInTheDocument();
     expect(within(bottom).getByText('101–100')).toBeInTheDocument();
-    expect(pageButton(top, PREVIOUS_PAGE)).toBeEnabled();
-    expect(pageButton(bottom, PREVIOUS_PAGE)).toBeEnabled();
-    expect(pageButton(top, NEXT_PAGE)).toBeDisabled();
-    expect(pageButton(bottom, NEXT_PAGE)).toBeDisabled();
+    expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+    expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
+    expect(pageButton(top, NEXT_PAGE, isMobile)).toBeDisabled();
+    expect(pageButton(bottom, NEXT_PAGE, isMobile)).toBeDisabled();
 
     const user = userEvent.setup();
     mockReplace.mockClear();
-    await user.click(pageButton(top, PREVIOUS_PAGE));
+    await user.click(pageButton(top, PREVIOUS_PAGE, isMobile));
     expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=0', { scroll: false });
 
     mockReplace.mockClear();
-    await user.click(pageButton(bottom, PREVIOUS_PAGE));
+    await user.click(pageButton(bottom, PREVIOUS_PAGE, isMobile));
     expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=0', { scroll: false });
   });
 
@@ -434,24 +449,25 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     expect(await screen.findByRole('status', { name: /no veterans on waitlist/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: NEXT_PAGE })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: PREVIOUS_PAGE })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: pageControlName('next', isMobile) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: pageControlName('prev', isMobile) })).not.toBeInTheDocument();
   });
 
-  test('gives mobile page controls a tap target of at least 44px', async () => {
+  test('shows labelled Prev and Next buttons on mobile with a tap target of at least 44px', async () => {
     installMatchMedia(true);
     api.getWaitlist.mockResolvedValue({ rows: [casey()], total_rows: 250 });
 
     renderWithTheme(<WaitlistView />);
 
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
-    const { top, bottom } = pageRegions();
 
-    for (const region of [top, bottom]) {
-      for (const name of [PREVIOUS_PAGE, NEXT_PAGE]) {
-        const button = pageButton(region, name);
-        expect(responsiveToken(button, '--IconButton-size')).toMatchObject({ xs: '44px', md: '40px' });
-      }
+    const prevButtons = screen.getAllByRole('button', { name: 'Prev' });
+    const nextButtons = screen.getAllByRole('button', { name: 'Next' });
+    expect(prevButtons).toHaveLength(2);
+    expect(nextButtons).toHaveLength(2);
+
+    for (const button of [...prevButtons, ...nextButtons]) {
+      expect(button).toHaveStyle({ minHeight: '44px' });
     }
   });
 });

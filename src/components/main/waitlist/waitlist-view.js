@@ -20,6 +20,7 @@ import { GridSegmentedToggle } from '@/components/core/grid';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
+import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
 
 const DEFAULT_PAGE_SIZE = 100;
 
@@ -68,7 +69,12 @@ function WaitlistTablePagination(tablePaginationProps) {
         },
       }}
     >
-      <TablePagination component="div" slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS} {...tablePaginationProps} />
+      <TablePagination
+        component="div"
+        ActionsComponent={WaitlistPaginationActions}
+        slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS}
+        {...tablePaginationProps}
+      />
     </Box>
   );
 }

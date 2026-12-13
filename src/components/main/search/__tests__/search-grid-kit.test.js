@@ -214,6 +214,65 @@ describe('Search grid kit', () => {
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
   });
 
+  test('renders assigned and unassigned flights as outlined chips with icons', async () => {
+    api.search.mockResolvedValue({
+      rows: [
+        person(1),
+        {
+          id: 'person-2',
+          value: {
+            id: 'person-2',
+            name: 'Alex',
+            lastname: 'Flyer',
+            type: 'Veteran',
+            phone: '555-0101',
+            city: 'Milwaukee',
+            flight: 'SSHF-Steve2026',
+            status: 'Active',
+            pairing: 'None',
+            appdate: '2024-03-14',
+          },
+        },
+      ],
+      total_rows: 2,
+    });
+    renderWithUser(<SearchPageView />);
+
+    await screen.findByRole('link', { name: /Casey Quinn1/ });
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('Steve2026')).toBeInTheDocument();
+
+    const chips = screen.getAllByText('None').map((node) => node.closest('.MuiChip-root'));
+    expect(chips[0]).toHaveClass('MuiChip-outlined');
+    const assignedChip = screen.getByText('Steve2026').closest('.MuiChip-root');
+    expect(assignedChip).toHaveClass('MuiChip-outlined');
+    expect(assignedChip.querySelector('svg')).toBeInTheDocument();
+  });
+
+  test('shows the flight chip on mobile search cards', async () => {
+    installMatchMedia(true);
+    api.search.mockResolvedValue({
+      rows: [person(1)],
+      total_rows: 1,
+    });
+    renderWithUser(<SearchPageView />);
+    await screen.findByRole('link', { name: /Casey Quinn1/ });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('None').closest('.MuiChip-root')).toHaveClass('MuiChip-outlined');
+  });
+
+  test('does not render a separate Role column', async () => {
+    renderWithUser(<SearchPageView />);
+    await screen.findByRole('link', { name: /Casey Quinn1/ });
+    expect(screen.queryByRole('columnheader', { name: 'Role' })).not.toBeInTheDocument();
+  });
+
+  test('sizes search columns to 100% width without a Role column', () => {
+    const total = searchColumns.reduce((sum, column) => sum + Number.parseFloat(column.width), 0);
+    expect(total).toBe(100);
+    expect(searchColumns.some((column) => column.name === 'Role')).toBe(false);
+  });
+
   test('uses the Phase 1 tint for a future status chip', async () => {
     api.search.mockResolvedValue({
       rows: [person(1, 'Future-Spring')],

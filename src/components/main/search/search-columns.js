@@ -3,8 +3,10 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
+import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
 import { DateTile } from '@/components/core/date-tile';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
@@ -63,6 +65,33 @@ export function searchFlightLabel(flight) {
     return 'Not assigned';
   }
   return formatFlightNameForDisplay(flight);
+}
+
+const searchFlightChipSx = {
+  maxWidth: '100%',
+  height: 'auto',
+  '& .MuiChip-label': {
+    fontSize: '0.75rem',
+    lineHeight: 1.33,
+    whiteSpace: 'normal',
+    overflowWrap: 'normal',
+    wordBreak: 'normal',
+  },
+  '& .MuiChip-icon': {
+    marginLeft: '6px',
+  },
+};
+
+export function SearchFlightChip({ flight }) {
+  const hasFlight = Boolean(flight && flight !== 'None');
+  const label = formatFlightNameForDisplay(flight);
+  const icon = hasFlight ? (
+    <AirplaneTiltIcon color="var(--mui-palette-success-main)" weight="fill" aria-hidden />
+  ) : (
+    <XCircleIcon color="var(--mui-palette-warning-main)" weight="fill" aria-hidden />
+  );
+
+  return <Chip icon={icon} label={label} size="small" variant="outlined" sx={searchFlightChipSx} />;
 }
 
 export function searchPairingLabel(row) {
@@ -208,38 +237,21 @@ function PhoneCell({ row }) {
 export const searchColumns = [
   {
     name: 'Name',
-    width: '18%',
+    width: '22%',
     cellSx,
     formatter: (row) => <NameCell row={row} />,
   },
   {
-    name: 'Role',
-    width: '11%',
-    cellSx,
-    formatter: (row) => row.type || '—',
-  },
-  {
     name: 'Status',
-    width: '16%',
+    width: '17%',
     cellSx,
     formatter: (row) => <SearchStatusChip status={row.status} />,
   },
   {
     name: 'Flight',
-    width: '13%',
+    width: '14%',
     cellSx,
-    formatter: (row) => (
-      <Typography
-        variant="body2"
-        sx={{
-          color: !row.flight || row.flight === 'None' ? 'text.secondary' : 'text.primary',
-          overflowWrap: 'normal',
-          wordBreak: 'normal',
-        }}
-      >
-        {searchFlightLabel(row.flight)}
-      </Typography>
-    ),
+    formatter: (row) => <SearchFlightChip flight={row.flight} />,
   },
   {
     name: 'City',
@@ -249,13 +261,13 @@ export const searchColumns = [
   },
   {
     name: 'Phone',
-    width: '16%',
+    width: '18%',
     cellSx,
     formatter: (row) => <PhoneCell row={row} />,
   },
   {
     name: 'App date',
-    width: '14%',
+    width: '17%',
     cellSx: { ...cellSx, verticalAlign: 'middle' },
     formatter: (row) => <SearchAppDateTile value={row.appdate} />,
   },
