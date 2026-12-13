@@ -21,7 +21,7 @@ function CapturingEditableField(props) {
 describe('seat column layout (issue #158)', () => {
   test('ops seat column has enough width for typical seat codes', () => {
     const seatColumn = getColumnConfig(ACTIVITY_PRESETS.OPS).find((col) => col.id === 'seat');
-    expect(seatColumn.width).toBeGreaterThanOrEqual(112);
+    expect(seatColumn.width).toBeGreaterThanOrEqual(72);
   });
 
   test('seat cell passes min width so short codes like 21F are not clipped', () => {

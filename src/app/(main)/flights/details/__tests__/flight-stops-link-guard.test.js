@@ -17,6 +17,8 @@ import { api } from '@/lib/api';
 import { applyDefaultSettings } from '@/lib/settings/apply-default-settings';
 import { resetApiVersionCache } from '@/lib/api-version';
 
+import { openStopsAndStatsTab } from '../test-fixtures/flight-details-navigation';
+
 import Page from '../page';
 
 const mockPush = jest.fn();
@@ -97,6 +99,12 @@ function renderFlightPage({ phoneMenu = false } = {}) {
 }
 
 async function editStops(user, { hidden = false } = {}) {
+  await screen.findByRole('heading', { level: 4, name: 'May 2026', hidden });
+  await openStopsAndStatsTab(user, { hidden });
+  const stopsHeader = await screen.findByRole('button', { name: 'Stops', hidden });
+  if (!hidden && stopsHeader.getAttribute('aria-expanded') !== 'true') {
+    await user.click(stopsHeader);
+  }
   const field = await screen.findByRole('textbox', { name: 'Alpha stop 1', hidden });
   if (hidden) {
     fireEvent.change(field, { target: { value: 'DCA' } });
@@ -184,6 +192,7 @@ describe('Flight stops link guard (issue #306)', () => {
     const user = userEvent.setup();
     renderFlightPage();
     await editStops(user);
+    await user.click(screen.getByRole('tab', { name: /Roster/ }));
 
     await user.click(screen.getByRole('link', { name: 'Pat Paired' }));
 

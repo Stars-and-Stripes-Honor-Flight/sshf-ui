@@ -2,13 +2,16 @@
  * Helper functions for filtering and sorting flight roster pairs
  */
 
+import { normalizeTrainingType } from '@/components/main/flight/training-check-in-helpers';
+
 /**
  * Get the assigned-to caller value from a person
  * @param {Object} person - The person object
  * @returns {string} The assigned caller name
  */
 export function getAssignedTo(person) {
-  return person?.assigned_to ?? person?.call?.assigned_to ?? '';
+  const raw = person?.assigned_to ?? person?.call?.assigned_to ?? '';
+  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 /**
@@ -412,6 +415,20 @@ function getGuardianCrewPosition(pair) {
   return typeof position === 'string' ? position.trim() : '';
 }
 
+/**
+ * Crew guardians are Guardian documents with a non-empty crew.crew_position,
+ * matching FlightDetailResult byType (Guardian = missing/empty position).
+ * @param {Object} person - Flight detail person row
+ * @returns {boolean}
+ */
+export function isCrewGuardian(person) {
+  if (person?.type !== 'Guardian') {
+    return false;
+  }
+  const position = person.crew?.crew_position;
+  return typeof position === 'string' && position !== '';
+}
+
 export function filterPairs(pairs, filters) {
   const {
     nameFilter = '',
@@ -535,7 +552,7 @@ export function getTrainingTypeOptions(pairs) {
 
   for (const pair of pairs || []) {
     const guardian = pair.people?.find((person) => person.type === 'Guardian');
-    const training = (guardian?.training ?? '').trim();
+    const training = normalizeTrainingType(guardian?.training);
     if (training) {
       present.add(training);
     }
