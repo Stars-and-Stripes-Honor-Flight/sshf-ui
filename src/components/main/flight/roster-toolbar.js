@@ -16,6 +16,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, useTheme } from '@mui/material/styles';
+import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import { SlidersHorizontal as SlidersIcon } from '@phosphor-icons/react/dist/ssr/SlidersHorizontal';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -208,6 +209,11 @@ export function RosterToolbar({
         '& .MuiInputBase-input': { fontSize: '0.875rem' },
       }}
       InputProps={{
+        startAdornment: (
+          <InputAdornment position="start">
+            <MagnifyingGlassIcon size={18} />
+          </InputAdornment>
+        ),
         endAdornment: nameFilter ? (
           <InputAdornment position="end">
             <IconButton

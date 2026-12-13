@@ -91,6 +91,7 @@ Source issues: [#329](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/
 - Use a **single-row toolbar inside the list card**. Don't stack separate search and filter bands.
 - **Search input:**
   - `fullWidth` or flex-grow. Never the browser's default width of about 20 characters, which is why the Search placeholder is clipped today.
+  - A leading **`MagnifyingGlass`** icon in `InputAdornment position="start"` (`@phosphor-icons/react/dist/ssr/MagnifyingGlass`; match Veterans & Guardians search, e.g. `size={18}` on roster `TextField`s or `fontSize="var(--icon-fontSize-md)"` on `OutlinedInput`).
   - A short, clear placeholder, such as `Search by last name or phone`.
   - An `×` clear button.
 - **Left side:** a segmented **View/Type switcher** when the screen has modes (for example the roster's `Ops | Caller | Medical | …`). These are view modes, not filters.

@@ -93,19 +93,6 @@ export function buildSessionFilterOptions() {
   return [SESSION_FILTER_ALL, ...VALID_TRAINING_TYPES];
 }
 
-/**
- * @param {object} guardian
- * @param {string} sessionFilter
- */
-export function guardianMatchesSessionFilter(guardian, sessionFilter) {
-  if (!sessionFilter || sessionFilter === SESSION_FILTER_ALL) {
-    return true;
-  }
-  const guardianType = normalizeGuardianTrainingValue(guardian.training);
-  const filterType = normalizeGuardianTrainingValue(sessionFilter);
-  return guardianType === filterType;
-}
-
 function normalizeSearch(value) {
   return (value ?? '').trim().toLowerCase();
 }
@@ -169,17 +156,15 @@ export function guardianMatchesQuickFilter(guardian, filter, checkedInTodayIds) 
 
 /**
  * @param {Array} pairs
- * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string>, sessionFilter?: string }} options
+ * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string> }} options
  */
 export function filterTrainingQueueRows(pairs, options = {}) {
   const {
     search = '',
     quickFilter = TRAINING_QUICK_FILTERS.NOT_TRAINED,
     checkedInTodayIds = new Set(),
-    sessionFilter = SESSION_FILTER_ALL,
   } = options;
   return listTrainingGuardianRows(pairs)
-    .filter((row) => guardianMatchesSessionFilter(row.guardian, sessionFilter))
     .filter((row) => rowMatchesTrainingSearch(row, search))
     .filter((row) => guardianMatchesQuickFilter(row.guardian, quickFilter, checkedInTodayIds));
 }
@@ -187,12 +172,9 @@ export function filterTrainingQueueRows(pairs, options = {}) {
 /**
  * @param {Array} pairs
  * @param {Set<string>} checkedInTodayIds
- * @param {string} sessionFilter
  */
-export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(), sessionFilter = SESSION_FILTER_ALL) {
-  const rows = listTrainingGuardianRows(pairs).filter((row) =>
-    guardianMatchesSessionFilter(row.guardian, sessionFilter)
-  );
+export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set()) {
+  const rows = listTrainingGuardianRows(pairs);
   const total = rows.length;
   let trained = 0;
   let waivers = 0;

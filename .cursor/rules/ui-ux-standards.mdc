@@ -24,7 +24,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 - Put create actions (`+ New Veteran`) in the list header via `ListPageLayout`'s `headerActions`.
 
 ### 2. List screens, search, and toolbars
-- Use one toolbar row inside the list card: view switcher on the left; full-width search with a short placeholder and an `×` clear button; then filters that show their value (`Status: Active ▾`) or one `Filters (n)` popover.
+- Use one toolbar row inside the list card: view switcher on the left; full-width search with a leading `MagnifyingGlass` icon (`InputAdornment position="start"`, Phosphor SSR), a short placeholder, and an `×` clear button; then filters that show their value (`Status: Active ▾`) or one `Filters (n)` popover.
 - Apply simple picks instantly, reserve space for async options, and show a hint when one filter resets another.
 - Below the toolbar, show removable active-filter chips (`Bus: Alpha Green ×`) and a result count.
 - Roster: one row of view switcher, then `Issues | All` (a segmented control, not a dropdown), then search, then Bus.

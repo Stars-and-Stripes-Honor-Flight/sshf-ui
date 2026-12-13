@@ -6,7 +6,6 @@ import {
   buildTrainingCheckInUpdatePayload,
   computeTrainingProgressStats,
   filterTrainingQueueRows,
-  guardianMatchesSessionFilter,
   initialDrawerFormState,
   normalizeTrainingType,
   patchGuardianInFlightPairs,
@@ -75,30 +74,27 @@ describe('training-check-in-helpers', () => {
     expect(stats.chipCounts[TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]).toBe(1);
   });
 
-  test('session filter limits queue rows and progress stats', () => {
-    const webOnly = filterTrainingQueueRows(pairs, {
+  test('session choice does not filter the guardian queue or progress totals (#350)', () => {
+    const allRows = filterTrainingQueueRows(pairs, {
       quickFilter: null,
-      sessionFilter: 'Web',
       checkedInTodayIds: new Set(),
     });
-    expect(webOnly).toHaveLength(1);
-    expect(webOnly[0].guardian.id).toBe('g1');
+    expect(allRows).toHaveLength(3);
 
-    const webStats = computeTrainingProgressStats(pairs, new Set(), 'Web');
-    expect(webStats.total).toBe(1);
-    expect(webStats.trained).toBe(0);
-  });
+    const sameAsAll = filterTrainingQueueRows(pairs, {
+      quickFilter: null,
+      checkedInTodayIds: new Set(),
+    });
+    expect(sameAsAll.map((row) => row.guardian.id).sort()).toEqual(allRows.map((row) => row.guardian.id).sort());
 
-  test('guardianMatchesSessionFilter treats blank training as None', () => {
-    expect(guardianMatchesSessionFilter({ training: '' }, 'None')).toBe(true);
-    expect(guardianMatchesSessionFilter({ training: 'Main' }, 'None')).toBe(false);
+    const stats = computeTrainingProgressStats(pairs, new Set());
+    expect(stats.total).toBe(3);
   });
 
   test('filterTrainingQueueRows filters by quick filter and search', () => {
     const notTrained = filterTrainingQueueRows(pairs, {
       quickFilter: TRAINING_QUICK_FILTERS.NOT_TRAINED,
       checkedInTodayIds: new Set(),
-      sessionFilter: SESSION_FILTER_ALL,
     });
     expect(notTrained).toHaveLength(2);
     expect(notTrained.map((row) => row.guardian.id).sort()).toEqual(['g1', 'g3']);
@@ -170,13 +166,12 @@ describe('training-check-in-helpers', () => {
         ],
       },
     ];
-    const noneRows = filterTrainingQueueRows(bracketPairs, {
-      quickFilter: null,
-      sessionFilter: 'None',
-      checkedInTodayIds: new Set(),
-    });
-    expect(noneRows).toHaveLength(1);
-    expect(initialDrawerFormState(noneRows[0].guardian, SESSION_FILTER_ALL).trainingType).toBe('None');
+    const guardian = bracketPairs[0].people.find((p) => p.type === 'Guardian');
+    expect(
+      filterTrainingQueueRows(bracketPairs, { quickFilter: null, checkedInTodayIds: new Set() })
+    ).toHaveLength(1);
+    expect(initialDrawerFormState(guardian, SESSION_FILTER_ALL).trainingType).toBe('None');
+    expect(initialDrawerFormState(guardian, 'None').trainingType).toBe('None');
   });
 
   test('initialDrawerFormState maps invalid training to session default or Main', () => {

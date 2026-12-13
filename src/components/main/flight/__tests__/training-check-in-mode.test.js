@@ -58,6 +58,21 @@ function buildPairs() {
         },
       ],
     },
+    {
+      pairId: 'p3',
+      people: [
+        { type: 'Veteran', id: 'v3', name_first: 'Una', name_last: 'Set' },
+        {
+          type: 'Guardian',
+          id: 'g3',
+          name_first: 'Nina',
+          name_last: 'New',
+          phone_mbl: '555-500-6000',
+          training_complete: false,
+          flight_waiver: false,
+        },
+      ],
+    },
   ];
 }
 
@@ -89,7 +104,7 @@ function renderMode(overrides = {}) {
 describe('TrainingCheckInMode', () => {
   test('renders progress summary and queue row', () => {
     renderMode();
-    expect(screen.getByText(/0 of 2 trained/)).toBeInTheDocument();
+    expect(screen.getByText(/0 of 3 trained/)).toBeInTheDocument();
     expect(screen.getByText(/waivers · 0 See Medical/)).toBeInTheDocument();
     expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
     const queue = within(screen.getByRole('listbox'));
@@ -127,7 +142,7 @@ describe('TrainingCheckInMode', () => {
     expect(screen.queryByRole('option', { name: 'None []' })).not.toBeInTheDocument();
   });
 
-  test('session filter defaults to All sessions and filters the queue', async () => {
+  test('session selection prefills training type but does not hide guardians (#350)', async () => {
     const user = userEvent.setup();
     const onSessionFilterChange = jest.fn();
     const { rerender, props } = renderMode({ onSessionFilterChange });
@@ -136,20 +151,27 @@ describe('TrainingCheckInMode', () => {
     expect(session).toHaveTextContent('All sessions');
 
     await user.click(session);
-    await user.click(screen.getByRole('option', { name: 'Web' }));
-    expect(onSessionFilterChange).toHaveBeenCalledWith('Web');
+    await user.click(screen.getByRole('option', { name: 'Main' }));
+    expect(onSessionFilterChange).toHaveBeenCalledWith('Main');
 
     rerender(
       <ThemeProvider theme={theme}>
-        <TrainingCheckInMode {...props} sessionFilter="Web" />
+        <TrainingCheckInMode {...props} sessionFilter="Main" />
       </ThemeProvider>
     );
-    expect(within(screen.getByRole('listbox')).getByText('Amy Alpha')).toBeInTheDocument();
-    expect(within(screen.getByRole('listbox')).queryByText('Ben Beta')).not.toBeInTheDocument();
-    expect(screen.getByText(/0 of 1 trained/)).toBeInTheDocument();
+
+    const queue = within(screen.getByRole('listbox', { name: 'Training check-in queue' }));
+    expect(queue.getByText('Amy Alpha')).toBeInTheDocument();
+    expect(queue.getByText('Ben Beta')).toBeInTheDocument();
+    expect(queue.getByText('Nina New')).toBeInTheDocument();
+    expect(screen.getByText(/0 of 3 trained/)).toBeInTheDocument();
+
+    await user.click(queue.getByRole('button', { name: /Nina New/ }));
+    const trainingType = screen.getByRole('combobox', { name: 'Training Type' });
+    expect(trainingType).toHaveTextContent('Main');
   });
 
-  test('session filter choice survives after check-in save', async () => {
+  test('session choice survives after check-in save without filtering the queue', async () => {
     const user = userEvent.setup();
     const pairs = buildPairs();
     const Wrapper = ({ sessionFilter, onSessionFilterChange }) => (
@@ -170,13 +192,14 @@ describe('TrainingCheckInMode', () => {
       </ThemeProvider>
     );
 
-    const { rerender } = render(<Wrapper sessionFilter="Web" onSessionFilterChange={jest.fn()} />);
+    const { rerender } = render(<Wrapper sessionFilter="Main" onSessionFilterChange={jest.fn()} />);
     await user.click(screen.getByRole('button', { name: /^Trained \(Web\)/ }));
     await user.click(screen.getByRole('button', { name: /Check in & Next/ }));
 
-    rerender(<Wrapper sessionFilter="Web" onSessionFilterChange={jest.fn()} />);
-    expect(screen.getByRole('combobox', { name: 'Session' })).toHaveTextContent('Web');
-    expect(within(screen.getByRole('listbox')).queryByText('Ben Beta')).not.toBeInTheDocument();
+    rerender(<Wrapper sessionFilter="Main" onSessionFilterChange={jest.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Session' })).toHaveTextContent('Main');
+    expect(within(screen.getByRole('listbox')).getByText('Ben Beta')).toBeInTheDocument();
+    expect(within(screen.getByRole('listbox')).getByText('Nina New')).toBeInTheDocument();
   });
 
   test('Check in & Next sends one batch update with flight.waiver and advances selection', async () => {

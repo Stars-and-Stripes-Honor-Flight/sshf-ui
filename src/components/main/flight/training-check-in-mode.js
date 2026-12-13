@@ -23,6 +23,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
+import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
@@ -540,13 +541,13 @@ export function TrainingCheckInMode({
   }, [flightId]);
 
   const stats = React.useMemo(
-    () => computeTrainingProgressStats(pairs, checkedInTodayIds, sessionFilter),
-    [pairs, checkedInTodayIds, sessionFilter]
+    () => computeTrainingProgressStats(pairs, checkedInTodayIds),
+    [pairs, checkedInTodayIds]
   );
 
   const queueRows = React.useMemo(
-    () => filterTrainingQueueRows(pairs, { search, quickFilter, checkedInTodayIds, sessionFilter }),
-    [pairs, search, quickFilter, checkedInTodayIds, sessionFilter]
+    () => filterTrainingQueueRows(pairs, { search, quickFilter, checkedInTodayIds }),
+    [pairs, search, quickFilter, checkedInTodayIds]
   );
 
   const selectedRow = React.useMemo(() => {
@@ -748,6 +749,11 @@ export function TrainingCheckInMode({
       sx={{ ...TOUCH_FIELD_SX, flex: { md: '1 1 0' }, minWidth: { md: 200 }, width: { xs: '100%', md: 'auto' } }}
       inputProps={{ 'aria-label': 'Search guardians' }}
       InputProps={{
+        startAdornment: (
+          <InputAdornment position="start">
+            <MagnifyingGlassIcon size={18} />
+          </InputAdornment>
+        ),
         endAdornment: search ? (
           <InputAdornment position="end">
             <IconButton aria-label="Clear search" onClick={() => setSearch('')} sx={TOUCH_ICON_BUTTON_SX}>
