@@ -14,6 +14,8 @@ import '@testing-library/jest-dom';
 
 import { api } from '@/lib/api';
 
+import { openStopsAndStatsTab } from '../test-fixtures/flight-details-navigation';
+
 import Page from '../page';
 
 const mockPush = jest.fn();
@@ -76,6 +78,7 @@ function beforeUnloadAdds(addSpy) {
 async function renderLoadedPage() {
   render(<Page />);
   await screen.findByRole('heading', { level: 4, name: 'May 2026' });
+  await openStopsAndStatsTab(userEvent.setup());
 }
 
 async function editAlphaStop(user, value) {

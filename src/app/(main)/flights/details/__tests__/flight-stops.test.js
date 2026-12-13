@@ -16,6 +16,8 @@ import { FlightCreateForm } from '@/components/main/flight/flight-create-form';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { api } from '@/lib/api';
 
+import { openStopsAndStatsTab } from '../test-fixtures/flight-details-navigation';
+
 import Page from '../page';
 
 jest.mock('next/navigation', () => ({
@@ -76,6 +78,7 @@ function stopsRegion() {
 }
 
 async function expandStops(user) {
+  await openStopsAndStatsTab(user);
   const header = await screen.findByRole('button', { name: 'Stops' });
   if (header.getAttribute('aria-expanded') !== 'true') {
     await user.click(header);
