@@ -5,19 +5,26 @@ import Stack from '@mui/material/Stack';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
+import useMediaQuery from '@mui/material/useMediaQuery';
 
 import { paths } from '@/paths';
 import { dayjs } from '@/lib/dayjs';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
-function personLinkSx(theme) {
-  return {
-    ...gridLinkSx(theme),
-    overflowWrap: 'anywhere',
-    wordBreak: 'break-word',
-  };
+/** Dedicated Notes column only when the page is wide enough for at least 180px. */
+export const WAITLIST_NOTES_COLUMN_QUERY = '(min-width:1536px)';
+
+export function useWaitlistNotesColumn() {
+  return useMediaQuery(WAITLIST_NOTES_COLUMN_QUERY);
 }
+
+const nameLinkSx = (theme) => ({
+  ...gridLinkSx(theme),
+  overflowWrap: 'normal',
+  wordBreak: 'normal',
+  whiteSpace: 'normal',
+});
 
 function PositionCell({ position, type }) {
   return (
@@ -41,16 +48,51 @@ function PositionCell({ position, type }) {
   );
 }
 
-function NameCell({ entry, type }) {
+function InlineNotes({ entry }) {
+  if (!entry.prefs) {
+    return null;
+  }
+  return (
+    <Box
+      title={entry.prefs}
+      sx={{
+        color: 'text.secondary',
+        typography: 'caption',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden',
+        maxWidth: '100%',
+        overflowWrap: 'break-word',
+        wordBreak: 'break-word',
+      }}
+    >
+      {entry.prefs}
+    </Box>
+  );
+}
+
+function NameCell({ entry, type, showNotesColumn }) {
   const detailUrl =
     type === 'veterans' ? paths.main.veterans.details(entry.id) : paths.main.guardians.details(entry.id);
 
   return (
-    <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-      <Box component="a" href={detailUrl} sx={personLinkSx}>
+    <Stack spacing={0.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+      <Box component="a" href={detailUrl} sx={nameLinkSx}>
         {entry.name}
       </Box>
       <StatusChip status={entry.status} />
+      {showNotesColumn ? null : <InlineNotes entry={entry} />}
+    </Stack>
+  );
+}
+
+function AgeCell({ entry }) {
+  const birthDate = entry.birth_date ? dayjs(entry.birth_date).format('MMM D, YYYY') : '—';
+  return (
+    <Stack spacing={0.25}>
+      <Box>{entry.age !== null ? entry.age : '—'}</Box>
+      <Box sx={{ color: 'text.secondary', typography: 'caption', whiteSpace: 'nowrap' }}>{birthDate}</Box>
     </Stack>
   );
 }
@@ -58,13 +100,15 @@ function NameCell({ entry, type }) {
 function NotesCell({ entry }) {
   return (
     <Box
+      title={entry.prefs || undefined}
       sx={{
-        overflowWrap: 'anywhere',
-        wordBreak: 'break-word',
+        color: 'text.secondary',
         display: '-webkit-box',
         WebkitLineClamp: 2,
         WebkitBoxOrient: 'vertical',
         overflow: 'hidden',
+        overflowWrap: 'break-word',
+        wordBreak: 'break-word',
       }}
     >
       {entry.prefs || '—'}
@@ -72,65 +116,58 @@ function NotesCell({ entry }) {
   );
 }
 
-const compactCellSx = {
+const cellSx = {
   px: 1,
   py: 1.25,
-  overflow: 'hidden',
+  overflow: 'visible',
   minWidth: 0,
   maxWidth: 'none',
+  whiteSpace: 'normal',
+  overflowWrap: 'normal',
+  wordBreak: 'normal',
 };
 
-const dateCellSx = {
-  ...compactCellSx,
-  whiteSpace: 'nowrap',
-};
-
-function columnSet(type) {
+function columnSet(type, showNotesColumn) {
+  const veteran = type === 'veterans';
   const columns = [
     {
       name: '#',
-      width: '7%',
-      cellSx: compactCellSx,
+      width: showNotesColumn ? '5%' : '6%',
+      cellSx,
       render: (entry, position) => <PositionCell position={position} type={type} />,
     },
     {
       name: 'Name',
-      width: type === 'veterans' ? '14%' : '17%',
-      cellSx: compactCellSx,
-      render: (entry) => <NameCell entry={entry} type={type} />,
+      width: showNotesColumn ? (veteran ? '18%' : '25%') : veteran ? '26%' : '28%',
+      cellSx: { ...cellSx, minWidth: 196 },
+      render: (entry) => <NameCell entry={entry} type={type} showNotesColumn={showNotesColumn} />,
     },
     {
       name: 'Age',
-      width: '6%',
-      cellSx: compactCellSx,
-      render: (entry) => (entry.age !== null ? entry.age : '—'),
-    },
-    {
-      name: 'Birth Date',
-      width: '14%',
-      cellSx: dateCellSx,
-      render: (entry) => (entry.birth_date ? dayjs(entry.birth_date).format('MMM D, YYYY') : '—'),
+      width: showNotesColumn ? '11%' : '13%',
+      cellSx: { ...cellSx, minWidth: 108 },
+      render: (entry) => <AgeCell entry={entry} />,
     },
     {
       name: 'City',
-      width: type === 'veterans' ? '11%' : '14%',
-      cellSx: compactCellSx,
+      width: showNotesColumn ? (veteran ? '9%' : '14%') : veteran ? '9%' : '16%',
+      cellSx,
       render: (entry) => entry.city,
     },
     {
       name: 'Application Date',
-      width: '14%',
-      cellSx: dateCellSx,
-      render: (entry) => dayjs(entry.appdate).format('MMM D, YYYY'),
+      width: showNotesColumn ? '11%' : '13%',
+      cellSx: { ...cellSx, minWidth: 108 },
+      render: (entry) => <Box sx={{ whiteSpace: 'nowrap' }}>{dayjs(entry.appdate).format('MMM D, YYYY')}</Box>,
     },
   ];
 
-  if (type === 'veterans') {
+  if (veteran) {
     columns.push(
       {
         name: 'Conflict',
-        width: '11%',
-        cellSx: compactCellSx,
+        width: showNotesColumn ? '9%' : '10%',
+        cellSx,
         render: (entry) => (
           <>
             <ConflictChip vetType={entry.vet_type} />
@@ -139,38 +176,35 @@ function columnSet(type) {
         ),
       },
       {
-        name: 'Flight Group',
-        width: '8%',
-        cellSx: { ...compactCellSx, whiteSpace: 'nowrap' },
-        render: (entry) => entry.group || '—',
+        name: 'Group',
+        width: showNotesColumn ? '7%' : '8%',
+        cellSx,
+        render: (entry) => <Box sx={{ whiteSpace: 'nowrap' }}>{entry.group || '—'}</Box>,
       }
     );
   }
 
-  columns.push(
-    {
-      name: type === 'veterans' ? 'Guardian' : 'Veteran(s)',
-      width: type === 'veterans' ? '9%' : '14%',
-      cellSx: compactCellSx,
-      render: (entry) => <PairingLinks pairings={entry.pairings} type={type} />,
-    },
-    {
+  columns.push({
+    name: veteran ? 'Guardian' : 'Veteran(s)',
+    width: showNotesColumn ? (veteran ? '12%' : '18%') : veteran ? '15%' : '24%',
+    cellSx: { ...cellSx, minWidth: 120 },
+    render: (entry) => <PairingLinks pairings={entry.pairings} type={type} />,
+  });
+
+  if (showNotesColumn) {
+    columns.push({
       name: 'Notes',
-      width: type === 'veterans' ? '6%' : '14%',
-      cellSx: {
-        ...compactCellSx,
-        overflowWrap: 'anywhere',
-        wordBreak: 'break-word',
-      },
+      width: veteran ? '18%' : '16%',
+      cellSx: { ...cellSx, minWidth: 180 },
       render: (entry) => <NotesCell entry={entry} />,
-    }
-  );
+    });
+  }
 
   return columns;
 }
 
-export function waitlistTableColumns(type) {
-  return columnSet(type).map((column) => ({
+export function waitlistTableColumns(type, showNotesColumn = false) {
+  return columnSet(type, showNotesColumn).map((column) => ({
     name: column.name,
     width: column.width,
     cellSx: column.cellSx,
@@ -179,9 +213,10 @@ export function waitlistTableColumns(type) {
 }
 
 export function WaitlistItem({ entry, type, position }) {
+  const showNotesColumn = useWaitlistNotesColumn();
   return (
     <TableRow hover>
-      {columnSet(type).map((column) => (
+      {columnSet(type, showNotesColumn).map((column) => (
         <TableCell key={column.name} sx={column.cellSx}>
           {column.render(entry, position)}
         </TableCell>

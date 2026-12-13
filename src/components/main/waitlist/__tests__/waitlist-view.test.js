@@ -230,20 +230,12 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     expect(await screen.findByText('James Weimer')).toBeInTheDocument();
-    for (const header of [
-      '#',
-      'Name',
-      'Age',
-      'Birth Date',
-      'City',
-      'Application Date',
-      'Conflict',
-      'Flight Group',
-      'Guardian',
-      'Notes',
-    ]) {
+    for (const header of ['#', 'Name', 'Age', 'City', 'Application Date', 'Conflict', 'Group', 'Guardian']) {
       expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
     }
+    expect(screen.queryByRole('columnheader', { name: 'Birth Date' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Flight Group' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument();
   });
 
   test('renders guardian columns with Veteran(s) and without Conflict or Flight Group', async () => {
@@ -255,7 +247,7 @@ describe('WaitlistView', () => {
     expect(await screen.findByText('Rachel Stubner')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Veteran(s)' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Conflict' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Flight Group' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Group' })).not.toBeInTheDocument();
   });
 
   test('numbers positions from the page offset', async () => {

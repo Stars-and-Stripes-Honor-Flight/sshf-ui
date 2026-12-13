@@ -4,11 +4,12 @@ import Chip from '@mui/material/Chip';
 import { paths } from '@/paths';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
 
-// The waitlist view only returns Active and Future-* statuses
-const STATUS_CHIP_COLORS = {
-  'Future-Spring': 'success',
-  'Future-Fall': 'warning',
-  'Future-PostRestriction': 'error',
+// Dark text on a tinted fill. Each pair is above 4.5:1 (teal 7.5, amber 6.9, red 6.9),
+// in both themes, because the contrast is between the label and the chip.
+const FUTURE_STATUS_CHIPS = {
+  'Future-Spring': { bgcolor: '#99f6e4', color: '#134e4a' },
+  'Future-Fall': { bgcolor: '#fed7aa', color: '#7c2d12' },
+  'Future-PostRestriction': { bgcolor: '#fecaca', color: '#7f1d1d' },
 };
 
 // Soft color coding per conflict era; unlisted eras render neutral
@@ -22,7 +23,28 @@ export function StatusChip({ status }) {
   if (!status || status === 'Active') {
     return null;
   }
-  return <Chip label={status} size="small" color={STATUS_CHIP_COLORS[status] || 'default'} sx={{ fontWeight: 500 }} />;
+  const tone = FUTURE_STATUS_CHIPS[status] || { bgcolor: 'action.selected', color: 'text.primary' };
+  return (
+    <Chip
+      label={status}
+      size="small"
+      sx={{
+        height: 'auto',
+        maxWidth: 'none',
+        fontWeight: 600,
+        '&&': {
+          bgcolor: tone.bgcolor,
+          color: tone.color,
+        },
+        '& .MuiChip-label': {
+          color: tone.color,
+          whiteSpace: 'nowrap',
+          overflow: 'visible',
+          textOverflow: 'clip',
+        },
+      }}
+    />
+  );
 }
 
 export function ConflictChip({ vetType }) {
@@ -50,8 +72,9 @@ export function PairingLinks({ pairings, type, touchTarget = false }) {
           href={detailPath(pairing.id)}
           sx={(theme) => ({
             ...gridLinkSx(theme),
-            overflowWrap: 'anywhere',
-            wordBreak: 'break-word',
+            overflowWrap: 'normal',
+            wordBreak: 'normal',
+            whiteSpace: 'normal',
             ...(touchTarget
               ? {
                   minHeight: 44,

@@ -20,7 +20,7 @@ import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
-import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
+import { waitlistTableColumns, useWaitlistNotesColumn } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
 
 const DEFAULT_PAGE_SIZE = 100;
@@ -84,6 +84,7 @@ function WaitlistTablePagination({ isCompact, ...tablePaginationProps }) {
 
 export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
+  const showNotesColumn = useWaitlistNotesColumn();
   const { values, setValues } = useGridControls({
     schema: WAITLIST_CONTROLS,
     pathname: '/waitlist',
@@ -247,7 +248,7 @@ export function WaitlistView({ onReloadReady }) {
           </GridCardList>
         ) : (
           <DataTable
-            columns={waitlistTableColumns(waitlistType)}
+            columns={waitlistTableColumns(waitlistType, showNotesColumn)}
             hover
             rows={tableRows}
             stickyTop
