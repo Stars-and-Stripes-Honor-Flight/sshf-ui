@@ -10,10 +10,16 @@ import * as zod from 'zod';
 export const getSearchParamsLimitDefault = 25;
 export const getSearchParamsLimitMax = 100;
 
+export const getSearchParamsOffsetDefault = 0;
+export const getSearchParamsOffsetMin = 0;
+export const getSearchParamsOffsetMax = 10000;
+
 export const getSearchParamsStatusDefault = `Active`;
 export const getSearchParamsFlightDefault = `All`;
 export const GetSearchParams = zod.object({
   "limit": zod.number().int().min(1).max(getSearchParamsLimitMax).default(getSearchParamsLimitDefault),
+  "offset": zod.number().int().min(getSearchParamsOffsetMin).max(getSearchParamsOffsetMax).default(getSearchParamsOffsetDefault),
+  "type": zod.enum(['Veteran', 'Guardian']).optional(),
   "lastname": zod.string().optional(),
   "phone_num": zod.string().optional(),
   "status": zod.enum(['All', 'Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(getSearchParamsStatusDefault),

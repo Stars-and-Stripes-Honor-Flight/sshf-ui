@@ -1829,6 +1829,19 @@ describe('Home search', () => {
     });
   });
 
+  test('Add filter shows one safe error when the catalog cannot be loaded', async () => {
+    api.getSearchCatalog.mockRejectedValue(new Error('Catalog 503 internal details'));
+    render(<HomeSearch />);
+
+    await user.click(screen.getByRole('button', { name: 'Add filter' }));
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent(/couldn't load search fields/i);
+    expect(alerts[0]).not.toHaveTextContent('503');
+    expect(screen.queryByRole('dialog', { name: 'Add filter' })).not.toBeInTheDocument();
+  });
+
   test('a failed catalog fetch shows a safe error and recovers on retry', async () => {
     api.getSearchCatalog
       .mockRejectedValueOnce(new Error('Catalog 503 internal details'))

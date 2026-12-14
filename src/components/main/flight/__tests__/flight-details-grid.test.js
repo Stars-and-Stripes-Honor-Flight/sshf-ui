@@ -324,12 +324,54 @@ describe('FlightDetailsGrid - assigned_to display', () => {
     await user.type(input, 'New Caller');
     await user.tab();
 
-    expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', {
-      call: { assigned_to: 'New Caller' },
-    });
-    expect(onUpdate).toHaveBeenCalledWith('guard-1', 'Guardian', {
-      call: { assigned_to: 'New Caller' },
-    });
+    expect(onUpdate).toHaveBeenNthCalledWith(
+      1,
+      'vet-1',
+      'Veteran',
+      { call: { assigned_to: 'New Caller' } },
+      { refresh: false }
+    );
+    expect(onUpdate).toHaveBeenNthCalledWith(
+      2,
+      'guard-1',
+      'Guardian',
+      { call: { assigned_to: 'New Caller' } },
+      { refresh: true }
+    );
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  test('asks for one refresh when a veteran bus change also updates the guardian', async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn().mockResolvedValue(undefined);
+
+    render(
+      <FlightDetailsGrid
+        pairs={[buildPair({ veteranAssignedTo: 'Karyn', guardianAssignedTo: 'Karyn' })]}
+        onUpdate={onUpdate}
+        flightName="Test Flight"
+      />
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Bus for Daniel Schneider' }));
+    await user.click(screen.getByRole('option', { name: 'Alpha1' }));
+
+    expect(onUpdate).toHaveBeenNthCalledWith(
+      1,
+      'vet-1',
+      'Veteran',
+      { flight: { bus: 'Alpha1' } },
+      { refresh: false }
+    );
+    expect(onUpdate).toHaveBeenNthCalledWith(
+      2,
+      'guard-1',
+      'Guardian',
+      { flight: { bus: 'Alpha1' } },
+      { refresh: true }
+    );
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    expect(toast.success).toHaveBeenCalledWith('Bus updated for both veteran and guardian');
   });
 });
 

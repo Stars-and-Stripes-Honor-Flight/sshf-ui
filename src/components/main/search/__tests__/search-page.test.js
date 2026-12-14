@@ -13,16 +13,6 @@ jest.mock('next/navigation', () => ({
   }),
 }));
 
-const mockGetFlights = jest.fn(() => []);
-
-jest.mock('@/lib/flights', () => {
-  const actual = jest.requireActual('@/lib/flights');
-  return {
-    ...actual,
-    getFlights: (...args) => mockGetFlights(...args),
-  };
-});
-
 jest.mock('@/lib/api', () => ({
   api: {
     search: jest.fn(),
@@ -54,7 +44,6 @@ describe('Search page', () => {
   beforeEach(() => {
     mockReplace.mockReset();
     mockSearchParamsGet.mockImplementation(() => null);
-    mockGetFlights.mockReturnValue([]);
     api.search.mockReset();
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     window.history.pushState({}, '', '/search');
@@ -131,9 +120,7 @@ describe('Search page', () => {
   });
 
   test('renders loaded flights as a direct labeled dropdown', async () => {
-    mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-Test02' }]);
-
-    renderWithUser(<Page />);
+    renderWithUser(<Page />, { flights: [{ _id: 'f1', name: 'SSHF-Test02' }] });
 
     const flightSelect = await screen.findByRole('combobox', { name: 'Flight' });
     expect(flightSelect).toBeEnabled();
@@ -229,9 +216,8 @@ describe('Search page', () => {
   });
 
   test('sets status to All when a flight is chosen while status is Active', async () => {
-    mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-May2026' }]);
     const user = userEvent.setup();
-    renderWithUser(<Page />);
+    renderWithUser(<Page />, { flights: [{ _id: 'f1', name: 'SSHF-May2026' }] });
 
     await screen.findByText('0 results');
     await user.click(screen.getByRole('combobox', { name: 'Flight' }));

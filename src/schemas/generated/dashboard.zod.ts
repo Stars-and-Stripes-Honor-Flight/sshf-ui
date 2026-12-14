@@ -17,6 +17,8 @@ export const dashboardFlightsItemVeteransSeatedMin = 0;
 
 export const dashboardFlightsItemVeteransMailReceivedMin = 0;
 
+export const dashboardFlightsItemVeteransMedicalFormMin = 0;
+
 export const dashboardFlightsItemGuardiansAssignedMin = 0;
 
 export const dashboardFlightsItemGuardiansConfirmedMin = 0;
@@ -25,6 +27,8 @@ export const dashboardFlightsItemGuardiansSeatedMin = 0;
 
 export const dashboardFlightsItemGuardiansTrainingCompleteMin = 0;
 
+export const dashboardFlightsItemGuardiansMedicalFormMin = 0;
+
 export const dashboardFlightsItemCrewAssignedMin = 0;
 
 export const dashboardFlightsItemCrewConfirmedMin = 0;
@@ -32,6 +36,8 @@ export const dashboardFlightsItemCrewConfirmedMin = 0;
 export const dashboardFlightsItemCrewSeatedMin = 0;
 
 export const dashboardFlightsItemCrewTrainingCompleteMin = 0;
+
+export const dashboardFlightsItemCrewMedicalFormMin = 0;
 
 
 
@@ -50,19 +56,22 @@ export const Dashboard = zod.object({
   "assigned": zod.number().int().min(dashboardFlightsItemVeteransAssignedMin),
   "confirmed": zod.number().int().min(dashboardFlightsItemVeteransConfirmedMin),
   "seated": zod.number().int().min(dashboardFlightsItemVeteransSeatedMin),
-  "mail_received": zod.number().int().min(dashboardFlightsItemVeteransMailReceivedMin)
+  "mail_received": zod.number().int().min(dashboardFlightsItemVeteransMailReceivedMin),
+  "medical_form": zod.number().int().min(dashboardFlightsItemVeteransMedicalFormMin)
 }),
   "guardians": zod.object({
   "assigned": zod.number().int().min(dashboardFlightsItemGuardiansAssignedMin),
   "confirmed": zod.number().int().min(dashboardFlightsItemGuardiansConfirmedMin),
   "seated": zod.number().int().min(dashboardFlightsItemGuardiansSeatedMin),
-  "training_complete": zod.number().int().min(dashboardFlightsItemGuardiansTrainingCompleteMin)
+  "training_complete": zod.number().int().min(dashboardFlightsItemGuardiansTrainingCompleteMin),
+  "medical_form": zod.number().int().min(dashboardFlightsItemGuardiansMedicalFormMin)
 }),
   "crew": zod.object({
   "assigned": zod.number().int().min(dashboardFlightsItemCrewAssignedMin),
   "confirmed": zod.number().int().min(dashboardFlightsItemCrewConfirmedMin),
   "seated": zod.number().int().min(dashboardFlightsItemCrewSeatedMin),
-  "training_complete": zod.number().int().min(dashboardFlightsItemCrewTrainingCompleteMin)
+  "training_complete": zod.number().int().min(dashboardFlightsItemCrewTrainingCompleteMin),
+  "medical_form": zod.number().int().min(dashboardFlightsItemCrewMedicalFormMin)
 })
 }))
 });

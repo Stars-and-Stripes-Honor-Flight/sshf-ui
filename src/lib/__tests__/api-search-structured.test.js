@@ -67,18 +67,18 @@ describe('api search catalog and structured search', () => {
     expect(result).toEqual(payload);
   });
 
-  test('getSearchCatalog shows a toast and rethrows when the request fails', async () => {
+  test('getSearchCatalog rethrows and does not toast when the request fails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
     await expect(api.getSearchCatalog()).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to fetch search catalog: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  test('postStructuredSearch shows a toast and rethrows when the request fails', async () => {
+  test('postStructuredSearch rethrows and does not toast when the request fails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
     await expect(api.postStructuredSearch(exampleRequest)).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to run structured search: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

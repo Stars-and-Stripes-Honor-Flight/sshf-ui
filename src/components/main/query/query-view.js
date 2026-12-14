@@ -2,21 +2,24 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Divider from '@mui/material/Divider';
 import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
+import Stack from '@mui/material/Stack';
 
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/api-error';
 import {
-  getSavedQueries,
-  saveQuery,
   deleteQuery,
   getLastQuery,
-  saveLastQuery,
+  getSavedQueries,
   initializeQueriesIfEmpty,
+  saveLastQuery,
+  saveQuery,
 } from '@/lib/query-storage';
+import { ErrorState } from '@/components/core/error-state';
+
 import { QueryEditor } from './query-editor';
 import { QueryResults } from './query-results';
 import { SavedQueries } from './saved-queries';
@@ -40,6 +43,7 @@ export function QueryView() {
   const [csvDelimiter, setCsvDelimiter] = React.useState(',');
   const [pageNumber, setPageNumber] = React.useState(1);
   const [lockedColumns, setLockedColumns] = React.useState(null);
+  const [queryError, setQueryError] = React.useState(null);
 
   // Initialize saved queries and load last query on mount
   React.useEffect(() => {
@@ -59,6 +63,7 @@ export function QueryView() {
 
       const response = await api.postQuery(queryBody);
 
+      setQueryError(null);
       setResults(response);
       setLastBookmark(response.bookmark);
       setLastSelector(queryBody.selector);
@@ -66,6 +71,7 @@ export function QueryView() {
       saveLastQuery(queryBody);
     } catch (error) {
       console.error('Query execution failed:', error);
+      setQueryError(apiErrorMessage(error, 'Query failed. Check the request and try again.'));
       setResults(null);
     } finally {
       setIsLoading(false);
@@ -126,8 +132,7 @@ export function QueryView() {
 
   const sentLimit = currentQuery.limit ?? 25;
   const effectiveLimit = Math.min(sentLimit, 100);
-  const hasNext =
-    results && results.docs && results.bookmark && results.docs.length === effectiveLimit;
+  const hasNext = results && results.docs && results.bookmark && results.docs.length === effectiveLimit;
 
   return (
     <Stack spacing={3}>
@@ -147,6 +152,8 @@ export function QueryView() {
           <QueryEditor value={currentQuery} onChange={handleQueryChange} onRun={handleRunQuery} isLoading={isLoading} />
         </CardContent>
       </Card>
+
+      {!isLoading && queryError ? <ErrorState message={queryError} /> : null}
 
       {isLoading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>

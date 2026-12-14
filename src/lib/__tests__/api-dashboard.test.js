@@ -54,10 +54,10 @@ describe('api.getDashboard', () => {
     expect(result).toEqual(dashboardPayload);
   });
 
-  test('shows a toast and rethrows when the request fails', async () => {
+  test('rethrows and does not toast when the request fails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
     await expect(api.getDashboard()).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to fetch dashboard: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

@@ -4,11 +4,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { paths } from '@/paths';
+import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth/domain/client';
 import { UserProvider } from '@/contexts/auth/user-context';
 import { useUser } from '@/hooks/use-user';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { FullAccessGuard } from '@/components/auth/full-access-guard';
+import { toast } from '@/components/core/toaster';
 
 const mockReplace = jest.fn();
 
@@ -29,6 +31,12 @@ jest.mock('@/lib/api', () => ({
   },
 }));
 
+jest.mock('@/components/core/toaster', () => ({
+  toast: {
+    error: jest.fn(),
+  },
+}));
+
 jest.mock('@/lib/default-logger', () => ({
   logger: {
     error: jest.fn(),
@@ -45,12 +53,13 @@ const READ_USER = {
 };
 
 function SessionStatus() {
-  const { isLoading, user } = useUser();
+  const { isLoading, user, flights } = useUser();
 
   return (
     <div>
       <span data-testid="session-loading">{String(isLoading)}</span>
       <span data-testid="session-user">{user ? 'present' : 'absent'}</span>
+      <span data-testid="flight-count">{Array.isArray(flights) ? flights.length : 'missing'}</span>
     </div>
   );
 }
@@ -155,5 +164,82 @@ describe('UserProvider checkSession', () => {
     expect(screen.getByTestId('session-loading')).toHaveTextContent('false');
     expect(screen.getByTestId('session-user')).toHaveTextContent('present');
     expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(api.listFlights).toHaveBeenCalled();
+    });
+  });
+
+  test('toasts once when the signed-in flight list cannot be loaded', async () => {
+    const error = new Error('database exploded: secret detail');
+    error.status = 500;
+    api.listFlights.mockRejectedValue(error);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    expect(await screen.findByText('Protected content')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("Couldn't load the flight list.");
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/secret/);
+    expect(screen.getByTestId('flight-count')).toHaveTextContent('0');
+  });
+
+  test('publishes cached flights on the context without fetching again', async () => {
+    localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1', name: 'SSHF-May2026' }]));
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+    expect(api.listFlights).not.toHaveBeenCalled();
+  });
+
+  test('keeps the same context value while the session is unchanged', async () => {
+    const loadedFlights = [{ id: 'flight-2', name: 'SSHF-Fall2026' }];
+    api.listFlights.mockResolvedValue(loadedFlights);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+    const seen = [];
+
+    function Probe() {
+      seen.push(useUser());
+      return null;
+    }
+
+    const { rerender } = render(
+      <UserProvider>
+        <Probe />
+      </UserProvider>
+    );
+
+    await waitFor(() => {
+      expect(seen.at(-1)?.isLoading).toBe(false);
+      expect(seen.at(-1)?.flights).toEqual(loadedFlights);
+    });
+
+    const settled = seen.at(-1);
+    rerender(
+      <UserProvider>
+        <Probe />
+      </UserProvider>
+    );
+
+    expect(seen.at(-1)).toBe(settled);
+  });
+
+  test('publishes flights loaded after sign-in', async () => {
+    api.listFlights.mockResolvedValue([{ id: 'flight-2', name: 'SSHF-Fall2026' }]);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+    expect(api.listFlights).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem('flights-list'))).toEqual([
+      { id: 'flight-2', name: 'SSHF-Fall2026' },
+    ]);
   });
 });

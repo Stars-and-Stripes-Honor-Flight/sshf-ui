@@ -52,6 +52,22 @@ describe('usePermissions', () => {
     expect(result.current.can(PERMISSIONS.RECORDS_READ)).toBe(false);
     expect(result.current.hasAccess).toBe(false);
   });
+
+  test('returns the same value while the user summary stays the same', () => {
+    const user = {
+      hasAccess: true,
+      roles: ['READ'],
+      permissions: [PERMISSIONS.RECORDS_READ],
+    };
+    mockUseUser.mockReturnValue({ user });
+
+    const { result, rerender } = renderHook(() => usePermissions());
+    const first = result.current;
+    rerender();
+
+    expect(result.current).toBe(first);
+    expect(result.current.can).toBe(first.can);
+  });
 });
 
 describe('useHasFullAccess', () => {

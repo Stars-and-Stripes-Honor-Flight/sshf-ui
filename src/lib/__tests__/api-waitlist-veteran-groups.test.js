@@ -44,10 +44,10 @@ describe('api.getWaitlistVeteranGroups', () => {
     expect(result[0]).toHaveProperty('names');
   });
 
-  test('shows toast error on failure', async () => {
+  test('rethrows and does not toast on failure', async () => {
     fetchMock.mockRejectedValue(new Error('Network error'));
 
     await expect(api.getWaitlistVeteranGroups()).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to fetch veteran groups: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

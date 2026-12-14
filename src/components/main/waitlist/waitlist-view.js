@@ -6,28 +6,29 @@ import Stack from '@mui/material/Stack';
 import TablePagination from '@mui/material/TablePagination';
 
 import { api } from '@/lib/api';
+import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
+import { GridSegmentedToggle } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
-import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
+import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
 import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
-import { GridSegmentedToggle } from '@/components/core/grid';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import {
+  countWaitlistActiveFilters,
   WAITLIST_CONFLICT_OPTIONS,
   WAITLIST_GRID_CONTROLS,
   WAITLIST_PAGE_SIZE,
   WAITLIST_STATUS_OPTIONS,
-  countWaitlistActiveFilters,
   waitlistConflictLabel,
   waitlistHasActiveFilters,
   waitlistStatusLabel,
@@ -190,9 +191,7 @@ export function WaitlistView({ onReloadReady }) {
         setTotalRows(response.total_rows);
       } else if (Array.isArray(response)) {
         const hasMoreGuess = pageEntries.length >= WAITLIST_PAGE_SIZE;
-        setTotalRows(
-          hasMoreGuess ? offset + WAITLIST_PAGE_SIZE + 1 : offset + pageEntries.length
-        );
+        setTotalRows(hasMoreGuess ? offset + WAITLIST_PAGE_SIZE + 1 : offset + pageEntries.length);
       } else {
         const hasMore = Boolean(response.has_more);
         if (hasMore) {
@@ -245,9 +244,10 @@ export function WaitlistView({ onReloadReady }) {
           }
         }
         setGroupOptions(options);
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setGroupOptions([{ value: '', label: 'All groups' }]);
+          reportApiError(err, "Couldn't load veteran groups. Try again.");
         }
       }
     })();
@@ -267,10 +267,7 @@ export function WaitlistView({ onReloadReady }) {
 
   const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
   const { from, to } = displayedRange(currentPage, WAITLIST_PAGE_SIZE, totalRows);
-  const countLabel =
-    totalRows === 0
-      ? `Showing 0 of 0 ${noun}`
-      : `Showing ${from}–${to} of ${totalRows} ${noun}`;
+  const countLabel = totalRows === 0 ? `Showing 0 of 0 ${noun}` : `Showing ${from}–${to} of ${totalRows} ${noun}`;
 
   const chips = React.useMemo(() => {
     const next = [];
@@ -450,11 +447,7 @@ export function WaitlistView({ onReloadReady }) {
         {isLoading ? (
           <GridSkeleton label="Loading waitlist" />
         ) : error ? null : showFilterEmpty ? (
-          <GridEmptyState
-            message={filterEmptyMessage}
-            actionLabel="Clear filters"
-            onAction={handleClearFilters}
-          />
+          <GridEmptyState message={filterEmptyMessage} actionLabel="Clear filters" onAction={handleClearFilters} />
         ) : showGenericEmpty ? (
           <GridEmptyState message={`No ${noun} on waitlist.`} />
         ) : isCompact ? (

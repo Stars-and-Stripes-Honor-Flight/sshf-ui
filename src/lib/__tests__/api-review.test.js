@@ -98,15 +98,15 @@ describe('review application API client', () => {
     expect(result).toEqual(body);
   });
 
-  test('getReviewApplicationPossibleMatches shows toast and rethrows on failure', async () => {
+  test('getReviewApplicationPossibleMatches rethrows and does not toast on failure', async () => {
     fetchMock = jest.fn().mockRejectedValue(new Error('Network error'));
     global.fetch = fetchMock;
 
     await expect(api.getReviewApplicationPossibleMatches('app-1')).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to fetch possible matches: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  test('acceptReviewApplication shows toast on 409 without generic failure toast', async () => {
+  test('acceptReviewApplication rethrows a 409 and does not toast', async () => {
     fetchMock = jest.fn().mockResolvedValue({
       ok: false,
       status: 409,
@@ -114,7 +114,10 @@ describe('review application API client', () => {
     });
     global.fetch = fetchMock;
 
-    await expect(api.acceptReviewApplication('1')).rejects.toMatchObject({ status: 409 });
-    expect(toast.error).toHaveBeenCalledWith('Logistics modified');
+    await expect(api.acceptReviewApplication('1')).rejects.toMatchObject({
+      status: 409,
+      message: 'Logistics modified',
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

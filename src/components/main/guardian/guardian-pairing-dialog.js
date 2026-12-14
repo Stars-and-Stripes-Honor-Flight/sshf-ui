@@ -20,6 +20,7 @@ import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
+import { reportApiError } from '@/lib/api-error';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 
 /**
@@ -75,6 +76,7 @@ export function GuardianPairingDialog({
         setSearchResults(resultsArray);
       } catch (error) {
         logger.error('Veteran search error:', error);
+        reportApiError(error, 'Veteran search failed. Try again.');
         setSearchResults([]);
       } finally {
         setSearchLoading(false);

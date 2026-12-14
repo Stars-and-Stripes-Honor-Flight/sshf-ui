@@ -57,6 +57,7 @@ describe('Activity log at 390px (#344)', () => {
     renderWithTheme(<ActivityList />);
 
     const link = await screen.findByRole('link', { name: 'Riley Quinn' });
+    expect(link).toHaveAttribute('href', '/veterans/details?id=activity-1');
     const card = link.closest('li');
     expect(card).toBeTruthy();
     const changedBy = within(card).getByText(/Casey Morgan/);

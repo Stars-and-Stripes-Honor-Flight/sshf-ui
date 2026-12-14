@@ -4,25 +4,19 @@ import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { 
-  Person,
-  ArrowUp
+  Person
 } from '@phosphor-icons/react';
 
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
+import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useUser } from '@/hooks/use-user';
@@ -32,7 +26,7 @@ import { getFlights, formatFlightNameForDisplay } from '@/lib/flights';
 import { HistoryDialog } from '@/components/core/history-dialog';
 import { GoodToFlyStatus } from '@/components/main/shared/good-to-fly-status';
 import { StickyHeader } from '@/components/main/shared/sticky-header';
-import { StatusChip, MedicalLevelChip } from '@/components/main/shared/status-chip';
+import { RecordAppDateField, RecordMetadataCard } from '@/components/main/shared/record-metadata-card';
 import { PairingDisplay } from '@/components/main/shared/pairing-display';
 import { EssentialInfoSection } from './essential-info-section';
 import { ContactInfoSection } from './contact-info-section';
@@ -41,6 +35,7 @@ import { GuardianPairingDialog } from './guardian-pairing-dialog';
 import { buildCopiedGuardianPayload } from './copy-guardian';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { focusFirstInvalidField, focusFormField, FormSectionNavigation } from '@/components/main/shared/form-section-navigation';
+import { RecordEditSaveFooter } from '@/components/main/shared/record-edit-save-footer';
 
 const FORM_SECTIONS = [
   { id: 'essential-section', label: 'Essential' },
@@ -52,17 +47,7 @@ const FORM_SECTIONS = [
   { id: 'apparel-section', label: 'Apparel' },
 ];
 
-const getStatusColor = (status) => {
-  const colors = {
-    'Active': 'success',
-    'Flown': 'info',
-    'Deceased': 'error',
-    'Removed': 'error',
-    'Future-Spring': 'warning',
-    'Future-Fall': 'warning'
-  };
-  return colors[status] || 'default';
-};
+const getStatusColor = (status) => getFlightStatusChipColor(status).mui;
 
 const getMedicalLevelColor = (level) => {
   const colors = {
@@ -444,87 +429,43 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
       <FormSectionNavigation sections={FORM_SECTIONS} />
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 2 }, width: '100%', alignItems: 'stretch' }}>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, display: 'flex' }}>
-          <Card 
+          <RecordMetadataCard
             id="guardian-info"
-            sx={{
-              position: 'sticky',
-              top: 24,
-              backgroundColor: 'background.neutral',
-              boxShadow: (theme) => theme.shadows[8],
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
+            nickname={watch('name.nickname') || guardian.name?.nickname}
+            firstName={watch('name.first') || guardian.name?.first}
+            lastName={watch('name.last') || guardian.name?.last}
+            status={watchStatus || 'No Status'}
+            getStatusColor={getStatusColor}
+            medicalLevel={watchMedicalLevel}
+            getMedicalLevelColor={getMedicalLevelColor}
+            mobileMedia={
+              <Box
+                sx={{
+                  height: '200px',
+                  width: '100%',
+                  backgroundColor: 'primary.lighter',
+                  borderRadius: 2,
+                  display: { xs: 'flex', md: 'none' },
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  boxShadow: (theme) => theme.shadows[4]
+                }}
+              >
+                <Person 
+                  size={120}
+                  weight="duotone"
+                  color="#ff9999"
+                />
+              </Box>
+            }
+            footer={
+              <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+                <Divider sx={{ my: 2 }} />
+                <RecordAppDateField control={control} error={errors.app_date} disabled={isFormDisabled} />
+              </Box>
+            }
           >
-            <CardContent>
-              <Stack spacing={3}>
-                {/* Mobile: Person icon at top */}
-                <Box
-                  sx={{
-                    height: '200px',
-                    width: '100%',
-                    backgroundColor: 'primary.lighter',
-                    borderRadius: 2,
-                    display: { xs: 'flex', md: 'none' },
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    overflow: 'hidden',
-                    boxShadow: (theme) => theme.shadows[4]
-                  }}
-                >
-                  <Person 
-                    size={120}
-                    weight="duotone"
-                    color="#ff9999"
-                  />
-                </Box>
-                <Stack spacing={2}>
-                  <Stack 
-                    direction="row" 
-                    spacing={2} 
-                    alignItems="center" 
-                    justifyContent="space-between"
-                  >
-                    <Stack spacing={0.5}>
-                      {watch('name.nickname') || guardian.name?.nickname ? (
-                        <>
-                          <Typography 
-                            variant="h4"
-                            sx={{
-                              fontWeight: 'bold',
-                              color: 'primary.main'
-                            }}
-                          >
-                            {watch('name.nickname') || guardian.name?.nickname}
-                          </Typography>
-                          <Typography 
-                            variant="body2"
-                            sx={{
-                              color: 'text.secondary',
-                              fontStyle: 'italic'
-                            }}
-                          >
-                            {watch('name.first') || guardian.name?.first} {watch('name.last') || guardian.name?.last}
-                          </Typography>
-                        </>
-                      ) : (
-                        <Typography 
-                          variant="h4"
-                          sx={{
-                            fontWeight: 'bold',
-                            color: 'text.primary'
-                          }}
-                        >
-                          {watch('name.first') || guardian.name?.first} {watch('name.last') || guardian.name?.last}
-                        </Typography>
-                      )}
-                    </Stack>
-                    <Stack direction="row" spacing={1}>
-                      <StatusChip status={watchStatus || 'No Status'} getStatusColor={getStatusColor} />
-                      <MedicalLevelChip level={watchMedicalLevel} getMedicalLevelColor={getMedicalLevelColor} />
-                    </Stack>
-                  </Stack>
-                  <Divider />
                   {/* Mobile: Single column info (below name) */}
                   <Stack spacing={2} sx={{ display: { xs: 'block', md: 'none' } }}>
                     <Typography variant="body2">
@@ -585,39 +526,12 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                         />
                         <Divider />
                         <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-                          <Controller
-                            control={control}
-                            name="app_date"
-                            render={({ field }) => (
-                              <FormControl error={Boolean(errors.app_date)} fullWidth disabled={isFormDisabled}>
-                                <InputLabel>Application Date</InputLabel>
-                                <OutlinedInput {...field} type="date" />
-                                {errors.app_date ? <FormHelperText>{errors.app_date.message}</FormHelperText> : null}
-                              </FormControl>
-                            )}
-                          />
+                          <RecordAppDateField control={control} error={errors.app_date} disabled={isFormDisabled} />
                         </Box>
                       </Stack>
                     </Box>
                   </Box>
-                </Stack>
-                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                  <Divider sx={{ my: 2 }} />
-                  <Controller
-                    control={control}
-                    name="app_date"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.app_date)} fullWidth disabled={isFormDisabled}>
-                        <InputLabel>Application Date</InputLabel>
-                        <OutlinedInput {...field} type="date" />
-                        {errors.app_date ? <FormHelperText>{errors.app_date.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Box>
-              </Stack>
-            </CardContent>
-          </Card>
+          </RecordMetadataCard>
         </Box>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, pr: { md: 3 }, ml: { md: 0 }, display: 'flex' }}>
           <Box sx={{ width: '100%', display: 'flex' }}>
@@ -626,7 +540,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         </Box>
       </Box>
       <Grid container spacing={4} sx={{ mt: 4 }}>
-        <Grid xs={12} md={12}>
+        <Grid size={{ xs: 12, md: 12 }}>
           <Stack spacing={4}>
             {/* Essential Information Group */}
             <EssentialInfoSection
@@ -659,28 +573,14 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
           </Stack>
         </Grid>
       </Grid>
-      <Box
-        role="region"
-        aria-label="Save changes"
-        sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: { xs: 0, lg: 'var(--SideNav-width)' },
-          right: 0,
-          padding: 2,
-          backgroundColor: 'background.paper',
-          borderTop: 1,
-          borderColor: 'divider',
-          zIndex: 1000,
-          backdropFilter: 'blur(20px)',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: 2
-        }}
-      >
-        {canWriteRecords && (
-          <Box sx={{ mr: showBackToTop ? 0 : 'auto' }}>
+      <RecordEditSaveFooter
+        showBackToTop={showBackToTop}
+        onCancel={handleGoBack}
+        saving={saving}
+        saveDisabled={isSaveDisabled}
+        saveDisabledReason={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
+        leading={
+          canWriteRecords ? (
             <Tooltip
               title={isDirty ? 'Save or cancel your changes before copying this guardian.' : ''}
               placement="top"
@@ -700,71 +600,9 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                 </Button>
               </span>
             </Tooltip>
-          </Box>
-        )}
-        {showBackToTop && (
-          <Box
-            component="button"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              color: 'text.secondary',
-              textDecoration: 'none',
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              marginRight: 'auto',
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              font: 'inherit',
-              '&:hover': {
-                color: 'primary.main',
-                textDecoration: 'underline'
-              }
-            }}
-          >
-            <ArrowUp size={16} />
-            Back to Top
-          </Box>
-        )}
-        <Stack direction="row" spacing={2}>
-          <Button
-            color="inherit"
-            onClick={handleGoBack}
-            sx={{
-              borderRadius: 2,
-              fontWeight: 'medium'
-            }}
-          >
-            Cancel
-          </Button>
-          <Tooltip
-            title={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
-            placement="top"
-          >
-            <span>
-              <Button 
-                type="submit" 
-                variant="contained"
-                disabled={isSaveDisabled}
-                sx={{
-                  borderRadius: 2,
-                  fontWeight: 'medium',
-                  boxShadow: (theme) => theme.shadows[4],
-                  '--Button-minHeight': { xs: '44px', md: '40px' },
-                }}
-              >
-                {saving ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </span>
-          </Tooltip>
-        </Stack>
-      </Box>
+          ) : null
+        }
+      />
       <HistoryDialog
         open={historyDialogOpen}
         onClose={handleCloseHistory}

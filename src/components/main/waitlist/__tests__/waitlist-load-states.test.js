@@ -117,6 +117,18 @@ describe('WaitlistView error and empty states (#336)', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  test('toasts once when veteran groups fail and still shows the waitlist', async () => {
+    api.getWaitlist.mockResolvedValue({ rows: [casey], total_rows: 1 });
+    api.getWaitlistVeteranGroups.mockRejectedValueOnce(failure(500));
+
+    renderWithUser(<WaitlistView />);
+
+    expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("Couldn't load veteran groups. Try again.");
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/ECONNREFUSED/);
+  });
+
   test.each([403, 404])('does not offer Try again for a %s response', async (status) => {
     api.getWaitlist.mockRejectedValue(failure(status));
     renderWithUser(<WaitlistView />);

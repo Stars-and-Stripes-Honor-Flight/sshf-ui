@@ -13,10 +13,14 @@ import { Rtl } from './rtl';
 function CustomThemeProvider({ children }) {
   const { settings } = useSettings();
 
-  const theme = createTheme({
-    primaryColor: settings.primaryColor,
-    direction: settings.direction,
-  });
+  const theme = React.useMemo(
+    () =>
+      createTheme({
+        primaryColor: settings.primaryColor,
+        direction: settings.direction,
+      }),
+    [settings.direction, settings.primaryColor]
+  );
 
   return (
     <EmotionCacheProvider options={{ key: 'mui' }}>

@@ -1,18 +1,29 @@
-import { useUser } from './use-user';
+import * as React from 'react';
+
 import { hasFullAccess, hasPermission } from '@/lib/auth/permissions';
+
+import { useUser } from './use-user';
+
+const NO_PERMISSIONS = [];
+const NO_ROLES = [];
 
 export function usePermissions() {
   const { user } = useUser();
-  const permissions = user?.permissions ?? [];
+  const permissions = user?.permissions ?? NO_PERMISSIONS;
+  const roles = user?.roles ?? NO_ROLES;
+  const hasAccess = Boolean(user?.hasAccess) || permissions.length > 0;
 
-  const can = (permission) => hasPermission(permissions, permission);
+  const can = React.useCallback((permission) => hasPermission(permissions, permission), [permissions]);
 
-  return {
-    can,
-    permissions,
-    roles: user?.roles ?? [],
-    hasAccess: Boolean(user?.hasAccess) || permissions.length > 0,
-  };
+  return React.useMemo(
+    () => ({
+      can,
+      permissions,
+      roles,
+      hasAccess,
+    }),
+    [can, hasAccess, permissions, roles]
+  );
 }
 
 /** True when the user holds the FULL-only permissions (delete, document admin, flight management). */

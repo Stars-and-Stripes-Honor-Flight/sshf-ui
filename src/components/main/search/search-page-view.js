@@ -30,9 +30,10 @@ import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { SearchResultCard, SearchSimilarDivider } from '@/components/main/search/search-card-view';
 import { rememberGuardianPairing, searchColumns } from '@/components/main/search/search-columns';
 import { useGridControls } from '@/hooks/use-grid-controls';
+import { useUser } from '@/hooks/use-user';
 import { api } from '@/lib/api';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
-import { ensureFlightPrefix, formatFlightNameForDisplay, getFlights } from '@/lib/flights';
+import { ensureFlightPrefix, formatFlightNameForDisplay } from '@/lib/flights';
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
 import { classifySearchResults } from '@/lib/search-match';
 
@@ -73,13 +74,14 @@ const SEARCH_CONTROLS = {
 export function SearchPageView() {
   const router = useRouter();
   const isCompact = useGridCompact();
+  const { flights: contextFlights } = useUser();
+  const flights = Array.isArray(contextFlights) ? contextFlights : [];
   const searchInputRef = React.useRef(null);
   const { values, setValues, clear } = useGridControls({
     schema: SEARCH_CONTROLS,
     pathname: '/search',
   });
 
-  const [flights, setFlights] = React.useState([]);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [rows, setRows] = React.useState([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -138,22 +140,6 @@ export function SearchPageView() {
     setQuickSearch(values.lastName || '');
     focusOnDesktop(searchInputRef);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed the field once from the URL
-  }, []);
-
-  React.useEffect(() => {
-    const checkFlights = () => {
-      const cachedFlights = getFlights();
-      if (cachedFlights.length > 0) {
-        setFlights(cachedFlights);
-      }
-    };
-    checkFlights();
-    const timer = setInterval(checkFlights, 200);
-    const timeout = setTimeout(() => clearInterval(timer), 5000);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(timeout);
-    };
   }, []);
 
   React.useEffect(() => {

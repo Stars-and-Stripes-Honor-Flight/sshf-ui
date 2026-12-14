@@ -467,9 +467,28 @@ describe('VeteranEditForm - Update Functionality', () => {
     await user.click(saveButton);
     
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(`Failed to update veteran: ${errorMessage}`);
-      expect(mockHandleGoBack).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledTimes(1);
     });
+    expect(toast.error).toHaveBeenCalledWith(`Failed to update veteran: ${errorMessage}`);
+    expect(mockHandleGoBack).not.toHaveBeenCalled();
+  });
+
+  test('shows one toast when a save is forbidden', async () => {
+    const user = userEvent.setup();
+    const error = new Error('You do not have permission to do that. This action requires records:write.');
+    error.status = 403;
+    mockUpdateVeteran.mockRejectedValue(error);
+
+    render(<VeteranEditForm veteran={mockVeteran} />);
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledTimes(1);
+    });
+    expect(toast.error).toHaveBeenCalledWith(
+      'Failed to update veteran: You do not have permission to do that. This action requires records:write.'
+    );
   });
 
   test('updates _rev state when veteran prop changes', () => {

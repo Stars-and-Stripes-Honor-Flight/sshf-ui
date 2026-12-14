@@ -11,6 +11,8 @@ export const SearchResult = zod.object({
   "type": zod.string().optional().describe('Type of the document'),
   "name": zod.string().optional().describe('Name of the person'),
   "phone": zod.string().optional().describe('Phone number'),
+  "matched_phone": zod.string().optional().describe('Raw stored phone value that matched a phone search'),
+  "matched_phone_type": zod.enum(['day', 'evening', 'mobile']).optional().describe('Which address phone field matched'),
   "city": zod.string().optional().describe('City of residence'),
   "appdate": zod.string().optional().describe('Application date'),
   "flight": zod.string().optional().describe('Flight assignment'),

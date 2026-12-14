@@ -10,6 +10,7 @@ import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { ThumbsUp, ArrowRight, FirstAid, EnvelopeSimple, Phone, Airplane, CurrencyDollar, Users } from '@phosphor-icons/react';
@@ -171,40 +172,47 @@ export function GoodToFlyStatus({ data, type = 'veteran', onScrollToSection }) {
               <List dense sx={{ py: 0 }}>
                 {checkResult.missingItems.map((item, index) => {
                   const IconComponent = item.icon || ArrowRight;
-                  return (
-                    <ListItem 
-                      key={index} 
-                      sx={{ 
-                        py: 1, 
-                        px: 2,
-                        cursor: item.sectionId ? 'pointer' : 'default',
-                        borderRadius: 1,
-                        '&:hover': item.sectionId ? {
-                          backgroundColor: 'action.hover'
-                        } : {}
-                      }}
-                      onClick={() => item.sectionId && handleItemClick(item.sectionId)}
-                    >
+                  const content = (
+                    <>
                       <ListItemIcon sx={{ minWidth: 40, mr: 1 }}>
-                        <IconComponent 
-                          size={20} 
+                        <IconComponent
+                          size={20}
                           color="var(--mui-palette-text-secondary)"
                           weight="regular"
                         />
                       </ListItemIcon>
-                      <ListItemText 
+                      <ListItemText
                         primary={item.text}
                         primaryTypographyProps={{
                           variant: 'body2'
                         }}
                       />
-                      {item.sectionId && (
-                        <ArrowRight 
-                          size={16} 
+                      {item.sectionId ? (
+                        <ArrowRight
+                          size={16}
                           color="var(--mui-palette-text-secondary)"
                           style={{ marginLeft: '8px', marginRight: '8px' }}
                         />
-                      )}
+                      ) : null}
+                    </>
+                  );
+
+                  if (!item.sectionId) {
+                    return (
+                      <ListItem key={index} sx={{ py: 1, px: 2 }}>
+                        {content}
+                      </ListItem>
+                    );
+                  }
+
+                  return (
+                    <ListItem key={index} disablePadding>
+                      <ListItemButton
+                        onClick={() => handleItemClick(item.sectionId)}
+                        sx={{ py: 1, px: 2, borderRadius: 1 }}
+                      >
+                        {content}
+                      </ListItemButton>
                     </ListItem>
                   );
                 })}

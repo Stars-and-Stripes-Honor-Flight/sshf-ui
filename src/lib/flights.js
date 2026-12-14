@@ -1,3 +1,5 @@
+import { reportApiError } from '@/lib/api-error';
+
 /**
  * Get flights from local storage
  * Returns the cached flights list or an empty array if not available
@@ -6,7 +8,7 @@ export const getFlights = () => {
   if (typeof window === 'undefined') {
     return [];
   }
-  
+
   try {
     const flights = localStorage.getItem('flights-list');
     return flights ? JSON.parse(flights) : [];
@@ -38,6 +40,7 @@ export const refreshFlights = async () => {
     return flights;
   } catch (error) {
     console.error('Failed to refresh flights:', error);
+    reportApiError(error, "Couldn't refresh the flight list.");
     return getFlights();
   }
 };
@@ -48,8 +51,8 @@ export const refreshFlights = async () => {
  * @returns {string} Formatted flight name without SSHF- prefix
  */
 export const formatFlightNameForDisplay = (flightName) => {
-  if (!flightName || flightName === "None" || flightName === "All") {
-    return flightName || "None";
+  if (!flightName || flightName === 'None' || flightName === 'All') {
+    return flightName || 'None';
   }
   return flightName.replace(/^SSHF-/i, '');
 };
@@ -60,7 +63,7 @@ export const formatFlightNameForDisplay = (flightName) => {
  * @returns {string} Flight name with SSHF- prefix if needed
  */
 export const ensureFlightPrefix = (flightName) => {
-  if (!flightName || flightName === "All" || flightName === "None") {
+  if (!flightName || flightName === 'All' || flightName === 'None') {
     return flightName;
   }
   // If it doesn't start with SSHF-, add it

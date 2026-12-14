@@ -4,12 +4,19 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { api } from '@/lib/api';
+import { toast } from '@/components/core/toaster';
 import { renderWithUser } from '@/test/render-with-user';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
 
 jest.mock('@/lib/api', () => ({
   api: {
     search: jest.fn(),
+  },
+}));
+
+jest.mock('@/components/core/toaster', () => ({
+  toast: {
+    error: jest.fn(),
   },
 }));
 
@@ -110,6 +117,9 @@ describe('VeteranGuardianSearchDialog similar matches', () => {
     jest.advanceTimersByTime(300);
 
     expect(await screen.findByText(/No guardians found matching/i)).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('Search failed. Try again.');
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/search unavailable/);
   });
 
   test('separates similar guardians and prompts volunteers to verify identity', async () => {

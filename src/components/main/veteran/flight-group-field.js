@@ -1,12 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { Controller } from 'react-hook-form';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { Controller } from 'react-hook-form';
+
 import { api } from '@/lib/api';
+import { reportApiError } from '@/lib/api-error';
 
 function formatNamesCaption(names) {
   if (!names?.length) return '';
@@ -29,7 +31,8 @@ export function FlightGroupField({ control, name = 'flight.group', error, disabl
       const groups = await api.getWaitlistVeteranGroups();
       setOptions(Array.isArray(groups) ? groups : []);
       setLoaded(true);
-    } catch {
+    } catch (err) {
+      reportApiError(err, "Couldn't load veteran groups. Try again.");
       setLoaded(true);
     } finally {
       setLoading(false);

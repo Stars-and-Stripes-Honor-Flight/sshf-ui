@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
+import MuiLink from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
 
@@ -24,8 +26,8 @@ export function ActivityMobileCard({ activity, viewType }) {
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0 }}>
             <PersonRoleMark personType={activity.type} size="lg" />
             <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
-              <Box
-                component="a"
+              <MuiLink
+                component={Link}
                 href={detailUrl}
                 sx={(theme) => ({
                   ...gridLinkSx(theme),
@@ -35,7 +37,7 @@ export function ActivityMobileCard({ activity, viewType }) {
                 })}
               >
                 {activity.name}
-              </Box>
+              </MuiLink>
               <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
                 {activity.recby}
                 {' · '}

@@ -23,6 +23,7 @@ import { PairingPartnerIndicator } from '@/components/main/shared/pairing-status
 
 import { logger } from '@/lib/default-logger';
 import { api } from '@/lib/api';
+import { reportApiError } from '@/lib/api-error';
 import { classifySearchResults, getSearchResultName } from '@/lib/search-match';
 import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 
@@ -92,6 +93,7 @@ export function VeteranGuardianSearchDialog({
         setSearchResults(guardians);
       } catch (error) {
         logger.error('Failed to search guardians:', error);
+        reportApiError(error, 'Search failed. Try again.');
         setSearchResults([]);
       } finally {
         setSearchLoading(false);

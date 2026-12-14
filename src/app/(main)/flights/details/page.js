@@ -37,6 +37,7 @@ import {
 } from '@/components/main/flight/flight-details-summary';
 import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
+import { runRosterWrites } from '@/components/main/flight/roster-writes';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
 import { patchGuardianInFlightPairs } from '@/components/main/flight/training-check-in-helpers';
@@ -45,13 +46,12 @@ import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
 import {
-  ROSTER_GRID_CONTROLS,
-  buildRosterControlsFromUrl,
   buildRosterUrlUpdatesFromSaved,
   rosterSavedControlsDifferFromDefaults,
   rosterUrlHasControlParams,
 } from '@/components/main/flight/roster-grid-controls';
-import { useGridControls } from '@/hooks/use-grid-controls';
+import { CompleteFlightDialog } from '@/components/main/flight/complete-flight-dialog';
+import { useFlightDetailsRosterControls } from '@/components/main/flight/use-flight-details-roster-controls';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 function FlightDetailsPage() {
@@ -91,79 +91,42 @@ function FlightDetailsPage() {
   });
   
   useAppHeaderHeight();
-  const { values: rosterUrlValues, setValues: setRosterUrlValues, clear: clearRosterUrl } = useGridControls({
-    schema: ROSTER_GRID_CONTROLS,
-    pathname: '/flights/details',
-  });
-  const rosterControls = React.useMemo(() => buildRosterControlsFromUrl(rosterUrlValues), [rosterUrlValues]);
-  const nameFilterFromUrl = rosterControls.nameFilter;
-  const [nameFilterDraft, setNameFilterDraft] = React.useState(null);
-  const nameFilter = nameFilterDraft ?? nameFilterFromUrl;
-
-  React.useEffect(() => {
-    setNameFilterDraft((draft) => (draft === nameFilterFromUrl ? null : draft));
-  }, [nameFilterFromUrl]);
   const {
+    rosterUrlValues,
+    setRosterUrlValues,
+    rosterControls,
+    nameFilter,
+    setNameFilter,
+    setNameFilterInput,
     statusFilter,
+    setStatusFilter,
     busFilter,
+    setBusFilter,
     crewFilter,
+    setCrewFilter,
     planeFilter,
+    setPlaneFilter,
     assignedCallerFilter,
+    setAssignedCallerFilter,
     noGuardianOnly,
+    setNoGuardianOnly,
     trainingTypeFilter,
+    setTrainingTypeFilter,
     trainingGuardiansFocus,
+    setTrainingGuardiansFocus,
     missingMailOnly,
+    setMissingMailOnly,
     mailCallVeteransFocus,
+    setMailCallVeteransFocus,
     issueTypeFilter,
+    setIssueTypeFilter,
     sortBy,
+    setSortBy,
     activityPreset,
-  } = rosterControls;
-  const setNameFilter = React.useCallback(
-    (name) => {
-      setRosterUrlValues({ name });
-      if (name === '') {
-        setNameFilterDraft(null);
-      }
-    },
-    [setRosterUrlValues]
-  );
-  const setNameFilterInput = React.useCallback((name) => {
-    setNameFilterDraft(name);
-  }, []);
-  const setStatusFilter = React.useCallback((status) => setRosterUrlValues({ status }), [setRosterUrlValues]);
-  const setBusFilter = React.useCallback((bus) => setRosterUrlValues({ bus }), [setRosterUrlValues]);
-  const setCrewFilter = React.useCallback((crew) => setRosterUrlValues({ crew }), [setRosterUrlValues]);
-  const setPlaneFilter = React.useCallback((plane) => setRosterUrlValues({ plane }), [setRosterUrlValues]);
-  const setAssignedCallerFilter = React.useCallback(
-    (caller) => setRosterUrlValues({ caller }),
-    [setRosterUrlValues]
-  );
-  const setNoGuardianOnly = React.useCallback(
-    (noGuardian) => setRosterUrlValues({ noGuardian }),
-    [setRosterUrlValues]
-  );
-  const setTrainingTypeFilter = React.useCallback(
-    (trainingTypes) => setRosterUrlValues({ trainingTypes }),
-    [setRosterUrlValues]
-  );
-  const setTrainingGuardiansFocus = React.useCallback(
-    (trainingFocus) => setRosterUrlValues({ trainingFocus }),
-    [setRosterUrlValues]
-  );
-  const setMissingMailOnly = React.useCallback(
-    (missingMail) => setRosterUrlValues({ missingMail }),
-    [setRosterUrlValues]
-  );
-  const setMailCallVeteransFocus = React.useCallback(
-    (mailFocus) => setRosterUrlValues({ mailFocus }),
-    [setRosterUrlValues]
-  );
-  const setIssueTypeFilter = React.useCallback(
-    (issue) => setRosterUrlValues({ issue: issue === 'all' ? '' : issue }),
-    [setRosterUrlValues]
-  );
-  const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
-  const setActivityPreset = React.useCallback((view) => setRosterUrlValues({ view }), [setRosterUrlValues]);
+    setActivityPreset,
+    handleResetRosterFilters,
+    handleResetSecondaryRosterFilters,
+  } = useFlightDetailsRosterControls();
   const [assignmentData, setAssignmentData] = React.useState(null);
   const [showAddAssignmentDialog, setShowAddAssignmentDialog] = React.useState(false);
   const [assignmentCount, setAssignmentCount] = React.useState('1');
@@ -291,22 +254,26 @@ function FlightDetailsPage() {
     try {
       setFixingBusMismatches(true);
 
+      const writes = [];
       for (const fix of busMismatchFixes) {
         if (fix.veteranId && fix.currentVeteranBus !== fix.newBus) {
-          await handleUpdatePerson(fix.veteranId, 'Veteran', { flight: { bus: fix.newBus } });
+          writes.push({
+            personId: fix.veteranId,
+            personType: 'Veteran',
+            updates: { flight: { bus: fix.newBus } },
+          });
         }
         if (fix.guardianId && fix.currentGuardianBus !== fix.newBus) {
-          await handleUpdatePerson(fix.guardianId, 'Guardian', { flight: { bus: fix.newBus } });
+          writes.push({
+            personId: fix.guardianId,
+            personType: 'Guardian',
+            updates: { flight: { bus: fix.newBus } },
+          });
         }
       }
 
-      // Refresh flight roster from the API after every bus edit has landed
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      await runRosterWrites(handleUpdatePerson, writes, { refresh: false });
+      await refreshRoster();
       setShowBusMismatchDialog(false);
       setBusMismatchFixes([]);
       toast.success('Bus mismatches fixed successfully');
@@ -339,20 +306,6 @@ function FlightDetailsPage() {
     rosterStorageMigratedRef.current = true;
   }, [flightId, searchParams, setRosterUrlValues]);
 
-  const handleResetRosterFilters = React.useCallback(() => {
-    setNameFilterDraft(null);
-    clearRosterUrl();
-  }, [clearRosterUrl]);
-
-  const handleResetSecondaryRosterFilters = React.useCallback(() => {
-    setRosterUrlValues({
-      crew: 'all',
-      plane: 'all',
-      caller: 'all',
-      status: statusFilter === 'issues' ? 'issues' : 'all',
-    });
-  }, [setRosterUrlValues, statusFilter]);
-
   const handleGuardianTrainingCheckIn = React.useCallback(
     async (guardianId, updates, detailPatch) => {
       try {
@@ -376,7 +329,16 @@ function FlightDetailsPage() {
     []
   );
 
-  const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
+  const refreshRoster = React.useCallback(async () => {
+    const [detailsData, newAssignmentData] = await Promise.all([
+      api.getFlightDetails(flightId),
+      api.getFlightAssignments(flightId),
+    ]);
+    setFlightData(detailsData);
+    setAssignmentData(newAssignmentData);
+  }, [flightId]);
+
+  const handleUpdatePerson = React.useCallback(async (personId, personType, updates, options = {}) => {
     try {
       // Handle seat updates using dedicated endpoints
       if (updates.flight?.seat !== undefined) {
@@ -440,32 +402,23 @@ function FlightDetailsPage() {
           await api.updateGuardian(personId, payload);
         }
       }
-      // Refresh data after update
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      if (options.refresh !== false) {
+        await refreshRoster();
+      }
     } catch (error) {
       console.error('Failed to update person:', error);
       throw error;
     }
-  }, [flightId]);
+  }, [refreshRoster]);
 
   const handlePairingComplete = React.useCallback(async () => {
     try {
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      await refreshRoster();
     } catch (error) {
       console.error('Failed to refresh flight data:', error);
       toast.error('Failed to refresh flight data');
     }
-  }, [flightId]);
+  }, [refreshRoster]);
 
   const refetchFlightData = React.useCallback(async () => {
     const [detailsData, newAssignmentData, flightRecord] = await Promise.all([
@@ -638,6 +591,7 @@ function FlightDetailsPage() {
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
                     detailsLoading={loading}
                     onUpdatePerson={handleUpdatePerson}
+                    onRosterRefresh={refreshRoster}
                     onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
                     flightDate={flight?.flight_date}
                     onPairingComplete={handlePairingComplete}
@@ -679,31 +633,13 @@ function FlightDetailsPage() {
                 }
               />
 
-              <Dialog
+              <CompleteFlightDialog
                 open={showCompleteFlightDialog}
-                onClose={() => !completingFlight && setShowCompleteFlightDialog(false)}
-              >
-                <DialogTitle>Complete Flight</DialogTitle>
-                <DialogContent>
-                  <Typography variant="body2" sx={{ pt: 1 }}>
-                    Mark <strong>{formatFlightNameForDisplay(flight.name)}</strong> as completed?
-                    All people with Active status on this flight will become Flown, and the flight
-                    will be marked completed.
-                  </Typography>
-                </DialogContent>
-                <DialogActions>
-                  <Button onClick={() => setShowCompleteFlightDialog(false)} disabled={completingFlight}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleConfirmCompleteFlight}
-                    disabled={completingFlight}
-                  >
-                    {completingFlight ? 'Completing…' : 'Complete Flight'}
-                  </Button>
-                </DialogActions>
-              </Dialog>
+                flightName={flight.name}
+                completing={completingFlight}
+                onClose={() => setShowCompleteFlightDialog(false)}
+                onConfirm={handleConfirmCompleteFlight}
+              />
             </>
           )}
           <UnsavedChangesDialog

@@ -22,7 +22,7 @@ import {
   PossibleMatches,
   QueryRequest,
   QueryResults,
-  RecentActivityEntry,
+  RecentActivityList,
   ReportCatalog,
   ReportResult,
   ReviewApplication,
@@ -47,7 +47,7 @@ import {
  * counts use the existing waitlist_veterans view with include_docs.
  * Per-flight people counts use flight_pairings with include_docs.
  * Confirmed and seated read non-empty strings on the person document.
- * Mail received and training complete read boolean true only.
+ * Mail received, training complete, and medical form read boolean true only.
  * Responses are cached in process for 60 seconds per Cloud Run instance.
  * @summary Home page dashboard aggregates
  */
@@ -645,6 +645,10 @@ export const PostQueryResponse = QueryResults
  * Retrieves paginated recent activity entries from the database.
  * Shows various categories of recent changes from most recent to oldest.
  * The type parameter determines which category of changes to retrieve.
+ * Without lastname, recby, from, or to filters the handler pages directly
+ * in the CouchDB view. With any filter it reads up to 10,000 matching keys,
+ * applies last-name prefix and recorded-by contains filters in the API, then
+ * pages in memory.
  * @summary Retrieve recent activity entries
  */
 export const getRecentActivityQueryOffsetDefault = 0;
@@ -652,18 +656,21 @@ export const getRecentActivityQueryOffsetMin = 0;
 export const getRecentActivityQueryOffsetMax = 10000;
 
 export const getRecentActivityQueryLimitDefault = 20;
-export const getRecentActivityQueryLimitMax = 101;
+export const getRecentActivityQueryLimitMax = 100;
 
 
 
 export const GetRecentActivityQueryParams = zod.object({
   "type": zod.enum(['modified', 'added', 'call', 'flight', 'pairing']).describe('Type of recent activity to retrieve:\n- modified: Recently modified records\n- added: Recently added records\n- call: Recent call changes\n- flight: Recent flight changes\n- pairing: Recent pairing changes\n'),
   "offset": zod.number().int().min(getRecentActivityQueryOffsetMin).max(getRecentActivityQueryOffsetMax).default(getRecentActivityQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
-  "limit": zod.number().int().min(1).max(getRecentActivityQueryLimitMax).default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.')
+  "limit": zod.number().int().min(1).max(getRecentActivityQueryLimitMax).default(getRecentActivityQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.'),
+  "lastname": zod.string().optional().describe('Case-insensitive last-name starts-with filter. Apostrophes (\'), periods (.),\nand spaces in both the filter and stored names are ignored for matching.\n'),
+  "recby": zod.string().optional().describe('Case-insensitive contains filter on the recorded-by name from the history entry.\n'),
+  "from": zod.string().optional().describe('Inclusive lower UTC bound on activity recdate. Accepts YYYY-MM-DD (whole UTC day)\nor a UTC timestamp YYYY-MM-DDThh:mm:ss[.sss]Z.\n'),
+  "to": zod.string().optional().describe('Inclusive upper UTC bound on activity recdate. Accepts YYYY-MM-DD (whole UTC day)\nor a UTC timestamp YYYY-MM-DDThh:mm:ss[.sss]Z.\n')
 })
 
-export const GetRecentActivityResponseItem = RecentActivityEntry
-export const GetRecentActivityResponse = zod.array(GetRecentActivityResponseItem)
+export const GetRecentActivityResponse = RecentActivityList
 
 
 /**
@@ -703,7 +710,7 @@ export const PostReviewApplicationsResponse = ReviewApplication
  */
 export const getReviewApplicationsQueryStatusDefault = `New`;
 export const getReviewApplicationsQueryLimitDefault = 25;
-export const getReviewApplicationsQueryLimitMax = 500;
+export const getReviewApplicationsQueryLimitMax = 100;
 
 export const getReviewApplicationsQueryOffsetDefault = 0;
 export const getReviewApplicationsQueryOffsetMin = 0;
@@ -713,7 +720,7 @@ export const getReviewApplicationsQueryOffsetMax = 10000;
 
 export const GetReviewApplicationsQueryParams = zod.object({
   "status": zod.enum(['New', 'Hold', 'Accepted', 'Rejected', 'Trash']).default(getReviewApplicationsQueryStatusDefault).describe('Application status to list'),
-  "limit": zod.number().int().min(1).max(getReviewApplicationsQueryLimitMax).default(getReviewApplicationsQueryLimitDefault).describe('Maximum number of rows to return (clamped to 1-500)'),
+  "limit": zod.number().int().min(1).max(getReviewApplicationsQueryLimitMax).default(getReviewApplicationsQueryLimitDefault).describe('Maximum number of rows to return (clamped to 1-100; non-numeric or below 1 use the default 25)'),
   "offset": zod.number().int().min(getReviewApplicationsQueryOffsetMin).max(getReviewApplicationsQueryOffsetMax).default(getReviewApplicationsQueryOffsetDefault).describe('Zero-based offset into the matching list (clamped to 0-10000)'),
   "type": zod.enum(['VeteranApp', 'GuardianApp']).optional().describe('Optional application type filter'),
   "lastname": zod.string().optional().describe('Optional last-name prefix filter (case- and punctuation-insensitive; apostrophes, periods, and spaces are ignored; hyphens are significant)\n')
@@ -812,22 +819,30 @@ export const PostSearchStructuredResponse = StructuredSearchResults
 
 /**
  * Searches for veterans and guardians based on provided criteria.
- * The search can be filtered by status or flight, but not both simultaneously.
- * If status is not 'All', flight filter will be ignored.
+ * Name searches use a case-insensitive last-name prefix on type-aware
+ * CouchDB views with exact totals and offset paging. Phone searches
+ * query scoped phone indexes, merge matches in the API, and page
+ * in memory. If status is not All, any flight filter is ignored.
  * @summary Search for veterans and guardians
  */
 export const getSearchQueryLimitDefault = 25;
 export const getSearchQueryLimitMax = 100;
+
+export const getSearchQueryOffsetDefault = 0;
+export const getSearchQueryOffsetMin = 0;
+export const getSearchQueryOffsetMax = 10000;
 
 export const getSearchQueryStatusDefault = `Active`;
 export const getSearchQueryFlightDefault = `All`;
 
 export const GetSearchQueryParams = zod.object({
   "limit": zod.number().int().min(1).max(getSearchQueryLimitMax).default(getSearchQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.'),
-  "lastname": zod.string().optional().describe('Last name prefix to search for (partial match). Apostrophes, periods, and spaces are removed before querying so the term matches the name index. Case is unchanged. Ignored when phone_num is provided.'),
+  "offset": zod.number().int().min(getSearchQueryOffsetMin).max(getSearchQueryOffsetMax).default(getSearchQueryOffsetDefault).describe('Number of matching rows to skip before returning results (0-10000).'),
+  "type": zod.enum(['Veteran', 'Guardian']).optional().describe('Optional person type filter. Omit to search both veterans and guardians.'),
+  "lastname": zod.string().optional().describe('Last name prefix that starts with this term. Apostrophes, periods, and whitespace are removed and matching is case-insensitive. Hyphens are kept. Ignored when phone_num is provided.'),
   "phone_num": zod.string().optional().describe('Phone number search term. Non-digits are ignored; requires at least 3 numeric digits.'),
   "status": zod.enum(['All', 'Active', 'Flown', 'Deceased', 'Removed', 'Future-Spring', 'Future-Fall', 'Future-PostRestriction']).default(getSearchQueryStatusDefault).describe('Status filter for the search'),
-  "flight": zod.string().default(getSearchQueryFlightDefault).describe('Flight ID filter for the search (ignored if status is not \'All\')')
+  "flight": zod.string().default(getSearchQueryFlightDefault).describe('Flight ID filter for the search (ignored if status is not All)')
 })
 
 export const GetSearchResponse = SearchResults
@@ -1150,14 +1165,14 @@ export const getWaitlistQueryOffsetMin = 0;
 export const getWaitlistQueryOffsetMax = 10000;
 
 export const getWaitlistQueryLimitDefault = 20;
-export const getWaitlistQueryLimitMax = 101;
+export const getWaitlistQueryLimitMax = 100;
 
 
 
 export const GetWaitlistQueryParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']).describe('Type of waitlist to retrieve'),
   "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset into the filtered waitlist. Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
-  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.'),
+  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 100 are clamped to 100. Non-numeric or values below 1 use the default.'),
   "lastname": zod.string().optional().describe('Optional last-name prefix filter (case- and punctuation-insensitive; hyphens are significant)'),
   "vet_type": zod.string().optional().describe('Optional veteran conflict filter (exact match). WWII also matches records with a blank or missing vet_type. Not valid when type is guardians.'),
   "group": zod.string().optional().describe('Optional veteran flight group filter (exact, case-sensitive). Not valid when type is guardians.'),

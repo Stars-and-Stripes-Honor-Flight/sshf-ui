@@ -139,6 +139,7 @@ export * from './putVeteransId503.zod';
 export * from './queryRequest.zod';
 export * from './queryResults.zod';
 export * from './recentActivityEntry.zod';
+export * from './recentActivityList.zod';
 export * from './reportCatalog.zod';
 export * from './reportResult.zod';
 export * from './reviewApplication.zod';

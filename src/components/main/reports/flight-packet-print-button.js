@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import { File as FileIcon } from '@phosphor-icons/react/dist/ssr/File';
 
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/api-error';
 import { toast } from '@/components/core/toaster';
 import { buildFlightPacketModel } from '@/components/main/reports/flight-packet-model';
 
@@ -50,13 +51,8 @@ export function FlightPacketPrintButton({ flightId, buttonSx, icon: Icon = FileI
     } catch (error) {
       if (targetWindow && !targetWindow.closed) targetWindow.close();
       const status = error?.status;
-      console.error(
-        'Failed to prepare flight packet PDF',
-        typeof status === 'number' ? status : 'unknown'
-      );
-      if (status !== 403) {
-        toast.error('Could not prepare the flight packet. Please try again.');
-      }
+      console.error('Failed to prepare flight packet PDF', typeof status === 'number' ? status : 'unknown');
+      toast.error(apiErrorMessage(error, 'Could not prepare the flight packet. Please try again.'));
     } finally {
       setPreparing(false);
     }

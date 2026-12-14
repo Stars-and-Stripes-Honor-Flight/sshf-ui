@@ -22,7 +22,7 @@ import { ReviewPossibleMatches } from '@/components/main/review/review-possible-
  * the integer score, and reasons joined with ", ". `crossType` adds "Other type"
  * on that row only. The threshold is not rendered. Dismissal is the Alert close
  * button and lasts for this mount. An empty list, a failed load, and the in-flight
- * request render no alert. The API method already toasts; this component must not.
+ * request render no alert. The edit form shows the load-failed alert; this list must not toast.
  *
  * Type labels follow the review list's formatApplicationType: Veteran and VeteranApp
  * display "Veteran"; Guardian and GuardianApp display "Guardian".

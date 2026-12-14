@@ -58,7 +58,8 @@ describe('Activity grid kit (#384 Phase A)', () => {
     api.getRecentActivity.mockResolvedValue([activity()]);
     renderWithUser(<ActivityList />);
 
-    await screen.findByRole('link', { name: 'Riley Quinn' });
+    const name = await screen.findByRole('link', { name: 'Riley Quinn' });
+    expect(name).toHaveAttribute('href', '/veterans/details?id=activity-1');
     expect(screen.getByRole('toolbar', { name: 'Recent Activity' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Activity type' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('data-sticky', 'true');

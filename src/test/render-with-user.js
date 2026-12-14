@@ -17,11 +17,12 @@ const fictionalUser = {
   permissions: [],
 };
 
-export function renderWithUser(ui, { permissions = fictionalUser.permissions } = {}) {
+export function renderWithUser(ui, { permissions = fictionalUser.permissions, flights = [] } = {}) {
   const value = {
     user: { ...fictionalUser, permissions },
     error: null,
     isLoading: false,
+    flights,
     checkSession: async () => {},
   };
 

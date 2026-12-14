@@ -66,7 +66,7 @@ describe('ApiClient.postQuery', () => {
     expect(headers['Content-Type']).toBe('application/json');
   });
 
-  it('should handle API errors with toast', async () => {
+  it('should rethrow API errors without toasting', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 400,
@@ -76,7 +76,7 @@ describe('ApiClient.postQuery', () => {
     const body = { selector: { $invalid: true } };
 
     await expect(api.postQuery(body)).rejects.toThrow();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Query failed'));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('should surface API error field in thrown error message', async () => {
@@ -89,7 +89,7 @@ describe('ApiClient.postQuery', () => {
     const body = { selector: {}, skip: 10 };
 
     await expect(api.postQuery(body)).rejects.toThrow(/Validation failed: skip not supported/);
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Validation failed: skip not supported'));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('should handle 500 errors', async () => {
@@ -102,7 +102,7 @@ describe('ApiClient.postQuery', () => {
     const body = { selector: { type: 'Veteran' } };
 
     await expect(api.postQuery(body)).rejects.toThrow();
-    expect(toast.error).toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('should handle network errors', async () => {
@@ -111,7 +111,7 @@ describe('ApiClient.postQuery', () => {
     const body = { selector: {} };
 
     await expect(api.postQuery(body)).rejects.toThrow();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Network error'));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('should pass complex query body correctly', async () => {
