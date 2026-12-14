@@ -3,37 +3,7 @@
  * jsdom does not apply those media queries to getComputedStyle, so laptop layout
  * tests assert the authored style contract instead of pixel positions.
  */
-
-function visitRules(rules, media, visit) {
-  for (const rule of rules) {
-    if (rule.type === 4) {
-      visitRules(rule.cssRules, rule.conditionText || rule.media?.mediaText || '', visit);
-      continue;
-    }
-    if ((rule.type === 12 || rule.type === 99) && rule.cssRules) {
-      visitRules(rule.cssRules, media, visit);
-      continue;
-    }
-    if (!rule.style || !rule.selectorText) {
-      continue;
-    }
-    visit(rule, media || '');
-  }
-}
-
-function selectorMatches(element, selectorText) {
-  return selectorText.split(',').some((part) => {
-    const selector = part.trim();
-    if (!selector) {
-      return false;
-    }
-    try {
-      return element.matches(selector);
-    } catch {
-      return false;
-    }
-  });
-}
+import { getStyleEntries, selectorMatches } from '@/test/css-rule-index';
 
 /** @returns {{ media: string, value: string }[]} */
 export function styleDeclarations(element, property) {
@@ -41,22 +11,14 @@ export function styleDeclarations(element, property) {
     return [];
   }
   const found = [];
-  for (const sheet of document.styleSheets) {
-    let rules;
-    try {
-      rules = sheet.cssRules;
-    } catch {
+  for (const entry of getStyleEntries()) {
+    if (!selectorMatches(element, entry.selectorText)) {
       continue;
     }
-    visitRules(rules, '', (rule, media) => {
-      if (!selectorMatches(element, rule.selectorText)) {
-        return;
-      }
-      const value = rule.style.getPropertyValue(property);
-      if (value) {
-        found.push({ media, value: value.trim() });
-      }
-    });
+    const value = entry.style.getPropertyValue(property);
+    if (value) {
+      found.push({ media: entry.media, value: value.trim() });
+    }
   }
   return found;
 }

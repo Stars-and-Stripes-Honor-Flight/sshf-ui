@@ -325,9 +325,11 @@ function EditableField({
       disabled={disabled || isSaving}
       variant="outlined"
       multiline={multiline}
-      minRows={minRows}
-      maxRows={maxRows}
+      // `rows` fixes the height. MUI ignores minRows/maxRows when rows is set
+      // and warns on every render; that warning walks the component stack.
       rows={multiline && minRows != null ? minRows : undefined}
+      minRows={multiline && minRows != null ? undefined : minRows}
+      maxRows={multiline && minRows != null ? undefined : maxRows}
       fullWidth={Boolean(minWidth)}
       sx={{
         maxWidth,

@@ -5,6 +5,7 @@
  * contract: xs 12 means the field stacks full width below the md breakpoint
  * (including a 390px phone), and the md span is the desktop column width.
  */
+import { getStyleEntries } from '@/test/css-rule-index';
 
 export function field(container, name) {
   const el = container.querySelector(`[name="${name}"]`);
@@ -49,21 +50,10 @@ export function expectDesktopSpan(element, { min, max }) {
 export function generatedCssFor(element) {
   const selectors = Array.from(element.classList, (className) => `.${className}`);
   const matchingRules = [];
-
-  function collectRules(rules) {
-    for (const rule of rules) {
-      if (rule.selectorText && selectors.some((selector) => rule.selectorText.includes(selector))) {
-        matchingRules.push(rule.cssText);
-      }
-      if (rule.cssRules) {
-        collectRules(rule.cssRules);
-      }
+  for (const entry of getStyleEntries()) {
+    if (selectors.some((selector) => entry.selectorText.includes(selector))) {
+      matchingRules.push(entry.cssText);
     }
   }
-
-  for (const styleSheet of document.styleSheets) {
-    collectRules(styleSheet.cssRules);
-  }
-
   return matchingRules.join('\n');
 }

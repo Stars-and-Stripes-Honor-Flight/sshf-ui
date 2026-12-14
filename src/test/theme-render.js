@@ -2,6 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 
+import { getStyleEntries } from '@/test/css-rule-index';
 import { createTheme } from '@/styles/theme/create-theme';
 
 const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
@@ -22,29 +23,11 @@ export function rerenderWithTheme(view, ui) {
 export function emotionCss(element) {
   const classes = [...element.classList];
   const rules = [];
-
-  const visit = (rule, media) => {
-    if (rule.cssRules) {
-      const condition = rule.conditionText || rule.media?.mediaText || media;
-      [...rule.cssRules].forEach((child) => visit(child, condition));
-      return;
+  for (const entry of getStyleEntries()) {
+    if (classes.some((cls) => entry.cssText.includes(`.${cls}`))) {
+      rules.push({ media: entry.media || null, text: entry.cssText });
     }
-    const text = rule.cssText || '';
-    if (classes.some((cls) => text.includes(`.${cls}`))) {
-      rules.push({ media: media || null, text });
-    }
-  };
-
-  for (const sheet of [...element.ownerDocument.styleSheets]) {
-    let cssRules;
-    try {
-      cssRules = [...sheet.cssRules];
-    } catch {
-      continue;
-    }
-    cssRules.forEach((rule) => visit(rule, null));
   }
-
   return rules;
 }
 

@@ -12,6 +12,7 @@ import '@testing-library/jest-dom';
 
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
+import { classCss } from '@/test/css-rule-index';
 
 import {
   assignmentPayload,
@@ -195,33 +196,6 @@ async function showVeteranTrainingFields(user) {
   }
   const roster = screen.getByRole('tabpanel', { name: 'Roster' });
   await within(roster).findByRole('list', { name: 'Roster' });
-}
-
-function classCss(el) {
-  if (!el) return '';
-  const chunks = [];
-  const visit = (rules) => {
-    for (const rule of rules) {
-      if (typeof rule.selectorText === 'string') {
-        for (const className of el.classList) {
-          if (rule.selectorText.includes(`.${className}`)) {
-            chunks.push(rule.cssText);
-          }
-        }
-      }
-      if (rule.cssRules) {
-        visit([...rule.cssRules]);
-      }
-    }
-  };
-  for (const styleSheet of document.styleSheets) {
-    try {
-      visit([...styleSheet.cssRules]);
-    } catch {
-      // Ignore sheets the browser will not expose.
-    }
-  }
-  return chunks.join('\n');
 }
 
 function hasFortyFourMinHeight(el) {

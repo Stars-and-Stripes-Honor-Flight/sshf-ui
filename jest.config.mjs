@@ -22,7 +22,10 @@ const config = {
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Flush Emotion between tests. See src/test/emotion-cache-test.js.
+    '^@emotion/cache$': '<rootDir>/src/test/emotion-cache-test.js',
   },
+  cacheDirectory: '<rootDir>/.jest-cache',
   // DOM render and grid-size helpers live next to their tests. They are not suites.
   testPathIgnorePatterns: [
     'flight-packet-dom-render\\.js',

@@ -26,6 +26,16 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
+    # Jest's transform cache lives outside node_modules so `npm ci` does not wipe it.
+    # The key changes every commit; restore-keys reuse the newest cache for this lockfile.
+    - name: Cache Jest transform
+      uses: actions/cache@v4
+      with:
+        path: .jest-cache
+        key: jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-${{ github.sha }}
+        restore-keys: |
+          jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-
+
     - name: Lint
       run: npm run lint
 
