@@ -143,7 +143,9 @@ export function UserProvider({ children }) {
     checkSession();
   }, [checkSession]);
 
-  return <UserContext.Provider value={{ ...state, checkSession }}>{children}</UserContext.Provider>;
+  const value = React.useMemo(() => ({ ...state, checkSession }), [checkSession, state]);
+
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }
 
 export const UserConsumer = UserContext.Consumer;

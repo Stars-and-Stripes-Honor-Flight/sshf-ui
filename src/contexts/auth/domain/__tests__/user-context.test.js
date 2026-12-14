@@ -196,6 +196,38 @@ describe('UserProvider checkSession', () => {
     expect(api.listFlights).not.toHaveBeenCalled();
   });
 
+  test('keeps the same context value while the session is unchanged', async () => {
+    const loadedFlights = [{ id: 'flight-2', name: 'SSHF-Fall2026' }];
+    api.listFlights.mockResolvedValue(loadedFlights);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+    const seen = [];
+
+    function Probe() {
+      seen.push(useUser());
+      return null;
+    }
+
+    const { rerender } = render(
+      <UserProvider>
+        <Probe />
+      </UserProvider>
+    );
+
+    await waitFor(() => {
+      expect(seen.at(-1)?.isLoading).toBe(false);
+      expect(seen.at(-1)?.flights).toEqual(loadedFlights);
+    });
+
+    const settled = seen.at(-1);
+    rerender(
+      <UserProvider>
+        <Probe />
+      </UserProvider>
+    );
+
+    expect(seen.at(-1)).toBe(settled);
+  });
+
   test('publishes flights loaded after sign-in', async () => {
     api.listFlights.mockResolvedValue([{ id: 'flight-2', name: 'SSHF-Fall2026' }]);
     authClient.getUser.mockResolvedValue({ data: READ_USER });

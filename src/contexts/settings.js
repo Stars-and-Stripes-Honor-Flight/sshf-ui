@@ -18,18 +18,19 @@ export function SettingsProvider({ children, settings: initialSettings }) {
     setState(initialSettings);
   }, [initialSettings]);
 
-  return (
-    <SettingsContext.Provider
-      value={{
-        settings: state,
-        setSettings: (newSettings) => {
-          setState(newSettings);
-        },
-      }}
-    >
-      {children}
-    </SettingsContext.Provider>
+  const setSettings = React.useCallback((newSettings) => {
+    setState(newSettings);
+  }, []);
+
+  const value = React.useMemo(
+    () => ({
+      settings: state,
+      setSettings,
+    }),
+    [setSettings, state]
   );
+
+  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
 export const SettingsConsumer = SettingsContext.Consumer;
