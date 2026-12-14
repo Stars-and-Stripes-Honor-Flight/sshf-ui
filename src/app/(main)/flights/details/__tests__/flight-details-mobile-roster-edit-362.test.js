@@ -576,11 +576,16 @@ describe('Flight Details mobile roster editing (#362)', () => {
       person.bus = payload.flight.bus;
     });
 
+    const detailsBefore = api.getFlightDetails.mock.calls.length;
+    const assignmentsBefore = api.getFlightAssignments.mock.calls.length;
+
     await user.click(view.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Saved');
     });
+    expect(api.getFlightDetails).toHaveBeenCalledTimes(detailsBefore + 1);
+    expect(api.getFlightAssignments).toHaveBeenCalledTimes(assignmentsBefore + 1);
     expect(toast.success).not.toHaveBeenCalledWith(expect.stringMatching(/updated/i));
     expect(api.updateVeteranSeat).toHaveBeenCalledWith('vet-ada', '9Z');
     expect(api.updateVeteran).toHaveBeenCalledWith(

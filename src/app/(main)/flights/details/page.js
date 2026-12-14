@@ -37,6 +37,7 @@ import {
 } from '@/components/main/flight/flight-details-summary';
 import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
+import { runRosterWrites } from '@/components/main/flight/roster-writes';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
 import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
 import { patchGuardianInFlightPairs } from '@/components/main/flight/training-check-in-helpers';
@@ -291,22 +292,26 @@ function FlightDetailsPage() {
     try {
       setFixingBusMismatches(true);
 
+      const writes = [];
       for (const fix of busMismatchFixes) {
         if (fix.veteranId && fix.currentVeteranBus !== fix.newBus) {
-          await handleUpdatePerson(fix.veteranId, 'Veteran', { flight: { bus: fix.newBus } });
+          writes.push({
+            personId: fix.veteranId,
+            personType: 'Veteran',
+            updates: { flight: { bus: fix.newBus } },
+          });
         }
         if (fix.guardianId && fix.currentGuardianBus !== fix.newBus) {
-          await handleUpdatePerson(fix.guardianId, 'Guardian', { flight: { bus: fix.newBus } });
+          writes.push({
+            personId: fix.guardianId,
+            personType: 'Guardian',
+            updates: { flight: { bus: fix.newBus } },
+          });
         }
       }
 
-      // Refresh flight roster from the API after every bus edit has landed
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      await runRosterWrites(handleUpdatePerson, writes, { refresh: false });
+      await refreshRoster();
       setShowBusMismatchDialog(false);
       setBusMismatchFixes([]);
       toast.success('Bus mismatches fixed successfully');
@@ -376,7 +381,16 @@ function FlightDetailsPage() {
     []
   );
 
-  const handleUpdatePerson = React.useCallback(async (personId, personType, updates) => {
+  const refreshRoster = React.useCallback(async () => {
+    const [detailsData, newAssignmentData] = await Promise.all([
+      api.getFlightDetails(flightId),
+      api.getFlightAssignments(flightId),
+    ]);
+    setFlightData(detailsData);
+    setAssignmentData(newAssignmentData);
+  }, [flightId]);
+
+  const handleUpdatePerson = React.useCallback(async (personId, personType, updates, options = {}) => {
     try {
       // Handle seat updates using dedicated endpoints
       if (updates.flight?.seat !== undefined) {
@@ -440,32 +454,23 @@ function FlightDetailsPage() {
           await api.updateGuardian(personId, payload);
         }
       }
-      // Refresh data after update
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      if (options.refresh !== false) {
+        await refreshRoster();
+      }
     } catch (error) {
       console.error('Failed to update person:', error);
       throw error;
     }
-  }, [flightId]);
+  }, [refreshRoster]);
 
   const handlePairingComplete = React.useCallback(async () => {
     try {
-      const [detailsData, newAssignmentData] = await Promise.all([
-        api.getFlightDetails(flightId),
-        api.getFlightAssignments(flightId),
-      ]);
-      setFlightData(detailsData);
-      setAssignmentData(newAssignmentData);
+      await refreshRoster();
     } catch (error) {
       console.error('Failed to refresh flight data:', error);
       toast.error('Failed to refresh flight data');
     }
-  }, [flightId]);
+  }, [refreshRoster]);
 
   const refetchFlightData = React.useCallback(async () => {
     const [detailsData, newAssignmentData, flightRecord] = await Promise.all([
@@ -638,6 +643,7 @@ function FlightDetailsPage() {
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
                     detailsLoading={loading}
                     onUpdatePerson={handleUpdatePerson}
+                    onRosterRefresh={refreshRoster}
                     onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
                     flightDate={flight?.flight_date}
                     onPairingComplete={handlePairingComplete}

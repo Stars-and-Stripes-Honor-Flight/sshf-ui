@@ -760,6 +760,7 @@ describe('Flight details — fix bus mismatches', () => {
 
     const detailsCallsBefore = api.getFlightDetails.mock.calls.length;
     const assignmentCallsBefore = api.getFlightAssignments.mock.calls.length;
+    const flightCallsBefore = api.getFlight.mock.calls.length;
     api.getFlightDetails.mockResolvedValue(flightDetails(fixedBusPairs));
 
     await user.click(screen.getByRole('button', { name: 'Apply Fixes' }));
@@ -791,9 +792,10 @@ describe('Flight details — fix bus mismatches', () => {
     expect(api.fixBusMismatches).not.toHaveBeenCalled();
 
     await waitFor(() => {
-      expect(api.getFlightDetails.mock.calls.length).toBeGreaterThan(detailsCallsBefore);
-      expect(api.getFlightAssignments.mock.calls.length).toBeGreaterThan(assignmentCallsBefore);
+      expect(api.getFlightDetails.mock.calls.length).toBe(detailsCallsBefore + 1);
+      expect(api.getFlightAssignments.mock.calls.length).toBe(assignmentCallsBefore + 1);
     });
+    expect(api.getFlight).toHaveBeenCalledTimes(flightCallsBefore);
     expect(api.getFlightDetails).toHaveBeenLastCalledWith('flight-214');
     expect(api.getFlightAssignments).toHaveBeenLastCalledWith('flight-214');
     expect(toast.success).toHaveBeenCalledWith('Bus mismatches fixed successfully');

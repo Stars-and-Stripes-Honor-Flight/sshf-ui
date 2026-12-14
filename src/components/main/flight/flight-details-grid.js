@@ -48,6 +48,7 @@ import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
 import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { pairedRosterWrites, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
@@ -579,15 +580,13 @@ function rosterDataColumnSx(column) {
   };
 }
 
-// Memoized so a parent render (new callback, filter state that does not change
-// this pair) does not re-render every visible row's Select/TextField.
+// Memoized so a parent render does not rebuild every visible row's inputs.
+// Name, status, and bus filters stay on the section; they are not row props,
+// so changing them does not invalidate rows whose pair data is unchanged.
 const PairRowStacked = React.memo(function PairRowStacked({
   pair,
   index,
   onUpdate,
-  nameFilter,
-  statusFilter,
-  busFilter,
   onOpenPairingDialog,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
@@ -661,13 +660,10 @@ const PairRowStacked = React.memo(function PairRowStacked({
         // Update local state for immediate visual feedback
         setLocalAssignedTo(newValue);
 
-        // Update the veteran
-        await onUpdate(veteran.id, 'Veteran', { call: { assigned_to: newValue } });
-
-        // Also update the paired guardian if one exists
-        if (guardian) {
-          await onUpdate(guardian.id, 'Guardian', { call: { assigned_to: newValue } });
-        }
+        await runRosterWrites(
+          onUpdate,
+          pairedRosterWrites(veteran.id, 'Veteran', { call: { assigned_to: newValue } }, guardian)
+        );
 
         // Clear local state after successful update
         setLocalAssignedTo(null);
@@ -693,17 +689,11 @@ const PairRowStacked = React.memo(function PairRowStacked({
 
   const handleBusChange = async (newValue, personId, personType) => {
     if (onUpdate) {
+      const writes = pairedRosterWrites(personId, personType, { flight: { bus: newValue } }, guardian);
       try {
-        await onUpdate(personId, personType, { flight: { bus: newValue } });
-
-        // If updating veteran's bus, also update guardian's bus
-        if (personType === 'Veteran' && guardian && guardian.id) {
-          await onUpdate(guardian.id, 'Guardian', { flight: { bus: newValue } });
-          toast.success('Bus updated for both veteran and guardian');
-        } else {
-          toast.success('Bus updated');
-        }
-      } catch (error) {
+        await runRosterWrites(onUpdate, writes);
+        toast.success(writes.length > 1 ? 'Bus updated for both veteran and guardian' : 'Bus updated');
+      } catch {
         toast.error('Failed to update bus');
       }
     }
@@ -1356,11 +1346,8 @@ function RosterMobileCardList({
 export function FlightDetailsGrid({
   pairs,
   onUpdate,
-  nameFilter,
-  statusFilter,
-  busFilter,
+  onRosterRefresh,
   onPairingComplete,
-  flightId,
   flightName,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
@@ -1555,9 +1542,6 @@ export function FlightDetailsGrid({
                     pair={pair}
                     index={index}
                     onUpdate={onUpdate}
-                    nameFilter={nameFilter}
-                    statusFilter={statusFilter}
-                    busFilter={busFilter}
                     activityPreset={activityPreset}
                     guardiansFocus={guardiansFocus}
                     veteransFocus={veteransFocus}
@@ -1579,6 +1563,7 @@ export function FlightDetailsGrid({
           open={Boolean(editingPair)}
           onClose={handleCloseEditSheet}
           onUpdate={onUpdate}
+          onRosterRefresh={onRosterRefresh}
           onDirtyChange={onRosterSheetDirtyChange}
           returnFocusRef={editReturnFocusRef}
           activityPreset={activityPreset}

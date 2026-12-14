@@ -19,19 +19,15 @@ import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
 import { RosterIssueTypeContextBar } from '@/components/main/flight/roster-issue-type-context-bar';
 import { RosterViewContextBar } from '@/components/main/flight/roster-view-context-bar';
 import {
-  countRosterScopePairs,
   countSecondaryRosterFilters,
   rosterHasActiveDisplayFilters,
 } from '@/components/main/flight/roster-toolbar-helpers';
 import {
-  filterPairs,
-  sortPairs,
-  getUniqueAssignedCallers,
-  getTrainingTypeOptions,
   collectFlightIssueTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
+import { useRosterViewModel } from '@/hooks/use-roster-view-model';
 
 const ROSTER_STICKY_Z_INDEX = 6;
 /** Viewport gap below the sticky roster unit: main `py: 1` (8px) + content `pb: 2` (16px) on md+. */
@@ -76,6 +72,7 @@ export function FlightRosterSection({
   onResetRosterFilters,
   onResetSecondaryRosterFilters,
   onUpdatePerson,
+  onRosterRefresh,
   onGuardianTrainingCheckIn,
   onPairingComplete,
   onRosterSheetDirtyChange,
@@ -91,16 +88,6 @@ export function FlightRosterSection({
   const showPlaneFilter = flightHasBothPlanes(pairs);
   const effectivePlaneFilter = showPlaneFilter ? planeFilter : 'all';
 
-  const allBuses = React.useMemo(
-    () =>
-      Array.from(
-        new Set(pairs.flatMap((p) => p.people.map((person) => person.bus)).filter((bus) => bus && bus !== 'None'))
-      ).sort(),
-    [pairs]
-  );
-
-  const callers = React.useMemo(() => getUniqueAssignedCallers(pairs), [pairs]);
-  const trainingTypeOptions = React.useMemo(() => getTrainingTypeOptions(pairs), [pairs]);
   const {
     sessionFilter,
     setSessionFilter,
@@ -129,39 +116,27 @@ export function FlightRosterSection({
   }, [detailsLoading, issueTypeFilter, validIssueIds, setIssueTypeFilter]);
 
   const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
-  const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
-
-  const filteredPairs = React.useMemo(
-    () =>
-      filterPairs(pairs, {
-        nameFilter,
-        statusFilter,
-        busFilter,
-        crewFilter,
-        planeFilter: effectivePlaneFilter,
-        assignedCallerFilter,
-        noGuardianOnly,
-        trainingTypeFilter: activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingTypeFilter : [],
-        missingMailOnly: activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly,
-        issueTypeFilter: effectiveIssueTypeFilter,
-      }),
-    [
-      pairs,
-      nameFilter,
-      statusFilter,
-      busFilter,
-      crewFilter,
-      effectivePlaneFilter,
-      assignedCallerFilter,
-      noGuardianOnly,
-      activityPreset,
-      trainingTypeFilter,
-      missingMailOnly,
-      effectiveIssueTypeFilter,
-    ]
-  );
-
-  const sortedPairs = React.useMemo(() => sortPairs(filteredPairs, sortBy), [filteredPairs, sortBy]);
+  const {
+    busOptions: allBuses,
+    callers,
+    trainingTypeOptions,
+    statusCounts: { issuesCount, allCount },
+    filteredPairs,
+    sortedPairs,
+  } = useRosterViewModel(pairs, {
+    nameFilter,
+    statusFilter,
+    busFilter,
+    crewFilter,
+    planeFilter: effectivePlaneFilter,
+    assignedCallerFilter,
+    noGuardianOnly,
+    activityPreset,
+    trainingTypeFilter,
+    missingMailOnly,
+    issueTypeFilter: effectiveIssueTypeFilter,
+    sortBy,
+  });
 
   const secondaryFilterCount = countSecondaryRosterFilters({
     crewFilter,
@@ -340,11 +315,8 @@ export function FlightRosterSection({
     <FlightDetailsGrid
       pairs={sortedPairs}
       onUpdate={onUpdatePerson}
-      nameFilter={nameFilter}
-      statusFilter={statusFilter}
-      busFilter={busFilter}
+      onRosterRefresh={onRosterRefresh}
       onPairingComplete={onPairingComplete}
-      flightId={flightId}
       flightName={flightName}
       activityPreset={activityPreset}
       guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}

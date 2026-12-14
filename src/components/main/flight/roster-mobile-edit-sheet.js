@@ -22,6 +22,7 @@ import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { getSheetSections } from '@/components/main/flight/roster-edit-fields';
 import { getAssignedTo } from '@/components/main/flight/roster-helpers';
+import { collectRosterSheetTasks, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const BUS_OPTIONS = [
@@ -139,39 +140,12 @@ function valuesEqual(a, b) {
   return true;
 }
 
-function updateErrorMessage(field) {
-  return `Failed to update ${field.label}`;
-}
-
-function getChangedUpdates(form, baseline, onUpdate) {
-  const tasks = [];
-  for (const section of form.sections) {
-    for (const field of section.fields) {
-      if (field.kind === 'readonly') continue;
-      const next = form.values[field.key];
-      if (next === baseline.values[field.key]) continue;
-      tasks.push({
-        run: async () => {
-          await onUpdate(field.personId, field.role, field.toPayload(next));
-          if (field.cascadeToGuardian && form.guardianId) {
-            await onUpdate(form.guardianId, 'Guardian', field.toPayload(next));
-          }
-        },
-        errorMessage: updateErrorMessage(field),
-        rebase: (nextBaseline) => {
-          nextBaseline.values = { ...nextBaseline.values, [field.key]: next };
-        },
-      });
-    }
-  }
-  return tasks;
-}
-
 export function RosterMobileEditSheet({
   pair,
   open,
   onClose,
   onUpdate,
+  onRosterRefresh,
   onDirtyChange,
   returnFocusRef,
   activityPreset = ACTIVITY_PRESETS.OPS,
@@ -317,21 +291,7 @@ export function RosterMobileEditSheet({
       return;
     }
 
-    const tasks = getChangedUpdates(form, baseline, onUpdate);
-    if (form.pendingCallerSync && form.guardianId) {
-      tasks.push({
-        run: async () => {
-          await onUpdate(form.guardianId, 'Guardian', {
-            call: { assigned_to: veteranCallerValue },
-          });
-        },
-        errorMessage: 'Failed to sync guardian caller',
-        rebase: (nextBaseline) => {
-          nextBaseline.pendingCallerSync = false;
-          nextBaseline.guardianAssignedTo = veteranCallerValue;
-        },
-      });
-    }
+    const tasks = collectRosterSheetTasks(form, baseline, veteranCallerValue);
     if (tasks.length === 0) {
       onClose();
       return;
@@ -340,13 +300,28 @@ export function RosterMobileEditSheet({
     setSaving(true);
     let nextBaseline = { ...baseline, values: { ...baseline.values } };
     let hadFailure = false;
+    let wrote = false;
+    const writeWithoutRefresh = async (personId, personType, updates) => {
+      await onUpdate(personId, personType, updates, { refresh: false });
+      wrote = true;
+    };
 
     for (const task of tasks) {
       try {
-        await task.run();
+        await runRosterWrites(writeWithoutRefresh, task.writes, { refresh: false });
         task.rebase(nextBaseline);
       } catch {
         toast.error(task.errorMessage);
+        hadFailure = true;
+      }
+    }
+
+    if (wrote && onRosterRefresh) {
+      try {
+        await onRosterRefresh();
+      } catch (error) {
+        console.error('Failed to refresh flight data:', error);
+        toast.error('Failed to refresh flight data');
         hadFailure = true;
       }
     }
