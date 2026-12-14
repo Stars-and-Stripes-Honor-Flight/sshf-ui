@@ -3,21 +3,15 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import Image from 'next/image';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import Chip from '@mui/material/Chip';
 import { 
   Users,
@@ -35,7 +29,7 @@ import { getFlights, formatFlightNameForDisplay } from '@/lib/flights';
 import { HistoryDialog } from '@/components/core/history-dialog';
 import { GoodToFlyStatus } from '@/components/main/shared/good-to-fly-status';
 import { StickyHeader } from '@/components/main/shared/sticky-header';
-import { StatusChip, MedicalLevelChip } from '@/components/main/shared/status-chip';
+import { RecordAppDateField, RecordMetadataCard } from '@/components/main/shared/record-metadata-card';
 import { PairingDisplay } from '@/components/main/shared/pairing-display';
 import { EssentialInfoSection } from './essential-info-section';
 import { ContactInfoSection } from './contact-info-section';
@@ -402,108 +396,64 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
       <FormSectionNavigation sections={FORM_SECTIONS} />
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 2 }, width: '100%', alignItems: 'stretch' }}>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, display: 'flex' }}>
-          <Card 
+          <RecordMetadataCard
             id="veteran-info"
-            sx={{
-              position: 'sticky',
-              top: 24,
-              backgroundColor: 'background.neutral',
-              boxShadow: (theme) => theme.shadows[8],
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
+            nickname={watch('name.nickname') || veteran.name?.nickname}
+            firstName={watch('name.first') || veteran.name?.first}
+            lastName={watch('name.last') || veteran.name?.last}
+            status={watchStatus || 'No Status'}
+            getStatusColor={getStatusColor}
+            medicalLevel={watchMedicalLevel}
+            getMedicalLevelColor={getMobilityLevelColor}
+            mobileMedia={
+              watchBranch ? (
+                <Box
+                  sx={{
+                    position: 'relative',
+                    height: '200px',
+                    width: '100%',
+                    display: { xs: 'block', md: 'none' },
+                    borderRadius: 2,
+                    overflow: 'hidden',
+                    boxShadow: (theme) => theme.shadows[4],
+                    transition: 'transform 0.3s ease-in-out',
+                    '&:hover': {
+                      transform: 'scale(1.02)'
+                    }
+                  }}
+                >
+                  <Image
+                    src={getBranchImage(watchBranch)}
+                    alt={watchBranch}
+                    fill
+                    style={{ objectFit: 'contain' }}
+                  />
+                </Box>
+              ) : (
+                <Box
+                  sx={{
+                    height: '200px',
+                    width: '100%',
+                    display: { xs: 'flex', md: 'none' },
+                    backgroundColor: 'var(--mui-palette-background-level2)',
+                    borderRadius: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <Typography color="text.secondary">
+                    Select a branch of service
+                  </Typography>
+                </Box>
+              )
+            }
+            footer={
+              <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+                <Divider sx={{ my: 2 }} />
+                <RecordAppDateField control={control} error={errors.app_date} disabled={isFormDisabled} />
+              </Box>
+            }
           >
-            <CardContent>
-              <Stack spacing={3}>
-                {/* Mobile: Branch image at top */}
-                {watchBranch ? (
-                  <Box
-                    sx={{
-                      position: 'relative',
-                      height: '200px',
-                      width: '100%',
-                      display: { xs: 'block', md: 'none' },
-                      borderRadius: 2,
-                      overflow: 'hidden',
-                      boxShadow: (theme) => theme.shadows[4],
-                      transition: 'transform 0.3s ease-in-out',
-                      '&:hover': {
-                        transform: 'scale(1.02)'
-                      }
-                    }}
-                  >
-                    <Image
-                      src={getBranchImage(watchBranch)}
-                      alt={watchBranch}
-                      fill
-                      style={{ objectFit: 'contain' }}
-                    />
-                  </Box>
-                ) : (
-                  <Box
-                    sx={{
-                      height: '200px',
-                      width: '100%',
-                      display: { xs: 'flex', md: 'none' },
-                      backgroundColor: 'var(--mui-palette-background-level2)',
-                      borderRadius: 1,
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    <Typography color="text.secondary">
-                      Select a branch of service
-                    </Typography>
-                  </Box>
-                )}
-                <Stack spacing={2}>
-                  <Stack 
-                    direction="row" 
-                    spacing={2} 
-                    alignItems="center" 
-                    justifyContent="space-between"
-                  >
-                    <Stack spacing={0.5}>
-                      {watch('name.nickname') || veteran.name?.nickname ? (
-                        <>
-                          <Typography 
-                            variant="h4"
-                            sx={{
-                              fontWeight: 'bold',
-                              color: 'primary.main'
-                            }}
-                          >
-                            {watch('name.nickname') || veteran.name?.nickname}
-                          </Typography>
-                          <Typography 
-                            variant="body2"
-                            sx={{
-                              color: 'text.secondary',
-                              fontStyle: 'italic'
-                            }}
-                          >
-                            {watch('name.first') || veteran.name?.first} {watch('name.last') || veteran.name?.last}
-                          </Typography>
-                        </>
-                      ) : (
-                        <Typography 
-                          variant="h4"
-                          sx={{
-                            fontWeight: 'bold',
-                            color: 'text.primary'
-                          }}
-                        >
-                          {watch('name.first') || veteran.name?.first} {watch('name.last') || veteran.name?.last}
-                        </Typography>
-                      )}
-                    </Stack>
-                    <Stack direction="row" spacing={1}>
-                      <StatusChip status={watchStatus || 'No Status'} getStatusColor={getStatusColor} />
-                      <MedicalLevelChip level={watchMedicalLevel} getMedicalLevelColor={getMobilityLevelColor} />
-                    </Stack>
-                  </Stack>
-                  <Divider />
                   {/* Mobile: Single column service info (below name) */}
                   <Stack spacing={2} sx={{ display: { xs: 'block', md: 'none' } }}>
                     <Typography 
@@ -622,39 +572,12 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
                         />
                         <Divider />
                         <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-                          <Controller
-                            control={control}
-                            name="app_date"
-                            render={({ field }) => (
-                              <FormControl error={Boolean(errors.app_date)} fullWidth disabled={isFormDisabled}>
-                                <InputLabel>Application Date</InputLabel>
-                                <OutlinedInput {...field} type="date" />
-                                {errors.app_date ? <FormHelperText>{errors.app_date.message}</FormHelperText> : null}
-                              </FormControl>
-                            )}
-                          />
+                          <RecordAppDateField control={control} error={errors.app_date} disabled={isFormDisabled} />
                         </Box>
                       </Stack>
                     </Box>
                   </Box>
-                </Stack>
-                <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                  <Divider sx={{ my: 2 }} />
-                  <Controller
-                    control={control}
-                    name="app_date"
-                    render={({ field }) => (
-                      <FormControl error={Boolean(errors.app_date)} fullWidth disabled={isFormDisabled}>
-                        <InputLabel>Application Date</InputLabel>
-                        <OutlinedInput {...field} type="date" />
-                        {errors.app_date ? <FormHelperText>{errors.app_date.message}</FormHelperText> : null}
-                      </FormControl>
-                    )}
-                  />
-                </Box>
-              </Stack>
-            </CardContent>
-          </Card>
+          </RecordMetadataCard>
         </Box>
         <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, pr: { md: 3 }, ml: { md: 0 }, display: 'flex' }}>
           <Box sx={{ width: '100%', display: 'flex' }}>
