@@ -15,7 +15,7 @@ export default function Page() {
   const detail = usePersonRecordDetail({
     id: veteranId,
     entityLabel: 'veteran',
-    load: api.getVeteran,
+    load: (id) => api.getVeteran(id),
   });
 
   React.useEffect(() => {

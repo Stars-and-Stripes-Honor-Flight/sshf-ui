@@ -15,7 +15,7 @@ export default function Page() {
   const detail = usePersonRecordDetail({
     id: guardianId,
     entityLabel: 'guardian',
-    load: api.getGuardian,
+    load: (id) => api.getGuardian(id),
   });
 
   React.useEffect(() => {
