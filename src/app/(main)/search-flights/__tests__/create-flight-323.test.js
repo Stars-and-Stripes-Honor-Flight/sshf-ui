@@ -30,12 +30,14 @@ describe('flights list create action (#323)', () => {
     permissions = [PERMISSIONS.RECORDS_READ, PERMISSIONS.FLIGHTS_MANAGE];
     const { unmount } = renderWithUser(<FlightsSearchPage />, { permissions });
 
-    expect(screen.getByRole('link', { name: 'Create Flight' })).toHaveAttribute('href', '/flights/create');
+    const newFlight = screen.getByRole('link', { name: 'New Flight' });
+    expect(newFlight).toHaveAttribute('href', '/flights/create');
+    expect(newFlight.querySelector('svg')).toBeTruthy();
     unmount();
 
     permissions = [PERMISSIONS.RECORDS_READ];
     renderWithUser(<FlightsSearchPage />, { permissions });
 
-    expect(screen.queryByRole('link', { name: 'Create Flight' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New Flight' })).not.toBeInTheDocument();
   });
 });

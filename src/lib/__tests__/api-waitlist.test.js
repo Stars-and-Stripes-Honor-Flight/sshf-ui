@@ -95,6 +95,61 @@ describe('api.getWaitlist', () => {
     expect(result.rows[0].id).toBe('vet-1');
   });
 
+  test('passes filter query params for veterans and omits empty values', async () => {
+    mockFetchWith({ rows: [mockVeteran], total_rows: 1, offset: 0, has_more: false });
+
+    await api.getWaitlist({
+      type: 'veterans',
+      offset: 0,
+      limit: 100,
+      lastname: 'Wei',
+      vet_type: 'Korea',
+      group: '855-1',
+      status: 'Active',
+    });
+
+    const url = fetchMock.mock.calls[0][0];
+    expect(url).toContain('lastname=Wei');
+    expect(url).toContain('vet_type=Korea');
+    expect(url).toContain('group=855-1');
+    expect(url).toContain('status=Active');
+  });
+
+  test('does not send vet_type or group when type is guardians', async () => {
+    mockFetchWith({ rows: [mockGuardian], total_rows: 1, has_more: false });
+
+    await api.getWaitlist({
+      type: 'guardians',
+      lastname: 'Stub',
+      vet_type: 'Korea',
+      group: '855-1',
+      status: 'Future-Fall',
+    });
+
+    const url = fetchMock.mock.calls[0][0];
+    expect(url).toContain('type=guardians');
+    expect(url).toContain('lastname=Stub');
+    expect(url).toContain('status=Future-Fall');
+    expect(url).not.toMatch(/(?:^|[?&])group=/);
+    expect(url).not.toMatch(/(?:^|[?&])vet_type=/);
+  });
+
+  test('preserves row position plus offset and has_more on paginated responses', async () => {
+    mockFetchWith({
+      rows: [{ ...mockVeteran, position: 17 }],
+      total_rows: 99,
+      offset: 16,
+      has_more: true,
+    });
+
+    const result = await api.getWaitlist({ offset: 16, limit: 100 });
+
+    expect(result.rows[0].position).toBe(17);
+    expect(result.total_rows).toBe(99);
+    expect(result.offset).toBe(16);
+    expect(result.has_more).toBe(true);
+  });
+
   test('transforms veteran entries with status, conflict, group and guardian pairing', async () => {
     mockFetchWith([mockVeteran]);
 

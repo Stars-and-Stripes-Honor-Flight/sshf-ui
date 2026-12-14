@@ -736,6 +736,11 @@ describe('roster-helpers', () => {
       expect(result).toHaveLength(0);
     });
 
+    test('issue type filter keeps pairs that match the issue id', () => {
+      expect(filterPairs(testPairs, { issueTypeFilter: 'busMismatch' }).map((pair) => pair.pairId)).toEqual(['2']);
+      expect(filterPairs(testPairs, { issueTypeFilter: 'noGuardian' }).map((pair) => pair.pairId)).toEqual(['3']);
+    });
+
     test('training type filter keeps guardians whose training matches the selection', () => {
       const pairs = [
         {

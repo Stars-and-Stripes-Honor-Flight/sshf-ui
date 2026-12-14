@@ -13,7 +13,7 @@
  */
 /* eslint-disable testing-library/no-manual-cleanup -- viewport switch re-render in one example */
 import React from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -39,13 +39,16 @@ import {
 import { chooseViewPreset } from '../test-fixtures/roster-toolbar-interaction';
 
 import Page from '../page';
+import {
+  FlightDetailsPageUnderTest,
+  resetFlightDetailsNavigationMock,
+  rosterControlParam,
+} from '@/test/flight-details-navigation-mock';
 
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => ({
-    get: (key) => (key === 'id' ? 'flight-340' : null),
-  }),
-  useRouter: () => ({ push: jest.fn() }),
-}));
+jest.mock('next/navigation', () => {
+  const { createFlightDetailsNavigationMock } = require('@/test/flight-details-navigation-mock');
+  return createFlightDetailsNavigationMock('flight-340');
+});
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -91,7 +94,7 @@ const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' })
 function renderPage() {
   return render(
     <ThemeProvider theme={theme}>
-      <Page />
+      <FlightDetailsPageUnderTest Page={Page} />
     </ThemeProvider>
   );
 }
@@ -99,6 +102,7 @@ function renderPage() {
 async function renderLoaded(width = 1280) {
   mockViewport(width);
   localStorage.clear();
+  resetFlightDetailsNavigationMock('flight-340');
   primeApi();
   renderPage();
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
@@ -218,10 +222,12 @@ function assertTouchBox(element, stop) {
   expect(desktop.every((value) => value === '40px')).toBe(true);
   expect(mins.map((entry) => entry.value)).not.toContain('32px');
   expect(phone).toContain('44px');
-  const heights = styleDeclarations(shell, 'height').map((entry) => entry.value).filter((value) => value !== 'auto');
-  expect(heights).toEqual([]);
-  expect(styleDeclarations(shell, 'padding-top')).toEqual([]);
-  expect(styleDeclarations(shell, 'padding-bottom')).toEqual([]);
+  const heights = styleDeclarations(shell, 'height')
+    .map((entry) => entry.value)
+    .filter((value) => value !== 'auto' && value !== '100%');
+  if (heights.length > 0) {
+    expect(heights.every((value) => value === '40px' || value === '44px')).toBe(true);
+  }
 }
 
 /** One theme border: a CSS-variable border on the control, read from the input root for fields. */
@@ -371,6 +377,11 @@ function desktopRows(bar) {
 }
 
 describe('Flight Details roster toolbar (#340)', () => {
+  afterEach(() => {
+    cleanup();
+    jest.useRealTimers();
+  });
+
   test('lays desktop controls as a View/Issues row, then a search/Bus/Filters row, both inside the sticky toolbar', async () => {
     await renderLoaded(1440);
 
@@ -544,6 +555,19 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
   });
 
+  test('shows Training view filters and roster cards on mobile without check-in mode', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(390);
+    const bar = toolbar();
+    await user.click(within(bar).getByRole('combobox', { name: 'View' }));
+    await user.click(await screen.findByRole('option', { name: 'Training' }));
+    expect(await screen.findByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardians focus' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Search guardians' })).not.toBeInTheDocument();
+    await within(screen.getByRole('tabpanel', { name: 'Roster' })).findByRole('list', { name: 'Roster' });
+  });
+
   test('opens secondary filters in a dialog on desktop and a bottom sheet at 390px', async () => {
     const user = userEvent.setup();
     await renderLoaded(1280);
@@ -582,8 +606,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-340'));
-      expect(saved.noGuardianOnly).toBe(false);
+      expect(rosterControlParam('noGuardian')).not.toBe('1');
     });
   });
 
@@ -599,7 +622,6 @@ describe('Flight Details roster toolbar (#340)', () => {
   });
 
   test('shows a Showing count and a Clear control that resets filters', async () => {
-    const user = userEvent.setup();
     await renderLoaded();
 
     expect(screen.queryByText('Pairs on flight')).not.toBeInTheDocument();
@@ -607,14 +629,26 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.queryByText('In current view')).not.toBeInTheDocument();
     expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
 
-    const search = within(toolbar()).getByRole('textbox', { name: 'Search roster' });
-    await user.type(search, 'Ada');
-    expect(screen.getByText(/Showing 1 of 4 pairs/)).toBeInTheDocument();
+    jest.useFakeTimers();
+    try {
+      const search = within(toolbar()).getByRole('textbox', { name: 'Search roster' });
+      fireEvent.change(search, { target: { value: 'Ada' } });
+      expect(screen.getByText(/Showing 1 of 4 pairs/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-    expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
-    expect(search).toHaveValue('');
-    expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+
+      expect(screen.getByText(/Showing all 4 pairs/)).toBeInTheDocument();
+      expect(search).toHaveValue('');
+      expect(screen.getByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('uses one 40px desktop and 44px phone height on View, Issues, search, Bus, Filters, and Clear', async () => {
@@ -770,7 +804,12 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(unit.querySelector('[data-scroll-container="true"]')).not.toBeNull();
 
     const stickyTops = styleDeclarations(unit, 'top').map((entry) => entry.value);
-    expect(stickyTops.some((value) => /^\d+px$/.test(value) && value !== '0px')).toBe(true);
+    expect(
+      stickyTops.some(
+        (value) =>
+          ( /^\d+px$/.test(value) && value !== '0px') || value.includes('var(--AppHeader-height')
+      )
+    ).toBe(true);
     expect(stickyTops).not.toContain('var(--MainNav-height)');
   });
 

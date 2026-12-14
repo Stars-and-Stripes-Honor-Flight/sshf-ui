@@ -38,6 +38,7 @@ jest.mock('@/components/core/toaster', () => ({
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 import { SearchPageView } from '@/components/main/search/search-page-view';
+import { responsiveToken } from '@/test/theme-render';
 import { renderWithUser } from '@/test/render-with-user';
 
 function stubMatchMedia(matches) {
@@ -122,6 +123,8 @@ describe('Search page error and empty states (#336)', () => {
     api.search.mockReset();
     toast.error.mockClear();
     stubMatchMedia(false);
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    window.history.pushState({}, '', '/search');
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -182,22 +185,23 @@ describe('Search page error and empty states (#336)', () => {
 
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /No .* match these filters/i });
+    const empty = await screen.findByRole('status', { name: /No results match these filters/i });
     expect(empty).not.toHaveAttribute('aria-label');
     expect(empty).toHaveAttribute('aria-labelledby');
     await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalled();
     });
-    expect(mockPush.mock.calls.at(-1)[0]).not.toContain('lastName');
+    expect(String(mockReplace.mock.calls.at(-1)[0])).not.toContain('lastName');
+    expect(screen.getByRole('textbox', { name: 'Search by last name or phone' })).toHaveFocus();
   });
 
   test('shows an unfiltered empty state with no Clear filters', async () => {
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /no results/i });
+    const empty = await screen.findByRole('status', { name: /No results found/i });
     expect(empty).not.toHaveTextContent(/match these filters/i);
     expect(within(empty).queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
@@ -208,7 +212,7 @@ describe('Search page error and empty states (#336)', () => {
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     renderWithUser(<SearchPageView />);
 
-    const empty = await screen.findByRole('status', { name: /no results/i });
+    const empty = await screen.findByRole('status', { name: /No results found/i });
     expect(empty).not.toHaveTextContent(/match these filters/i);
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
@@ -224,11 +228,12 @@ describe('Search page error and empty states (#336)', () => {
     renderWithUser(<SearchPageView />);
 
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('0 results')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /No results found/i })).not.toBeInTheDocument();
 
     resolveSearch({ rows: [], total_rows: 0 });
 
-    expect(await screen.findByRole('status', { name: /no results/i })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: /No results found/i })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
@@ -266,7 +271,8 @@ describe('Search page error and empty states (#336)', () => {
     renderWithUser(<SearchPageView />);
 
     const exactOnlyToggle = await screen.findByRole('button', { name: /Exact only/i });
-    expect(exactOnlyToggle).toHaveStyle({ height: '44px' });
+    expect(responsiveToken(exactOnlyToggle, 'min-height').xs).toBe('44px');
+    expect(responsiveToken(exactOnlyToggle, 'min-height').md).toBe('40px');
     expect(screen.getByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
     expect(screen.getByText('Similar matches (1)')).toBeInTheDocument();
     expect(screen.getByText('Similar')).toBeInTheDocument();

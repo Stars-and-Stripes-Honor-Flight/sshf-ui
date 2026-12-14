@@ -1147,17 +1147,44 @@ function opaqueRowHoverSurface(rowSurface) {
   return `color-mix(in srgb, var(--mui-palette-text-primary) 7%, ${rowSurface})`;
 }
 
+function GuardianTrainingCardChips({ guardian }) {
+  if (!guardian) {
+    return null;
+  }
+  const chips = [];
+  chips.push({
+    key: 'trained',
+    label: guardian.training_complete === true ? 'Trained' : 'Needs Training',
+    color: guardian.training_complete === true ? 'success' : 'warning',
+  });
+  if (guardian.flight_waiver === true) {
+    chips.push({ key: 'waiver', label: 'Waiver', color: 'default' });
+  }
+  if (guardian.flight_training_see_doc === true) {
+    chips.push({ key: 'see', label: 'See Medical', color: 'info' });
+  }
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5, mt: 0.75, minWidth: 0 }}>
+      {chips.map((chip) => (
+        <Chip key={chip.key} size="small" label={chip.label} color={chip.color} variant="outlined" />
+      ))}
+    </Stack>
+  );
+}
+
 function RosterMobileCardList({
   pairs,
   readOnly,
   onEditPair,
   onAddGuardian,
   activityPreset,
+  guardiansFocus = false,
   veteransFocus = false,
 }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const showEdit = activityPreset !== ACTIVITY_PRESETS.MEDICAL;
+  const isTrainingView = activityPreset === ACTIVITY_PRESETS.TRAINING;
   return (
     <Box component="ul" aria-label="Roster" sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {pairs.map((pair) => {
@@ -1168,6 +1195,7 @@ function RosterMobileCardList({
         const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
         const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
         const showGuardianBlock = Boolean(guardian) && !(veteransFocus && veteran);
+        const showVeteranBlock = Boolean(veteran) && !(guardiansFocus && guardian);
 
         return (
           <Box component="li" key={pair.pairId} sx={{ mb: 1.5 }}>
@@ -1182,56 +1210,54 @@ function RosterMobileCardList({
               }}
             >
               <Stack spacing={0} sx={{ minWidth: 0 }}>
-                <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
-                  {veteran ? (
-                    <Avatar
-                      aria-hidden
-                      sx={{
-                        width: 34,
-                        height: 34,
-                        fontSize: '0.8125rem',
-                        fontWeight: 700,
-                        bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
-                        color: isDark ? theme.palette.info.light : theme.palette.info.dark,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {personInitials(veteran)}
-                    </Avatar>
-                  ) : null}
-                  <Box sx={{ flex: 1, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
-                    {veteran ? (
-                      <RosterNameLink href={veteranUrl} tapTarget44>
-                        {label}
-                      </RosterNameLink>
-                    ) : (
-                      <Typography variant="body2">Roster entry</Typography>
-                    )}
+                {showVeteranBlock ? (
+                  <>
+                    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+                      <Avatar
+                        aria-hidden
+                        sx={{
+                          width: 34,
+                          height: 34,
+                          fontSize: '0.8125rem',
+                          fontWeight: 700,
+                          bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
+                          color: isDark ? theme.palette.info.light : theme.palette.info.dark,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {personInitials(veteran)}
+                      </Avatar>
+                      <Box sx={{ flex: 1, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
+                        <RosterNameLink href={veteranUrl} tapTarget44>
+                          {label}
+                        </RosterNameLink>
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
+                        >
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                            Veteran
+                          </Typography>
+                          <RosterStatusIcons person={veteran} type="Veteran" size={14} />
+                        </Stack>
+                      </Box>
+                    </Stack>
+
                     <Stack
                       direction="row"
-                      spacing={0.75}
-                      sx={{ alignItems: 'center', mt: 0.25, flexWrap: 'wrap', rowGap: 0.25 }}
+                      sx={{
+                        flexWrap: 'wrap',
+                        gap: 0.5,
+                        mt: 1,
+                        minWidth: 0,
+                        maxWidth: '100%',
+                      }}
                     >
-                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                        Veteran
-                      </Typography>
-                      <RosterStatusIcons person={veteran} type="Veteran" size={14} />
+                      <ReadinessChipsCollapsed pair={pair} />
                     </Stack>
-                  </Box>
-                </Stack>
-
-                <Stack
-                  direction="row"
-                  sx={{
-                    flexWrap: 'wrap',
-                    gap: 0.5,
-                    mt: 1,
-                    minWidth: 0,
-                    maxWidth: '100%',
-                  }}
-                >
-                  <ReadinessChipsCollapsed pair={pair} />
-                </Stack>
+                  </>
+                ) : null}
 
                 {showGuardianBlock ? (
                   <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
@@ -1253,6 +1279,7 @@ function RosterMobileCardList({
                           </Typography>
                           <RosterStatusIcons person={guardian} type="Guardian" size={14} />
                         </Stack>
+                        {isTrainingView ? <GuardianTrainingCardChips guardian={guardian} /> : null}
                       </Box>
                     </Stack>
                   </Box>
@@ -1406,6 +1433,7 @@ export function FlightDetailsGrid({
             onEditPair={handleOpenEditPair}
             onAddGuardian={readOnly ? undefined : handleOpenPairingDialog}
             activityPreset={activityPreset}
+            guardiansFocus={guardiansFocus}
             veteransFocus={veteransFocus}
           />
         ) : (

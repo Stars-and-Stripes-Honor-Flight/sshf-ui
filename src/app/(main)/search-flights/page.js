@@ -1,10 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import RouterLink from 'next/link';
-import Button from '@mui/material/Button';
 
 import { FlightsListView } from '@/components/main/flight/flights-list-view';
+import { ListPageCreateLink } from '@/components/main/layout/list-page-create-link';
 import { ListPageLayout } from '@/components/main/layout/list-page-layout';
 import { usePermissions } from '@/hooks/use-permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions';
@@ -15,16 +14,14 @@ export default function Page() {
   const canManageFlights = can(PERMISSIONS.FLIGHTS_MANAGE);
 
   const headerActions = canManageFlights ? (
-    <Button component={RouterLink} href={paths.main.flights.create} variant="contained">
-      Create Flight
-    </Button>
+    <ListPageCreateLink href={paths.main.flights.create} label="New Flight" />
   ) : null;
 
   return (
     <ListPageLayout
-      description="View all available flights and their details"
+      description="Active flights first. Switch to Past to browse history."
       headerActions={headerActions}
-      title="Search Flights"
+      title="Flights"
     >
       <FlightsListView />
     </ListPageLayout>

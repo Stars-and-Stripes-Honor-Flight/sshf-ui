@@ -273,6 +273,47 @@ describe('VeteranEditForm - Update Functionality', () => {
     expect(levelChip.querySelector('svg')).not.toBeInTheDocument();
   });
 
+  test('updates section history button counts from the save response without reloading', async () => {
+    const veteranNoCallHistory = {
+      ...mockVeteran,
+      call: {
+        ...mockVeteran.call,
+        assigned_to: '',
+        history: [],
+      },
+    };
+    mockUpdateVeteran.mockResolvedValue({
+      ...veteranNoCallHistory,
+      _rev: '2-history',
+      call: {
+        ...veteranNoCallHistory.call,
+        assigned_to: 'Casey',
+        history: [
+          {
+            id: '2026-03-01T12:00:00.000Z',
+            change: 'changed assigned caller from:  to: Casey by: tester',
+          },
+        ],
+      },
+    });
+
+    const user = userEvent.setup();
+    render(<VeteranEditForm veteran={veteranNoCallHistory} />);
+
+    const callSection = document.getElementById('call-center-section');
+    expect(within(callSection).getByRole('button', { name: /history/i })).toHaveTextContent(/history \(0\)/i);
+
+    const [assignedInput] = within(callSection).getAllByRole('textbox');
+    await user.type(assignedInput, 'Casey');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mockUpdateVeteran).toHaveBeenCalled();
+    });
+
+    expect(within(callSection).getByRole('button', { name: /history/i })).toHaveTextContent(/history \(1\)/i);
+  });
+
   test('includes all required fields in API call', async () => {
     const user = userEvent.setup();
     render(<VeteranEditForm veteran={mockVeteran} />);

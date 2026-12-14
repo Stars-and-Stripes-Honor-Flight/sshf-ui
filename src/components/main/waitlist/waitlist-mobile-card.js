@@ -1,13 +1,17 @@
+import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
+import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
-import { dayjs } from '@/lib/dayjs';
+import Typography from '@mui/material/Typography';
+
 import { paths } from '@/paths';
-import { StatusChip, ConflictChip, PairingLinks } from '@/components/main/waitlist/waitlist-indicators';
+import { dayjs } from '@/lib/dayjs';
+import { DateTile } from '@/components/core/date-tile';
+import { gridLinkSx } from '@/components/core/grid/grid-accent';
+import { PersonRoleMark } from '@/components/main/shared/person-role-mark';
+import { ConflictChip, PairingLinks, StatusChip } from '@/components/main/waitlist/waitlist-indicators';
 
 function DetailField({ label, children }) {
   return (
@@ -23,11 +27,9 @@ function DetailField({ label, children }) {
 }
 
 export function WaitlistMobileCard({ entry, type, position }) {
-  const detailUrl = type === 'veterans' 
-    ? paths.main.veterans.details(entry.id)
-    : paths.main.guardians.details(entry.id);
+  const detailUrl =
+    type === 'veterans' ? paths.main.veterans.details(entry.id) : paths.main.guardians.details(entry.id);
 
-  const appDate = dayjs(entry.appdate).format('MMM D, YYYY');
   const birthDate = entry.birth_date ? dayjs(entry.birth_date).format('MMM D, YYYY') : '—';
 
   return (
@@ -37,7 +39,7 @@ export function WaitlistMobileCard({ entry, type, position }) {
           {/* Header with position and name */}
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
             <Tooltip title={type === 'veterans' ? 'Veteran' : 'Guardian'} arrow placement="top">
-              <Box 
+              <Box
                 sx={{
                   bgcolor: 'var(--mui-palette-background-level1)',
                   borderRadius: 1.5,
@@ -53,21 +55,24 @@ export function WaitlistMobileCard({ entry, type, position }) {
                 {position}
               </Box>
             </Tooltip>
-            <Stack spacing={0.5} sx={{ flex: 1 }}>
-              <a 
-                href={detailUrl}
-                style={{
-                  color: 'var(--mui-palette-primary-main)',
-                  fontWeight: '600',
-                  fontSize: '0.95rem',
-                  textDecoration: 'none',
-                  cursor: 'pointer'
-                }}
-                onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-                onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
-              >
-                {entry.name}
-              </a>
+            <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <PersonRoleMark personType={type === 'veterans' ? 'Veteran' : 'Guardian'} size="lg" />
+                <Box
+                  component="a"
+                  href={detailUrl}
+                  sx={(theme) => ({
+                    ...gridLinkSx(theme),
+                    fontSize: '0.95rem',
+                    minHeight: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minWidth: 0,
+                  })}
+                >
+                  {entry.name}
+                </Box>
+              </Stack>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {entry.city}
               </Typography>
@@ -83,26 +88,18 @@ export function WaitlistMobileCard({ entry, type, position }) {
           {/* Details rows */}
           <Stack spacing={1}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-              <DetailField label="Age">
-                {entry.age !== null ? entry.age : '—'}
-              </DetailField>
-              <DetailField label="Birth Date">
-                {birthDate}
-              </DetailField>
+              <DetailField label="Age">{entry.age !== null ? entry.age : '—'}</DetailField>
+              <DetailField label="Birth Date">{birthDate}</DetailField>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
               <DetailField label="Application Date">
-                {appDate}
+                <DateTile value={entry.appdate} />
               </DetailField>
-              {type === 'veterans' && (
-                <DetailField label="Group">
-                  {entry.group || '—'}
-                </DetailField>
-              )}
+              {type === 'veterans' && <DetailField label="Group">{entry.group || '—'}</DetailField>}
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
               <DetailField label={type === 'veterans' ? 'Guardian' : 'Veteran(s)'}>
-                <PairingLinks pairings={entry.pairings} type={type} />
+                <PairingLinks pairings={entry.pairings} type={type} touchTarget />
               </DetailField>
             </Box>
           </Stack>
@@ -115,7 +112,17 @@ export function WaitlistMobileCard({ entry, type, position }) {
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
                   Notes
                 </Typography>
-                <Typography variant="body2">
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontSize: '0.8125rem',
+                    lineHeight: 1.45,
+                    color: 'text.secondary',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'normal',
+                    whiteSpace: 'normal',
+                  }}
+                >
                   {entry.prefs}
                 </Typography>
               </Stack>

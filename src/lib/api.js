@@ -626,13 +626,40 @@ class ApiClient {
   }
 
   // Get waitlist
-  async getWaitlist({ type = 'veterans', offset = 0, limit = 100 } = {}) {
+  async getWaitlist({
+    type = 'veterans',
+    offset = 0,
+    limit = 100,
+    lastname,
+    vet_type,
+    group,
+    status,
+  } = {}) {
     try {
       const queryParams = new URLSearchParams();
-      
+
       queryParams.append('type', type);
       queryParams.append('offset', offset);
       queryParams.append('limit', limit);
+
+      const trimmedLast = typeof lastname === 'string' ? lastname.trim() : '';
+      if (trimmedLast) {
+        queryParams.append('lastname', trimmedLast);
+      }
+      if (type === 'veterans') {
+        const trimmedVetType = typeof vet_type === 'string' ? vet_type.trim() : '';
+        const trimmedGroup = typeof group === 'string' ? group.trim() : '';
+        if (trimmedVetType) {
+          queryParams.append('vet_type', trimmedVetType);
+        }
+        if (trimmedGroup) {
+          queryParams.append('group', trimmedGroup);
+        }
+      }
+      const trimmedStatus = typeof status === 'string' ? status.trim() : '';
+      if (trimmedStatus) {
+        queryParams.append('status', trimmedStatus);
+      }
 
       const response = await this.request(`/waitlist?${queryParams.toString()}`, {
         method: 'GET',
@@ -698,6 +725,7 @@ class ApiClient {
           vet_type: type === 'veterans' ? entry.vet_type || '' : '',
           group: type === 'veterans' ? entry.flight?.group || '' : '',
           pairings,
+          position: typeof entry.position === 'number' ? entry.position : undefined,
         };
       });
 
@@ -708,6 +736,12 @@ class ApiClient {
       const result = { rows: transformedRows };
       if (data.total_rows != null) {
         result.total_rows = data.total_rows;
+      }
+      if (data.offset != null) {
+        result.offset = data.offset;
+      }
+      if (data.has_more != null) {
+        result.has_more = data.has_more;
       }
       return result;
     } catch (error) {

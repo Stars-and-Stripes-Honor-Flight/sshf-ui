@@ -38,6 +38,18 @@ const guardianEntry = {
 };
 
 describe('WaitlistItem', () => {
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockImplementation((query) => ({
+      matches: false,
+      media: query,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    }));
+  });
+
   test('renders veteran row with position, conflict chip, flight group and guardian link', () => {
     renderRow(<WaitlistItem entry={veteranEntry} type="veterans" position={3} />);
 
@@ -46,6 +58,7 @@ describe('WaitlistItem', () => {
       'href',
       '/veterans/details?id=vet-1'
     );
+    expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
     expect(screen.getByText('Korea')).toBeInTheDocument();
     expect(screen.getByText('855-1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'James Weimer Jr' })).toHaveAttribute(
@@ -60,19 +73,20 @@ describe('WaitlistItem', () => {
 
     const chip = screen.getByText('Future-Fall');
     expect(chip).toBeInTheDocument();
-    expect(chip.closest('.MuiChip-root')).toHaveClass('MuiChip-colorWarning');
+    expect(chip.closest('.MuiChip-root')).toHaveStyle({ backgroundColor: '#fed7aa', color: '#7c2d12' });
   });
 
   test.each([
-    ['Future-Spring', 'MuiChip-colorSuccess'],
-    ['Future-Fall', 'MuiChip-colorWarning'],
-    ['Future-PostRestriction', 'MuiChip-colorError'],
-  ])('maps status %s to %s', (status, expectedClass) => {
-    renderRow(
-      <WaitlistItem entry={{ ...veteranEntry, status }} type="veterans" position={1} />
-    );
+    ['Future-Spring', '#99f6e4', '#134e4a'],
+    ['Future-Fall', '#fed7aa', '#7c2d12'],
+    ['Future-PostRestriction', '#fecaca', '#7f1d1d'],
+  ])('gives %s a tinted chip with dark text', (status, background, color) => {
+    renderRow(<WaitlistItem entry={{ ...veteranEntry, status }} type="veterans" position={1} />);
 
-    expect(screen.getByText(status).closest('.MuiChip-root')).toHaveClass(expectedClass);
+    expect(screen.getByText(status).closest('.MuiChip-root')).toHaveStyle({
+      backgroundColor: background,
+      color,
+    });
   });
 
   test('does not render a status chip when status is Active', () => {
@@ -87,6 +101,7 @@ describe('WaitlistItem', () => {
     renderRow(<WaitlistItem entry={guardianEntry} type="guardians" position={7} />);
 
     expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gary Stubner' })).toHaveAttribute(
       'href',
       '/veterans/details?id=vet-2'
@@ -96,14 +111,20 @@ describe('WaitlistItem', () => {
       '/veterans/details?id=vet-3'
     );
     expect(screen.queryByText('Korea')).not.toBeInTheDocument();
-    // Guardian rows: position, name, age, birth date, city, app date, veterans, notes = 8 cells
-    expect(screen.getAllByRole('cell')).toHaveLength(8);
+    // #, name, age, city, application date, veteran(s), notes
+    expect(screen.getAllByRole('cell')).toHaveLength(7);
   });
 
-  test('veteran rows have 10 cells', () => {
+  test('veteran rows combine age and birth date and show full notes in the last column', () => {
     renderRow(<WaitlistItem entry={veteranEntry} type="veterans" position={1} />);
 
-    expect(screen.getAllByRole('cell')).toHaveLength(10);
+    expect(screen.getAllByRole('cell')).toHaveLength(9);
+    expect(screen.getByText('90')).toBeInTheDocument();
+    expect(screen.getByText('Apr 1, 1935')).toBeInTheDocument();
+    const notes = screen.getByText('Guardian fee waiver.mm');
+    expect(notes).toBeInTheDocument();
+    expect(notes).not.toHaveAttribute('title');
+    expect(notes.closest('td')).toBe(screen.getAllByRole('cell').at(-1));
   });
 
   test('shows em-dash for missing pairing, conflict and group', () => {
@@ -115,7 +136,7 @@ describe('WaitlistItem', () => {
       />
     );
 
-    // conflict, group, pairing and notes cells all fall back to em-dash
+    // conflict, group, pairing, and notes fall back to em-dash
     expect(screen.getAllByText('—')).toHaveLength(4);
   });
 });

@@ -3,15 +3,18 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
+import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 const HEADER_Z_INDEX = 1100;
+/** Below the main nav (1000) and above row content. Menus stay at 1300. */
+const PAGE_HEADER_Z_INDEX = 10;
+const PAGE_STICKY_TOP = 'calc(var(--AppHeader-height, 56px) + var(--GridChrome-height, 0px))';
 
 export function DataTable({
   columns,
@@ -29,27 +32,44 @@ export function DataTable({
   boundedScroll = false,
   pinFirstColumn = false,
   stickyHeader = false,
+  stickyTop = false,
   renderRowDivider,
+  sx: tableSx,
   ...props
 }) {
   const theme = useTheme();
   const mqMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const isMobile =
-    mqMobile || (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 899);
+  const isMobile = mqMobile || (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 899);
   const selectedSome = (selected?.size ?? 0) > 0 && (selected?.size ?? 0) < rows.length;
   const selectedAll = rows.length > 0 && selected?.size === rows.length;
 
   const stickyEnabled = boundedScroll && !isMobile;
-  const headerBackground = theme.palette.background.level1 ?? theme.palette.background.paper;
+  const pageStickyRequested = Boolean(stickyTop) && !boundedScroll;
+  const pageSticky = pageStickyRequested && !isMobile;
+  const pageStickyTop = typeof stickyTop === 'string' ? stickyTop : PAGE_STICKY_TOP;
+  const headerBackground = pageSticky
+    ? theme.palette.background.paper
+    : (theme.palette.background.level1 ?? theme.palette.background.paper);
+  const stickySurface = stickyEnabled || pageSticky;
+  const stickyHeaderDivider = (theme) =>
+    `inset 0 -1px 0 0 ${theme.palette.divider}`;
 
   const table = (
-    <Table {...props} stickyHeader={stickyEnabled || stickyHeader}>
+    <Table
+      {...props}
+      stickyHeader={stickyEnabled || stickyHeader}
+      sx={{
+        ...(stickySurface ? { borderCollapse: 'separate', borderSpacing: 0 } : {}),
+        ...tableSx,
+      }}
+    >
       <TableHead
         sx={{ ...(hideHead && { visibility: 'collapse', '--TableCell-borderWidth': 0 }) }}
-        data-header-surface={boundedScroll ? 'opaque' : undefined}
-        data-header-background={boundedScroll ? headerBackground : undefined}
-        data-header-shadow={boundedScroll ? 'true' : undefined}
-        data-z-index={boundedScroll ? String(HEADER_Z_INDEX) : undefined}
+        data-header-surface={stickySurface ? 'opaque' : undefined}
+        data-header-background={stickySurface ? headerBackground : undefined}
+        data-header-shadow={stickySurface ? 'true' : undefined}
+        data-z-index={stickyEnabled ? String(HEADER_Z_INDEX) : pageSticky ? String(PAGE_HEADER_Z_INDEX) : undefined}
+        data-sticky-header-border={stickySurface ? 'true' : undefined}
       >
         <TableRow>
           {selectable ? (
@@ -76,20 +96,44 @@ export function DataTable({
                 scope="col"
                 role="columnheader"
                 data-pinned={isPinned ? 'true' : undefined}
-                data-sticky={boundedScroll ? (stickyEnabled ? 'true' : 'false') : undefined}
+                data-sticky={
+                  boundedScroll
+                    ? stickyEnabled
+                      ? 'true'
+                      : 'false'
+                    : pageStickyRequested
+                      ? pageSticky
+                        ? 'true'
+                        : 'false'
+                      : undefined
+                }
+                data-sticky-top={pageSticky ? pageStickyTop : undefined}
                 sx={{
                   width: column.width,
                   minWidth: column.width,
                   maxWidth: column.width,
                   ...(column.align && { textAlign: column.align }),
+                  ...column.cellSx,
+                  ...(pageStickyRequested && {
+                    scrollMarginTop: PAGE_STICKY_TOP,
+                  }),
                   ...(stickyEnabled && {
                     position: 'sticky',
                     top: 0,
                     zIndex: HEADER_Z_INDEX,
                     backgroundColor: headerBackground,
-                    borderBottom: '1px solid',
-                    borderColor: 'divider',
-                    boxShadow: '0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+                    borderBottom: 'none',
+                    boxShadow: (theme) =>
+                      `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
+                  }),
+                  ...(pageSticky && {
+                    position: 'sticky',
+                    top: pageStickyTop,
+                    zIndex: PAGE_HEADER_Z_INDEX,
+                    backgroundColor: headerBackground,
+                    borderBottom: 'none',
+                    boxShadow: (theme) =>
+                      `0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
                   }),
                   ...(isPinned &&
                     stickyEnabled && {
@@ -97,7 +141,9 @@ export function DataTable({
                       zIndex: HEADER_Z_INDEX + 1,
                       borderRight: '1px solid',
                       borderColor: 'divider',
-                      boxShadow: '6px 0 8px -4px rgba(16, 24, 40, 0.18), 0 2px 6px -2px rgba(16, 24, 40, 0.18)',
+                      borderBottom: 'none',
+                      boxShadow: (theme) =>
+                        `6px 0 8px -4px rgba(16, 24, 40, 0.18), 0 2px 6px -2px rgba(16, 24, 40, 0.18), ${stickyHeaderDivider(theme)}`,
                     }),
                 }}
               >
@@ -173,7 +219,14 @@ export function DataTable({
                 </TableCell>
               ) : null}
               {columns.map((column) => (
-                <TableCell key={column.name + rowId} sx={{ ...(column.align && { textAlign: column.align }) }}>
+                <TableCell
+                  key={column.name + rowId}
+                  sx={{
+                    ...(column.align && { textAlign: column.align }),
+                    ...column.cellSx,
+                    ...(pageStickyRequested && { scrollMarginTop: PAGE_STICKY_TOP }),
+                  }}
+                >
                   {column.formatter ? column.formatter(row, index) : column.field ? row[column.field] : null}
                 </TableCell>
               ))}

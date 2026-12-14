@@ -24,13 +24,12 @@ import {
 } from '../test-fixtures/roster-screen-fixture';
 
 import Page from '../page';
+import { FlightDetailsPageUnderTest } from '@/test/flight-details-navigation-mock';
 
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => ({
-    get: (key) => (key === 'id' ? 'flight-362' : null),
-  }),
-  useRouter: () => ({ push: jest.fn() }),
-}));
+jest.mock('next/navigation', () => {
+  const { createFlightDetailsNavigationMock } = require('@/test/flight-details-navigation-mock');
+  return createFlightDetailsNavigationMock('flight-362');
+});
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -145,7 +144,7 @@ async function renderRoster(width) {
   mockViewport(width);
   localStorage.clear();
   primeApi();
-  render(<Page />);
+  render(<FlightDetailsPageUnderTest Page={Page} />);
   expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
   return screen.getByRole('tabpanel', { name: 'Roster' });
 }
@@ -187,17 +186,6 @@ async function chooseView(user, label) {
     return;
   }
   await user.click(within(bar).getByRole('button', { name: label }));
-}
-
-async function openTrainingCheckIn(user, guardianName) {
-  await chooseView(user, 'Training');
-  await screen.findByRole('textbox', { name: 'Search guardians' });
-  const queue = screen.getByRole('listbox', { name: 'Training check-in queue' });
-  if (!within(queue).queryByText(guardianName)) {
-    await user.click(screen.getByRole('button', { name: /^Not trained \(\d+\)/ }));
-  }
-  await user.click(within(queue).getByText(guardianName));
-  return await screen.findByLabelText('Training check-in drawer');
 }
 
 function rulesForClass(className) {
@@ -425,14 +413,18 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('textbox', { name: 'Guardian Seat' })).toHaveValue('1B');
   });
 
-  test('shows waiver and See Medical toggles in Training Check-In Mode', async () => {
+  test('shows training status chips on cards and waiver fields in the Training sheet', async () => {
     const user = userEvent.setup();
-    await renderRoster(390);
-    const drawer = await openTrainingCheckIn(user, 'Gus Example');
-    const view = within(drawer);
+    const roster = await renderRoster(390);
+    await chooseView(user, 'Training');
+    const card = rosterCard(roster, 'Ada Example');
+    expect(within(card).getByText('Waiver')).toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
 
-    expect(view.getByRole('button', { name: 'Waiver Signed' })).toHaveAttribute('aria-pressed', 'true');
-    expect(view.getByRole('button', { name: 'See Medical' })).toHaveAttribute('aria-pressed', 'false');
+    const sheet = await openSheet(user, roster, 'Ada Example');
+    const view = within(sheet);
+    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
+    expect(view.getByRole('checkbox', { name: 'See medical' })).not.toBeChecked();
   });
 
   test('leaves guardian fields out when the veteran has no guardian', async () => {
@@ -608,53 +600,6 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(ada).getAllByText('Alpha Red').length).toBeGreaterThan(0);
   });
 
-  test('keeps the check-in drawer open when the batched save fails', async () => {
-    const user = userEvent.setup();
-    await renderRoster(390);
-    const drawer = await openTrainingCheckIn(user, 'Gus Example');
-    const view = within(drawer);
-
-    api.updateGuardian.mockRejectedValue(new Error('nope'));
-    await user.click(view.getByRole('button', { name: 'See Medical' }));
-    await user.click(view.getByRole('button', { name: /Check in & Next/ }));
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Failed to save check-in');
-    });
-    expect(screen.getByLabelText('Training check-in drawer')).toBeInTheDocument();
-    expect(view.getByRole('button', { name: 'See Medical' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('shows Saving… and disables the check-in drawer while the write is in progress', async () => {
-    const user = userEvent.setup();
-    await renderRoster(390);
-    const drawer = await openTrainingCheckIn(user, 'Gus Example');
-    const view = within(drawer);
-    let release;
-    api.updateGuardian.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          release = resolve;
-        })
-    );
-
-    const middle = view.getByRole('textbox', { name: 'Middle name' });
-    await user.clear(middle);
-    await user.type(middle, 'Lee');
-    await user.click(view.getByRole('button', { name: /Check in & Next/ }));
-
-    expect(view.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-    expect(view.getByRole('textbox', { name: 'Middle name' })).toBeDisabled();
-    expect(view.getByRole('textbox', { name: 'Mobile' })).toBeDisabled();
-    expect(view.getByRole('button', { name: 'Waiver Signed' })).toBeDisabled();
-    expect(view.getByRole('button', { name: 'See Medical' })).toBeDisabled();
-
-    release({ ok: true });
-    await waitFor(() => {
-      expect(view.getByRole('button', { name: /Check in & Next/ })).toBeEnabled();
-    });
-  });
-
   test('asks before discarding unsaved roster edits and can return to the sheet', async () => {
     const user = userEvent.setup();
     resetRosterTestIsolation();
@@ -739,6 +684,77 @@ describe('Flight Details mobile roster editing (#362)', () => {
       expect(view.queryByRole('checkbox', { name })).not.toBeInTheDocument();
     }
     expect(view.queryByRole('button', { name: /expand/i })).not.toBeInTheDocument();
+  });
+
+  async function showVeteranTrainingFields(user) {
+    await chooseView(user, 'Training');
+    const focus = await screen.findByRole('button', { name: 'Guardians focus' });
+    if (focus.getAttribute('aria-pressed') !== 'false') {
+      await user.click(focus);
+    }
+    await within(screen.getByRole('tabpanel', { name: 'Roster' })).findByRole('list', { name: 'Roster' });
+  }
+
+  test('keeps the sheet open and rebases saved fields when one training write fails', async () => {
+    const user = userEvent.setup();
+    await renderRoster(390);
+    await showVeteranTrainingFields(user);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const view = within(sheet);
+
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
+    await user.click(view.getByRole('checkbox', { name: 'See medical' }));
+
+    api.updateGuardian.mockImplementation(async (id, payload) => {
+      const person = mockRoster.details.pairs
+        .flatMap((pair) => pair.people)
+        .find((entry) => entry.id === id);
+      if (payload?.name?.middle !== undefined) {
+        person.name_middle = payload.name.middle;
+      }
+    });
+    api.updateGuardianTrainingSeeDoc.mockRejectedValue(new Error('nope'));
+
+    await user.click(view.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to update See medical');
+    });
+    expect(screen.getByRole('heading', { name: EDIT_PAIR_HEADING })).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toHaveValue('Lee');
+    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeChecked();
+    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  test('shows Saving… and disables the sheet while a training write is in progress', async () => {
+    const user = userEvent.setup();
+    await renderRoster(390);
+    await showVeteranTrainingFields(user);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const view = within(sheet);
+    let release;
+    api.updateGuardian.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
+    await user.click(view.getByRole('button', { name: 'Save' }));
+
+    expect(await within(sheet).findByText('Saving…')).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeDisabled();
+    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
+
+    release({});
+    await waitFor(() => {
+      expect(within(sheet).queryByText('Saving…')).not.toBeInTheDocument();
+    });
   });
 
   test('keeps inline grid editing at 900px and does not open a sheet', async () => {

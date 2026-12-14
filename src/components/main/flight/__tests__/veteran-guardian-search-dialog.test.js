@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -127,6 +127,7 @@ describe('VeteranGuardianSearchDialog similar matches', () => {
     await user.type(screen.getByPlaceholderText('Search by guardian last name...'), 'Quinn');
     jest.advanceTimersByTime(300);
 
+    await waitFor(() => expect(api.search).toHaveBeenCalled());
     expect(await screen.findByText('Similar matches (1)')).toBeInTheDocument();
     expect(screen.getByText('Close spelling or phonetic matches')).toBeInTheDocument();
     expect(screen.getByText('Similar')).toBeInTheDocument();

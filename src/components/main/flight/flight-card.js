@@ -3,160 +3,154 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
-import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
-import { Circle } from '@phosphor-icons/react/dist/ssr/Circle';
-import { Calendar } from '@phosphor-icons/react/dist/ssr/Calendar';
-import { Users } from '@phosphor-icons/react/dist/ssr/Users';
+import { alpha, useTheme } from '@mui/material/styles';
+import { Airplane as AirplaneIcon } from '@phosphor-icons/react/dist/ssr/Airplane';
 
 import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
+import { paths } from '@/paths';
 import { FlightExportMenu } from './flight-export-menu';
+import { FlightStatusChip } from '@/components/main/flight/flight-status-chip';
+
+function getActiveIconColors(isDark, theme) {
+  if (isDark) {
+    return {
+      tileBg: 'rgba(147, 197, 253, 0.14)',
+      iconColor: '#93c5fd',
+    };
+  }
+  return {
+    tileBg: alpha(theme.palette.primary.main, 0.08),
+    iconColor: theme.palette.primary.main,
+  };
+}
 
 export function FlightCard({ flight }) {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
 
   if (!flight) {
     return null;
   }
 
   const isCompleted = flight.completed;
-  const statusColor = isCompleted ? 'info' : 'success';
-  const statusLabel = isCompleted ? 'Completed' : 'Active';
   const displayName = formatFlightNameForDisplay(flight.name);
+  const activeIcon = getActiveIconColors(isDark, theme);
+  const iconTileBg = isCompleted
+    ? isDark
+      ? alpha(theme.palette.grey[600], 0.35)
+      : alpha(theme.palette.grey[500], 0.12)
+    : activeIcon.tileBg;
+  const iconColor = isCompleted ? theme.palette.text.secondary : activeIcon.iconColor;
 
   const handleFlightClick = () => {
-    router.push(`/flights/details?id=${flight._id}`);
+    router.push(paths.main.flights.details(flight._id));
+  };
+
+  const handleOpenRoster = (event) => {
+    event.stopPropagation();
+    router.push(paths.main.flights.details(flight._id));
   };
 
   return (
-    <Card 
+    <Card
+      elevation={0}
       onClick={handleFlightClick}
-      sx={{ 
+      sx={{
         height: '100%',
         cursor: 'pointer',
         transition: 'box-shadow 0.2s',
+        display: 'flex',
+        flexDirection: 'column',
+        minWidth: 0,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        boxShadow: 1,
         '&:hover': {
-          boxShadow: 3
-        }
+          boxShadow: 4,
+        },
       }}
     >
-      <CardContent sx={{ 
-        pt: 2, 
-        px: 2, 
-        pb: '16px !important',
-        '&:last-child': { 
-          paddingBottom: '16px !important' 
-        }
-      }}>
-        <Stack spacing={2}>
-          {/* Header: icon + export on one row; title and status use full card width */}
-          <Stack spacing={1.5}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-              <Box
-                sx={{
-                  bgcolor: 'var(--mui-palette-background-level1)',
-                  borderRadius: 1.5,
-                  p: '12px',
-                  textAlign: 'center',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <AirplaneTiltIcon
-                  size={40}
-                  color={isCompleted ? 'var(--mui-palette-info-main)' : 'var(--mui-palette-success-main)'}
-                  weight="fill"
-                />
-              </Box>
-              <FlightExportMenu flightName={flight.name} stopPropagation={true} />
-            </Stack>
-            <Box sx={{ minWidth: 0 }}>
+      <CardContent sx={{ pt: 2, px: 2, pb: 2, flex: '1 1 auto', '&:last-child': { pb: 2 } }}>
+        <Stack spacing={1.5}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                bgcolor: iconTileBg,
+                borderRadius: 1.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <AirplaneIcon size={20} color={iconColor} weight="fill" aria-hidden />
+            </Box>
+            <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: 0.5 }}>
               <Box
                 component="h3"
                 title={displayName}
-                sx={(theme) => ({
+                sx={(themeArg) => ({
                   fontWeight: 600,
                   color: 'text.primary',
-                  mb: 0.5,
-                  fontSize: theme.typography.h6.fontSize,
-                  lineHeight: theme.typography.h6.lineHeight,
+                  mb: 0.25,
+                  fontSize: themeArg.typography.subtitle1.fontSize,
+                  lineHeight: 1.3,
                   display: '-webkit-box',
                   WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
-                  overflowWrap: 'anywhere',
+                  overflowWrap: 'normal',
+                  wordBreak: 'normal',
                 })}
               >
                 {displayName}
               </Box>
-              <Chip
-                label={
-                  <span
-                    style={{
-                      overflow: 'visible',
-                      textOverflow: 'clip',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {statusLabel}
-                  </span>
-                }
-                color={statusColor}
-                size="small"
-                icon={isCompleted ? <CheckCircle weight="fill" /> : <Circle weight="fill" />}
-                sx={{
-                  borderRadius: 1,
-                  fontWeight: 'medium',
-                  height: '24px',
-                  flexShrink: 0,
-                  alignSelf: 'flex-start',
-                  maxWidth: 'none',
-                  width: 'fit-content',
-                  '& .MuiChip-label': {
-                    overflow: 'visible !important',
-                    textOverflow: 'clip !important',
-                    whiteSpace: 'nowrap !important',
-                    maxWidth: 'none',
-                  },
-                }}
-              />
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ whiteSpace: 'nowrap', overflow: 'visible', textOverflow: 'clip' }}
+              >
+                {dayjs(flight.flight_date).format('ddd, MMM D, YYYY')}
+              </Typography>
+            </Box>
+            <Box sx={{ flexShrink: 0, ml: 'auto' }}>
+              <FlightExportMenu flightName={flight.name} stopPropagation={true} />
             </Box>
           </Stack>
 
-          {/* Flight Details */}
-          <Stack spacing={1.5}>
-            {/* Flight Date */}
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Calendar size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
-                  Flight Date
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {dayjs(flight.flight_date).format('MMMM DD, YYYY')}
-                </Typography>
-              </Box>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', pt: 0.5 }}
+          >
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+              <FlightStatusChip isCompleted={isCompleted} />
+              <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                Capacity {flight.capacity}
+              </Typography>
             </Stack>
-
-            {/* Capacity */}
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Users size={20} color="var(--mui-palette-text-secondary)" weight="regular" />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
-                  Capacity
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                  {flight.capacity} {flight.capacity === 1 ? 'person' : 'people'}
-                </Typography>
-              </Box>
-            </Stack>
+            <Button
+              variant="contained"
+              size="small"
+              onClick={handleOpenRoster}
+              sx={{
+                minHeight: { xs: 44, sm: 36 },
+                width: { xs: '100%', sm: 'auto' },
+                flexShrink: 0,
+              }}
+            >
+              Open Roster
+            </Button>
           </Stack>
         </Stack>
       </CardContent>

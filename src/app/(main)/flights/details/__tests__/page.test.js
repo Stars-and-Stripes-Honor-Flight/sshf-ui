@@ -30,18 +30,24 @@ import {
 
 import Page from '../page';
 
+import {
+  FlightDetailsPageUnderTest,
+  resetFlightDetailsNavigationMock,
+  rosterControlParam,
+  rosterUrlHas,
+  seedRosterControlsInUrl,
+} from '@/test/flight-details-navigation-mock';
 import { mockViewport } from '../test-fixtures/roster-screen-fixture';
 
 beforeEach(() => {
   mockViewport(1280);
+  resetFlightDetailsNavigationMock('flight-214');
 });
 
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => ({
-    get: (key) => (key === 'id' ? 'flight-214' : null),
-  }),
-  useRouter: () => ({ push: jest.fn() }),
-}));
+jest.mock('next/navigation', () => {
+  const { createFlightDetailsNavigationMock } = require('@/test/flight-details-navigation-mock');
+  return createFlightDetailsNavigationMock('flight-214');
+});
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -182,7 +188,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
 
   test('treats a veteran with no guardian as a status issue and filters with No guardian', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
@@ -211,22 +217,20 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     expect(screen.getByText('Showing 1 of 4 pairs')).toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.noGuardianOnly).toBe(true);
+      expect(rosterUrlHas('noGuardian', '1')).toBe(true);
     });
 
     await resetRosterFilters(user);
 
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.noGuardianOnly).toBe(false);
+      expect(rosterUrlHas('noGuardian', '1')).toBe(false);
     });
   });
 
   test('Issues Only includes an otherwise complete unpaired veteran', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
 
@@ -243,7 +247,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     let commits = 0;
     render(
       <Profiler id="flight-roster" onRender={() => { commits += 1; }}>
-        <Page />
+        <FlightDetailsPageUnderTest Page={Page} />
       </Profiler>
     );
 
@@ -391,7 +395,7 @@ describe('Flight details roster — training preset (issue #212)', () => {
   });
 
   async function openTrainingPreset(user) {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     await chooseViewPreset(user, 'Training');
   }
@@ -400,7 +404,9 @@ describe('Flight details roster — training preset (issue #212)', () => {
     const user = userEvent.setup();
     await openTrainingPreset(user);
 
-    expect(localStorage.getItem('sshf-flight-detail-activity-preset')).toBe('training');
+    await waitFor(() => {
+      expect(rosterControlParam('view')).toBe('training');
+    });
     expect(viewButton('Training')).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Session' })).toBeInTheDocument();
@@ -487,7 +493,7 @@ describe('Flight details roster — training checkboxes (issue #277)', () => {
   });
 
   async function openMailCallPreset(user) {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
     await chooseViewPreset(user, 'Mail Call');
   }
@@ -587,7 +593,7 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
   });
 
   async function openApparelPreset(user) {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Vic Veteran' })).toBeInTheDocument();
     await chooseViewPreset(user, 'Apparel');
     expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument();
@@ -738,7 +744,7 @@ describe('Flight details — fix bus mismatches', () => {
   });
 
   async function openFixDialog(user) {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Vic Alpha' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Assignments & Bus Check/ }));
     await user.click(screen.getByRole('button', { name: 'Fix Bus Mismatches' }));
@@ -890,7 +896,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
     const user = userEvent.setup();
     api.getFlightDetails.mockResolvedValue(flightDetails(multiPlanePairs));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Al Alpha' })).toBeInTheDocument();
     const filters = await openRosterFilters(user);
@@ -904,8 +910,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
     expect(screen.getByText('Showing 1 of 3 pairs')).toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.planeFilter).toBe('Bravo');
+      expect(rosterControlParam('plane')).toBe('Bravo');
     });
   });
 
@@ -916,7 +921,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
       pairs: alphaOnlyPairs,
     });
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Solo Alpha' })).toBeInTheDocument();
     const filters = await openRosterFilters(user);
@@ -928,7 +933,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
     const user = userEvent.setup();
     api.getFlightDetails.mockResolvedValue(flightDetails(multiPlanePairs));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Al Alpha' })).toBeInTheDocument();
 
@@ -946,7 +951,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
     const user = userEvent.setup();
     api.getFlightDetails.mockResolvedValue(flightDetails(multiPlanePairs));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Al Alpha' })).toBeInTheDocument();
 
     await setPlaneFilter(user, 'Alpha');
@@ -956,8 +961,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
 
     expect(await screen.findByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.planeFilter).toBe('all');
+      expect(rosterControlParam('plane') ?? 'all').toBe('all');
     });
   });
 });
@@ -1008,7 +1012,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
 
   test('shows Flight Group and Crew columns instead of Flt Grp / Med Exp', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Group' })).toBeInTheDocument();
@@ -1036,7 +1040,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
 
   test('offers Med Exp. sort and persists the selection', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
 
@@ -1044,8 +1048,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     await user.click(await screen.findByRole('option', { name: 'Med Exp.' }));
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.sortBy).toBe('medExprnc');
+      expect(rosterControlParam('sort')).toBe('medExprnc');
     });
   });
 
@@ -1062,7 +1065,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
       })
     );
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     expect(sortCombobox()).toHaveTextContent('Med Exp.');
@@ -1110,7 +1113,7 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
   });
 
   test('shows Med Lvl on veteran and guardian rows in the Ops layout', async () => {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     expect(screen.getByText('Med Lvl')).toBeInTheDocument();
@@ -1126,7 +1129,7 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
 
   test('does not add a Med Lvl sort option', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     await user.click(sortCombobox());
@@ -1137,7 +1140,7 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
 
   test('Medical layout still uses Med Notes / Med Experience', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     await chooseViewPreset(user, 'Medical');
@@ -1173,7 +1176,7 @@ describe('Flight details permission gating', () => {
 
   test('shows write and flight-management actions when those permissions are granted', async () => {
     mockCan.mockImplementation(() => true);
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(
       await screen.findByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })
@@ -1184,7 +1187,7 @@ describe('Flight details permission gating', () => {
 
   test('hides FULL-only actions and disables roster edits for a READ user', async () => {
     mockCan.mockImplementation((permission) => permission === 'records:read' || permission === 'exports:read');
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
@@ -1237,7 +1240,7 @@ describe('Flight details header status (issue #242)', () => {
   test('shows Completed next to the flight name when the flight document is completed', async () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('heading', { level: 4, name: 'May 2026' })).toBeInTheDocument();
     expect(within(headerStatus('May 2026')).getByText('Completed')).toBeInTheDocument();
@@ -1248,7 +1251,7 @@ describe('Flight details header status (issue #242)', () => {
   test('shows Active next to the flight name when the flight document is not completed', async () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('heading', { level: 4, name: 'May 2026' })).toBeInTheDocument();
     expect(within(headerStatus('May 2026')).getByText('Active')).toBeInTheDocument();
@@ -1285,7 +1288,7 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
     const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
@@ -1297,7 +1300,7 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
     const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: 'true' }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
@@ -1309,7 +1312,7 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
     const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     await openAssignmentsTab(user);
 
     const button = await screen.findByRole('button', { name: 'Add Veterans from Waitlist' });
@@ -1322,7 +1325,7 @@ describe('Add Veterans from Waitlist on completed flights (issue #257)', () => {
     mockCan.mockImplementation((permission) => permission === 'records:read' || permission === 'exports:read');
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
@@ -1356,7 +1359,7 @@ describe('Print guardian list (issue #262)', () => {
     mockCan.mockImplementation((permission) => permission === 'records:read');
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Export flight data' })).not.toBeInTheDocument();
@@ -1366,7 +1369,7 @@ describe('Print guardian list (issue #262)', () => {
     mockCan.mockImplementation(() => true);
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeEnabled();
   });
@@ -1376,7 +1379,7 @@ describe('Print guardian list (issue #262)', () => {
     mockCan.mockImplementation(() => true);
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     await user.click(await screen.findByRole('button', { name: 'Print guardian list' }));
     expect(await screen.findByRole('dialog', { name: 'Print guardian list' })).toBeInTheDocument();
@@ -1415,7 +1418,7 @@ describe('Flight packet button (issue #306)', () => {
     mockCan.mockImplementation((permission) => permission === 'records:read' || permission === 'exports:read');
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     const print = await screen.findByRole('button', { name: 'Print guardian list' });
     const packet = screen.getByRole('button', { name: 'Flight packet' });
@@ -1427,7 +1430,7 @@ describe('Flight packet button (issue #306)', () => {
     mockCan.mockImplementation((permission) => permission === 'records:read');
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('button', { name: 'Print guardian list' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Flight packet' })).not.toBeInTheDocument();
@@ -1437,7 +1440,7 @@ describe('Flight packet button (issue #306)', () => {
     mockCan.mockImplementation((permission) => permission === 'exports:read');
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('button', { name: 'Flight packet' })).toBeEnabled();
   });
@@ -1452,7 +1455,7 @@ describe('Flight packet button (issue #306)', () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
     api.runReport.mockResolvedValue(result);
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
 
@@ -1472,7 +1475,7 @@ describe('Flight packet button (issue #306)', () => {
       resolveRun = resolve;
     }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     const button = await screen.findByRole('button', { name: 'Flight packet' });
     await user.click(button);
@@ -1490,7 +1493,7 @@ describe('Flight packet button (issue #306)', () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: false }));
     api.runReport.mockRejectedValue(new Error('offline: secret detail'));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     await user.click(await screen.findByRole('button', { name: 'Flight packet' }));
 
@@ -1603,7 +1606,7 @@ describe('Completed flight roster edits (issue #286)', () => {
     const user = userEvent.setup();
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Vic Done' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gina Done' })).toBeInTheDocument();
@@ -1679,7 +1682,7 @@ describe('Completed flight roster edits (issue #286)', () => {
   test('disables roster edits when the flight document completed flag is the legacy string true', async () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: 'true' }));
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Vic Done' })).toBeInTheDocument();
     const vicRow = screen.getByRole('link', { name: 'Vic Done' }).closest('tr');
@@ -1725,10 +1728,12 @@ describe('Flight details column layout persistence (issue #286)', () => {
 
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     expect(viewButton('Apparel')).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem(ACTIVITY_PRESET_STORAGE_KEY)).toBe(ACTIVITY_PRESETS.APPAREL);
+    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.APPAREL);
 
     await chooseViewPreset(user, 'Caller');
-    expect(localStorage.getItem(ACTIVITY_PRESET_STORAGE_KEY)).toBe(ACTIVITY_PRESETS.CALLER);
+    await waitFor(() => {
+      expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.CALLER);
+    });
   });
 });
 
@@ -1848,7 +1853,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
   });
 
   async function openMailCall(user) {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     await chooseColumns(user, 'Mail Call');
   }
@@ -1861,7 +1866,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.getByRole('columnheader', { name: /^Mail Adopt$/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /^Mail Call Notes$/ })).toBeInTheDocument();
     expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem(ACTIVITY_PRESET_STORAGE_KEY)).toBe('mailcall');
+    expect(rosterControlParam('view')).toBe('mailcall');
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeEnabled();
@@ -1902,7 +1907,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
     expect(await screen.findByRole('columnheader', { name: /^Mail Rcvd$/ })).toBeInTheDocument();
     expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem(ACTIVITY_PRESET_STORAGE_KEY)).toBe('mailcall');
+    expect(rosterControlParam('view')).toBe('mailcall');
   });
 
   test('saves received and adopt through the training PATCH methods, once each, and refreshes', async () => {
@@ -1937,7 +1942,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
   test('checking Mail Rcvd clears Vet Missing Mail and drops the pair from Issues Only', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
 
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
@@ -2032,7 +2037,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
   });
 
   test('shows Vet Missing Mail on the veteran row only after the guardian is trained', async () => {
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
@@ -2048,7 +2053,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
   test('Issues Only includes a trained veteran who is missing mail', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
 
     await chooseIssuesOnly(user);
@@ -2061,7 +2066,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
   test('status sort lists a vet missing mail pair ahead of a ready pair', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
 
     await user.click(sortCombobox());
@@ -2077,7 +2082,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
   test('still shows Vet Missing Mail on a completed flight', async () => {
     api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
@@ -2089,7 +2094,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
   test('Missing mail only applies while the Mail Call layout is active and persists per flight', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Mail Call view filters' })).not.toBeInTheDocument();
 
@@ -2107,16 +2112,15 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.queryByRole('link', { name: 'Casey Crew' })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.missingMailOnly).toBe(true);
-      expect(saved.mailCallVeteransFocus).toBe(true);
+      expect(rosterControlParam('missingMail')).toBe('1');
+      expect(rosterControlParam('mailFocus') ?? '1').toBe('1');
     });
 
     await chooseColumns(user, 'Ops');
     expect(screen.queryByRole('region', { name: 'Mail Call view filters' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214')).missingMailOnly).toBe(true);
+    expect(rosterControlParam('missingMail')).toBe('1');
 
     await chooseColumns(user, 'Mail Call');
     expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
@@ -2126,15 +2130,14 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await resetRosterFilters(user);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.missingMailOnly).toBe(false);
-      expect(saved.mailCallVeteransFocus).toBe(true);
+      expect(rosterControlParam('missingMail')).toBeFalsy();
+      expect(rosterControlParam('mailFocus') ?? '1').toBe('1');
     });
   });
 
   test('Veterans focus defaults on for Mail Call, hides guardian rows, and persists when turned off', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
 
     await chooseColumns(user, 'Mail Call');
@@ -2149,8 +2152,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.mailCallVeteransFocus).toBe(false);
+      expect(rosterControlParam('mailFocus')).toBe('0');
     });
   });
 
@@ -2174,7 +2176,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
       })
     );
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
@@ -2185,7 +2187,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
       'aria-pressed',
       'true'
     );
-    expect(JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214')).missingMailOnly).toBe(true);
+    expect(rosterControlParam('missingMail')).toBe('1');
   });
 });
 
@@ -2248,7 +2250,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
 
   test('lists All Passengers, Any crew, and each position immediately after the bus filter', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
 
@@ -2266,7 +2268,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
 
   test('filters the roster to any crew or one position and persists the choice', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Dana Plain' })).toBeInTheDocument();
 
@@ -2279,8 +2281,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
     expect(screen.queryByRole('link', { name: 'Ned Plain' })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.crewFilter).toBe('any');
+      expect(rosterControlParam('crew')).toBe('any');
     });
 
     await setCrewFilter(user, 'Tour Lead');
@@ -2291,8 +2292,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
     expect(screen.queryByRole('link', { name: 'Casey Crew' })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.crewFilter).toBe('Tour Lead');
+      expect(rosterControlParam('crew')).toBe('Tour Lead');
     });
   });
 
@@ -2316,7 +2316,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
       })
     );
 
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Gina Alpha' })).not.toBeInTheDocument();
@@ -2325,12 +2325,12 @@ describe('Flight details roster — crew filter (issue #240)', () => {
     const filters = await openRosterFilters(user);
     expect(within(filters).getByRole('combobox', { name: 'Crew' })).toHaveTextContent('Photographer');
     await closeRosterFilters(user);
-    expect(JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214')).crewFilter).toBe('Photographer');
+    expect(rosterControlParam('crew')).toBe('Photographer');
   });
 
   test('reset clears the crew filter', async () => {
     const user = userEvent.setup();
-    render(<Page />);
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Dana Plain' })).toBeInTheDocument();
 
@@ -2345,8 +2345,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
     expect(within(filters).getByRole('combobox', { name: 'Crew' })).toHaveTextContent('All crew positions');
     await closeRosterFilters(user);
     await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem('sshf.flightRosterControls.v1.flight-214'));
-      expect(saved.crewFilter).toBe('all');
+      expect(rosterControlParam('crew') ?? 'all').toBe('all');
     });
   });
 });
