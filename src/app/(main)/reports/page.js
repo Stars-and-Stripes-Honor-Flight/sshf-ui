@@ -328,23 +328,25 @@ function ReportsPage() {
                   onChange={handleReportChange}
                   fullWidth
                   sx={selectFieldSx}
-                  SelectProps={{
-                    displayEmpty: true,
-                    renderValue: (value) => {
-                      if (!value) {
-                        return (
-                          <Typography component="span" color="text.secondary">
-                            Select a report
-                          </Typography>
-                        );
-                      }
-                      for (const group of REPORT_GROUPS) {
-                        const match = group.reports.find((report) => report.id === value);
-                        if (match) {
-                          return match.title;
+                  slotProps={{
+                    select: {
+                      displayEmpty: true,
+                      renderValue: (value) => {
+                        if (!value) {
+                          return (
+                            <Typography component="span" color="text.secondary">
+                              Select a report
+                            </Typography>
+                          );
                         }
-                      }
-                      return value;
+                        for (const group of REPORT_GROUPS) {
+                          const match = group.reports.find((report) => report.id === value);
+                          if (match) {
+                            return match.title;
+                          }
+                        }
+                        return value;
+                      },
                     },
                   }}
                 >

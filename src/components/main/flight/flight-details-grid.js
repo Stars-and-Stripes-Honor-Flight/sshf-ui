@@ -338,10 +338,12 @@ function EditableField({
         position: 'relative',
         '& .MuiOutlinedInput-root': minWidth ? { minWidth } : undefined,
       }}
-      inputProps={inputProps}
-      InputProps={{
-        disableInjectingGlobalStyles: true,
-        endAdornment: isSaving ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null,
+      slotProps={{
+        htmlInput: inputProps,
+        input: {
+          disableInjectingGlobalStyles: true,
+          endAdornment: isSaving ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null,
+        },
       }}
     />
   );
