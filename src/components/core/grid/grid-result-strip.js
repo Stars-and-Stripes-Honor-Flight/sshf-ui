@@ -20,6 +20,7 @@ export function GridResultStrip({
   showClear = false,
   searchInputRef,
   clearLabel = 'Clear',
+  sx,
 }) {
   const handleClear = () => {
     onClear?.();
@@ -31,7 +32,10 @@ export function GridResultStrip({
       direction="row"
       spacing={1}
       useFlexGap
-      sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0, px: { xs: 1.5, md: 2 }, py: 0.5 }}
+      sx={[
+        { alignItems: 'center', flexWrap: 'wrap', minWidth: 0, px: { xs: 1.5, md: 2 }, py: 0.5 },
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
     >
       <Typography component="div" role="status" aria-live="polite" variant="body2" sx={{ color: 'text.primary' }}>
         {countLabel}

@@ -520,7 +520,6 @@ export function TrainingCheckInMode({
   trainingTypeOptions,
   onBatchCheckIn,
   rosterToolbarProps,
-  rosterViewContextBar = null,
   mainNavHeightPx = 0,
 }) {
   const theme = useTheme();
@@ -823,8 +822,6 @@ export function TrainingCheckInMode({
               </Select>
             </FormControl>
           </Stack>
-
-          {rosterViewContextBar}
 
           <TrainingProgressStrip stats={stats} />
 

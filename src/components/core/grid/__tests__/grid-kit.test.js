@@ -34,6 +34,23 @@ function cssIncludes(element, snippet) {
 }
 
 describe('Grid chrome', () => {
+  test('outlinedCard variant wraps chrome in a non-sticky outlined card', () => {
+    installMatchMedia(false);
+    const { container } = render(
+      <GridShell>
+        <GridChrome variant="outlinedCard">
+          <p>Toolbar</p>
+        </GridChrome>
+      </GridShell>
+    );
+
+    const card = container.querySelector('.MuiCard-root');
+    expect(card).toBeInTheDocument();
+    const chrome = container.querySelector('[data-grid-chrome]');
+    expect(chrome).toHaveAttribute('data-sticky', 'false');
+    expect(chrome).toHaveStyle({ position: 'static' });
+  });
+
   test('sticks under the app header at md and up and publishes its height on the shell', () => {
     installMatchMedia(false);
     const { container } = render(
@@ -217,6 +234,23 @@ describe('Grid segmented toggle', () => {
 });
 
 describe('Grid filters button and toolbar select', () => {
+  test('badge mode shows a count pill, active tint, and expanded controls wiring', () => {
+    renderWithTheme(
+      <GridFiltersButton
+        badge
+        badgeCount={2}
+        open
+        controlsId="roster-filters-surface"
+        onClick={jest.fn()}
+        accessibleName="Filters, 2 active"
+      />
+    );
+    const filters = screen.getByRole('button', { name: 'Filters, 2 active' });
+    expect(filters).toHaveAttribute('aria-expanded', 'true');
+    expect(filters).toHaveAttribute('aria-controls', 'roster-filters-surface');
+    expect(filters).toHaveTextContent('2');
+  });
+
   test('match the 44px and 40px toolbar control size with 14px text', () => {
     renderWithTheme(
       <>
@@ -233,7 +267,8 @@ describe('Grid filters button and toolbar select', () => {
       </>
     );
 
-    const filters = screen.getByRole('button', { name: 'Filters (2)' });
+    const filters = screen.getByRole('button', { name: 'Filters' });
+    expect(filters).toHaveTextContent('Filters (2)');
     expect(responsiveToken(filters, 'height')).toMatchObject({ xs: '44px', md: '40px' });
     expect(responsiveToken(filters, 'font-size').xs).toBe('0.875rem');
 
@@ -247,6 +282,51 @@ describe('Grid filters button and toolbar select', () => {
 });
 
 describe('Grid filters sheet', () => {
+  test('opens an anchored popover at md and up when anchorEl is set', () => {
+    installMatchMedia(false);
+    const anchor = document.createElement('button');
+    document.body.appendChild(anchor);
+  render(
+      <GridFiltersSheet
+        open
+        anchorEl={anchor}
+        onClose={jest.fn()}
+        title="Filters"
+        subtitle="1 active · applied as you choose"
+        surfaceId="roster-filters-surface"
+        secondaryActionLabel="Reset"
+        onSecondaryAction={jest.fn()}
+      >
+        <p>Status</p>
+      </GridFiltersSheet>
+    );
+
+    const surface = document.getElementById('roster-filters-surface');
+    expect(surface).toHaveAttribute('role', 'dialog');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  test('opens a drawer bottom sheet below md when compactPresentation is sheet', () => {
+    installMatchMedia(true);
+    renderWithTheme(
+      <GridFiltersSheet
+        open
+        onClose={jest.fn()}
+        title="Filters"
+        compactPresentation="sheet"
+        primaryActionLabel="Show 3 pairs"
+        secondaryActionLabel="Reset"
+        onSecondaryAction={jest.fn()}
+      >
+        <p>Status</p>
+      </GridFiltersSheet>
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show 3 pairs' })).toBeInTheDocument();
+  });
+
   test('opens a dialog at md and up', () => {
     installMatchMedia(false);
     render(

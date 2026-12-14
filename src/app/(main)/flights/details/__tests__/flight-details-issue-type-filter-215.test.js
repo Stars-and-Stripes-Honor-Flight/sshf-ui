@@ -1,5 +1,5 @@
 /**
- * Tests for #215 — issue-type filter in roster Filters (URL state, not chips).
+ * Tests for #215 — issue-type filter (URL state): desktop Ops context row, mobile Filters sheet.
  */
 import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -95,6 +95,10 @@ async function openFilters(user) {
   return screen.findByRole('dialog', { name: 'Filters' });
 }
 
+function issueTypeContext() {
+  return screen.getByRole('region', { name: 'Issue type filters' });
+}
+
 describe('Flight Details issue-type filter (#215)', () => {
   beforeEach(() => {
     resetRosterTestIsolation('flight-215');
@@ -126,25 +130,48 @@ describe('Flight Details issue-type filter (#215)', () => {
     expect(noGuardian.sort()).toEqual(['two-problems', 'unpaired'].sort());
   });
 
-  test('lists issue types with counts in Filters and commits issue to the URL', async () => {
+  test('desktop Ops shows issue-type context chips and commits issue to the URL', async () => {
     const user = userEvent.setup();
     await renderRoster(1280);
-    const filters = await openFilters(user);
-    const issueSelect = within(filters).getByRole('combobox', { name: 'Issue type' });
-    await user.click(issueSelect);
-    expect(screen.getByRole('option', { name: 'Bus Mismatch (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'No Guardian (2)' })).toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: 'No Guardian (2)' }));
+    const context = issueTypeContext();
+    expect(within(context).getByRole('button', { name: 'All issue types' })).toBeInTheDocument();
+    expect(within(context).getByRole('button', { name: /Bus Mismatch/ })).toBeInTheDocument();
+    expect(within(context).getByRole('button', { name: /No Guardian/ })).toBeInTheDocument();
+
+    await user.click(within(context).getByRole('button', { name: /No Guardian/ }));
 
     await waitFor(() => {
       expect(rosterUrlHas('issue', 'noGuardian')).toBe(true);
       expect(screen.getByText(/Showing 2 of 4 pairs/)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Remove filter Issue: No Guardian' })).not.toBeInTheDocument();
+
+    const filters = await openFilters(user);
+    expect(within(filters).queryByRole('combobox', { name: 'Issue type' })).not.toBeInTheDocument();
+  });
+
+  test('desktop toggles off the active issue chip and hides the row on other views', async () => {
+    const user = userEvent.setup();
+    await renderRoster(1280);
+    const context = issueTypeContext();
+    await user.click(within(context).getByRole('button', { name: /Bus Mismatch/ }));
+    await waitFor(() => expect(rosterControlParam('issue')).toBe('busMismatch'));
+
+    await user.click(within(context).getByRole('button', { name: /Bus Mismatch/ }));
+    await waitFor(() => expect(rosterControlParam('issue')).toBeNull());
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Roster toolbar' });
+    await user.click(within(toolbar).getByRole('button', { name: 'Mail Call' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Issue type filters' })).not.toBeInTheDocument();
     });
   });
 
   test('works from the mobile Filters sheet and shows a removable chip', async () => {
     const user = userEvent.setup();
     await renderRoster(390);
+    expect(screen.queryByRole('region', { name: 'Issue type filters' })).not.toBeInTheDocument();
+
     const filters = await openFilters(user);
     await user.click(within(filters).getByRole('combobox', { name: 'Issue type' }));
     await user.click(screen.getByRole('option', { name: 'Bus Mismatch (2)' }));
@@ -166,9 +193,8 @@ describe('Flight Details issue-type filter (#215)', () => {
       expect(rosterControlParam('status')).toBe('issues');
     });
 
-    const filters = await openFilters(user);
-    await user.click(within(filters).getByRole('combobox', { name: 'Issue type' }));
-    await user.click(screen.getByRole('option', { name: 'Bus Mismatch (2)' }));
+    const context = issueTypeContext();
+    await user.click(within(context).getByRole('button', { name: /Bus Mismatch/ }));
 
     await waitFor(() => {
       expect(rosterControlParam('status')).toBe('issues');
@@ -179,35 +205,53 @@ describe('Flight Details issue-type filter (#215)', () => {
     });
   });
 
-  test('clears issue type from Reset in Filters and from Clear all', async () => {
+  test('desktop Reset in Filters leaves issue type; Clear all clears it', async () => {
     const user = userEvent.setup();
     await renderRoster(1280);
-    let filters = await openFilters(user);
-    await user.click(within(filters).getByRole('combobox', { name: 'Issue type' }));
-    await user.click(screen.getByRole('option', { name: 'No Guardian (2)' }));
+    const context = issueTypeContext();
+    await user.click(within(context).getByRole('button', { name: /No Guardian/ }));
     await waitFor(() => expect(rosterUrlHas('issue', 'noGuardian')).toBe(true));
 
-    filters = await openFilters(user, 1280);
+    let filters = await openFilters(user);
     await user.click(within(filters).getByRole('button', { name: 'Reset' }));
+    await user.click(within(filters).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(rosterControlParam('issue')).toBe('noGuardian'));
+
+    const contextAfterReset = issueTypeContext();
+    await user.click(within(contextAfterReset).getByRole('button', { name: 'All issue types' }));
     await waitFor(() => expect(rosterControlParam('issue')).toBeNull());
 
-    filters = await openFilters(user, 1280);
-    await user.click(within(filters).getByRole('combobox', { name: 'Issue type' }));
-    await user.click(screen.getByRole('option', { name: 'Bus Mismatch (2)' }));
-    await user.keyboard('{Escape}');
+    await user.click(within(issueTypeContext()).getByRole('button', { name: /Bus Mismatch/ }));
     await waitFor(() => expect(rosterControlParam('issue')).toBe('busMismatch'));
 
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     await waitFor(() => expect(rosterControlParam('issue')).toBeNull());
   });
 
-  test('omits the issue-type control when the flight has no readiness issues', async () => {
+  test('mobile Reset clears issue from the Filters sheet', async () => {
+    const user = userEvent.setup();
+    await renderRoster(390);
+    const filters = await openFilters(user);
+    await user.click(within(filters).getByRole('combobox', { name: 'Issue type' }));
+    await user.click(screen.getByRole('option', { name: 'No Guardian (2)' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(rosterControlParam('issue')).toBe('noGuardian'));
+
+    const filtersAgain = await openFilters(user);
+    await user.click(within(filtersAgain).getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(rosterControlParam('issue')).toBeNull());
+  });
+
+  test('omits issue-type controls when the flight has no readiness issues', async () => {
     const user = userEvent.setup();
     mockViewport(1280);
     localStorage.clear();
     primeApi([readyPair]);
     render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('heading', { name: /Fall 2026 Flight/ })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Issue type filters' })).not.toBeInTheDocument();
+
+    mockViewport(390);
     const filters = await openFilters(user);
     expect(within(filters).queryByRole('combobox', { name: 'Issue type' })).not.toBeInTheDocument();
   });

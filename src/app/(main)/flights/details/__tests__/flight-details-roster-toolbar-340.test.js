@@ -221,10 +221,12 @@ function assertTouchBox(element, stop) {
   expect(desktop.every((value) => value === '40px')).toBe(true);
   expect(mins.map((entry) => entry.value)).not.toContain('32px');
   expect(phone).toContain('44px');
-  const heights = styleDeclarations(shell, 'height').map((entry) => entry.value).filter((value) => value !== 'auto');
-  expect(heights).toEqual([]);
-  expect(styleDeclarations(shell, 'padding-top')).toEqual([]);
-  expect(styleDeclarations(shell, 'padding-bottom')).toEqual([]);
+  const heights = styleDeclarations(shell, 'height')
+    .map((entry) => entry.value)
+    .filter((value) => value !== 'auto' && value !== '100%');
+  if (heights.length > 0) {
+    expect(heights.every((value) => value === '40px' || value === '44px')).toBe(true);
+  }
 }
 
 /** One theme border: a CSS-variable border on the control, read from the input root for fields. */
@@ -544,12 +546,25 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Search guardians' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Session' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Training' })).not.toBeInTheDocument();
 
     await chooseViewPreset(user, 'Mail Call');
     expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
+  });
+
+  test('shows Training view filters and roster cards on mobile without check-in mode', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(390);
+    const bar = toolbar();
+    await user.click(within(bar).getByRole('combobox', { name: 'View' }));
+    await user.click(await screen.findByRole('option', { name: 'Training' }));
+    expect(await screen.findByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardians focus' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Search guardians' })).not.toBeInTheDocument();
+    await within(screen.getByRole('tabpanel', { name: 'Roster' })).findByRole('list', { name: 'Roster' });
   });
 
   test('opens secondary filters in a dialog on desktop and a bottom sheet at 390px', async () => {

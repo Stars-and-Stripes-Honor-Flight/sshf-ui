@@ -2,8 +2,6 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
@@ -12,10 +10,13 @@ import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
 
 import { config } from '@/config';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
 import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
+import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { GridSegmentedToggle } from '@/components/core/grid/grid-segmented-toggle';
+import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
@@ -23,7 +24,7 @@ import { getFlightsSorted, refreshFlights } from '@/lib/flights';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
 import { FLIGHTS_GRID_CONTROLS } from '@/components/main/flight/flights-list-controls';
-import { FLIGHTS_DARK_ACCENT, flightsToolbarControlSx } from '@/components/main/flight/flights-list-inline-filter';
+import { FLIGHTS_DARK_ACCENT } from '@/components/main/flight/flights-list-inline-filter';
 import {
   FLIGHT_LIST_SCOPES,
   FLIGHT_SCOPE_STATUS,
@@ -168,162 +169,164 @@ export function FlightsListView() {
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
-      <Card variant="outlined" sx={{ overflow: 'hidden' }}>
-        <Stack spacing={2} sx={{ p: 2 }}>
-          <GridToolbar
-            label="Flights toolbar"
-            sx={{ px: 0, py: 0, alignItems: { md: 'center' }, flexWrap: { md: 'nowrap' } }}
-          >
-            <GridSegmentedToggle
-              label="Flight list scope"
-              value={scope}
-              onChange={handleScopeChange}
-              fullWidth={false}
-              options={[
-                {
-                  value: FLIGHT_LIST_SCOPES.ACTIVE,
-                  label: `Active (${scopeCounts.active})`,
-                },
-                {
-                  value: FLIGHT_LIST_SCOPES.PAST,
-                  label: `Past (${scopeCounts.past})`,
-                },
-                {
-                  value: FLIGHT_LIST_SCOPES.ALL,
-                  label: `All (${scopeCounts.all})`,
-                },
-              ]}
-            />
-            <Box
-              sx={{
-                flex: { xs: '0 0 auto', md: '1 1 220px' },
-                width: { xs: '100%', md: 'auto' },
-                minWidth: { md: 240 },
-              }}
+      <GridShell>
+        <Stack spacing={0} sx={{ minWidth: 0 }}>
+          <GridChrome variant="outlinedCard">
+            <GridToolbar
+              label="Flights toolbar"
+              sx={{ px: 0, py: 0, alignItems: { md: 'center' }, flexWrap: { md: 'nowrap' } }}
             >
-              <GridSearchField
-                inputRef={searchInputRef}
-                label="Search flights by name or number"
-                placeholder="Search flights..."
-                value={search}
-                onChange={(value) => setValues({ search: value })}
-              />
-            </Box>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
-              <GridFilterSelect
-                label="Year"
-                value={yearFilter}
-                options={yearOptions}
-                onChange={(value) => setValues({ year: value })}
-                minWidth={140}
-                displayValue={(selected) =>
-                  yearOptions.find((option) => option.value === selected)?.label || 'All years'
-                }
-              />
-              <GridFilterSelect
-                label="Status"
-                value={statusFilter}
-                options={STATUS_OPTIONS}
-                onChange={handleStatusFilterChange}
-                minWidth={150}
-                displayValue={(selected) => STATUS_LABELS[selected] || 'All'}
-              />
-              {hasActiveFilters ? (
-                <Button color="inherit" onClick={handleClearFilters} sx={flightsToolbarControlSx}>
-                  Clear filters
-                </Button>
-              ) : null}
-              <Tooltip title={isRefreshing ? 'Refreshing flights' : 'Refresh'}>
-                <span>
-                  <IconButton
-                    aria-label="Refresh"
-                    disabled={isRefreshing}
-                    onClick={handleRefresh}
-                    sx={{
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 1,
-                      minWidth: { xs: 44, md: 40 },
-                      minHeight: { xs: 44, md: 40 },
-                      color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : 'primary.main'),
-                    }}
-                  >
-                    {isRefreshing ? <CircularProgress color="inherit" size={20} /> : <ArrowClockwiseIcon size={20} />}
-                  </IconButton>
-                </span>
-              </Tooltip>
-            </Stack>
-          </GridToolbar>
-
-          {!isBootstrapping && flights.length > 0 ? (
-            <Typography variant="body2" color="text.secondary" role="status" aria-live="polite">
-              {countLabel}
-            </Typography>
-          ) : null}
-        </Stack>
-      </Card>
-
-      {isBootstrapping ? (
-        <GridSkeleton label="Loading flights" />
-      ) : showEmptyLoaded ? (
-        <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
-          No flights found. Flights will appear here once they are loaded.
-        </Box>
-      ) : showEmptyFiltered ? (
-        <GridEmptyState
-          message="No flights match your search criteria. Try adjusting your filters."
-          actionLabel="Clear filters"
-          onAction={handleClearFilters}
-        />
-      ) : (
-        <Stack spacing={3} sx={{ minWidth: 0 }}>
-          {display.showActiveSection ? (
-            <Stack spacing={1.5}>
-              <Typography variant="overline" color="text.secondary">
-                Active &amp; upcoming · {display.activeFlights.length} flight
-                {display.activeFlights.length !== 1 ? 's' : ''}
-              </Typography>
-              <Box
-                style={{ minWidth: '0px', overflowX: 'hidden' }}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: '1fr',
-                    sm: 'repeat(2, 1fr)',
-                    md: 'repeat(3, minmax(0, 1fr))',
-                    lg: 'repeat(3, minmax(0, 1fr))',
-                    xl: 'repeat(auto-fill, minmax(280px, 1fr))',
+              <GridSegmentedToggle
+                label="Flight list scope"
+                value={scope}
+                onChange={handleScopeChange}
+                fullWidth={false}
+                options={[
+                  {
+                    value: FLIGHT_LIST_SCOPES.ACTIVE,
+                    label: `Active (${scopeCounts.active})`,
                   },
-                  gap: 3,
+                  {
+                    value: FLIGHT_LIST_SCOPES.PAST,
+                    label: `Past (${scopeCounts.past})`,
+                  },
+                  {
+                    value: FLIGHT_LIST_SCOPES.ALL,
+                    label: `All (${scopeCounts.all})`,
+                  },
+                ]}
+              />
+              <Box
+                sx={{
+                  flex: { xs: '0 0 auto', md: '1 1 220px' },
+                  width: { xs: '100%', md: 'auto' },
+                  minWidth: { md: 240 },
                 }}
               >
-                {display.activeFlights.map((flight) => (
-                  <FlightCard key={flight._id} flight={flight} />
-                ))}
+                <GridSearchField
+                  inputRef={searchInputRef}
+                  label="Search flights by name or number"
+                  placeholder="Search flights..."
+                  value={search}
+                  onChange={(value) => setValues({ search: value })}
+                />
               </Box>
-            </Stack>
-          ) : null}
-
-          {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) &&
-          display.pastFlights.length > 0 ? (
-            <Stack spacing={1.5}>
-              <Typography variant="overline" color="text.secondary">
-                {scope === FLIGHT_LIST_SCOPES.ALL ? 'Past · completed' : 'Past flights'} ·{' '}
-                {display.pastFlights.length} flight{display.pastFlights.length !== 1 ? 's' : ''}
-              </Typography>
-              <Stack spacing={1}>
-                {display.pastFlights.map((flight) => (
-                  <FlightPastRow key={flight._id} flight={flight} />
-                ))}
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
+                <GridFilterSelect
+                  label="Year"
+                  value={yearFilter}
+                  options={yearOptions}
+                  onChange={(value) => setValues({ year: value })}
+                  minWidth={140}
+                  displayValue={(selected) =>
+                    yearOptions.find((option) => option.value === selected)?.label || 'All years'
+                  }
+                />
+                <GridFilterSelect
+                  label="Status"
+                  value={statusFilter}
+                  options={STATUS_OPTIONS}
+                  onChange={handleStatusFilterChange}
+                  minWidth={150}
+                  displayValue={(selected) => STATUS_LABELS[selected] || 'All'}
+                />
+                <Tooltip title={isRefreshing ? 'Refreshing flights' : 'Refresh'}>
+                  <span>
+                    <IconButton
+                      aria-label="Refresh"
+                      disabled={isRefreshing}
+                      onClick={handleRefresh}
+                      sx={{
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 1,
+                        minWidth: { xs: 44, md: 40 },
+                        minHeight: { xs: 44, md: 40 },
+                        color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : 'primary.main'),
+                      }}
+                    >
+                      {isRefreshing ? <CircularProgress color="inherit" size={20} /> : <ArrowClockwiseIcon size={20} />}
+                    </IconButton>
+                  </span>
+                </Tooltip>
               </Stack>
-            </Stack>
-          ) : null}
+            </GridToolbar>
 
-          {!display.showActiveSection && display.pastFlights.length === 0 && display.activeFlights.length === 0 ? (
-            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
-          ) : null}
+            {!isBootstrapping && flights.length > 0 ? (
+              <GridResultStrip
+                countLabel={countLabel}
+                showClear={hasActiveFilters}
+                onClear={handleClearFilters}
+                searchInputRef={searchInputRef}
+                clearLabel="Clear filters"
+                sx={{ px: 0, py: 0 }}
+              />
+            ) : null}
+          </GridChrome>
+
+          {isBootstrapping ? (
+            <GridSkeleton label="Loading flights" />
+          ) : showEmptyLoaded ? (
+            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
+              No flights found. Flights will appear here once they are loaded.
+            </Box>
+          ) : showEmptyFiltered ? (
+            <GridEmptyState
+              message="No flights match your search criteria. Try adjusting your filters."
+              actionLabel="Clear filters"
+              onAction={handleClearFilters}
+            />
+          ) : (
+            <Stack spacing={3} sx={{ minWidth: 0, pt: 0 }}>
+              {display.showActiveSection ? (
+                <Stack spacing={1.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    Active &amp; upcoming · {display.activeFlights.length} flight
+                    {display.activeFlights.length !== 1 ? 's' : ''}
+                  </Typography>
+                  <Box
+                    style={{ minWidth: '0px', overflowX: 'hidden' }}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: '1fr',
+                        sm: 'repeat(2, 1fr)',
+                        md: 'repeat(3, minmax(0, 1fr))',
+                        lg: 'repeat(3, minmax(0, 1fr))',
+                        xl: 'repeat(auto-fill, minmax(280px, 1fr))',
+                      },
+                      gap: 3,
+                    }}
+                  >
+                    {display.activeFlights.map((flight) => (
+                      <FlightCard key={flight._id} flight={flight} />
+                    ))}
+                  </Box>
+                </Stack>
+              ) : null}
+
+              {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) &&
+              display.pastFlights.length > 0 ? (
+                <Stack spacing={1.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    {scope === FLIGHT_LIST_SCOPES.ALL ? 'Past · completed' : 'Past flights'} ·{' '}
+                    {display.pastFlights.length} flight{display.pastFlights.length !== 1 ? 's' : ''}
+                  </Typography>
+                  <Stack spacing={1}>
+                    {display.pastFlights.map((flight) => (
+                      <FlightPastRow key={flight._id} flight={flight} />
+                    ))}
+                  </Stack>
+                </Stack>
+              ) : null}
+
+              {!display.showActiveSection && display.pastFlights.length === 0 && display.activeFlights.length === 0 ? (
+                <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
+              ) : null}
+            </Stack>
+          )}
         </Stack>
-      )}
+      </GridShell>
     </Stack>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import { RosterIssueTypeContextBar } from '@/components/main/flight/roster-issue-type-context-bar';
 import { RosterViewContextBar } from '@/components/main/flight/roster-view-context-bar';
 import {
   countRosterScopePairs,
@@ -114,8 +115,7 @@ export function FlightRosterSection({
       : 'all';
   const activeIssueTypeLabel = issueTypeOptions.find((option) => option.id === effectiveIssueTypeFilter)?.label;
 
-  const isTrainingCheckIn =
-    activityPreset === ACTIVITY_PRESETS.TRAINING && (isDesktopRoster || trainingGuardiansFocus);
+  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
   const filteredPairs = React.useMemo(
@@ -156,7 +156,7 @@ export function FlightRosterSection({
     planeFilter,
     showPlaneFilter,
     statusFilter,
-    issueTypeFilter: effectiveIssueTypeFilter,
+    issueTypeFilter: isDesktopRoster ? 'all' : effectiveIssueTypeFilter,
   });
 
   const hasActiveFilters = rosterHasActiveDisplayFilters({
@@ -170,6 +170,7 @@ export function FlightRosterSection({
     missingMailOnly,
     trainingGuardiansFocus,
     mailCallVeteransFocus,
+    issueTypeFilter: effectiveIssueTypeFilter,
   });
 
   const handleOpenFilters = React.useCallback((event) => {
@@ -181,6 +182,13 @@ export function FlightRosterSection({
   const handleCloseFilters = React.useCallback(() => {
     setFiltersOpen(false);
   }, []);
+
+  const handleResetSecondaryFilters = React.useCallback(() => {
+    onResetSecondaryRosterFilters();
+    if (!isDesktopRoster) {
+      setIssueTypeFilter('all');
+    }
+  }, [isDesktopRoster, onResetSecondaryRosterFilters, setIssueTypeFilter]);
 
   const handleStatusFilterChange = React.useCallback(
     (value) => {
@@ -227,6 +235,15 @@ export function FlightRosterSection({
         onNoGuardianOnlyChange={setNoGuardianOnly}
       />
 
+      {isDesktopRoster ? (
+        <RosterIssueTypeContextBar
+          activityPreset={activityPreset}
+          issueTypeOptions={issueTypeOptions}
+          issueTypeFilter={effectiveIssueTypeFilter}
+          onIssueTypeFilterChange={setIssueTypeFilter}
+        />
+      ) : null}
+
       <RosterViewContextBar
         activityPreset={activityPreset}
         trainingTypeFilter={trainingTypeFilter}
@@ -258,6 +275,7 @@ export function FlightRosterSection({
         mailCallVeteransFocus={mailCallVeteransFocus}
         issueTypeFilter={effectiveIssueTypeFilter}
         issueTypeLabel={activeIssueTypeLabel}
+        showIssueTypeChip={!isDesktopRoster}
         crewFilter={crewFilter}
         assignedCallerFilter={assignedCallerFilter}
         {...chipClearHandlers}
@@ -287,21 +305,6 @@ export function FlightRosterSection({
     onNoGuardianOnlyChange: setNoGuardianOnly,
   };
 
-  const trainingViewContextBar = (
-    <RosterViewContextBar
-      activityPreset={activityPreset}
-      trainingTypeFilter={trainingTypeFilter}
-      onTrainingTypeFilterChange={setTrainingTypeFilter}
-      trainingTypeOptions={trainingTypeOptions}
-      trainingGuardiansFocus={trainingGuardiansFocus}
-      onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
-      missingMailOnly={missingMailOnly}
-      onMissingMailOnlyChange={setMissingMailOnly}
-      mailCallVeteransFocus={mailCallVeteransFocus}
-      onMailCallVeteransFocusChange={setMailCallVeteransFocus}
-    />
-  );
-
   const trainingCheckInPanel =
     detailsLoading || !onGuardianTrainingCheckIn ? null : (
       <TrainingCheckInMode
@@ -316,7 +319,6 @@ export function FlightRosterSection({
         trainingTypeOptions={drawerTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
-        rosterViewContextBar={activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingViewContextBar : null}
         mainNavHeightPx={appHeaderHeightPx}
       />
     );
@@ -388,7 +390,19 @@ export function FlightRosterSection({
                 overflow: 'hidden',
               }}
             >
-              <Box data-roster-sticky-chrome="true" sx={{ flexShrink: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}>
+              <Box
+                data-roster-sticky-chrome="true"
+                sx={{
+                  flexShrink: 0,
+                  px: 2,
+                  pt: 0,
+                  pb: 1,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  borderTopLeftRadius: 'inherit',
+                  borderTopRightRadius: 'inherit',
+                }}
+              >
                 {rosterToolbarChrome}
               </Box>
               <Box
@@ -405,7 +419,18 @@ export function FlightRosterSection({
             </Box>
           ) : (
             <>
-              <Box data-roster-sticky-chrome="true" sx={{ position: 'relative', zIndex: 0 }}>
+              <Box
+                data-roster-sticky-chrome="true"
+                sx={{
+                  position: 'relative',
+                  zIndex: 0,
+                  px: 2,
+                  pt: 2,
+                  pb: 1,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                }}
+              >
                 {rosterToolbarChrome}
               </Box>
               <Box sx={{ px: 2, pt: 1, pb: 2 }}>{rosterGrid}</Box>
@@ -420,7 +445,7 @@ export function FlightRosterSection({
           filtersButtonRef={filtersButtonRef}
           filteredCount={filteredPairs.length}
           activeSecondaryFilterCount={secondaryFilterCount}
-          onResetSecondary={onResetSecondaryRosterFilters}
+          onResetSecondary={handleResetSecondaryFilters}
           scopeIsIssues={statusFilter === 'issues'}
           statusFilter={statusFilter}
           onStatusFilterChange={handleStatusFilterChange}

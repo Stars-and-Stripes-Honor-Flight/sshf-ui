@@ -12,16 +12,14 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 
 import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
-import {
-  ROSTER_DARK_PRIMARY,
-  rosterOutlinedPrimarySx,
-} from '@/components/main/flight/roster-accessible-primary';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
+import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { Sliders as SlidersIcon } from '@phosphor-icons/react/dist/ssr/Sliders';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
@@ -105,67 +103,24 @@ export function RosterToolbar({
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-  const isDark = theme.palette.mode === 'dark';
 
   const scope = statusFilter === 'issues' ? 'issues' : 'all';
-  const filtersAccessibleName =
-    activeSecondaryFilterCount > 0 ? `Filters, ${activeSecondaryFilterCount} active` : 'Filters';
 
   const filtersButton = (
-    <Button
-      variant="outlined"
+    <GridFiltersButton
+      badge
+      badgeCount={activeSecondaryFilterCount}
+      open={filtersOpen}
+      controlsId="roster-filters-surface"
       onClick={onOpenFilters}
-      aria-haspopup="dialog"
-      aria-expanded={filtersOpen}
-      aria-controls={filtersOpen ? 'roster-filters-surface' : undefined}
-      aria-label={filtersAccessibleName}
       startIcon={<SlidersIcon size={18} />}
       sx={{
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
-        borderColor:
-          activeSecondaryFilterCount > 0
-            ? isDark
-              ? alpha(ROSTER_DARK_PRIMARY, 0.55)
-              : 'primary.main'
-            : isDark
-              ? alpha(ROSTER_DARK_PRIMARY, 0.45)
-              : 'divider',
-        bgcolor:
-          activeSecondaryFilterCount > 0
-            ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
-            : 'transparent',
-        whiteSpace: 'nowrap',
         ...TOUCH_TARGET_SX,
         ...rosterOutlinedPrimarySx(theme),
       }}
-    >
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-        Filters
-        {activeSecondaryFilterCount > 0 ? (
-          <Box
-            component="span"
-            aria-hidden="true"
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 20,
-              height: 20,
-              px: 0.75,
-              borderRadius: 999,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              lineHeight: 1,
-            }}
-          >
-            {activeSecondaryFilterCount}
-          </Box>
-        ) : null}
-      </Box>
-    </Button>
+    />
   );
 
   const issuesAllGroup = (

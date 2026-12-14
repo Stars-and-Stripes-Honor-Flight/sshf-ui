@@ -49,6 +49,7 @@ export function rosterHasActiveDisplayFilters({
   missingMailOnly,
   trainingGuardiansFocus,
   mailCallVeteransFocus,
+  issueTypeFilter,
 }) {
   const viewSpecificActive =
     (activityPreset === ACTIVITY_PRESETS.TRAINING &&
@@ -62,7 +63,8 @@ export function rosterHasActiveDisplayFilters({
     busFilter !== 'all' ||
     noGuardianOnly ||
     secondaryFilterCount > 0 ||
-    viewSpecificActive
+    viewSpecificActive ||
+    Boolean(issueTypeFilter && issueTypeFilter !== 'all')
   );
 }
 

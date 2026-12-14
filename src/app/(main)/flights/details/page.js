@@ -350,7 +350,6 @@ function FlightDetailsPage() {
       plane: 'all',
       caller: 'all',
       status: statusFilter === 'issues' ? 'issues' : 'all',
-      issue: '',
     });
   }, [setRosterUrlValues, statusFilter]);
 

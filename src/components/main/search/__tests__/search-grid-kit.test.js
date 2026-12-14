@@ -127,7 +127,8 @@ describe('Search grid kit', () => {
     expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
 
     const searchField = screen.getByRole('textbox', { name: 'Search by last name or phone' });
-    const filters = screen.getByRole('button', { name: 'Filters (0)' });
+    const filters = screen.getByRole('button', { name: 'Filters' });
+    expect(filters).toHaveTextContent('Filters (0)');
     expect(searchField.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(responsiveToken(filters, 'min-height').xs).toBe('44px');
     expect(responsiveToken(filters, 'min-height').md).toBe('40px');
@@ -208,7 +209,9 @@ describe('Search grid kit', () => {
     const user = userEvent.setup();
     renderWithUser(<SearchPageView />);
 
-    await user.click(await screen.findByRole('button', { name: 'Filters (0)' }));
+    const filtersButton = await screen.findByRole('button', { name: 'Filters' });
+    expect(filtersButton).toHaveTextContent('Filters (0)');
+    await user.click(filtersButton);
     const sheet = await screen.findByRole('dialog', { name: 'Filters' });
     await user.click(within(sheet).getByRole('button', { name: 'Apply' }));
     expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument();
