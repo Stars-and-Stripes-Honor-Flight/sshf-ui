@@ -25,6 +25,13 @@ import { PersonalInformationCard } from '@/components/main/shared/personal-infor
 import { FormSelectField } from '@/components/main/shared/form-select-field';
 import { checkboxTouchTargetSx } from '@/components/main/shared/form-checkbox-field';
 import { howHeardAboutOptions } from '@/schemas/call';
+import {
+  AssignedFlightSelect,
+  FlightBusSelect,
+  FlightSeatField,
+  FlightStatusNoteField,
+  FlightStatusSelect,
+} from '@/components/main/shared/flight-status-fields';
 
 const crewPositionOptions = [
   '',
@@ -425,88 +432,31 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
           </Stack>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
+              <FlightStatusSelect control={control} error={errors.flight?.status} includeCopied />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <AssignedFlightSelect
                 control={control}
-                name="flight.status"
-                rules={{ required: 'Status is required' }}
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.status)} fullWidth>
-                    <InputLabel required>Status</InputLabel>
-                    <Select {...field} SelectDisplayProps={{ 'data-form-field-name': 'flight.status' }}>
-                      <Option value="Active">Active</Option>
-                      <Option value="Flown">Flown</Option>
-                      <Option value="Deceased">Deceased</Option>
-                      <Option value="Removed">Removed</Option>
-                      <Option value="Future-Spring">Future-Spring</Option>
-                      <Option value="Future-Fall">Future-Fall</Option>
-                      <Option value="Future-PostRestriction">Future-PostRestriction</Option>
-                      <Option value="Copied">Copied</Option>
-                    </Select>
-                    {errors.flight?.status ? <FormHelperText>{errors.flight.status.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
+                error={errors.flight?.id}
+                disabled={disabled}
+                flightOptions={flightOptions}
               />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
+              <FlightBusSelect
                 control={control}
-                name="flight.id"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.id)} fullWidth disabled={disabled}>
-                    <InputLabel>Assigned Flight</InputLabel>
-                    <Select {...field} value={field.value || ''}>
-                      {flightOptions.map((option) => (
-                        <Option 
-                          key={option.value} 
-                          value={option.value}
-                          disabled={option.disabled}
-                          sx={option.disabled ? { opacity: 0.5, textDecoration: 'line-through' } : {}}
-                        >
-                          {option.disabled ? `${option.label} (Completed)` : option.label}
-                        </Option>
-                      ))}
-                    </Select>
-                    {errors.flight?.id ? <FormHelperText>{errors.flight.id.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
+                error={errors.flight?.bus}
+                disabled={disabled}
+                label="Bus Assignment"
+                emptyValue="None"
               />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
+              <FlightSeatField
                 control={control}
-                name="flight.bus"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.bus)} fullWidth disabled={disabled}>
-                    <InputLabel>Bus Assignment</InputLabel>
-                    <Select {...field}>
-                      <Option value="None">None</Option>
-                      <Option value="Alpha1">Alpha1</Option>
-                      <Option value="Alpha2">Alpha2</Option>
-                      <Option value="Alpha3">Alpha3</Option>
-                      <Option value="Alpha4">Alpha4</Option>
-                      <Option value="Alpha5">Alpha5</Option>
-                      <Option value="Bravo1">Bravo1</Option>
-                      <Option value="Bravo2">Bravo2</Option>
-                      <Option value="Bravo3">Bravo3</Option>
-                      <Option value="Bravo4">Bravo4</Option>
-                      <Option value="Bravo5">Bravo5</Option>
-                    </Select>
-                    {errors.flight?.bus ? <FormHelperText>{errors.flight.bus.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.seat"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.seat)} fullWidth disabled={disabled}>
-                    <InputLabel>Seat Assignment</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.flight?.seat ? <FormHelperText>{errors.flight.seat.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
+                error={errors.flight?.seat}
+                disabled={disabled}
+                label="Seat Assignment"
               />
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
@@ -578,16 +528,11 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               />
             </Grid>
             <Grid size={12}>
-              <Controller
+              <FlightStatusNoteField
                 control={control}
-                name="flight.status_note"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.status_note)} fullWidth disabled={disabled}>
-                    <InputLabel>Status Note</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
-                    {errors.flight?.status_note ? <FormHelperText>{errors.flight.status_note.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
+                error={errors.flight?.status_note}
+                disabled={disabled}
+                resize
               />
             </Grid>
             <Grid size={12}>
