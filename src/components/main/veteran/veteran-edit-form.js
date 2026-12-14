@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
@@ -17,14 +16,12 @@ import Typography from '@mui/material/Typography';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
-import Tooltip from '@mui/material/Tooltip';
 import Image from 'next/image';
 import { Controller, useForm } from 'react-hook-form';
 import Chip from '@mui/material/Chip';
 import { 
   Users,
-  X,
-  ArrowUp
+  X
 } from '@phosphor-icons/react';
 
 import { logger } from '@/lib/default-logger';
@@ -46,6 +43,7 @@ import { AdditionalDetailsSection } from './additional-details-section';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { normalizeApparelSizeValue } from '@/constants/apparel-size-options';
 import { focusFirstInvalidField, FormSectionNavigation } from '@/components/main/shared/form-section-navigation';
+import { RecordEditSaveFooter } from '@/components/main/shared/record-edit-save-footer';
 
 const FORM_SECTIONS = [
   { id: 'essential-section', label: 'Essential' },
@@ -702,90 +700,14 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
           </Stack>
         </Grid>
       </Grid>
-      <Box
-        role="region"
-        aria-label="Save changes"
-        sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: { xs: 0, lg: 'var(--SideNav-width)' },
-          right: 0,
-          padding: 2,
-          backgroundColor: 'background.paper',
-          borderTop: 1,
-          borderColor: 'divider',
-          zIndex: 1000,
-          backdropFilter: 'blur(20px)',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: 2
-        }}
-      >
-        {showBackToTop && (
-          <Box
-            component="button"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              color: 'text.secondary',
-              textDecoration: 'none',
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              marginRight: 'auto',
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              font: 'inherit',
-              '&:hover': {
-                color: 'primary.main',
-                textDecoration: 'underline'
-              }
-            }}
-          >
-            <ArrowUp size={16} />
-            Back to Top
-          </Box>
-        )}
-        <Stack direction="row" spacing={2}>
-          <Button
-            color="inherit"
-            onClick={handleGoBack}
-            sx={{
-              borderRadius: 2,
-              fontWeight: 'medium',
-              '--Button-minHeight': { xs: '44px', md: '40px' },
-            }}
-          >
-            Cancel
-          </Button>
-          <Tooltip
-            title={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
-            placement="top"
-          >
-            <span>
-              <Button 
-                type="submit" 
-                variant="contained"
-                disabled={isSaveDisabled}
-                sx={{
-                  borderRadius: 2,
-                  fontWeight: 'medium',
-                  boxShadow: (theme) => theme.shadows[4],
-                  '--Button-minHeight': { xs: '44px', md: '40px' },
-                }}
-              >
-                {saving ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </span>
-          </Tooltip>
-        </Stack>
-      </Box>
+      <RecordEditSaveFooter
+        showBackToTop={showBackToTop}
+        onCancel={handleGoBack}
+        saving={saving}
+        saveDisabled={isSaveDisabled}
+        saveDisabledReason={!canWriteRecords ? "You do not have permission to edit this record." : isStatusLocked && !isDirty ? "No changes to save. Change status to edit other fields." : ""}
+        cancelMinHeight
+      />
       <HistoryDialog
         open={historyDialogOpen}
         onClose={handleCloseHistory}
