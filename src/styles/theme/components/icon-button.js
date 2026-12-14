@@ -1,3 +1,5 @@
+import { controls } from '../controls';
+
 export const MuiIconButton = {
   defaultProps: { color: 'secondary', disableRipple: true },
   styleOverrides: {
@@ -39,7 +41,7 @@ export const MuiIconButton = {
       '&:active': { backgroundColor: 'var(--mui-palette-error-activated)' },
     },
     sizeSmall: { '--IconButton-size': '32px' },
-    sizeMedium: { '--IconButton-size': '40px' },
+    sizeMedium: { '--IconButton-size': controls.height },
     sizeLarge: { '--IconButton-size': '48px' },
   },
 };

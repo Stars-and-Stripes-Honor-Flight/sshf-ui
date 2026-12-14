@@ -6,23 +6,16 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
-import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { 
-  Users,
-  X,
-  MagnifyingGlass,
-  CheckCircle,
-  AirplaneTilt
-} from '@phosphor-icons/react';
+import { Users, X, CheckCircle, AirplaneTilt } from '@phosphor-icons/react';
+
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
 
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
@@ -51,7 +44,6 @@ export function GuardianPairingDialog({
 }) {
   // Veteran search state
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = React.useState('');
   const [searchResults, setSearchResults] = React.useState([]);
   const [searchLoading, setSearchLoading] = React.useState(false);
   const [selectedVeterans, setSelectedVeterans] = React.useState([]);
@@ -61,21 +53,12 @@ export function GuardianPairingDialog({
   const initialPairingsRef = React.useRef(null);
   const lastNotifiedChangeRef = React.useRef(null);
 
-  // Debounce search query
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-    }, 300);
-    
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
   // Perform veteran search when debounced query changes
   React.useEffect(() => {
     if (!open) return;
     
     const performSearch = async () => {
-      if (debouncedSearchQuery.trim().length < 2) {
+      if (searchQuery.trim().length < 2) {
         setSearchResults([]);
         return;
       }
@@ -83,7 +66,7 @@ export function GuardianPairingDialog({
       try {
         setSearchLoading(true);
         const results = await api.searchVeterans({
-          lastname: debouncedSearchQuery.trim(),
+          lastname: searchQuery.trim(),
           limit: 25,
           status: 'Active'
         });
@@ -99,7 +82,7 @@ export function GuardianPairingDialog({
     };
 
     performSearch();
-  }, [debouncedSearchQuery, open]);
+  }, [searchQuery, open]);
 
   // Initialize selected veterans ONLY when dialog opens
   React.useEffect(() => {
@@ -309,28 +292,25 @@ export function GuardianPairingDialog({
 
           {/* Search Input */}
           <Box key="search-section">
-            <TextField
-              fullWidth
-              placeholder="Search veterans by last name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    {searchLoading ? (
-                      <CircularProgress size={20} />
-                    ) : (
-                      <MagnifyingGlass size={20} />
-                    )}
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ mb: 2 }}
-            />
+            <Box sx={{ mb: 2 }}>
+              <GridSearchField
+                label="Search veterans by last name"
+                placeholder="Search veterans by last name..."
+                value={searchQuery}
+                onChange={setSearchQuery}
+                debounceMs={300}
+                loading={searchLoading}
+              />
+            </Box>
             
             {/* Search Results */}
             {searchResults.length > 0 && (
               <Box key="search-results" sx={{ maxHeight: 300, overflow: 'auto', mb: 2 }}>
+                {searchResults.length >= 25 ? (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                    Showing the first 25 results
+                  </Typography>
+                ) : null}
                 <Stack spacing={1}>
                   {searchResults.map((veteran, index) => {
                     // Handle both API response formats: simplified search result or full veteran object
@@ -438,22 +418,25 @@ export function GuardianPairingDialog({
                     key={veteran.id || `selected-veteran-${index}`}
                     label={veteran.name}
                     onDelete={() => {
-                      const updated = selectedVeterans.filter(v => v.id !== veteran.id);
+                      const updated = selectedVeterans.filter((v) => v.id !== veteran.id);
                       setSelectedVeterans(updated);
                     }}
                     deleteIcon={<X size={16} />}
+                    slotProps={{
+                      deleteIcon: { 'aria-label': `Remove ${veteran.name}` },
+                    }}
                     color="primary"
                     variant="filled"
                     sx={{
                       height: 'auto',
                       '& .MuiChip-label': {
                         py: 0.5,
-                        px: 1
+                        px: 1,
                       },
                       '& .MuiChip-deleteIcon': {
                         fontSize: '1rem',
-                        marginRight: '4px'
-                      }
+                        marginRight: '4px',
+                      },
                     }}
                   />
                 ))}

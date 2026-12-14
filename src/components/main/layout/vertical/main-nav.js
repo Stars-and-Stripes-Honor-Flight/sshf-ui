@@ -10,6 +10,7 @@ import { List as ListIcon } from '@phosphor-icons/react/dist/ssr/List';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 
+import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 import { usePopover } from '@/hooks/use-popover';
 import { useUser } from '@/hooks/use-user';
 import { getEnvironmentBanner } from '@/lib/environment';
@@ -20,6 +21,7 @@ import { UserPopover } from '../user-popover/user-popover';
 
 export function MainNav({ items }) {
   const [openNav, setOpenNav] = React.useState(false);
+  useAppHeaderHeight();
   const { user } = useUser();
   const [environmentBanner, setEnvironmentBanner] = React.useState(null);
   const showEnvironmentBanner = Boolean(environmentBanner?.show);

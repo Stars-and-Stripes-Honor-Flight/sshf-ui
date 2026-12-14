@@ -3,7 +3,7 @@
  * Every desktop column is either editable in the sheet or explicitly read-only,
  * and each editable payload matches the desktop roster handlers.
  */
-import { COLUMN_CONFIGS } from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESETS, COLUMN_CONFIGS } from '@/components/main/flight/column-configs';
 
 /** Column ids the sheet must not turn into inputs. */
 const READ_ONLY_COLUMN_IDS = [
@@ -98,6 +98,21 @@ describe('roster sheet field map (#362)', () => {
     expect(fields.mail_call_adopt.Veteran.toPayload(true)).toEqual(PAYLOADS.mail_call_adopt);
     expect(fields.mail_call_notes.Veteran.toPayload('Left at the desk')).toEqual(PAYLOADS.mail_call_notes);
     expect(fields.mail_call_notes.Guardian).toBeUndefined();
+  });
+
+  test('hides the veteran section in Training when Guardians focus is on', async () => {
+    const mod = await loadSheetFields();
+    const pair = {
+      pairId: 'pair-1',
+      people: [
+        { id: 'vet-1', type: 'Veteran', name_first: 'Ada', name_last: 'Example' },
+        { id: 'grd-1', type: 'Guardian', name_first: 'Gus', name_last: 'Example' },
+      ],
+    };
+    const sections = mod.getSheetSections(pair, ACTIVITY_PRESETS.TRAINING, true);
+    expect(sections.map((section) => section.role)).toEqual(['Guardian']);
+    const both = mod.getSheetSections(pair, ACTIVITY_PRESETS.TRAINING, false);
+    expect(both.map((section) => section.role)).toEqual(['Veteran', 'Guardian']);
   });
 
   test('uses the desktop wording for mail call and see medical labels', async () => {

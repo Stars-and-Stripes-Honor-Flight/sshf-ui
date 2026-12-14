@@ -1,10 +1,6 @@
-import * as React from 'react';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
+import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
 
-const ACTIVITY_TYPES = [
+export const ACTIVITY_TYPE_OPTIONS = [
   { label: 'Modified', value: 'modified' },
   { label: 'Added', value: 'added' },
   { label: 'Call', value: 'call' },
@@ -14,19 +10,16 @@ const ACTIVITY_TYPES = [
 
 export function ActivityTypeFilter({ value, onChange }) {
   return (
-    <FormControl sx={{ minWidth: 200 }}>
-      <InputLabel>Activity Type</InputLabel>
-      <Select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        label="Activity Type"
-      >
-        {ACTIVITY_TYPES.map((type) => (
-          <MenuItem key={type.value} value={type.value}>
-            {type.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <GridFilterSelect
+      label="Activity type"
+      value={value}
+      options={ACTIVITY_TYPE_OPTIONS}
+      onChange={onChange}
+      minWidth={200}
+      displayValue={(selected) => {
+        const option = ACTIVITY_TYPE_OPTIONS.find((item) => item.value === selected);
+        return option?.label ?? selected;
+      }}
+    />
   );
 }

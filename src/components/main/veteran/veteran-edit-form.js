@@ -85,6 +85,8 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
   const router = useRouter();
   const [saving, setSaving] = React.useState(false);
   const [veteranRev, setVeteranRev] = React.useState(veteran._rev || '');
+  /** Server snapshot for history counts and read-only section metadata (updated after save). */
+  const [displayVeteran, setDisplayVeteran] = React.useState(veteran);
   
   // History dialog state
   const [historyDialogOpen, setHistoryDialogOpen] = React.useState(false);
@@ -158,12 +160,13 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
   // Note: We keep a reference to baseHandleGoBack for use after successful save
   const handleGoBack = onNavigate || baseHandleGoBack;
 
-  // Update _rev when veteran prop changes
+  // Sync from parent when the route delivers a new veteran payload
   React.useEffect(() => {
+    setDisplayVeteran(veteran);
     if (veteran._rev) {
       setVeteranRev(veteran._rev);
     }
-  }, [veteran._rev]);
+  }, [veteran]);
   
 
   // Default values based on API structure
@@ -344,10 +347,15 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         
         const updatedVeteran = await api.updateVeteran(data._id, payload);
         toast.success('Veteran updated successfully');
-        
+
+        setDisplayVeteran(updatedVeteran);
+        if (updatedVeteran?._rev) {
+          setVeteranRev(updatedVeteran._rev);
+        }
+
         // Reset form state to mark as clean - this clears the dirty bit
         reset(updatedVeteran);
-        
+
         // Stay on the current screen after save
       } catch (err) {
         logger.error(err);
@@ -356,7 +364,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         setSaving(false);
       }
     },
-    [router, veteranRev, handleGoBack]
+    [reset, veteranRev]
   );
 
   const watchBranch = watch('service.branch');
@@ -669,10 +677,10 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         <Grid xs={12} md={12}>
           <Stack spacing={4}>
             {/* Essential Information Group */}
-            <EssentialInfoSection 
+            <EssentialInfoSection
               control={control}
               errors={errors}
-              veteran={veteran}
+              veteran={displayVeteran}
               onOpenHistory={handleOpenHistory}
               flightOptions={flightOptions}
               disabled={isFormDisabled}
@@ -682,7 +690,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
             <ContactInfoSection
               control={control}
               errors={errors}
-              veteran={veteran}
+              veteran={displayVeteran}
               onOpenHistory={handleOpenHistory}
               guardianPairingRef={guardianPairingRef}
               onManagePairing={undefined}
@@ -787,11 +795,12 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
           </Tooltip>
         </Stack>
       </Box>
-      <HistoryDialog 
+      <HistoryDialog
         open={historyDialogOpen}
         onClose={handleCloseHistory}
         history={historyDialogData.history}
         title={historyDialogData.title}
+        recordType="Veteran"
       />
       <Dialog
         open={pairingDialogOpen}

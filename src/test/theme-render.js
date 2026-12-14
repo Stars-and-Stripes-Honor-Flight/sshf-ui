@@ -10,6 +10,10 @@ export function renderWithTheme(ui) {
   return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
 }
 
+export function rerenderWithTheme(view, ui) {
+  view.rerender(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
+}
+
 /**
  * Emotion rules that target the element. `media` is the @media condition
  * (`min-width: 0px`, `min-width: 900px`, …) or null for an unwrapped rule.

@@ -4,31 +4,26 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
-import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { alpha, useTheme } from '@mui/material/styles';
-import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
-import { SlidersHorizontal as SlidersIcon } from '@phosphor-icons/react/dist/ssr/SlidersHorizontal';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
+import { useTheme } from '@mui/material/styles';
 
 import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
-import {
-  ROSTER_DARK_PRIMARY,
-  rosterOutlinedPrimarySx,
-} from '@/components/main/flight/roster-accessible-primary';
-import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
+import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
+import { Sliders as SlidersIcon } from '@phosphor-icons/react/dist/ssr/Sliders';
+import { GridToolbar } from '@/components/core/grid/grid-toolbar';
+import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const TOGGLE_GROUP_SX = {
   ...TOUCH_TARGET_SX,
@@ -93,6 +88,7 @@ export function RosterToolbar({
   allCount,
   nameFilter,
   onNameFilterChange,
+  onNameFilterInput,
   busFilter,
   onBusFilterChange,
   busOptions,
@@ -107,67 +103,24 @@ export function RosterToolbar({
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-  const isDark = theme.palette.mode === 'dark';
 
   const scope = statusFilter === 'issues' ? 'issues' : 'all';
-  const filtersAccessibleName =
-    activeSecondaryFilterCount > 0 ? `Filters, ${activeSecondaryFilterCount} active` : 'Filters';
 
   const filtersButton = (
-    <Button
-      variant="outlined"
+    <GridFiltersButton
+      badge
+      badgeCount={activeSecondaryFilterCount}
+      open={filtersOpen}
+      controlsId="roster-filters-surface"
       onClick={onOpenFilters}
-      aria-haspopup="dialog"
-      aria-expanded={filtersOpen}
-      aria-controls={filtersOpen ? 'roster-filters-surface' : undefined}
-      aria-label={filtersAccessibleName}
       startIcon={<SlidersIcon size={18} />}
       sx={{
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
-        borderColor:
-          activeSecondaryFilterCount > 0
-            ? isDark
-              ? alpha(ROSTER_DARK_PRIMARY, 0.55)
-              : 'primary.main'
-            : isDark
-              ? alpha(ROSTER_DARK_PRIMARY, 0.45)
-              : 'divider',
-        bgcolor:
-          activeSecondaryFilterCount > 0
-            ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
-            : 'transparent',
-        whiteSpace: 'nowrap',
         ...TOUCH_TARGET_SX,
         ...rosterOutlinedPrimarySx(theme),
       }}
-    >
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-        Filters
-        {activeSecondaryFilterCount > 0 ? (
-          <Box
-            component="span"
-            aria-hidden="true"
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: 20,
-              height: 20,
-              px: 0.75,
-              borderRadius: 999,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              lineHeight: 1,
-            }}
-          >
-            {activeSecondaryFilterCount}
-          </Box>
-        ) : null}
-      </Box>
-    </Button>
+    />
   );
 
   const issuesAllGroup = (
@@ -195,37 +148,18 @@ export function RosterToolbar({
   );
 
   const searchField = (
-    <TextField
+    <GridSearchField
+      label="Search roster"
       placeholder="Search name, phone…"
       value={nameFilter}
-      onChange={(e) => onNameFilterChange(e.target.value)}
-      size="small"
-      inputProps={{ 'aria-label': 'Search roster' }}
+      onInputChange={onNameFilterInput}
+      onChange={onNameFilterChange}
       sx={{
-        width: { xs: '100%', md: 'auto' },
-        flex: { md: '1 1 0' },
-        minWidth: { md: 176 },
-        ...TOUCH_FIELD_SX,
-        '& .MuiInputBase-input': { fontSize: '0.875rem' },
-      }}
-      InputProps={{
-        startAdornment: (
-          <InputAdornment position="start">
-            <MagnifyingGlassIcon size={18} />
-          </InputAdornment>
-        ),
-        endAdornment: nameFilter ? (
-          <InputAdornment position="end">
-            <IconButton
-              aria-label="Clear search"
-              onClick={() => onNameFilterChange('')}
-              edge="end"
-              sx={TOUCH_ICON_BUTTON_SX}
-            >
-              <XIcon size={16} />
-            </IconButton>
-          </InputAdornment>
-        ) : null,
+        height: 'auto',
+        '& .MuiInputBase-root': {
+          minHeight: { xs: 44, md: 40 },
+          height: 'auto',
+        },
       }}
     />
   );
@@ -270,8 +204,8 @@ export function RosterToolbar({
 
   if (!isDesktop) {
     return (
-      <Box component="div" role="toolbar" aria-label="Roster toolbar" sx={{ width: '100%', maxWidth: '100%' }}>
-        <Stack sx={{ ...ROW_GAP_SX }}>
+      <GridToolbar label="Roster toolbar" sx={{ px: 0, py: 0 }}>
+        <Stack sx={{ width: '100%', ...ROW_GAP_SX }}>
           <FormControl fullWidth sx={TOUCH_FIELD_SX}>
             <InputLabel id="roster-view-select-label">View</InputLabel>
             <Select
@@ -315,18 +249,13 @@ export function RosterToolbar({
             </>
           )}
         </Stack>
-      </Box>
+      </GridToolbar>
     );
   }
 
   if (trainingToolbarMode) {
     return (
-      <Box
-        component="div"
-        role="toolbar"
-        aria-label="Roster toolbar"
-        sx={{ width: '100%', maxWidth: '100%', overflow: 'hidden', flexShrink: 0 }}
-      >
+      <GridToolbar label="Roster toolbar" sx={{ px: 0, py: 0, width: '100%', overflow: 'hidden', flexShrink: 0 }}>
         <Stack direction="row" sx={{ ...ROW_GAP_SX, alignItems: 'center', flexWrap: 'nowrap', width: '100%' }}>
           <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>
             View
@@ -352,17 +281,12 @@ export function RosterToolbar({
             </ToggleButtonGroup>
           </Box>
         </Stack>
-      </Box>
+      </GridToolbar>
     );
   }
 
   return (
-    <Box
-      component="div"
-      role="toolbar"
-      aria-label="Roster toolbar"
-      sx={{ width: '100%', maxWidth: '100%', overflow: 'hidden' }}
-    >
+    <GridToolbar label="Roster toolbar" sx={{ px: 0, py: 0, width: '100%', overflow: 'hidden' }}>
       <Stack direction="column" sx={{ ...ROW_GAP_SX, width: '100%' }}>
         <Stack
           direction="row"
@@ -411,6 +335,6 @@ export function RosterToolbar({
           {filtersButton}
         </Stack>
       </Stack>
-    </Box>
+    </GridToolbar>
   );
 }

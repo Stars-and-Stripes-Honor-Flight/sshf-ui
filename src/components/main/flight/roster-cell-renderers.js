@@ -24,6 +24,25 @@ import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 import { ReadinessChipsCell } from './roster-readiness';
 
+const rosterWrapTextSx = {
+  display: 'block',
+  minWidth: 0,
+  maxWidth: '100%',
+  overflow: 'hidden',
+  whiteSpace: 'normal',
+  overflowWrap: 'normal',
+  wordBreak: 'normal',
+};
+
+function RosterWrappingText({ value, placeholder = '—' }) {
+  const text = value == null || String(value).trim() === '' ? placeholder : String(value);
+  return (
+    <Typography variant="body2" sx={rosterWrapTextSx}>
+      {text}
+    </Typography>
+  );
+}
+
 /**
  * Render seat cell (editable for veteran and guardian)
  */
@@ -159,7 +178,7 @@ export function renderMedExprncCell(person, personType) {
   }
 
   const medExprnc = normalizeMedExprnc(person.med_exprnc);
-  return <Typography variant="body2">{medExprnc || '—'}</Typography>;
+  return <RosterWrappingText value={medExprnc} />;
 }
 
 /**
@@ -191,7 +210,7 @@ export function renderCrewCell(person, personType) {
   }
 
   const trimmed = position.trim();
-  return <Typography variant="body2">{trimmed || '—'}</Typography>;
+  return <RosterWrappingText value={trimmed} />;
 }
 
 /**

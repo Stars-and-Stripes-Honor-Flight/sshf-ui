@@ -1,41 +1,40 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
-import InputAdornment from '@mui/material/InputAdornment';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
-import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
-import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { config } from '@/config';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
+import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
+import { GridSegmentedToggle } from '@/components/core/grid/grid-segmented-toggle';
+import { GridShell } from '@/components/core/grid/grid-shell';
+import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
+import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
 import { getFlightsSorted, refreshFlights } from '@/lib/flights';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
+import { FLIGHTS_GRID_CONTROLS } from '@/components/main/flight/flights-list-controls';
+import { FLIGHTS_DARK_ACCENT } from '@/components/main/flight/flights-list-inline-filter';
 import {
-  FLIGHTS_DARK_ACCENT,
-  FlightsListInlineFilter,
-  flightsToolbarControlSx,
-} from '@/components/main/flight/flights-list-inline-filter';
-import {
-  FLIGHT_LIST_DEFAULT_SCOPE,
   FLIGHT_LIST_SCOPES,
+  FLIGHT_SCOPE_STATUS,
+  FLIGHT_STATUS_SCOPE,
   collectFlightYears,
   countFlightsByScope,
   filterFlights,
   partitionFlightsForDisplay,
 } from '@/components/main/flight/flights-list-helpers';
+import { useGridControls } from '@/hooks/use-grid-controls';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -43,151 +42,44 @@ const STATUS_OPTIONS = [
   { value: 'completed', label: 'Completed' },
 ];
 
-const scopeToggleGroupSx = {
-  flexShrink: 0,
-  width: { xs: '100%', md: 'auto' },
-  '& .MuiToggleButtonGroup-grouped': {
-    flex: { xs: 1, md: '0 0 auto' },
-  },
-  '& .MuiToggleButton-root': {
-    textTransform: 'none',
-    whiteSpace: 'nowrap',
-    py: 0.75,
-    px: 1.5,
-    minHeight: { xs: 44, md: 40 },
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    lineHeight: 1.25,
-    color: 'text.primary',
-    borderColor: 'divider',
-  },
-  '& .MuiToggleButton-root.Mui-selected': {
-    bgcolor: 'primary.main',
-    color: 'primary.contrastText',
-    '&:hover': {
-      bgcolor: 'primary.dark',
-    },
-  },
-};
-
-const flightsTextButtonSx = {
-  ...flightsToolbarControlSx,
-  minWidth: { xs: 44, md: 'auto' },
-};
-
-function parseScope(value) {
-  if (value === FLIGHT_LIST_SCOPES.PAST || value === FLIGHT_LIST_SCOPES.ALL) {
-    return value;
-  }
-  return FLIGHT_LIST_DEFAULT_SCOPE;
-}
+const STATUS_LABELS = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.label]));
 
 export function FlightsListView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchInputRef = React.useRef(null);
+  const { values, setValues } = useGridControls({
+    schema: FLIGHTS_GRID_CONTROLS,
+    pathname: '/search-flights',
+  });
+
   const [flights, setFlights] = React.useState([]);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  const [statusFilter, setStatusFilter] = React.useState('all');
-  const [yearFilter, setYearFilter] = React.useState('all');
-  const [scope, setScope] = React.useState(FLIGHT_LIST_DEFAULT_SCOPE);
-  const [isInitialized, setIsInitialized] = React.useState(false);
-  const searchInputRef = React.useRef(null);
+  const [cacheReady, setCacheReady] = React.useState(false);
+
+  const search = values.search || '';
+  const yearFilter = values.year || 'all';
+  const statusFilter = values.status || FLIGHT_SCOPE_STATUS[FLIGHT_LIST_SCOPES.ACTIVE];
+  const scope = values.scope || FLIGHT_LIST_SCOPES.ACTIVE;
 
   React.useEffect(() => {
     document.title = `Flights | ${config.site.name}`;
-
-    const urlSearch = searchParams.get('search') || '';
-    const urlStatus = searchParams.get('status') || 'all';
-    const urlYear = searchParams.get('year') || 'all';
-    const urlScope = parseScope(searchParams.get('scope'));
-
-    setSearchQuery(urlSearch);
-    setDebouncedSearch(urlSearch);
-    setStatusFilter(urlStatus);
-    setYearFilter(urlYear);
-    setScope(urlScope);
-    setIsInitialized(true);
-
-    setFlights(getFlightsSorted());
     focusOnDesktop(searchInputRef);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const syncUrlParams = React.useCallback(
-    (mutator) => {
-      if (!isInitialized) {
-        return;
-      }
-      const params = new URLSearchParams(window.location.search);
-      mutator(params);
-      const newUrl = params.toString() ? `?${params.toString()}` : '/search-flights';
-      router.replace(newUrl, { scroll: false });
-    },
-    [isInitialized, router]
-  );
-
-  React.useEffect(() => {
-    syncUrlParams((params) => {
-      if (debouncedSearch) {
-        params.set('search', debouncedSearch);
-      } else {
-        params.delete('search');
-      }
-    });
-  }, [debouncedSearch, syncUrlParams]);
-
-  React.useEffect(() => {
-    syncUrlParams((params) => {
-      if (statusFilter !== 'all') {
-        params.set('status', statusFilter);
-      } else {
-        params.delete('status');
-      }
-    });
-  }, [statusFilter, syncUrlParams]);
-
-  React.useEffect(() => {
-    syncUrlParams((params) => {
-      if (yearFilter !== 'all') {
-        params.set('year', yearFilter);
-      } else {
-        params.delete('year');
-      }
-    });
-  }, [yearFilter, syncUrlParams]);
-
-  React.useEffect(() => {
-    syncUrlParams((params) => {
-      if (scope !== FLIGHT_LIST_DEFAULT_SCOPE) {
-        params.set('scope', scope);
-      } else {
-        params.delete('scope');
-      }
-    });
-  }, [scope, syncUrlParams]);
-
-  React.useEffect(() => {
-    const checkFlights = () => {
+    const syncFromCache = () => {
       const cachedFlights = getFlightsSorted();
       if (cachedFlights.length > 0) {
         setFlights(cachedFlights);
+        setCacheReady(true);
       }
     };
 
-    checkFlights();
-
-    const timer = setInterval(checkFlights, 200);
-    const timeout = setTimeout(() => clearInterval(timer), 5000);
+    syncFromCache();
+    const timer = setInterval(syncFromCache, 200);
+    const timeout = setTimeout(() => {
+      clearInterval(timer);
+      setCacheReady(true);
+    }, 5000);
 
     return () => {
       clearInterval(timer);
@@ -202,8 +94,18 @@ export function FlightsListView() {
   }, [flights]);
 
   const filteredFlights = React.useMemo(
-    () => filterFlights(flights, { search: debouncedSearch, status: statusFilter, year: yearFilter }),
-    [flights, debouncedSearch, statusFilter, yearFilter]
+    () => filterFlights(flights, { search, status: statusFilter, year: yearFilter }),
+    [flights, search, statusFilter, yearFilter]
+  );
+
+  const scopeFlightPool = React.useMemo(
+    () =>
+      filterFlights(flights, {
+        search: '',
+        status: FLIGHT_SCOPE_STATUS[scope] ?? 'all',
+        year: yearFilter,
+      }),
+    [flights, scope, yearFilter]
   );
 
   const display = React.useMemo(
@@ -211,28 +113,38 @@ export function FlightsListView() {
     [filteredFlights, scope]
   );
 
-  const statusDisplayValue = STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label || 'All';
-  const yearDisplayValue = yearOptions.find((option) => option.value === yearFilter)?.label || 'All years';
-  const hasActiveFilters = Boolean(debouncedSearch) || statusFilter !== 'all' || yearFilter !== 'all';
+  const hasActiveFilters =
+    Boolean(search) ||
+    yearFilter !== 'all' ||
+    scope !== FLIGHT_LIST_SCOPES.ACTIVE ||
+    statusFilter !== FLIGHT_SCOPE_STATUS[FLIGHT_LIST_SCOPES.ACTIVE];
 
-  const handleSearchChange = (event) => {
-    setSearchQuery(event.target.value);
+  const handleScopeChange = (_event, newScope) => {
+    if (!newScope) {
+      return;
+    }
+    setValues({
+      scope: newScope,
+      status: FLIGHT_SCOPE_STATUS[newScope] ?? 'all',
+    });
   };
 
-  const handleClearSearch = () => {
-    setSearchQuery('');
+  const handleStatusFilterChange = (value) => {
+    const nextScope = FLIGHT_STATUS_SCOPE[value] ?? scope;
+    setValues({
+      status: value,
+      scope: nextScope,
+    });
   };
 
   const handleClearFilters = () => {
-    setSearchQuery('');
-    setStatusFilter('all');
-    setYearFilter('all');
-  };
-
-  const handleScopeChange = (_event, newScope) => {
-    if (newScope) {
-      setScope(newScope);
-    }
+    setValues({
+      search: '',
+      year: 'all',
+      status: FLIGHT_SCOPE_STATUS[FLIGHT_LIST_SCOPES.ALL],
+      scope: FLIGHT_LIST_SCOPES.ALL,
+    });
+    searchInputRef.current?.focus();
   };
 
   const handleRefresh = async () => {
@@ -241,210 +153,180 @@ export function FlightsListView() {
       const updatedFlights = await refreshFlights();
       const sorted = [...updatedFlights].sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
       setFlights(sorted);
+      setCacheReady(true);
     } finally {
       setIsRefreshing(false);
     }
   };
 
-  const showEmptyLoaded = flights.length === 0;
-  const showEmptyFiltered = !showEmptyLoaded && filteredFlights.length === 0;
-  const totalPastCount = scopeCounts.past;
+  const isBootstrapping = !cacheReady && flights.length === 0;
+  const showEmptyLoaded = cacheReady && flights.length === 0;
+  const showEmptyFiltered = !showEmptyLoaded && !isBootstrapping && filteredFlights.length === 0;
+
+  const countLabel = `Showing ${filteredFlights.length} of ${scopeFlightPool.length} flight${
+    scopeFlightPool.length !== 1 ? 's' : ''
+  }`;
 
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
-      <Card variant="outlined" sx={{ overflow: 'hidden' }}>
-        <Stack spacing={2} sx={{ p: 2 }}>
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={1.5}
-            sx={{ alignItems: { xs: 'stretch', md: 'center' }, flexWrap: 'wrap' }}
-          >
-            <ToggleButtonGroup exclusive onChange={handleScopeChange} size="small" sx={scopeToggleGroupSx} value={scope}>
-              <ToggleButton value={FLIGHT_LIST_SCOPES.ACTIVE} aria-label={`Active flights (${scopeCounts.active})`}>
-                Active ({scopeCounts.active})
-              </ToggleButton>
-              <ToggleButton value={FLIGHT_LIST_SCOPES.PAST} aria-label={`Past flights (${scopeCounts.past})`}>
-                Past ({scopeCounts.past})
-              </ToggleButton>
-              <ToggleButton value={FLIGHT_LIST_SCOPES.ALL} aria-label={`All flights (${scopeCounts.all})`}>
-                All ({scopeCounts.all})
-              </ToggleButton>
-            </ToggleButtonGroup>
-
-            <OutlinedInput
-              inputRef={searchInputRef}
-              inputProps={{ 'aria-label': 'Search flights by name or number' }}
-              placeholder="Search flights..."
-              value={searchQuery}
-              onChange={handleSearchChange}
-              fullWidth
-              startAdornment={
-                <InputAdornment position="start">
-                  <MagnifyingGlassIcon size={18} />
-                </InputAdornment>
-              }
-              endAdornment={
-                searchQuery ? (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label="Clear search"
-                      edge="end"
-                      onClick={handleClearSearch}
-                      size="small"
-                      sx={{ minWidth: { xs: 44, md: 36 }, minHeight: { xs: 44, md: 36 } }}
-                    >
-                      <XIcon />
-                    </IconButton>
-                  </InputAdornment>
-                ) : null
-              }
-              sx={{
-                flex: { xs: '0 0 auto', md: '1 1 220px' },
-                width: { xs: '100%', md: 'auto' },
-                minWidth: { md: 240 },
-                minHeight: { xs: 44, md: 40 },
-                '& .MuiOutlinedInput-input': {
-                  py: { xs: 1.25, md: 1 },
-                },
-              }}
-            />
-
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <FlightsListInlineFilter
-                displayValue={yearDisplayValue}
-                label="Year"
-                onChange={setYearFilter}
-                options={yearOptions}
-                value={yearFilter}
-              />
-              <FlightsListInlineFilter
-                displayValue={statusDisplayValue}
-                label="Status"
-                onChange={setStatusFilter}
-                options={STATUS_OPTIONS}
-                value={statusFilter}
-              />
-              {hasActiveFilters ? (
-                <Button color="inherit" onClick={handleClearFilters} sx={flightsTextButtonSx}>
-                  Clear filters
-                </Button>
-              ) : null}
-              <Tooltip title={isRefreshing ? 'Refreshing flights' : 'Refresh'}>
-                <span>
-                  <IconButton
-                    aria-label="Refresh"
-                    disabled={isRefreshing}
-                    onClick={handleRefresh}
-                    sx={{
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 1,
-                      minWidth: { xs: 44, md: 40 },
-                      minHeight: { xs: 44, md: 40 },
-                      color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : 'primary.main'),
-                    }}
-                  >
-                    {isRefreshing ? (
-                      <CircularProgress color="inherit" size={20} />
-                    ) : (
-                      <ArrowClockwiseIcon size={20} />
-                    )}
-                  </IconButton>
-                </span>
-              </Tooltip>
-            </Stack>
-          </Stack>
-
-          {flights.length > 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              Showing {filteredFlights.length} of {flights.length} flight{flights.length !== 1 ? 's' : ''}
-            </Typography>
-          ) : null}
-        </Stack>
-      </Card>
-
-      {showEmptyLoaded ? (
-        <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
-          No flights found. Flights will appear here once they are loaded.
-        </Box>
-      ) : showEmptyFiltered ? (
-        <Box sx={{ p: 2, textAlign: 'center' }}>
-          <Typography color="text.secondary" sx={{ mb: 1 }}>
-            No flights match your search criteria. Try adjusting your filters.
-          </Typography>
-          <Button color="inherit" onClick={handleClearFilters} sx={flightsTextButtonSx}>
-            Clear filters
-          </Button>
-        </Box>
-      ) : (
-        <Stack spacing={3} sx={{ minWidth: 0 }}>
-          {display.showActiveSection ? (
-            <Stack spacing={1.5}>
-              <Typography variant="overline" color="text.secondary">
-                Active &amp; upcoming · {display.activeFlights.length} flight
-                {display.activeFlights.length !== 1 ? 's' : ''}
-              </Typography>
-              <Box
-                style={{ minWidth: '0px', overflowX: 'hidden' }}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: '1fr',
-                    sm: 'repeat(2, 1fr)',
-                    md: 'repeat(3, minmax(0, 1fr))',
-                    lg: 'repeat(3, minmax(0, 1fr))',
-                    xl: 'repeat(auto-fill, minmax(280px, 1fr))',
+      <GridShell>
+        <Stack spacing={0} sx={{ minWidth: 0 }}>
+          <GridChrome variant="outlinedCard">
+            <GridToolbar
+              label="Flights toolbar"
+              sx={{ px: 0, py: 0, alignItems: { md: 'center' }, flexWrap: { md: 'nowrap' } }}
+            >
+              <GridSegmentedToggle
+                label="Flight list scope"
+                value={scope}
+                onChange={handleScopeChange}
+                fullWidth={false}
+                options={[
+                  {
+                    value: FLIGHT_LIST_SCOPES.ACTIVE,
+                    label: `Active (${scopeCounts.active})`,
                   },
-                  gap: 3,
+                  {
+                    value: FLIGHT_LIST_SCOPES.PAST,
+                    label: `Past (${scopeCounts.past})`,
+                  },
+                  {
+                    value: FLIGHT_LIST_SCOPES.ALL,
+                    label: `All (${scopeCounts.all})`,
+                  },
+                ]}
+              />
+              <Box
+                sx={{
+                  flex: { xs: '0 0 auto', md: '1 1 220px' },
+                  width: { xs: '100%', md: 'auto' },
+                  minWidth: { md: 240 },
                 }}
               >
-                {display.activeFlights.map((flight) => (
-                  <FlightCard key={flight._id} flight={flight} />
-                ))}
+                <GridSearchField
+                  inputRef={searchInputRef}
+                  label="Search flights by name or number"
+                  placeholder="Search flights..."
+                  value={search}
+                  onChange={(value) => setValues({ search: value })}
+                />
               </Box>
-            </Stack>
-          ) : null}
-
-          {scope === FLIGHT_LIST_SCOPES.ACTIVE && display.showPastPreview ? (
-            <Stack spacing={1.5}>
-              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Typography variant="overline" color="text.secondary">
-                  Past · most recent
-                </Typography>
-                <Button color="inherit" onClick={() => setScope(FLIGHT_LIST_SCOPES.PAST)} sx={flightsTextButtonSx}>
-                  View all {totalPastCount}
-                </Button>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', flexShrink: 0 }}>
+                <GridFilterSelect
+                  label="Year"
+                  value={yearFilter}
+                  options={yearOptions}
+                  onChange={(value) => setValues({ year: value })}
+                  minWidth={140}
+                  displayValue={(selected) =>
+                    yearOptions.find((option) => option.value === selected)?.label || 'All years'
+                  }
+                />
+                <GridFilterSelect
+                  label="Status"
+                  value={statusFilter}
+                  options={STATUS_OPTIONS}
+                  onChange={handleStatusFilterChange}
+                  minWidth={150}
+                  displayValue={(selected) => STATUS_LABELS[selected] || 'All'}
+                />
+                <Tooltip title={isRefreshing ? 'Refreshing flights' : 'Refresh'}>
+                  <span>
+                    <IconButton
+                      aria-label="Refresh"
+                      disabled={isRefreshing}
+                      onClick={handleRefresh}
+                      sx={{
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 1,
+                        minWidth: { xs: 44, md: 40 },
+                        minHeight: { xs: 44, md: 40 },
+                        color: (theme) => (theme.palette.mode === 'dark' ? FLIGHTS_DARK_ACCENT : 'primary.main'),
+                      }}
+                    >
+                      {isRefreshing ? <CircularProgress color="inherit" size={20} /> : <ArrowClockwiseIcon size={20} />}
+                    </IconButton>
+                  </span>
+                </Tooltip>
               </Stack>
-              <Stack spacing={1}>
-                {display.pastPreview.map((flight) => (
-                  <FlightPastRow key={flight._id} flight={flight} />
-                ))}
-              </Stack>
-            </Stack>
-          ) : null}
+            </GridToolbar>
 
-          {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) && display.pastFlights.length > 0 ? (
-            <Stack spacing={1.5}>
-              <Typography variant="overline" color="text.secondary">
-                {scope === FLIGHT_LIST_SCOPES.ALL ? 'Past · completed' : 'Past flights'} · {display.pastFlights.length}{' '}
-                flight{display.pastFlights.length !== 1 ? 's' : ''}
-              </Typography>
-              <Stack spacing={1}>
-                {display.pastFlights.map((flight) => (
-                  <FlightPastRow key={flight._id} flight={flight} />
-                ))}
-              </Stack>
-            </Stack>
-          ) : null}
+            {!isBootstrapping && flights.length > 0 ? (
+              <GridResultStrip
+                countLabel={countLabel}
+                showClear={hasActiveFilters}
+                onClear={handleClearFilters}
+                searchInputRef={searchInputRef}
+                clearLabel="Clear filters"
+                sx={{ px: 0, py: 0 }}
+              />
+            ) : null}
+          </GridChrome>
 
-          {!display.showActiveSection &&
-          !display.showPastPreview &&
-          display.pastFlights.length === 0 &&
-          display.activeFlights.length === 0 ? (
-            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
-          ) : null}
+          {isBootstrapping ? (
+            <GridSkeleton label="Loading flights" />
+          ) : showEmptyLoaded ? (
+            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
+              No flights found. Flights will appear here once they are loaded.
+            </Box>
+          ) : showEmptyFiltered ? (
+            <GridEmptyState
+              message="No flights match your search criteria. Try adjusting your filters."
+              actionLabel="Clear filters"
+              onAction={handleClearFilters}
+            />
+          ) : (
+            <Stack spacing={3} sx={{ minWidth: 0, pt: 0 }}>
+              {display.showActiveSection ? (
+                <Stack spacing={1.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    Active &amp; upcoming · {display.activeFlights.length} flight
+                    {display.activeFlights.length !== 1 ? 's' : ''}
+                  </Typography>
+                  <Box
+                    style={{ minWidth: '0px', overflowX: 'hidden' }}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: '1fr',
+                        sm: 'repeat(2, 1fr)',
+                        md: 'repeat(3, minmax(0, 1fr))',
+                        lg: 'repeat(3, minmax(0, 1fr))',
+                        xl: 'repeat(auto-fill, minmax(280px, 1fr))',
+                      },
+                      gap: 3,
+                    }}
+                  >
+                    {display.activeFlights.map((flight) => (
+                      <FlightCard key={flight._id} flight={flight} />
+                    ))}
+                  </Box>
+                </Stack>
+              ) : null}
+
+              {(scope === FLIGHT_LIST_SCOPES.PAST || scope === FLIGHT_LIST_SCOPES.ALL) &&
+              display.pastFlights.length > 0 ? (
+                <Stack spacing={1.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    {scope === FLIGHT_LIST_SCOPES.ALL ? 'Past · completed' : 'Past flights'} ·{' '}
+                    {display.pastFlights.length} flight{display.pastFlights.length !== 1 ? 's' : ''}
+                  </Typography>
+                  <Stack spacing={1}>
+                    {display.pastFlights.map((flight) => (
+                      <FlightPastRow key={flight._id} flight={flight} />
+                    ))}
+                  </Stack>
+                </Stack>
+              ) : null}
+
+              {!display.showActiveSection && display.pastFlights.length === 0 && display.activeFlights.length === 0 ? (
+                <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>No flights in this view.</Box>
+              ) : null}
+            </Stack>
+          )}
         </Stack>
-      )}
+      </GridShell>
     </Stack>
   );
 }

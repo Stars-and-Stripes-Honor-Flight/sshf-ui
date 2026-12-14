@@ -1,219 +1,263 @@
 import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
-
-import { dayjs } from '@/lib/dayjs';
-import { Chip } from '@mui/material';
-import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
+import Typography from '@mui/material/Typography';
 import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
-import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
-import { Users } from '@phosphor-icons/react/dist/ssr/Users';
-import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
-import { formatFlightNameForDisplay } from '@/lib/flights';
-import { paths } from '@/paths';
-import { getSearchResultName } from '@/lib/search-match';
-import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
+import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
+import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
-// Status color mapping to match edit screens
-const getStatusColor = (status) => {
-  const colors = {
-    'Active': 'success',
-    'Flown': 'info',
-    'Deceased': 'default',
-    'Removed': 'error',
-    'Future-Spring': 'warning',
-    'Future-Fall': 'warning',
-    'Future-PostRestriction': 'warning',
-    'Copied': 'default'
-  };
-  return colors[status] || 'default';
+import { DateTile } from '@/components/core/date-tile';
+import { gridLinkSx } from '@/components/core/grid/grid-accent';
+import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
+import { dayjs } from '@/lib/dayjs';
+import { formatFlightNameForDisplay } from '@/lib/flights';
+import { getSearchResultName } from '@/lib/search-match';
+import { paths } from '@/paths';
+import { SearchPairingStatus } from '@/components/main/shared/pairing-status-visual';
+
+// Dark text on a tinted fill, same pairs as the waitlist future-status chips.
+// Each pair is above 4.5:1 between the label and the chip, in both themes.
+const SEARCH_STATUS_CHIPS = {
+  Active: { bgcolor: '#dcfce7', color: '#14532d' },
+  Flown: { bgcolor: '#dbeafe', color: '#1e3a8a' },
+  Deceased: { bgcolor: '#e5e7eb', color: '#1f2937' },
+  Removed: { bgcolor: '#fecaca', color: '#7f1d1d' },
+  'Future-Spring': { bgcolor: '#99f6e4', color: '#134e4a' },
+  'Future-Fall': { bgcolor: '#fed7aa', color: '#7c2d12' },
+  'Future-PostRestriction': { bgcolor: '#fecaca', color: '#7f1d1d' },
+  Copied: { bgcolor: '#e5e7eb', color: '#1f2937' },
 };
 
-export const searchColumns = [
-    { 
-        field: 'type', 
-        name: 'Type', 
-        width: '70px', 
-        formatter: (row) => 
-        {
-            let label = <Typography variant='body2' >{row.type}</Typography>;
-            let icon = (
-                <Tooltip title="Guardian" arrow placement="top">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', paddingTop: '5px' }}>
-                        <UserIcon size="40" color="#ff9999" weight="regular" />
-                    </span>
-                </Tooltip>
-            );
+const cellSx = {
+  px: 1,
+  py: 1.25,
+  overflow: 'visible',
+  minWidth: 0,
+  maxWidth: 'none',
+  whiteSpace: 'normal',
+  overflowWrap: 'normal',
+  wordBreak: 'normal',
+  verticalAlign: 'middle',
+};
 
-            if (row.type == "Veteran") {
-                icon = (
-                    <Tooltip title="Veteran" arrow placement="top">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <MedalMilitaryIcon size="50" color="#b5ccf6" weight="fill" />
-                        </span>
-                    </Tooltip>
-                );
-            }
+const nameLinkSx = (theme) => ({
+  ...gridLinkSx(theme),
+  overflowWrap: 'normal',
+  wordBreak: 'normal',
+  whiteSpace: 'normal',
+  minWidth: 0,
+});
 
-            return (
-                <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-                    <Box 
-                        sx={{
-                        bgcolor: 'var(--mui-palette-background-level1)',
-                        borderRadius: 1.5,
-                        flex: '0 0 auto',
-                        p: '2px 12px',
-                        textAlign: 'center',
-                        width: 70
-                        }}
-                    >
-                        {icon}
-                    </Box>
-                </Stack>
-            );
-        }, 
-    },
-    { 
-        field: 'name',
-        name: 'Name',
-        width: '200px',
-        formatter: (row) => 
-        {
-            const detailUrl = row.type === 'Veteran' 
-                ? paths.main.veterans.details(row.id)
-                : paths.main.guardians.details(row.id);
-            const name = row.searchQuery ? getSearchResultName(row) : row.name;
-            
-            return (
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Box
-                        component="a"
-                        href={detailUrl}
-                        sx={{
-                            color: 'primary.main',
-                            fontWeight: 500,
-                            textDecoration: 'none',
-                            cursor: 'pointer',
-                            '&:hover': { textDecoration: 'underline' },
-                            '.dark &': { color: 'primary.300' },
-                        }}
-                    >
-                        {row.searchMatch === 'exact' ? (
-                            <SearchMatchHighlight
-                                text={name}
-                                query={row.searchQuery}
-                                searchType={row.searchType}
-                            />
-                        ) : name}
-                    </Box>
-                    {row.searchMatch === 'similar' ? (
-                        <Chip
-                            label="Similar"
-                            size="small"
-                            variant="outlined"
-                            sx={{ color: 'text.secondary', borderColor: 'divider', fontWeight: 500 }}
-                        />
-                    ) : null}
-                </Stack>
-            );
-        }
-    },
-    {
-        field: 'phone',
-        name: 'Phone',
-        width: '140px',
-        formatter: (row) => {
-            const phone = row.phone || '—';
-            return (
-                <Typography variant="body2">
-                    {row.searchMatch === 'exact' && row.searchType === 'phone' ? (
-                        <SearchMatchHighlight text={phone} query={row.searchQuery} searchType="phone" />
-                    ) : phone}
-                </Typography>
-            );
+export function searchPersonName(row) {
+  return getSearchResultName(row) || row?.name || '—';
+}
+
+export function searchDetailHref(row) {
+  if (row?.type === 'Veteran') {
+    return paths.main.veterans.details(row.id);
+  }
+  return paths.main.guardians.details(row.id);
+}
+
+export function searchFlightLabel(flight) {
+  if (!flight || flight === 'None') {
+    return 'Not assigned';
+  }
+  return formatFlightNameForDisplay(flight);
+}
+
+const searchFlightChipSx = {
+  maxWidth: '100%',
+  height: 'auto',
+  '& .MuiChip-label': {
+    fontSize: '0.75rem',
+    lineHeight: 1.33,
+    whiteSpace: 'normal',
+    overflowWrap: 'normal',
+    wordBreak: 'normal',
+  },
+  '& .MuiChip-icon': {
+    marginLeft: '6px',
+  },
+};
+
+export function SearchFlightChip({ flight }) {
+  const hasFlight = Boolean(flight && flight !== 'None');
+  const label = formatFlightNameForDisplay(flight);
+  const icon = hasFlight ? (
+    <AirplaneTiltIcon color="var(--mui-palette-success-main)" weight="fill" aria-hidden />
+  ) : (
+    <XCircleIcon color="var(--mui-palette-warning-main)" weight="fill" aria-hidden />
+  );
+
+  return <Chip icon={icon} label={label} size="small" variant="outlined" sx={searchFlightChipSx} />;
+}
+
+export function formatSearchAppDate(value) {
+  if (!value) {
+    return '—';
+  }
+  const parsed = dayjs(value);
+  if (!parsed.isValid()) {
+    return '—';
+  }
+  return parsed.format('MMM D, YYYY');
+}
+
+export function SearchAppDateTile({ value }) {
+  return <DateTile value={value} />;
+}
+
+export function rememberGuardianPairing(row) {
+  if (row?.type === 'Veteran' || typeof window === 'undefined') {
+    return;
+  }
+  const veteranId = sessionStorage.getItem('pairingVeteranId');
+  if (veteranId) {
+    sessionStorage.setItem('pairingVeteranId', veteranId);
+  }
+}
+
+export function SearchStatusChip({ status }) {
+  const label = status || 'No status';
+  const tone = SEARCH_STATUS_CHIPS[status] || { bgcolor: 'action.selected', color: 'text.primary' };
+  return (
+    <Chip
+      label={label}
+      size="small"
+      sx={{
+        height: 'auto',
+        maxWidth: '100%',
+        fontWeight: 600,
+        '&&': {
+          bgcolor: tone.bgcolor,
+          color: tone.color,
         },
-    },
-    { 
-        field: 'flight',
-        name: 'Flight',
-        width: '150px',
-        formatter: (row) => 
-        {
-            let label = formatFlightNameForDisplay(row.flight);
-            let icon = <XCircleIcon color="var(--mui-palette-warning-main)" weight="fill" />;
+        '& .MuiChip-label': {
+          color: tone.color,
+          whiteSpace: 'normal',
+          overflow: 'visible',
+          textOverflow: 'clip',
+          overflowWrap: 'normal',
+          wordBreak: 'normal',
+        },
+      }}
+    />
+  );
+}
 
-            if (row.flight != "None") {
-                icon = <AirplaneTiltIcon color="var(--mui-palette-success-main)" weight="fill" />;
-            }
+function RoleMark({ type }) {
+  const isVeteran = type === 'Veteran';
+  const label = isVeteran ? 'Veteran' : 'Guardian';
+  return (
+    <Tooltip title={label} arrow placement="top">
+      <Box
+        component="span"
+        role="img"
+        aria-label={label}
+        sx={{
+          bgcolor: 'var(--mui-palette-background-level1)',
+          borderRadius: 1.5,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 32,
+          height: 32,
+          flex: '0 0 auto',
+        }}
+      >
+        {isVeteran ? (
+          <MedalMilitaryIcon size={20} color="#b5ccf6" weight="fill" aria-hidden />
+        ) : (
+          <UserIcon size={18} color="#ff9999" weight="regular" aria-hidden />
+        )}
+      </Box>
+    </Tooltip>
+  );
+}
 
-            return (<Chip icon={icon} label={label} size="small" variant="outlined" />);
-        }, 
-    },
-    { 
-        field: 'status',
-        name: 'Status',
-        width: '150px', 
-        formatter: (row) => 
-        {
-            return (
-                <Chip
-                    label={row.status || 'No Status'}
-                    color={getStatusColor(row.status)}
-                    size="small"
-                    sx={{
-                        borderRadius: 1,
-                        fontWeight: 'medium'
-                    }}
-                />
-            );
-        }, 
-    },
-    { 
-        field: 'pairing',
-        name: 'Pairing',
-        width: '200px',
-        formatter: (row) => 
-        {
-            if (row.pairing === "None" || !row.pairing) {
-                const message = row.type === "Veteran" ? "No Guardian Paired" : "No Veterans Paired";
-                return (
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <LinkBreak color="var(--mui-palette-warning-main)" weight="regular" size={18} />
-                        <Typography variant='body2'>{message}</Typography>
-                    </Stack>
-                );
-            }
-            
-            return (
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Users color="var(--mui-palette-success-main)" weight="fill" size={18} />
-                    <Typography variant='body2'>{row.pairing}</Typography>
-                </Stack>
-            );
-        }
-    },
-    {
-        field: 'appdate',
-        name: 'App Date',
-        width: '70px',
-        formatter: (row) => (
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Box
-            sx={{
-            bgcolor: 'var(--mui-palette-background-level1)',
-            borderRadius: 1.5,
-            flex: '0 0 auto',
-            p: '2px 12px',
-            textAlign: 'center',
-            }}
-        >
-            <Typography variant="body2">{dayjs(row.appdate).format('MMM').toUpperCase()}</Typography>
-            <Typography variant="h6">{dayjs(row.appdate).format('DD')} </Typography>
-            <Typography variant="caption">{dayjs(row.appdate).format('YY')}</Typography>
-        </Box>
+function NameCell({ row }) {
+  const name = searchPersonName(row);
+  const highlighted = row.searchMatch === 'exact';
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+      <RoleMark type={row.type} />
+      <Stack spacing={0.25} sx={{ minWidth: 0, alignItems: 'flex-start' }}>
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+          <Box
+            component="a"
+            href={searchDetailHref(row)}
+            onClick={() => rememberGuardianPairing(row)}
+            sx={nameLinkSx}
+          >
+            {highlighted ? (
+              <SearchMatchHighlight text={name} query={row.searchQuery} searchType={row.searchType} />
+            ) : (
+              name
+            )}
+          </Box>
+          {row.searchMatch === 'similar' ? (
+            <Chip
+              label="Similar"
+              size="small"
+              variant="outlined"
+              sx={{ color: 'text.secondary', borderColor: 'divider', fontWeight: 500 }}
+            />
+          ) : null}
         </Stack>
-        ),
-    },
+        <SearchPairingStatus row={row} />
+      </Stack>
+    </Stack>
+  );
+}
+
+function PhoneCell({ row }) {
+  const phone = row.phone || '—';
+  const highlight = row.searchMatch === 'exact' && row.searchType === 'phone';
+  return (
+    <Typography variant="body2" sx={{ overflowWrap: 'normal', wordBreak: 'normal', whiteSpace: 'normal' }}>
+      {highlight ? <SearchMatchHighlight text={phone} query={row.searchQuery} searchType="phone" /> : phone}
+    </Typography>
+  );
+}
+
+export const searchColumns = [
+  {
+    name: 'Name',
+    width: '22%',
+    cellSx,
+    formatter: (row) => <NameCell row={row} />,
+  },
+  {
+    name: 'Status',
+    width: '17%',
+    cellSx,
+    formatter: (row) => <SearchStatusChip status={row.status} />,
+  },
+  {
+    name: 'Flight',
+    width: '14%',
+    cellSx,
+    formatter: (row) => <SearchFlightChip flight={row.flight} />,
+  },
+  {
+    name: 'City',
+    width: '12%',
+    cellSx,
+    formatter: (row) => row.city || '—',
+  },
+  {
+    name: 'Phone',
+    width: '18%',
+    cellSx,
+    formatter: (row) => <PhoneCell row={row} />,
+  },
+  {
+    name: 'App date',
+    width: '17%',
+    cellSx: { ...cellSx, verticalAlign: 'middle' },
+    formatter: (row) => <SearchAppDateTile value={row.appdate} />,
+  },
 ];

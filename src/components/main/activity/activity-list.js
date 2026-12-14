@@ -1,104 +1,129 @@
-'use client'
+'use client';
 
 import * as React from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import CircularProgress from '@mui/material/CircularProgress';
 import TablePagination from '@mui/material/TablePagination';
-import { useMediaQuery, useTheme } from '@mui/material';
 
 import { api } from '@/lib/api';
-import { ActivityTypeFilter } from '@/components/main/activity/activity-type-filter';
-import { ActivityListItem } from '@/components/main/activity/activity-list-item';
-import { ActivityMobileCard } from '@/components/main/activity/activity-mobile-card';
+import { useGridControls } from '@/hooks/use-grid-controls';
+import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
-import { EmptyState } from '@/components/core/empty-state';
-import { isActivityChangeEmpty } from '@/lib/activity-change';
+import { GridCardList } from '@/components/core/grid/grid-card-list';
+import { GridChrome } from '@/components/core/grid/grid-chrome';
+import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
+import { GridShell } from '@/components/core/grid/grid-shell';
+import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
+import { GridToolbar } from '@/components/core/grid/grid-toolbar';
+import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import { activityTableColumns } from '@/components/main/activity/activity-columns';
+import { ActivityMobileCard } from '@/components/main/activity/activity-mobile-card';
+import { ActivityTypeFilter } from '@/components/main/activity/activity-type-filter';
+import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
 
 const DEFAULT_PAGE_SIZE = 20;
 
+const ACTIVITY_CONTROLS = {
+  type: { defaultValue: 'modified' },
+  page: {
+    defaultValue: 0,
+    parse(pageParam) {
+      if (pageParam == null || pageParam === '') {
+        return 0;
+      }
+      const parsed = Number.parseInt(pageParam, 10);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        return 0;
+      }
+      return parsed;
+    },
+    serialize: (value) => String(value),
+  },
+};
+
+const PAGINATION_SLOT_PROPS = {
+  actions: {
+    previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+    nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
+  },
+};
+
+function displayedRange(page, rowsPerPage, count) {
+  const from = count === 0 ? 0 : page * rowsPerPage + 1;
+  const to = count === -1 ? (page + 1) * rowsPerPage : Math.min(count, (page + 1) * rowsPerPage);
+  return `${from}\u2013${to}`;
+}
+
+function ActivityTablePagination(tablePaginationProps) {
+  return (
+    <Box
+      sx={{
+        p: 0,
+        '& .MuiTablePagination-toolbar': {
+          minHeight: { xs: 44, md: 40 },
+          height: { xs: 44, md: 40 },
+        },
+        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select': {
+          fontSize: '0.875rem',
+        },
+      }}
+    >
+      <TablePagination
+        component="div"
+        ActionsComponent={WaitlistPaginationActions}
+        slotProps={PAGINATION_SLOT_PROPS}
+        {...tablePaginationProps}
+      />
+    </Box>
+  );
+}
+
 export function ActivityList() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isCompact = useGridCompact();
+  const { values, setValues, clear } = useGridControls({
+    schema: ACTIVITY_CONTROLS,
+    pathname: '/activity',
+  });
 
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState(null);
   const [activities, setActivities] = React.useState([]);
   const [totalRows, setTotalRows] = React.useState(0);
 
-  const activityType = searchParams.get('type') || 'modified';
-  const pageParam = searchParams.get('page');
-  const currentPage = pageParam ? parseInt(pageParam, 10) : 0;
+  const activityType = values.type || 'modified';
+  const currentPage = values.page;
   const offset = currentPage * DEFAULT_PAGE_SIZE;
 
-  // Use modified as default, always pass it to the API
-  const apiActivityType = activityType || 'modified';
-
   const handleTypeChange = (newType) => {
-    const params = new URLSearchParams(window.location.search);
-    if (newType) {
-      params.set('type', newType);
-    } else {
-      params.delete('type');
-    }
-    params.set('page', '0');
-    const newUrl = params.toString() ? `?${params.toString()}` : '/activity';
-    router.replace(newUrl, { scroll: false });
+    setValues({ type: newType, page: 0 });
   };
 
-  const handlePageChange = (event, newPage) => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('page', newPage.toString());
-    const newUrl = params.toString() ? `?${params.toString()}` : '/activity';
-    router.replace(newUrl, { scroll: false });
-  };
-
-  const handleRowsPerPageChange = (event) => {
-    // For now, we'll keep it simple with a fixed page size
-    // If you want to make it configurable, you can add this logic
+  const handlePageChange = (_event, newPage) => {
+    setValues({ page: newPage });
   };
 
   const loadActivities = React.useCallback(async () => {
     try {
       setIsLoading(true);
-
-      // Fetch one extra record to detect if there are more pages
       const response = await api.getRecentActivity({
-        type: apiActivityType,
-        offset: offset,
+        type: activityType,
+        offset,
         limit: DEFAULT_PAGE_SIZE + 1,
       });
 
-      // Handle both array and object response formats
-      let allResults = Array.isArray(response) ? response : (response.rows || []);
-
-      // Check if we got more than the page size (indicating there are more pages)
+      const allResults = Array.isArray(response) ? response : response.rows || [];
       const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
-
-      // Only display the page-sized amount
       const pageActivities = allResults.slice(0, DEFAULT_PAGE_SIZE);
       setError(null);
       setActivities(pageActivities);
 
-      // Estimate total: if on this page we got all requested items + 1,
-      // then total is at least offset + length. Otherwise it's the current data
-      if (hasMorePages) {
-        // We know there are more pages, estimate conservatively
+      if (!Array.isArray(response) && response.total_rows != null) {
+        setTotalRows(response.total_rows);
+      } else if (hasMorePages) {
         setTotalRows(offset + DEFAULT_PAGE_SIZE + 1);
-      } else if (Array.isArray(response)) {
-        // Last page or only page
-        setTotalRows(offset + pageActivities.length);
       } else {
-        // Structured response with actual total
-        setTotalRows(response.total_rows || offset + pageActivities.length);
+        setTotalRows(offset + pageActivities.length);
       }
     } catch (err) {
       setError({
@@ -110,87 +135,88 @@ export function ActivityList() {
     } finally {
       setIsLoading(false);
     }
-  }, [apiActivityType, offset]);
+  }, [activityType, offset]);
 
   React.useEffect(() => {
     loadActivities();
   }, [loadActivities]);
 
+  const showPagination = !isLoading && !error && (activities.length > 0 || currentPage > 0);
+  const rangeLabel = displayedRange(currentPage, DEFAULT_PAGE_SIZE, totalRows);
   const canRetry = error?.status !== 403 && error?.status !== 404;
-  const showChangeColumn = activities.some((activity) => !isActivityChangeEmpty(activity.change));
+  const hasActiveFilters = activityType !== 'modified' || currentPage > 0;
+
+  const tablePaginationProps = {
+    count: totalRows,
+    onPageChange: handlePageChange,
+    onRowsPerPageChange: () => {},
+    page: currentPage,
+    rowsPerPage: DEFAULT_PAGE_SIZE,
+    rowsPerPageOptions: [DEFAULT_PAGE_SIZE],
+    labelDisplayedRows: ({ from, to }) => `${from}\u2013${to}`,
+  };
+
+  const tableRows = activities.map((activity) => ({
+    ...activity,
+    id: activity.id,
+  }));
 
   return (
-    <Stack spacing={2}>
-      <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-        <ActivityTypeFilter value={activityType} onChange={handleTypeChange} />
-      </Box>
+    <GridShell>
+      <Stack spacing={0}>
+        <GridChrome>
+          <GridToolbar label="Recent Activity">
+            <ActivityTypeFilter value={activityType} onChange={handleTypeChange} />
+          </GridToolbar>
+          {showPagination ? (
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={1}
+              sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
+            >
+              <GridResultStrip countLabel={`Showing ${rangeLabel}`} />
+              <ActivityTablePagination {...tablePaginationProps} />
+            </Stack>
+          ) : null}
+        </GridChrome>
 
-      {error ? (
-        <Box sx={{ p: 2 }}>
-          <ErrorState
-            message="Couldn't load recent activity."
-            actionLabel="Try again"
-            onAction={canRetry ? loadActivities : undefined}
-            actionDisabled={isLoading}
+        {error ? (
+          <Box sx={{ p: 2 }}>
+            <ErrorState
+              message="Couldn't load recent activity."
+              actionLabel="Try again"
+              onAction={canRetry ? loadActivities : undefined}
+              actionDisabled={isLoading}
+            />
+          </Box>
+        ) : null}
+
+        {isLoading ? (
+          <GridSkeleton label="Loading recent activity" />
+        ) : error ? null : activities.length === 0 ? (
+          <GridEmptyState
+            message="No activities found."
+            actionLabel={hasActiveFilters ? 'Clear' : undefined}
+            onAction={hasActiveFilters ? clear : undefined}
           />
-        </Box>
-      ) : null}
-
-      {isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : error ? null : activities.length === 0 ? (
-        <EmptyState message="No activities found." />
-      ) : isMobile ? (
-        // Mobile Card View
-        <Stack spacing={2} sx={{ p: 2 }}>
-          {activities.map((activity) => (
-            <ActivityMobileCard key={activity.id} activity={activity} />
-          ))}
-        </Stack>
-      ) : (
-        // Desktop Table View
-        <>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 600, width: '50px' }}></TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
-                {showChangeColumn ? <TableCell sx={{ fontWeight: 600 }}>Change</TableCell> : null}
-                <TableCell sx={{ fontWeight: 600 }}>Changed By</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Date/Time</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {activities.map((activity) => (
-                <ActivityListItem key={activity.id} activity={activity} showChangeColumn={showChangeColumn} />
-              ))}
-            </TableBody>
-          </Table>
-        </>
-      )}
-
-      {!isLoading && !error && (activities.length > 0 || currentPage > 0) ? (
-        <Box sx={{ p: isMobile ? 1 : 0 }}>
-          <TablePagination
-            component="div"
-            count={totalRows}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-            page={currentPage}
-            rowsPerPage={DEFAULT_PAGE_SIZE}
-            rowsPerPageOptions={[DEFAULT_PAGE_SIZE]}
-            labelDisplayedRows={({ from, to }) => `${from}–${to}`}
-            slotProps={{
-              actions: {
-                previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-                nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-              },
-            }}
+        ) : isCompact ? (
+          <GridCardList label="Recent activity">
+            {activities.map((activity) => (
+              <ActivityMobileCard key={activity.id} activity={activity} viewType={activityType} />
+            ))}
+          </GridCardList>
+        ) : (
+          <DataTable
+            columns={activityTableColumns(activityType)}
+            hover
+            rows={tableRows}
+            stickyTop
+            sx={{ width: '100%', tableLayout: 'fixed' }}
           />
-        </Box>
-      ) : null}
-    </Stack>
+        )}
+
+        {showPagination ? <ActivityTablePagination {...tablePaginationProps} /> : null}
+      </Stack>
+    </GridShell>
   );
 }

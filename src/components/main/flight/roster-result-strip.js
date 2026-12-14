@@ -102,6 +102,10 @@ function buildActiveChips({
   onGuardiansFocusClear,
   mailCallVeteransFocus,
   onMailCallVeteransFocusClear,
+  issueTypeFilter,
+  issueTypeLabel,
+  onIssueTypeClear,
+  showIssueTypeChip = true,
 }) {
   /** @type {{ key: string, label: string, onRemove: () => void, tone: 'accent' | 'neutral' }[]} */
   const chips = [];
@@ -187,6 +191,14 @@ function buildActiveChips({
       tone: 'accent',
     });
   }
+  if (showIssueTypeChip && issueTypeFilter && issueTypeFilter !== 'all' && issueTypeLabel) {
+    chips.push({
+      key: 'issue-type',
+      label: `Issue: ${issueTypeLabel}`,
+      onRemove: onIssueTypeClear,
+      tone: 'neutral',
+    });
+  }
 
   return chips;
 }
@@ -219,6 +231,10 @@ export function RosterResultStrip({
   onGuardiansFocusClear,
   mailCallVeteransFocus,
   onMailCallVeteransFocusClear,
+  issueTypeFilter,
+  issueTypeLabel,
+  onIssueTypeClear,
+  showIssueTypeChip = true,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -246,13 +262,20 @@ export function RosterResultStrip({
     onGuardiansFocusClear,
     mailCallVeteransFocus,
     onMailCallVeteransFocusClear,
+    issueTypeFilter,
+    issueTypeLabel,
+    onIssueTypeClear,
+    showIssueTypeChip,
   });
 
   const showingLabel = hasActiveFilters
     ? `Showing ${filteredCount} of ${totalCount} pairs`
     : `Showing all ${totalCount} pairs`;
 
-  const showClearAll = chips.length > 0 || nameFilter.trim() !== '';
+  const showClearAll =
+    chips.length > 0 ||
+    nameFilter.trim() !== '' ||
+    (issueTypeFilter && issueTypeFilter !== 'all');
 
   const clearAllControl = showClearAll ? (
     <Link

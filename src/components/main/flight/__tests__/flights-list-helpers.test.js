@@ -32,11 +32,11 @@ describe('flights-list-helpers (#329)', () => {
     expect(collectFlightYears(FIXTURE_FLIGHTS)).toEqual(['2099', '2098', '2010']);
   });
 
-  test('active scope shows a past preview but not the full past list', () => {
+  test('active scope lists only active flights without a past teaser', () => {
     const result = partitionFlightsForDisplay(FIXTURE_FLIGHTS, { scope: FLIGHT_LIST_SCOPES.ACTIVE });
     expect(result.activeFlights.map((f) => f._id)).toEqual(['3', '1']);
-    expect(result.showPastPreview).toBe(true);
-    expect(result.pastPreview.map((f) => f._id)).toEqual(['2', '4']);
+    expect(result.showPastPreview).toBe(false);
+    expect(result.pastPreview).toEqual([]);
     expect(result.pastFlights).toEqual([]);
   });
 

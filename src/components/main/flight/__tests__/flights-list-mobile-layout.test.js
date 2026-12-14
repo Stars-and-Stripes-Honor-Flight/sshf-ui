@@ -1,14 +1,35 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { FlightsListView } from '../flights-list-view';
-import { emotionCss, renderWithTheme, responsiveToken } from '@/test/theme-render';
+import { emotionCss, renderWithTheme, rerenderWithTheme, responsiveToken } from '@/test/theme-render';
+
+const mockReplace = jest.fn();
+const mockSearchParamsGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
-  useSearchParams: () => ({ get: () => null }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
+  useSearchParams: () => ({
+    get: mockSearchParamsGet,
+    toString: () => urlParams.toString(),
+  }),
 }));
+
+let urlParams = new URLSearchParams();
+let rerenderFlightsList;
+
+function syncUrlParamsFromReplace(url) {
+  const raw = String(url);
+  if (raw === '/search-flights') {
+    urlParams = new URLSearchParams();
+    return;
+  }
+  if (raw.startsWith('?')) {
+    urlParams = new URLSearchParams(raw.slice(1));
+  }
+}
 
 jest.mock('@/lib/flights', () => ({
   getFlightsSorted: jest.fn(),
@@ -52,24 +73,39 @@ function renderList() {
       completed: true,
     },
   ]);
-  return renderWithTheme(<FlightsListView />);
+  const view = renderWithTheme(<FlightsListView />);
+  rerenderFlightsList = () => rerenderWithTheme(view, <FlightsListView />);
+  return view;
 }
 
 describe('Flights list at 390px (#344)', () => {
   beforeEach(() => {
     installMatchMedia(true);
     localStorage.clear();
+    urlParams = new URLSearchParams();
+    mockSearchParamsGet.mockImplementation((key) => urlParams.get(key));
+    mockReplace.mockImplementation((url) => {
+      syncUrlParamsFromReplace(url);
+      const query = urlParams.toString();
+      window.history.pushState({}, '', query ? `/search-flights?${query}` : '/search-flights');
+    });
+    window.history.pushState({}, '', '/search-flights');
   });
 
-  test('shows completed past flights in the past preview row with a readable badge', () => {
+  test('shows completed past flights on the Past tab with a readable badge', async () => {
+    const user = userEvent.setup();
     renderList();
+    await user.click(screen.getByRole('button', { name: /Past \(1\)/ }));
+    act(() => {
+      rerenderFlightsList?.();
+    });
     const row = screen.getByText('Autumn2099').closest('[role="button"]');
     expect(within(row).getByText('Completed')).toBeInTheDocument();
   });
 
   test('keeps the status filter control readable on a narrow screen', () => {
     renderList();
-    expect(screen.getByRole('button', { name: /Status: All/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent(/Active/);
   });
 
   test('clamps a long flight name to two lines so cards in the list stay the same height', () => {

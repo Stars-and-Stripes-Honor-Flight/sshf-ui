@@ -30,7 +30,9 @@ describe('flights list create action (#323)', () => {
     permissions = [PERMISSIONS.RECORDS_READ, PERMISSIONS.FLIGHTS_MANAGE];
     const { unmount } = renderWithUser(<FlightsSearchPage />, { permissions });
 
-    expect(screen.getByRole('link', { name: 'New Flight' })).toHaveAttribute('href', '/flights/create');
+    const newFlight = screen.getByRole('link', { name: 'New Flight' });
+    expect(newFlight).toHaveAttribute('href', '/flights/create');
+    expect(newFlight.querySelector('svg')).toBeTruthy();
     unmount();
 
     permissions = [PERMISSIONS.RECORDS_READ];

@@ -2,16 +2,13 @@ import React from 'react';
 import { screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { ActivityList } from '../activity-list';
-import { api } from '@/lib/api';
-import { renderWithTheme, responsiveToken } from '@/test/theme-render';
-
-const mockNav = { type: 'modified', page: null };
+const mockReplace = jest.fn();
+const mockSearchParamsGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace }),
   useSearchParams: () => ({
-    get: (key) => (key === 'type' ? mockNav.type : key === 'page' ? mockNav.page : null),
+    get: mockSearchParamsGet,
   }),
 }));
 
@@ -19,7 +16,12 @@ jest.mock('@/lib/api', () => ({
   api: { getRecentActivity: jest.fn() },
 }));
 
+import { ActivityList } from '../activity-list';
+import { api } from '@/lib/api';
+import { renderWithTheme } from '@/test/theme-render';
+
 function installMatchMedia(matches) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: matches ? 390 : 1280 });
   window.matchMedia = jest.fn().mockImplementation((query) => ({
     matches,
     media: query,
@@ -43,30 +45,25 @@ function activity(overrides) {
   };
 }
 
-function pageOfEmptyChanges() {
-  const rows = Array.from({ length: 21 }, (_, index) =>
-    activity({ id: `activity-${index}`, name: index === 0 ? 'Riley Quinn' : `Fictional Person ${index}` })
-  );
-  api.getRecentActivity.mockResolvedValue(rows);
-}
-
 describe('Activity log at 390px (#344)', () => {
   beforeEach(() => {
-    mockNav.type = 'modified';
-    mockNav.page = null;
+    mockSearchParamsGet.mockImplementation(() => null);
+    api.getRecentActivity.mockReset();
   });
 
-  test('puts who changed it and when on the first line and hides an empty change', async () => {
+  test('puts who changed it and when on one line and shows a contextual change fallback', async () => {
     installMatchMedia(true);
-    pageOfEmptyChanges();
+    api.getRecentActivity.mockResolvedValue([activity()]);
     renderWithTheme(<ActivityList />);
 
     const link = await screen.findByRole('link', { name: 'Riley Quinn' });
-    const card = link.closest('.MuiCard-root');
-    const changedBy = within(card).getByText('Casey Morgan');
+    const card = link.closest('li');
+    expect(card).toBeTruthy();
+    const changedBy = within(card).getByText(/Casey Morgan/);
     expect(within(changedBy.parentElement).getByText(/Mar 15, 2026/)).toBeInTheDocument();
+    expect(within(card).getByText('Record modified')).toBeInTheDocument();
     expect(within(card).queryByText('—')).not.toBeInTheDocument();
-    expect(within(card).queryByText('Change')).not.toBeInTheDocument();
+    expect(within(card).queryByText('Veteran')).not.toBeInTheDocument();
   });
 
   test('shows a real change on the mobile card', async () => {
@@ -76,42 +73,46 @@ describe('Activity log at 390px (#344)', () => {
     ]);
     renderWithTheme(<ActivityList />);
 
-    const card = (await screen.findByRole('link', { name: 'Riley Quinn' })).closest('.MuiCard-root');
+    const card = (await screen.findByRole('link', { name: 'Riley Quinn' })).closest('li');
     expect(within(card).getByText('Change')).toBeInTheDocument();
     expect(within(card).getByText('Updated the fictional phone number')).toBeInTheDocument();
   });
 
-  test('hides the Change column when every change is empty and keeps the other columns', async () => {
+  test('always shows the Change column with a fallback on desktop', async () => {
     installMatchMedia(false);
-    pageOfEmptyChanges();
+    api.getRecentActivity.mockResolvedValue([activity()]);
     renderWithTheme(<ActivityList />);
 
     await screen.findByRole('link', { name: 'Riley Quinn' });
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Changed By' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Date/Time' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Change' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Change' })).toBeInTheDocument();
+    expect(screen.getByText('Record modified')).toBeInTheDocument();
   });
 
-  test('shows the Change column when a row has a real change', async () => {
+  test('shows parsed diff on desktop when present', async () => {
     installMatchMedia(false);
     api.getRecentActivity.mockResolvedValue([
-      activity({ change: 'Updated the fictional phone number' }),
+      activity({ change: 'changed phone from: 555 to: 556' }),
     ]);
     renderWithTheme(<ActivityList />);
 
     expect(await screen.findByRole('columnheader', { name: 'Change' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'Updated the fictional phone number' })).toBeInTheDocument();
+    expect(screen.getByText('phone')).toBeInTheDocument();
+    expect(screen.getByText('555')).toBeInTheDocument();
+    expect(screen.getByText('556')).toBeInTheDocument();
   });
 
-  test('gives pagination arrows a 44px touch target on a phone and 40px from md up', async () => {
-    installMatchMedia(false);
-    pageOfEmptyChanges();
+  test('labels mobile page controls Prev and Next at 44px', async () => {
+    installMatchMedia(true);
+    const rows = Array.from({ length: 21 }, (_, index) =>
+      activity({ id: `activity-${index}`, name: index === 0 ? 'Riley Quinn' : `Fictional Person ${index}` })
+    );
+    api.getRecentActivity.mockResolvedValue(rows);
     renderWithTheme(<ActivityList />);
 
-    const next = await screen.findByRole('button', { name: 'Go to next page' });
-    const previous = screen.getByRole('button', { name: 'Go to previous page' });
-    expect(responsiveToken(next, '--IconButton-size')).toMatchObject({ xs: '44px', md: '40px' });
-    expect(responsiveToken(previous, '--IconButton-size')).toMatchObject({ xs: '44px', md: '40px' });
+    await screen.findByRole('link', { name: 'Riley Quinn' });
+    const prevButtons = screen.getAllByRole('button', { name: 'Prev' });
+    expect(prevButtons).toHaveLength(2);
+    expect(prevButtons[0]).toHaveStyle({ minHeight: '44px' });
   });
 });

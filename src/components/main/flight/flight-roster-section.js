@@ -16,6 +16,7 @@ import {
 import { RosterFiltersPanel } from '@/components/main/flight/roster-filters-panel';
 import { RosterResultStrip } from '@/components/main/flight/roster-result-strip';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import { RosterIssueTypeContextBar } from '@/components/main/flight/roster-issue-type-context-bar';
 import { RosterViewContextBar } from '@/components/main/flight/roster-view-context-bar';
 import {
   countRosterScopePairs,
@@ -27,9 +28,10 @@ import {
   sortPairs,
   getUniqueAssignedCallers,
   getTrainingTypeOptions,
+  collectFlightIssueTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
-import { useMainNavHeightPx } from '@/hooks/use-main-nav-height';
+import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 const ROSTER_STICKY_Z_INDEX = 6;
 /** Viewport gap below the sticky roster unit: main `py: 1` (8px) + content `pb: 2` (16px) on md+. */
@@ -44,6 +46,7 @@ export function FlightRosterSection({
   detailsLoading = false,
   nameFilter,
   setNameFilter,
+  setNameFilterInput,
   statusFilter,
   setStatusFilter,
   busFilter,
@@ -64,6 +67,8 @@ export function FlightRosterSection({
   setMissingMailOnly,
   mailCallVeteransFocus,
   setMailCallVeteransFocus,
+  issueTypeFilter,
+  setIssueTypeFilter,
   sortBy,
   setSortBy,
   activityPreset,
@@ -78,7 +83,7 @@ export function FlightRosterSection({
 }) {
   const theme = useTheme();
   const isDesktopRoster = useMediaQuery(theme.breakpoints.up('md'));
-  const mainNavHeightPx = useMainNavHeightPx();
+  const appHeaderHeightPx = useAppHeaderHeight();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
@@ -102,7 +107,28 @@ export function FlightRosterSection({
     sessionOptions,
     drawerTrainingTypeOptions,
   } = useTrainingSessionFilter(pairs);
-  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING;
+  const issueTypeOptions = React.useMemo(() => collectFlightIssueTypeOptions(pairs), [pairs]);
+  const validIssueIds = React.useMemo(() => new Set(issueTypeOptions.map((option) => option.id)), [issueTypeOptions]);
+  const effectiveIssueTypeFilter =
+    issueTypeFilter && issueTypeFilter !== 'all' && validIssueIds.has(issueTypeFilter)
+      ? issueTypeFilter
+      : 'all';
+  const activeIssueTypeLabel = issueTypeOptions.find((option) => option.id === effectiveIssueTypeFilter)?.label;
+
+  React.useEffect(() => {
+    if (detailsLoading) {
+      return;
+    }
+    if (
+      issueTypeFilter &&
+      issueTypeFilter !== 'all' &&
+      !validIssueIds.has(issueTypeFilter)
+    ) {
+      setIssueTypeFilter('all');
+    }
+  }, [detailsLoading, issueTypeFilter, validIssueIds, setIssueTypeFilter]);
+
+  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
   const filteredPairs = React.useMemo(
@@ -117,6 +143,7 @@ export function FlightRosterSection({
         noGuardianOnly,
         trainingTypeFilter: activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingTypeFilter : [],
         missingMailOnly: activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly,
+        issueTypeFilter: effectiveIssueTypeFilter,
       }),
     [
       pairs,
@@ -130,6 +157,7 @@ export function FlightRosterSection({
       activityPreset,
       trainingTypeFilter,
       missingMailOnly,
+      effectiveIssueTypeFilter,
     ]
   );
 
@@ -141,6 +169,7 @@ export function FlightRosterSection({
     planeFilter,
     showPlaneFilter,
     statusFilter,
+    issueTypeFilter: isDesktopRoster ? 'all' : effectiveIssueTypeFilter,
   });
 
   const hasActiveFilters = rosterHasActiveDisplayFilters({
@@ -154,6 +183,7 @@ export function FlightRosterSection({
     missingMailOnly,
     trainingGuardiansFocus,
     mailCallVeteransFocus,
+    issueTypeFilter: effectiveIssueTypeFilter,
   });
 
   const handleOpenFilters = React.useCallback((event) => {
@@ -165,6 +195,13 @@ export function FlightRosterSection({
   const handleCloseFilters = React.useCallback(() => {
     setFiltersOpen(false);
   }, []);
+
+  const handleResetSecondaryFilters = React.useCallback(() => {
+    onResetSecondaryRosterFilters();
+    if (!isDesktopRoster) {
+      setIssueTypeFilter('all');
+    }
+  }, [isDesktopRoster, onResetSecondaryRosterFilters, setIssueTypeFilter]);
 
   const handleStatusFilterChange = React.useCallback(
     (value) => {
@@ -184,6 +221,7 @@ export function FlightRosterSection({
     onMissingMailClear: () => setMissingMailOnly(false),
     onGuardiansFocusClear: () => setTrainingGuardiansFocus(true),
     onMailCallVeteransFocusClear: () => setMailCallVeteransFocus(true),
+    onIssueTypeClear: () => setIssueTypeFilter('all'),
   };
 
   const rosterToolbarChrome = (
@@ -197,6 +235,7 @@ export function FlightRosterSection({
         allCount={allCount}
         nameFilter={nameFilter}
         onNameFilterChange={setNameFilter}
+        onNameFilterInput={setNameFilterInput}
         busFilter={busFilter}
         onBusFilterChange={setBusFilter}
         busOptions={allBuses}
@@ -208,6 +247,15 @@ export function FlightRosterSection({
         noGuardianOnly={noGuardianOnly}
         onNoGuardianOnlyChange={setNoGuardianOnly}
       />
+
+      {isDesktopRoster ? (
+        <RosterIssueTypeContextBar
+          activityPreset={activityPreset}
+          issueTypeOptions={issueTypeOptions}
+          issueTypeFilter={effectiveIssueTypeFilter}
+          onIssueTypeFilterChange={setIssueTypeFilter}
+        />
+      ) : null}
 
       <RosterViewContextBar
         activityPreset={activityPreset}
@@ -238,6 +286,9 @@ export function FlightRosterSection({
         missingMailOnly={missingMailOnly}
         trainingGuardiansFocus={trainingGuardiansFocus}
         mailCallVeteransFocus={mailCallVeteransFocus}
+        issueTypeFilter={effectiveIssueTypeFilter}
+        issueTypeLabel={activeIssueTypeLabel}
+        showIssueTypeChip={!isDesktopRoster}
         crewFilter={crewFilter}
         assignedCallerFilter={assignedCallerFilter}
         {...chipClearHandlers}
@@ -254,6 +305,7 @@ export function FlightRosterSection({
     allCount,
     nameFilter,
     onNameFilterChange: setNameFilter,
+    onNameFilterInput: setNameFilterInput,
     busFilter,
     onBusFilterChange: setBusFilter,
     busOptions: allBuses,
@@ -280,7 +332,7 @@ export function FlightRosterSection({
         trainingTypeOptions={drawerTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
-        mainNavHeightPx={mainNavHeightPx}
+        mainNavHeightPx={appHeaderHeightPx}
       />
     );
 
@@ -300,7 +352,7 @@ export function FlightRosterSection({
       readOnly={!canWriteRecords || isCompleted}
       onRosterSheetDirtyChange={onRosterSheetDirtyChange}
       desktopScrollInStickyUnit={isDesktopRoster}
-      mainNavHeightPx={mainNavHeightPx}
+      mainNavHeightPx={appHeaderHeightPx}
     />
   );
 
@@ -320,7 +372,7 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: { xs: 'relative', md: 'sticky' },
-                top: { md: `${mainNavHeightPx}px` },
+                top: { md: 'var(--AppHeader-height, 56px)' },
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
@@ -330,7 +382,7 @@ export function FlightRosterSection({
                 flex: { md: '1 1 auto' },
                 minHeight: { md: 0 },
                 maxHeight: {
-                  md: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                  md: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 },
               }}
             >
@@ -341,11 +393,11 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: 'sticky',
-                top: `${mainNavHeightPx}px`,
+                top: 'var(--AppHeader-height, 56px)',
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 display: 'flex',
                 flexDirection: 'column',
-                maxHeight: `calc(100dvh - ${mainNavHeightPx}px - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                maxHeight: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
                 overflow: 'hidden',
@@ -406,7 +458,7 @@ export function FlightRosterSection({
           filtersButtonRef={filtersButtonRef}
           filteredCount={filteredPairs.length}
           activeSecondaryFilterCount={secondaryFilterCount}
-          onResetSecondary={onResetSecondaryRosterFilters}
+          onResetSecondary={handleResetSecondaryFilters}
           scopeIsIssues={statusFilter === 'issues'}
           statusFilter={statusFilter}
           onStatusFilterChange={handleStatusFilterChange}
@@ -420,6 +472,9 @@ export function FlightRosterSection({
           onPlaneFilterChange={setPlaneFilter}
           sortBy={sortBy}
           onSortByChange={setSortBy}
+          issueTypeOptions={issueTypeOptions}
+          issueTypeFilter={effectiveIssueTypeFilter}
+          onIssueTypeFilterChange={setIssueTypeFilter}
         />
       </CardContent>
     </Card>

@@ -83,7 +83,15 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
   const [saving, setSaving] = React.useState(false);
   const [copying, setCopying] = React.useState(false);
   const [guardianRev, setGuardianRev] = React.useState(guardian._rev || '');
+  /** Server snapshot for history counts and copy payload (updated after save). */
   const [savedGuardian, setSavedGuardian] = React.useState(guardian);
+
+  React.useEffect(() => {
+    setSavedGuardian(guardian);
+    if (guardian._rev) {
+      setGuardianRev(guardian._rev);
+    }
+  }, [guardian]);
   
   // History dialog state
   const [historyDialogOpen, setHistoryDialogOpen] = React.useState(false);
@@ -151,18 +159,6 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
   // Use the navigation handler from parent if provided, otherwise use base
   // Note: We keep a reference to baseHandleGoBack for use after successful save
   const handleGoBack = onNavigate || baseHandleGoBack;
-
-  // Update _rev when guardian prop changes
-  React.useEffect(() => {
-    if (guardian._rev) {
-      setGuardianRev(guardian._rev);
-    }
-  }, [guardian._rev]);
-
-  React.useEffect(() => {
-    setSavedGuardian(guardian);
-  }, [guardian]);
-
 
   // Default values based on API structure
   const defaultValues = React.useMemo(() => ({
@@ -367,12 +363,11 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
             setGuardianRev(updatedGuardian._rev);
           }
         }
-        
-        // Reset form state to mark as clean - keep submitted values (including crew) with server rev
+
         reset({
           ...data,
-          _rev: updatedGuardian._rev ?? data._rev,
-          metadata: updatedGuardian.metadata ?? data.metadata,
+          _rev: updatedGuardian?._rev ?? data._rev,
+          metadata: updatedGuardian?.metadata ?? data.metadata,
         });
         
         // Stay on the current screen after save
@@ -637,7 +632,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
             <EssentialInfoSection
               control={control}
               errors={errors}
-              guardian={guardian}
+              guardian={savedGuardian}
               onOpenHistory={handleOpenHistory}
               flightOptions={flightOptions}
               disabled={isFormDisabled}
@@ -647,7 +642,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
             <ContactInfoSection
               control={control}
               errors={errors}
-              guardian={guardian}
+              guardian={savedGuardian}
               veteranPairingsRef={veteranPairingsRef}
               onManagePairing={() => setPairingDialogOpen(true)}
               onOpenHistory={handleOpenHistory}
@@ -775,6 +770,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         onClose={handleCloseHistory}
         history={historyDialogData.history}
         title={historyDialogData.title}
+        recordType="Guardian"
       />
       <GuardianPairingDialog
         open={pairingDialogOpen}
