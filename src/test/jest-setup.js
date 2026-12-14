@@ -1,6 +1,16 @@
 import { toHaveNoViolations } from 'jest-axe';
 
+import { invalidateStyleRuleCache } from '@/test/css-rule-index';
+import { resetEmotionCaches } from '@/test/emotion-cache-test';
+
 expect.extend(toHaveNoViolations);
+
+// Emotion keeps every rule inserted for the worker's lifetime. Drop them
+// after each test so the next render starts from an empty CSSOM.
+afterEach(() => {
+  resetEmotionCaches();
+  invalidateStyleRuleCache();
+});
 
 /**
  * Dialogs use MUI Fade. The exit timeout keeps a closed dialog in the

@@ -15,6 +15,7 @@ import '@testing-library/jest-dom';
 
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
+import { classCss } from '@/test/css-rule-index';
 
 import {
   assignmentPayload,
@@ -188,33 +189,9 @@ async function chooseView(user, label) {
   await user.click(within(bar).getByRole('button', { name: label }));
 }
 
-function rulesForClass(className) {
-  const needle = `.${className}`;
-  const chunks = [];
-  for (const styleSheet of document.styleSheets) {
-    let rules;
-    try {
-      rules = [...styleSheet.cssRules];
-    } catch {
-      continue;
-    }
-    for (const rule of rules) {
-      if (typeof rule.selectorText === 'string' && rule.selectorText.includes(needle)) {
-        chunks.push(rule.cssText);
-      }
-    }
-  }
-  return chunks.join('\n');
-}
-
 function elementCss(el) {
   const inline = el.getAttribute('style') || '';
-  const fromClasses = [...el.classList].map((className) => rulesForClass(className)).join('\n');
-  return `${inline}\n${fromClasses}`;
-}
-
-function classCss(el) {
-  return [...el.classList].map((className) => rulesForClass(className)).join('\n');
+  return `${inline}\n${classCss(el)}`;
 }
 
 /** 44px from theme or sx, not from a data attribute or an inline style. */
