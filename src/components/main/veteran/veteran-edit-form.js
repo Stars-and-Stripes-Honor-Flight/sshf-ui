@@ -28,6 +28,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { logger } from '@/lib/default-logger';
+import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { getMobilityLevelColor } from '@/constants/mobility-levels';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -67,17 +68,7 @@ const getBranchImage = (branch) => {
   return images[branch] || '';
 };
 
-const getStatusColor = (status) => {
-  const colors = {
-    'Active': 'success',
-    'Flown': 'info',
-    'Deceased': 'error',
-    'Removed': 'error',
-    'Future-Spring': 'warning',
-    'Future-Fall': 'warning'
-  };
-  return colors[status] || 'default';
-};
+const getStatusColor = (status) => getFlightStatusChipColor(status).mui;
 
 export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
   const { can } = usePermissions();
@@ -674,7 +665,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         </Box>
       </Box>
       <Grid container spacing={4} sx={{ mt: 4 }}>
-        <Grid xs={12} md={12}>
+        <Grid size={{ xs: 12, md: 12 }}>
           <Stack spacing={4}>
             {/* Essential Information Group */}
             <EssentialInfoSection

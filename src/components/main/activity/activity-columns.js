@@ -1,4 +1,5 @@
-import Box from '@mui/material/Box';
+import Link from 'next/link';
+import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -36,8 +37,8 @@ export function activityTableColumns(viewType) {
       formatter: (row) => (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
           <PersonRoleMark personType={row.type} />
-          <Box
-            component="a"
+          <MuiLink
+            component={Link}
             href={activityDetailHref(row)}
             sx={(theme) => ({
               ...gridLinkSx(theme),
@@ -48,7 +49,7 @@ export function activityTableColumns(viewType) {
             })}
           >
             {row.name}
-          </Box>
+          </MuiLink>
         </Stack>
       ),
     },

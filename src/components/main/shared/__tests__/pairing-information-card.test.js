@@ -54,6 +54,12 @@ describe('PairingInformationCard', () => {
 
     expect(screen.getByText('Veteran Pairing Information')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /manage pairing/i })).toBeInTheDocument();
+
+    const fmLabel = screen.getAllByText('FM #').find((element) => element.tagName === 'LABEL');
+    const fmGrid = fmLabel.closest('.MuiGrid2-root');
+    expect(fmGrid.className).toEqual(expect.stringContaining('MuiGrid2-grid-xs-12'));
+    expect(fmGrid.className).toEqual(expect.stringContaining('MuiGrid2-grid-sm-4'));
+    expect(fmGrid.className).toEqual(expect.stringContaining('MuiGrid2-grid-md-3'));
   });
 
   test('calls onManagePairing when manage button is clicked', async () => {

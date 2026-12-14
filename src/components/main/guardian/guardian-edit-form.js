@@ -23,6 +23,7 @@ import {
 
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
+import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useUser } from '@/hooks/use-user';
@@ -52,17 +53,7 @@ const FORM_SECTIONS = [
   { id: 'apparel-section', label: 'Apparel' },
 ];
 
-const getStatusColor = (status) => {
-  const colors = {
-    'Active': 'success',
-    'Flown': 'info',
-    'Deceased': 'error',
-    'Removed': 'error',
-    'Future-Spring': 'warning',
-    'Future-Fall': 'warning'
-  };
-  return colors[status] || 'default';
-};
+const getStatusColor = (status) => getFlightStatusChipColor(status).mui;
 
 const getMedicalLevelColor = (level) => {
   const colors = {
@@ -626,7 +617,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         </Box>
       </Box>
       <Grid container spacing={4} sx={{ mt: 4 }}>
-        <Grid xs={12} md={12}>
+        <Grid size={{ xs: 12, md: 12 }}>
           <Stack spacing={4}>
             {/* Essential Information Group */}
             <EssentialInfoSection

@@ -124,7 +124,7 @@ export function PairingInformationCard({
         <Grid container spacing={3}>
           {hasPairings && (
             <>
-              <Grid xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <InputLabel sx={{ mb: 2 }}>{pairingLabel}</InputLabel>
                 <Stack spacing={2}>
                   {pairingsArray.map((pairing, index) => {
@@ -166,7 +166,7 @@ export function PairingInformationCard({
               <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', md: 'block' }, mx: 2 }} />
             </>
           )}
-          <Grid xs={12} md={notesGridSize}>
+          <Grid size={{ xs: 12, md: notesGridSize }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
               <InputLabel>
                 {preferenceNotesPlaceholder}
@@ -208,7 +208,7 @@ export function PairingInformationCard({
           )}
         </Grid>
         <Grid container spacing={3} sx={{ mt: 1 }}>
-          <Grid xs={12} sm={4} md={3}>
+          <Grid size={{ xs: 12, sm: 4, md: 3 }}>
             <Controller
               control={control}
               name="call.fm_number"

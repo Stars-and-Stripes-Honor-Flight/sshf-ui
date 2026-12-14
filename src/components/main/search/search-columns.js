@@ -16,19 +16,7 @@ import { formatFlightNameForDisplay } from '@/lib/flights';
 import { getSearchResultName } from '@/lib/search-match';
 import { paths } from '@/paths';
 import { SearchPairingStatus } from '@/components/main/shared/pairing-status-visual';
-
-// Dark text on a tinted fill, same pairs as the waitlist future-status chips.
-// Each pair is above 4.5:1 between the label and the chip, in both themes.
-const SEARCH_STATUS_CHIPS = {
-  Active: { bgcolor: '#dcfce7', color: '#14532d' },
-  Flown: { bgcolor: '#dbeafe', color: '#1e3a8a' },
-  Deceased: { bgcolor: '#e5e7eb', color: '#1f2937' },
-  Removed: { bgcolor: '#fecaca', color: '#7f1d1d' },
-  'Future-Spring': { bgcolor: '#99f6e4', color: '#134e4a' },
-  'Future-Fall': { bgcolor: '#fed7aa', color: '#7c2d12' },
-  'Future-PostRestriction': { bgcolor: '#fecaca', color: '#7f1d1d' },
-  Copied: { bgcolor: '#e5e7eb', color: '#1f2937' },
-};
+import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
 
 const cellSx = {
   px: 1,
@@ -122,7 +110,7 @@ export function rememberGuardianPairing(row) {
 
 export function SearchStatusChip({ status }) {
   const label = status || 'No status';
-  const tone = SEARCH_STATUS_CHIPS[status] || { bgcolor: 'action.selected', color: 'text.primary' };
+  const tone = getFlightStatusChipColor(status);
   return (
     <Chip
       label={label}

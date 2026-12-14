@@ -1,7 +1,14 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
+import {
+  APPAREL_JACKET_SIZE_VALUES,
+  APPAREL_SHIRT_SIZE_FORM_ORDER,
+  getApparelJacketSizeLabel,
+  getApparelShirtSizeLabel,
+} from '@/constants/apparel-size-options';
 import { AdditionalDetailsSection } from '../additional-details-section';
 
 // Mock dependencies
@@ -115,6 +122,26 @@ describe('AdditionalDetailsSection', () => {
 
     expect(screen.getByText('Jacket size is required')).toBeInTheDocument();
     expect(screen.getByText('Apparel shirt size is required')).toBeInTheDocument();
+  });
+
+  test('jacket and shirt sizes use the shared apparel options', async () => {
+    const user = userEvent.setup();
+    render(
+      <TestWrapper defaultValues={{ apparel: { item: '', jacket_size: '', shirt_size: '', delivery: '' } }}>
+        <AdditionalDetailsSection errors={{}} />
+      </TestWrapper>
+    );
+
+    fireEvent.mouseDown(document.getElementById('mui-component-select-apparel.jacket_size'));
+    for (const size of APPAREL_JACKET_SIZE_VALUES) {
+      expect(screen.getByRole('option', { name: getApparelJacketSizeLabel(size) })).toBeInTheDocument();
+    }
+
+    await user.keyboard('{Escape}');
+    fireEvent.mouseDown(document.getElementById('mui-component-select-apparel.shirt_size'));
+    expect(screen.getByRole('option', { name: getApparelShirtSizeLabel(APPAREL_SHIRT_SIZE_FORM_ORDER[0]) })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'WX-Small' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'W5X-Large' })).toBeInTheDocument();
   });
 });
 
