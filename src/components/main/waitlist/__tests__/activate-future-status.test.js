@@ -209,12 +209,12 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     await waitFor(() => {
-      expect(api.getWaitlist.mock.calls.length).toBeGreaterThan(callsBeforeConfirm);
       expect(api.activateFutureStatus).toHaveBeenCalledTimes(1);
-      expect(api.activateFutureStatus).toHaveBeenCalledWith('Future-PostRestriction');
-      expect(api.getWaitlist.mock.calls.at(-1)[0]).toEqual(initialRequest);
-      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('12'));
     });
+    expect(api.getWaitlist.mock.calls.length).toBeGreaterThan(callsBeforeConfirm);
+    expect(api.activateFutureStatus).toHaveBeenCalledWith('Future-PostRestriction');
+    expect(api.getWaitlist.mock.calls.at(-1)[0]).toEqual(initialRequest);
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('12'));
   });
 
   test('a 207 refetches and shows a warning or error toast with the failed count and a retry note', async () => {
@@ -259,11 +259,11 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('8'));
-      const messages = toastText();
-      expect(messages).toMatch(/assign/i);
-      expect(messages).toContain('person-assigned-1');
-      expect(messages).toContain('person-assigned-2');
     });
+    const messages = toastText();
+    expect(messages).toMatch(/assign/i);
+    expect(messages).toContain('person-assigned-1');
+    expect(messages).toContain('person-assigned-2');
   });
 
   test.each([

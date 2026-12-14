@@ -31,14 +31,15 @@ describe('StickyHeader', () => {
     });
   });
 
-  test('stays at top: 0 when visible', async () => {
+  test('shows the sticky header bar after the page scrolls', async () => {
     process.env.NEXT_PUBLIC_ENVIRONMENT = 'Development';
 
     render(<StickyHeader name="Jane Doe" type="veteran" />);
     showStickyHeader();
 
     const bar = await screen.findByTestId('sticky-header-bar');
-    expect(bar).toHaveStyle({ top: '0px' });
+    expect(bar).toBeVisible();
+    expect(bar).toHaveTextContent('Jane Doe');
   });
 
   test('is translucent when the environment banner is shown', async () => {

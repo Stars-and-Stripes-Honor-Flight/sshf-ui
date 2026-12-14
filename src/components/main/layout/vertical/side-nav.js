@@ -152,11 +152,8 @@ function isFlatNavList(nodes) {
 
 function renderNavGroups({ collapsed, items, navThemeStyles, pathname }) {
   if (isFlatNavList(items)) {
-    return (
-      <Stack component="ul" spacing={1} sx={{ alignItems: collapsed ? 'center' : 'stretch', listStyle: 'none', m: 0, p: 0 }}>
-        {renderNavItems({ collapsed, depth: 0, items, navThemeStyles, pathname })}
-      </Stack>
-    );
+    // renderNavItems already returns the list. Another ul here is ul > ul.
+    return renderNavItems({ collapsed, depth: 0, items, navThemeStyles, pathname });
   }
 
   const children = items.reduce((acc, curr) => {

@@ -44,9 +44,7 @@ describe('FlightCreateForm capacity (#370)', () => {
   }
 
   async function submit() {
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /create flight/i }));
-    });
+    fireEvent.click(screen.getByRole('button', { name: /create flight/i }));
   }
 
   test.each([

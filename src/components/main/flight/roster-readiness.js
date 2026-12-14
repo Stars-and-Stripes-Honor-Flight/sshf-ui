@@ -9,6 +9,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { Check as CheckIcon } from '@phosphor-icons/react/dist/ssr/Check';
 
 import { getPairStatusIssues, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { kepple } from '@/styles/theme/colors';
 
 const AMBER_DOT = '#ed6c02';
 const RED_DOT = '#d32f2f';
@@ -67,6 +68,14 @@ export function getRosterReadiness(pair) {
   };
 }
 
+/**
+ * Ready-chip text. success.dark (kepple[600], #0e9382) is 3.40:1 on the
+ * light fill (#e3f6f3). kepple[700] is 4.97:1. Dark mode stays on success.light.
+ */
+export function readyChipTextColor(isDark) {
+  return isDark ? 'success.light' : kepple[700];
+}
+
 /** @param {string} label */
 export function readinessChipTone(label) {
   if (label === 'Ready') {
@@ -110,7 +119,7 @@ function ReadinessChip({ label, ellipsis = false }) {
           py: 0.25,
           borderRadius: '999px',
           bgcolor: alpha(theme.palette.success.main, isDark ? 0.2 : 0.12),
-          color: isDark ? theme.palette.success.light : theme.palette.success.dark,
+          color: readyChipTextColor(isDark),
           fontWeight: 500,
           fontSize: '0.8125rem',
           lineHeight: 1.4,
@@ -228,6 +237,9 @@ const MEASURE_ROW_SX = {
   alignItems: 'center',
 };
 
+/** Table cell horizontal padding (MUI small) reserved from chip row width. */
+export const READINESS_CHIP_ROW_PADDING_PX = 16;
+
 /** Fallback when layout metrics are unavailable (e.g. jsdom). */
 function measureNodeWidth(node, fallback) {
   const width = node?.getBoundingClientRect().width ?? 0;
@@ -248,6 +260,14 @@ export function resetReadinessChipMeasureCache() {
  * @param {number} badgeWidth
  * @param {number} available
  */
+function sumChipWidths(chipWidths, count, gap = 6) {
+  let used = 0;
+  for (let i = 0; i < count; i += 1) {
+    used += (chipWidths[i] ?? 0) + (i > 0 ? gap : 0);
+  }
+  return used;
+}
+
 export function computeReadinessVisibleChipCount(chipWidths, badgeWidth, available) {
   if (available <= 0 || chipWidths.length === 0) {
     return chipWidths.length;
@@ -268,7 +288,16 @@ export function computeReadinessVisibleChipCount(chipWidths, badgeWidth, availab
       break;
     }
   }
-  return Math.max(1, Math.min(count, chipWidths.length));
+  let visible = Math.max(1, Math.min(count, chipWidths.length));
+  while (visible > 1) {
+    const hidden = chipWidths.length - visible;
+    const badge = hidden > 0 ? badgeReserve : 0;
+    if (sumChipWidths(chipWidths, visible, gap) + badge <= available) {
+      break;
+    }
+    visible -= 1;
+  }
+  return visible;
 }
 
 export function ReadinessChipsCell({ pair }) {
@@ -287,7 +316,10 @@ export function ReadinessChipsCell({ pair }) {
     if (!container) {
       return;
     }
-    const available = container.clientWidth;
+    const available = Math.max(
+      0,
+      container.clientWidth - READINESS_CHIP_ROW_PADDING_PX
+    );
     if (available <= 0) {
       return;
     }
@@ -360,6 +392,7 @@ export function ReadinessChipsCell({ pair }) {
         alignItems: 'center',
         minWidth: 0,
         width: '100%',
+        overflow: 'hidden',
       }}
     >
       {measuring ? (

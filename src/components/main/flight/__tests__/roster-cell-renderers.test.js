@@ -956,6 +956,7 @@ describe('renderPhoneCell display formatting', () => {
 
     for (const stored of unchanged) {
       const { container, unmount } = render(renderPhoneCell({ phone_mbl: stored }));
+      // eslint-disable-next-line jest-dom/prefer-to-have-text-content -- empty container; exact stored string match
       expect(container.textContent).toBe(stored);
       unmount();
     }

@@ -36,9 +36,7 @@ describe('VeteranEditForm - Update Functionality', () => {
     mockCan.mockImplementation(() => true);
   });
 
-  // Full-form render + userEvent save can exceed 5s under parallel Jest workers.
-  jest.setTimeout(15000);
-
+    
   const mockPush = jest.fn();
   const mockBack = jest.fn();
   const mockUpdateVeteran = jest.fn();
@@ -497,24 +495,21 @@ describe('VeteranEditForm - Update Functionality', () => {
     await user.click(saveButton);
     
     await waitFor(() => {
-      const callArgs = mockUpdateVeteran.mock.calls[0];
-      const payload = callArgs[1];
-      
-      // Verify the payload has the expected structure
-      expect(payload).toHaveProperty('_id');
-      expect(payload).toHaveProperty('_rev');
-      expect(payload).toHaveProperty('type');
-      expect(payload).toHaveProperty('name');
-      expect(payload).toHaveProperty('address');
-      expect(payload).toHaveProperty('service');
-      expect(payload).toHaveProperty('flight');
-      expect(payload).toHaveProperty('medical');
-      
-      // Verify specific field values
-      expect(payload.name.first).toBe('John');
-      expect(payload.service.branch).toBe('Army');
-      expect(payload.flight.status).toBe('Active');
+      expect(mockUpdateVeteran).toHaveBeenCalled();
     });
+    const payload = mockUpdateVeteran.mock.calls[0][1];
+
+    expect(payload).toHaveProperty('_id');
+    expect(payload).toHaveProperty('_rev');
+    expect(payload).toHaveProperty('type');
+    expect(payload).toHaveProperty('name');
+    expect(payload).toHaveProperty('address');
+    expect(payload).toHaveProperty('service');
+    expect(payload).toHaveProperty('flight');
+    expect(payload).toHaveProperty('medical');
+    expect(payload.name.first).toBe('John');
+    expect(payload.service.branch).toBe('Army');
+    expect(payload.flight.status).toBe('Active');
   });
 });
 
@@ -774,8 +769,7 @@ describe('VeteranEditForm - Flown/Deceased lock', () => {
 });
 
 describe('VeteranEditForm - Contact Address Copy (#351)', () => {
-  jest.setTimeout(15000);
-
+  
   const mockHandleGoBack = jest.fn();
 
   const createCopyTestVeteran = (overrides = {}) => ({

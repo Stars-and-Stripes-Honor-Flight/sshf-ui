@@ -24,6 +24,7 @@ import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-
 import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet-print-button';
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { paths } from '@/paths';
+import { rosterFilledStatusChipSx } from '@/components/main/flight/roster-accessible-chips';
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 const ACTION_BUTTON_SX = {
@@ -143,9 +144,11 @@ export function FlightDetailsHeader({
             <Typography variant="h4">{displayName}</Typography>
             <Chip
               label={isCompleted ? 'Completed' : 'Active'}
-              color={isCompleted ? 'info' : 'success'}
               size="small"
-              sx={{ fontWeight: 600 }}
+              sx={{
+                fontWeight: 600,
+                ...rosterFilledStatusChipSx(theme, isCompleted ? 'info' : 'success'),
+              }}
             />
           </Stack>
           {subtitle ? (

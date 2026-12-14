@@ -46,8 +46,6 @@ jest.mock('@/components/main/veteran/veteran-edit-form', () => ({
   },
 }));
 
-jest.setTimeout(15000);
-
 describe('Veteran details link guard (issue #306)', () => {
   beforeEach(() => {
     resetApiVersionCache();

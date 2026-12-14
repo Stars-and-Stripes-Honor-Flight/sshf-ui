@@ -50,8 +50,6 @@ const COMPLETE_FLIGHT = 'Complete Flight';
 const MISSING_FLIGHT_DATE = /flight date is missing/i;
 const INVALID_FLIGHT_DATE = /flight date is invalid/i;
 
-jest.setTimeout(15000);
-
 function localDate(year, monthIndex, day, hours, minutes) {
   return new Date(year, monthIndex, day, hours, minutes, 0, 0);
 }
@@ -322,12 +320,12 @@ describe('Complete Flight on flight details (issue #252)', () => {
 
     await waitFor(() => {
       expect(api.completeFlight).toHaveBeenCalledTimes(1);
-      expect(api.completeFlight).toHaveBeenCalledWith('flight-214');
-      expect(api.getFlight).toHaveBeenCalledWith('flight-214');
-      expect(api.getFlightDetails).toHaveBeenCalledWith('flight-214');
-      expect(api.getFlightAssignments).toHaveBeenCalledWith('flight-214');
-      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('12'));
     });
+    expect(api.completeFlight).toHaveBeenCalledWith('flight-214');
+    expect(api.getFlight).toHaveBeenCalledWith('flight-214');
+    expect(api.getFlightDetails).toHaveBeenCalledWith('flight-214');
+    expect(api.getFlightAssignments).toHaveBeenCalledWith('flight-214');
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('12'));
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.warning).not.toHaveBeenCalled();
   });

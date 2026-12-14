@@ -1,8 +1,35 @@
 {
-  "extends": ["next/core-web-vitals", "prettier"],
+  "extends": [
+    "next/core-web-vitals",
+    "plugin:jsx-a11y/recommended",
+    "prettier"
+  ],
+  "plugins": ["jsx-a11y"],
   "rules": {
     "react/no-unescaped-entities": "warn",
-    "react-hooks/rules-of-hooks": "warn"
-  }
+    "react-hooks/rules-of-hooks": "warn",
+    "jsx-a11y/anchor-is-valid": "warn",
+    "jsx-a11y/click-events-have-key-events": "warn",
+    "jsx-a11y/no-static-element-interactions": "warn",
+    "jsx-a11y/no-noninteractive-element-interactions": "warn",
+    "jsx-a11y/label-has-associated-control": "warn",
+    "jsx-a11y/no-autofocus": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/__tests__/**/*.{js,jsx,mjs}",
+        "**/*.test.{js,jsx,mjs}",
+        "**/*.spec.{js,jsx,mjs}"
+      ],
+      "extends": ["plugin:testing-library/react", "plugin:jest-dom/recommended"],
+      "rules": {
+        "testing-library/no-node-access": "warn",
+        "testing-library/no-container": "warn",
+        "testing-library/prefer-screen-queries": "warn",
+        "testing-library/no-await-sync-queries": "error",
+        "testing-library/no-wait-for-side-effects": "warn"
+      }
+    }
+  ]
 }
-

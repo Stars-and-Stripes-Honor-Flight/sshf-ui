@@ -6,6 +6,7 @@
  * existing update path. Desktop (≥900px) keeps inline grid editing.
  * People in these fixtures are fictional.
  */
+/* eslint-disable testing-library/render-result-naming-convention -- `roster` is the Roster tabpanel from renderRoster(), not an RTL render() result */
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

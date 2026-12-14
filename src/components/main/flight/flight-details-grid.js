@@ -84,6 +84,18 @@ const ROSTER_INPUT_KEYFRAMES = {
   '@keyframes mui-auto-fill-cancel': { from: { display: 'block' } },
 };
 
+// Tooltip copies its title onto the child as aria-label. A plain span cannot
+// carry aria-label (axe aria-prohibited-attr); role="img" makes the label valid.
+function StatusGlyph({ label, children }) {
+  return (
+    <Tooltip title={label}>
+      <span role="img" aria-label={label} style={{ display: 'flex', flexShrink: 0 }}>
+        {children}
+      </span>
+    </Tooltip>
+  );
+}
+
 // Helper component to render person name with status icons
 function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   if (!person) {
@@ -106,54 +118,40 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {type === 'Veteran' ? (
-        <Tooltip title="Veteran">
-          <span style={{ display: 'flex', flexShrink: 0 }}>
-            <MedalMilitaryIcon size={18} weight="fill" color="#b5ccf6" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Veteran">
+          <MedalMilitaryIcon size={18} weight="fill" color="#b5ccf6" />
+        </StatusGlyph>
       ) : (
-        <Tooltip title="Guardian">
-          <span style={{ display: 'flex', flexShrink: 0 }}>
-            <UserIcon size={16} weight="regular" color="#ff9999" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Guardian">
+          <UserIcon size={16} weight="regular" color="#ff9999" />
+        </StatusGlyph>
       )}
       <RosterNameLink href={detailUrl} tapTarget44={tapTarget44}>
         {fullName}
       </RosterNameLink>
       {showCrewHeadset ? (
-        <Tooltip title={crewPosition}>
-          <span style={{ display: 'flex' }}>
-            <HeadsetIcon size={16} weight="regular" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label={crewPosition}>
+          <HeadsetIcon size={16} weight="regular" />
+        </StatusGlyph>
       ) : null}
       {!person.confirmed && (
-        <Tooltip title="Not Confirmed - Needs to be called">
-          <span style={{ display: 'flex' }}>
-            <PhoneIcon size={16} weight="fill" color="red" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Not Confirmed - Needs to be called">
+          <PhoneIcon size={16} weight="fill" color="red" />
+        </StatusGlyph>
       )}
       {person.confirmed && (
-        <Tooltip title="Confirmed">
-          <span style={{ display: 'flex' }}>
-            <CheckCircleIcon size={16} weight="fill" color="green" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Confirmed">
+          <CheckCircleIcon size={16} weight="fill" color="green" />
+        </StatusGlyph>
       )}
       {person.nofly ? (
-        <Tooltip title="No Fly: Yes - Ground transportation only">
-          <span style={{ display: 'flex' }}>
-            <CarIcon size={16} weight="fill" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="No Fly: Yes - Ground transportation only">
+          <CarIcon size={16} weight="fill" />
+        </StatusGlyph>
       ) : (
-        <Tooltip title={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
-          <span style={{ display: 'flex' }}>
-            <AirplaneTiltIcon size={16} weight="fill" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
+          <AirplaneTiltIcon size={16} weight="fill" />
+        </StatusGlyph>
       )}
     </Stack>
   );
@@ -177,37 +175,27 @@ function RosterStatusIcons({ person, type, size = 16 }) {
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
       {!person.confirmed ? (
-        <Tooltip title="Not Confirmed - Needs to be called">
-          <span style={{ display: 'flex' }}>
-            <PhoneIcon size={size} weight="fill" color="red" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Not Confirmed - Needs to be called">
+          <PhoneIcon size={size} weight="fill" color="red" />
+        </StatusGlyph>
       ) : (
-        <Tooltip title="Confirmed">
-          <span style={{ display: 'flex' }}>
-            <CheckCircleIcon size={size} weight="fill" color="green" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="Confirmed">
+          <CheckCircleIcon size={size} weight="fill" color="green" />
+        </StatusGlyph>
       )}
       {person.nofly ? (
-        <Tooltip title="No Fly: Yes - Ground transportation only">
-          <span style={{ display: 'flex' }}>
-            <CarIcon size={size} weight="fill" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label="No Fly: Yes - Ground transportation only">
+          <CarIcon size={size} weight="fill" />
+        </StatusGlyph>
       ) : (
-        <Tooltip title={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
-          <span style={{ display: 'flex' }}>
-            <AirplaneTiltIcon size={size} weight="fill" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label={type === 'Veteran' ? 'Flying' : 'No Fly: No - Can fly'}>
+          <AirplaneTiltIcon size={size} weight="fill" />
+        </StatusGlyph>
       )}
       {showCrewHeadset ? (
-        <Tooltip title={crewPosition}>
-          <span style={{ display: 'flex' }}>
-            <HeadsetIcon size={size} weight="regular" />
-          </span>
-        </Tooltip>
+        <StatusGlyph label={crewPosition}>
+          <HeadsetIcon size={size} weight="regular" />
+        </StatusGlyph>
       ) : null}
     </Stack>
   );
@@ -423,7 +411,14 @@ function EditableCheckbox({
 // Not wrapped in FormControl: in dev, FormControl rebuilds `registerEffect`
 // every render and that new function is a context dependency, so every
 // visible Select re-runs InputBase effects for as long as the row renders.
-const BusSelector = React.memo(function BusSelector({ value, onChange, personId, personType, disabled = false }) {
+const BusSelector = React.memo(function BusSelector({
+  value,
+  onChange,
+  personId,
+  personType,
+  disabled = false,
+  ariaLabel,
+}) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const isNone = value === 'None' || !value;
@@ -462,6 +457,7 @@ const BusSelector = React.memo(function BusSelector({ value, onChange, personId,
       value={value || 'None'}
       onChange={(e) => onChange(e.target.value, personId, personType)}
       disabled={disabled}
+      inputProps={{ 'aria-label': ariaLabel || `${personType} bus` }}
       renderValue={(selected) => (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', display: 'flex' }}>
           {isNone ? (
@@ -1266,11 +1262,9 @@ function RosterMobileCardList({
                 {showGuardianBlock ? (
                   <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                      <Tooltip title="Guardian">
-                        <span style={{ display: 'flex', flexShrink: 0 }}>
-                          <UserIcon size={16} weight="regular" color="#ff9999" />
-                        </span>
-                      </Tooltip>
+                      <StatusGlyph label="Guardian">
+                        <UserIcon size={16} weight="regular" color="#ff9999" />
+                      </StatusGlyph>
                       <Box sx={{ minWidth: 0, flex: 1 }}>
                         <RosterNameLink
                           href={guardianUrl}

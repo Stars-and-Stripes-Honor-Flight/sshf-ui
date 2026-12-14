@@ -2,6 +2,8 @@
  * Failing tests for #362 — the mobile edit sheet follows the active roster view.
  * People here are fictional. Desktop inline editing is the payload reference.
  */
+/* eslint-disable testing-library/no-manual-cleanup -- mobile vs desktop re-render in one example */
+/* eslint-disable testing-library/render-result-naming-convention -- `roster` is the Roster tabpanel from renderRoster(), not an RTL render() result */
 import React from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -65,7 +67,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-jest.setTimeout(60000);
+// Many sheet/view loops; coverage + GitHub (`--maxWorkers=2`) can exceed 60s vs local.
+jest.setTimeout(120000);
 
 const EDIT_PAIR_HEADING = /^Edit pair ·/;
 
@@ -642,7 +645,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
   });
 
   test('keeps the main controls at least 44px in every editable view', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderRoster();
     const views = [
       ['Ops', 'Ada Example', [['textbox', 'Veteran Seat'], ['combobox', 'Veteran Bus'], ['textbox', 'Guardian Seat']]],

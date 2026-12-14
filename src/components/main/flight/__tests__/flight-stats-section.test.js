@@ -143,12 +143,12 @@ describe('FlightStatsSection', () => {
 
   test('returns null when stats is undefined', () => {
     const { container } = render(<FlightStatsSection stats={undefined} flightId="flight-123" />);
-    expect(container.firstChild).toBeNull();
+    expect(container).toBeEmptyDOMElement();
   });
 
   test('returns null when stats is null', () => {
     const { container } = render(<FlightStatsSection stats={null} flightId="flight-123" />);
-    expect(container.firstChild).toBeNull();
+    expect(container).toBeEmptyDOMElement();
   });
 
   test('handles sessionStorage errors gracefully', async () => {

@@ -6,8 +6,9 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 
+import { rosterTabCountPillSx } from '@/components/main/flight/roster-accessible-chips';
 import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
 
 const SECTION_ROSTER = 'roster';
@@ -24,23 +25,11 @@ const PANEL_ID_STOPS_STATS = 'flight-details-panel-stops-stats';
 
 function TabCountPill({ count, tone = 'neutral' }) {
   const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
   if (count == null) {
     return null;
   }
 
-  const styles =
-    tone === 'warning'
-      ? {
-          bgcolor: alpha(theme.palette.warning.main, isDark ? 0.22 : 0.14),
-          color: isDark ? theme.palette.warning.light : theme.palette.warning.dark,
-          borderColor: theme.palette.warning.main,
-        }
-      : {
-          bgcolor: 'action.selected',
-          color: 'text.secondary',
-          borderColor: 'divider',
-        };
+  const styles = rosterTabCountPillSx(theme, tone === 'warning' ? 'warning' : 'neutral');
 
   return (
     <Box

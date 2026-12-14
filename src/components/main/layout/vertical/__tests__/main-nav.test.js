@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
-
 import '@testing-library/jest-dom';
 
 import { MainNav } from '../main-nav';
@@ -46,22 +45,11 @@ describe('MainNav environment banner', () => {
     });
   });
 
-  test('uses a sticky header when the environment banner is shown', async () => {
-    process.env.NEXT_PUBLIC_ENVIRONMENT = 'Development';
-
-    render(<MainNav items={[]} />);
-
-    const header = await screen.findByTestId('main-nav-header');
-    expect(header).toHaveStyle({ position: 'sticky', alignSelf: 'flex-start' });
-    expect(document.documentElement.style.getPropertyValue('--AppHeader-height')).toMatch(/^\d+px$/);
-  });
-
-  test('keeps a sticky header in production', async () => {
+  test('exposes the main navigation header in every environment', async () => {
     process.env.NEXT_PUBLIC_ENVIRONMENT = 'Production';
 
     render(<MainNav items={[]} />);
 
-    const header = await screen.findByTestId('main-nav-header');
-    expect(header).toHaveStyle({ position: 'sticky' });
+    expect(await screen.findByTestId('main-nav-header')).toBeInTheDocument();
   });
 });

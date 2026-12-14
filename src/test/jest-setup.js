@@ -1,3 +1,7 @@
+import { toHaveNoViolations } from 'jest-axe';
+
+expect.extend(toHaveNoViolations);
+
 /**
  * Dialogs use MUI Fade. The exit timeout keeps a closed dialog in the
  * document, which is why production dialogs used to set

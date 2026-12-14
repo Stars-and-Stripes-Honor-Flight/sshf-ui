@@ -70,39 +70,42 @@ class ApiClient {
 
       const response = await fetch(url, config);
       
-      if (!response.ok) {
+      let activeResponse = response;
+
+      if (!activeResponse.ok) {
         // If unauthorized and we have a refresh token, try to refresh and retry
-        if (response.status === 401) {
+        if (activeResponse.status === 401) {
           const hasRefreshSession = tokenManager.hasRefreshSession();
 
           if (hasRefreshSession) {
             const newToken = await tokenManager.refreshToken();
-            
+
             // If token refresh successful, retry the request
             if (newToken) {
               config.headers['Authorization'] = `Bearer ${newToken}`;
-              const retryResponse = await fetch(url, config);
-              
-              if (!retryResponse.ok) {
-                // Still failing after refresh - handle as unauthorized
-                this.handleUnauthorized();
-                const errorData = await retryResponse.json().catch(() => ({}));
-                const error = new Error(errorData.error || errorData.message || `API request failed with status ${retryResponse.status}`);
-                error.status = retryResponse.status;
-                throw error;
+              activeResponse = await fetch(url, config);
+
+              if (activeResponse.ok) {
+                return activeResponse;
               }
-              
-              return retryResponse;
+
+              if (activeResponse.status === 401) {
+                // Still unauthorized after refresh - handle as unauthorized
+                this.handleUnauthorized();
+              }
+            } else {
+              // Refresh failed - handle as unauthorized
+              this.handleUnauthorized();
             }
+          } else {
+            // No refresh token - handle as unauthorized
+            this.handleUnauthorized();
           }
-          
-          // No refresh token or refresh failed - handle as unauthorized
-          this.handleUnauthorized();
         }
 
-        const errorData = await response.json().catch(() => ({}));
+        const errorData = await activeResponse.json().catch(() => ({}));
 
-        if (response.status === 403) {
+        if (activeResponse.status === 403) {
           const message = friendlyForbiddenMessage(errorData);
           toast.error(message);
           if (errorData.requiredPermission) {
@@ -116,12 +119,12 @@ class ApiClient {
           throw forbidden;
         }
 
-        const error = new Error(errorData.error || errorData.message || `API request failed with status ${response.status}`);
-        error.status = response.status;
+        const error = new Error(errorData.error || errorData.message || `API request failed with status ${activeResponse.status}`);
+        error.status = activeResponse.status;
         throw error;
       }
 
-      return response;
+      return activeResponse;
     } catch (error) {
       const status = error?.status;
       console.error('API request error', typeof status === 'number' ? status : 'unknown');
@@ -333,19 +336,6 @@ class ApiClient {
     return await response.json();
   }
 
-  // Delete a veteran
-  async deleteVeteran(id) {
-    try {
-      const response = await this.request(`/veterans/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete veteran: ${error.message}`);
-      throw error;
-    }
-  }
-
   // Get a guardian by ID
   async getGuardian(id) {
     try {
@@ -446,19 +436,6 @@ class ApiClient {
     return await response.json();
   }
 
-  // Delete a guardian
-  async deleteGuardian(id) {
-    try {
-      const response = await this.request(`/guardians/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete guardian: ${error.message}`);
-      throw error;
-    }
-  }
-
   // Get a flight by ID
   async getFlight(id) {
     try {
@@ -554,19 +531,6 @@ class ApiClient {
       return await response.json();
     } catch (error) {
       toast.error(`Failed to update flight: ${error.message}`);
-      throw error;
-    }
-  }
-
-  // Delete a flight
-  async deleteFlight(id) {
-    try {
-      const response = await this.request(`/flights/${id}`, {
-        method: 'DELETE',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to delete flight: ${error.message}`);
       throw error;
     }
   }
