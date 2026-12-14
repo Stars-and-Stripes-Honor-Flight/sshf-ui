@@ -16,6 +16,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     getWaitlist: jest.fn(),
+    getWaitlistVeteranGroups: jest.fn().mockResolvedValue([]),
   },
 }));
 
@@ -129,7 +130,7 @@ describe('WaitlistView error and empty states (#336)', () => {
     ['phone', true],
   ])('shows an empty state with no Clear filters on %s when nobody is waiting', async (_label, matches) => {
     stubMatchMedia(matches);
-    api.getWaitlist.mockResolvedValue([]);
+    api.getWaitlist.mockResolvedValue({ rows: [], total_rows: 0 });
 
     renderWithUser(<WaitlistView />);
 
@@ -141,7 +142,7 @@ describe('WaitlistView error and empty states (#336)', () => {
 
   test('shows an empty state when no guardians are waiting', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'type' ? 'guardians' : null));
-    api.getWaitlist.mockResolvedValue([]);
+    api.getWaitlist.mockResolvedValue({ rows: [], total_rows: 0 });
 
     renderWithUser(<WaitlistView />);
 
@@ -162,7 +163,7 @@ describe('WaitlistView error and empty states (#336)', () => {
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
-    resolveWaitlist([]);
+    resolveWaitlist({ rows: [], total_rows: 0 });
 
     expect(await screen.findByRole('status', { name: /no veterans/i })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();

@@ -20,6 +20,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     getWaitlist: jest.fn(),
+    getWaitlistVeteranGroups: jest.fn().mockResolvedValue([]),
   },
 }));
 
@@ -48,21 +49,25 @@ describe('Waitlist grid kit', () => {
     mockReplace.mockClear();
     mockSearchParamsGet.mockImplementation(() => null);
     api.getWaitlist.mockReset();
-    api.getWaitlist.mockResolvedValue([
-      {
-        id: 'vet-1',
-        name: 'Finley Demoson',
-        age: 91,
-        city: 'Waukesha',
-        appdate: '2024-03-14',
-        birth_date: '1935-02-03',
-        prefs: 'Prefers aisle seat',
-        status: 'Active',
-        vet_type: 'Korea',
-        group: '923-3',
-        pairings: [{ id: 'grd-1', name: 'Jamie Testcase' }],
-      },
-    ]);
+    api.getWaitlist.mockResolvedValue({
+      rows: [
+        {
+          id: 'vet-1',
+          name: 'Finley Demoson',
+          age: 91,
+          city: 'Waukesha',
+          appdate: '2024-03-14',
+          birth_date: '1935-02-03',
+          prefs: 'Prefers aisle seat',
+          status: 'Active',
+          vet_type: 'Korea',
+          group: '923-3',
+          pairings: [{ id: 'grd-1', name: 'Jamie Testcase' }],
+          position: 1,
+        },
+      ],
+      total_rows: 1,
+    });
     window.history.pushState({}, '', '/waitlist');
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
     installMatchMedia(false);
@@ -77,7 +82,7 @@ describe('Waitlist grid kit', () => {
     expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Veterans' }));
     expect(screen.getByRole('button', { name: 'Veterans' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 veterans');
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 of 1 veterans');
 
     const header = screen.getByRole('columnheader', { name: 'Name' });
     expect(header).toHaveAttribute('data-sticky', 'true');

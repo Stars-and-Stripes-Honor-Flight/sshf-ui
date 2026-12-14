@@ -23,6 +23,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     getWaitlist: jest.fn(),
+    getWaitlistVeteranGroups: jest.fn().mockResolvedValue([{ group: '855-1', names: ['Test'] }]),
   },
 }));
 
@@ -95,10 +96,14 @@ function installMatchMedia(matches) {
   }));
 }
 
-function mockWaitlistQuery({ type = null, page = null } = {}) {
+function mockWaitlistQuery({ type = null, page = null, q = null, vet_type = null, group = null, status = null } = {}) {
   mockSearchParamsGet.mockImplementation((key) => {
     if (key === 'type') return type;
     if (key === 'page') return page;
+    if (key === 'q') return q;
+    if (key === 'vet_type') return vet_type;
+    if (key === 'group') return group;
+    if (key === 'status') return status;
     return null;
   });
   const params = new URLSearchParams();
@@ -108,6 +113,10 @@ function mockWaitlistQuery({ type = null, page = null } = {}) {
   if (page != null) {
     params.set('page', page);
   }
+  if (q) params.set('q', q);
+  if (vet_type) params.set('vet_type', vet_type);
+  if (group) params.set('group', group);
+  if (status) params.set('status', status);
   const query = params.toString();
   window.history.pushState({}, '', query ? `/waitlist?${query}` : '/waitlist');
 }
@@ -156,21 +165,22 @@ describe('WaitlistView', () => {
     mockReplace.mockClear();
     mockSearchParamsGet.mockImplementation(() => null);
     api.getWaitlist.mockReset();
-    api.getWaitlist.mockResolvedValue([makeVeteran()]);
+    api.getWaitlistVeteranGroups?.mockClear?.();
+    api.getWaitlist.mockResolvedValue({ rows: [makeVeteran()], total_rows: 1 });
     window.history.pushState({}, '', '/waitlist');
 
     // Force desktop layout (useMediaQuery -> matches false for down('sm'))
     installMatchMedia(false);
   });
 
-  test('requests a page size of 100 (fetches 101 to detect more pages)', async () => {
+  test('requests a page size of 100 and uses has_more from the API', async () => {
     render(<WaitlistView />);
 
     await waitFor(() => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
         offset: 0,
-        limit: 101,
+        limit: 100,
       });
     });
   });
@@ -202,7 +212,7 @@ describe('WaitlistView', () => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
         offset: 100,
-        limit: 101,
+        limit: 100,
       });
     });
   });
@@ -216,7 +226,7 @@ describe('WaitlistView', () => {
       expect(api.getWaitlist).toHaveBeenCalledWith({
         type: 'veterans',
         offset: 0,
-        limit: 101,
+        limit: 100,
       });
     });
 
@@ -233,9 +243,7 @@ describe('WaitlistView', () => {
     render(<WaitlistView />);
 
     expect(await screen.findByText('James Weimer')).toBeInTheDocument();
-    for (const range of screen.getAllByText('1–100')) {
-      expect(range).toBeInTheDocument();
-    }
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–100 of 250 veterans');
     for (const nextPage of screen.getAllByRole('button', { name: /Go to next page/i })) {
       expect(nextPage).toBeEnabled();
     }
@@ -264,7 +272,7 @@ describe('WaitlistView', () => {
 
   test('renders guardian columns with Veteran(s) and without Conflict or Flight Group', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'type' ? 'guardians' : null));
-    api.getWaitlist.mockResolvedValue([makeGuardian()]);
+    api.getWaitlist.mockResolvedValue({ rows: [makeGuardian()], total_rows: 1 });
 
     render(<WaitlistView />);
 
@@ -274,21 +282,98 @@ describe('WaitlistView', () => {
     expect(screen.queryByRole('columnheader', { name: 'Group' })).not.toBeInTheDocument();
   });
 
-  test('numbers positions from the page offset', async () => {
+  test('shows server position with offset fallback', async () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'page' ? '1' : null));
-    api.getWaitlist.mockResolvedValue([makeVeteran(), makeVeteran({ id: 'vet-2', name: 'Robert Molkentine' })]);
+    api.getWaitlist.mockResolvedValue({
+      rows: [
+        makeVeteran({ position: 205 }),
+        makeVeteran({ id: 'vet-2', name: 'Robert Molkentine', position: 206 }),
+      ],
+      total_rows: 300,
+    });
 
     render(<WaitlistView />);
 
-    expect(await screen.findByText('101')).toBeInTheDocument();
-    expect(screen.getByText('102')).toBeInTheDocument();
+    expect(await screen.findByText('205')).toBeInTheDocument();
+    expect(screen.getByText('206')).toBeInTheDocument();
+  });
+
+  test('never sends vet_type or group when type is guardians', async () => {
+    mockWaitlistQuery({ type: 'guardians', vet_type: 'Korea', group: '855-1', status: 'Active' });
+
+    render(<WaitlistView />);
+
+    await waitFor(() => {
+      expect(api.getWaitlist).toHaveBeenCalled();
+    });
+
+    expect(api.getWaitlist.mock.calls[0][0]).toEqual({
+      type: 'guardians',
+      offset: 0,
+      limit: 100,
+      status: 'Active',
+    });
+  });
+
+  test('passes URL filter params to getWaitlist', async () => {
+    mockWaitlistQuery({ page: '2', q: 'Wei', vet_type: 'Korea', status: 'Future-Fall' });
+
+    render(<WaitlistView />);
+
+    await waitFor(() => {
+      expect(api.getWaitlist).toHaveBeenCalledWith({
+        type: 'veterans',
+        offset: 200,
+        limit: 100,
+        lastname: 'Wei',
+        vet_type: 'Korea',
+        status: 'Future-Fall',
+      });
+    });
+  });
+
+  test('Clear filters resets search and filter params and page', async () => {
+    mockWaitlistQuery({ q: 'Wei', vet_type: 'Korea', status: 'Active', page: '1' });
+    render(<WaitlistView />);
+    await screen.findByText('James Weimer');
+
+    const user = userEvent.setup();
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(mockReplace).toHaveBeenCalledWith('?page=0', { scroll: false });
+  });
+
+  test('switching to guardians clears vet_type and group in the URL', async () => {
+    mockWaitlistQuery({ vet_type: 'Korea', group: '855-1' });
+    render(<WaitlistView />);
+    await screen.findByText('James Weimer');
+
+    const user = userEvent.setup();
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Guardians' }));
+
+    expect(mockReplace).toHaveBeenCalledWith('?type=guardians&page=0', { scroll: false });
+  });
+
+  test('shows a filtered empty state with Clear filters', async () => {
+    mockWaitlistQuery({ q: 'Zzz', status: 'Active' });
+    api.getWaitlist.mockResolvedValue({ rows: [], total_rows: 0 });
+
+    render(<WaitlistView />);
+
+    const empty = await screen.findByRole('status', { name: /no veterans match last name starting with/i });
+    expect(within(empty).getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
   });
 
   test('shows a status chip only for non-Active entries', async () => {
-    api.getWaitlist.mockResolvedValue([
-      makeVeteran(),
-      makeVeteran({ id: 'vet-2', name: 'Vernin Tretow', status: 'Future-Fall' }),
-    ]);
+    api.getWaitlist.mockResolvedValue({
+      rows: [
+        makeVeteran(),
+        makeVeteran({ id: 'vet-2', name: 'Vernin Tretow', status: 'Future-Fall' }),
+      ],
+      total_rows: 2,
+    });
 
     render(<WaitlistView />);
 
@@ -317,6 +402,7 @@ describe('WaitlistView', () => {
     expect(isBefore(anchor, bottom)).toBe(true);
     expect(within(top).getByText('1–100')).toBeInTheDocument();
     expect(within(bottom).getByText('1–100')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('of 250 veterans');
     expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeDisabled();
     expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeDisabled();
     expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
@@ -412,7 +498,7 @@ describe('WaitlistView', () => {
   ])('keeps page controls above and below an empty out-of-range page on the %s', async (_label, isMobile) => {
     installMatchMedia(isMobile);
     mockWaitlistQuery({ type: 'guardians', page: '1' });
-    api.getWaitlist.mockResolvedValue([]);
+    api.getWaitlist.mockResolvedValue({ rows: [], total_rows: 120 });
 
     render(<WaitlistView />);
 
@@ -421,9 +507,8 @@ describe('WaitlistView', () => {
 
     expect(isBefore(top, empty)).toBe(true);
     expect(isBefore(empty, bottom)).toBe(true);
-    // An empty page 1 still counts the offset, so the current label is 101–100.
-    expect(within(top).getByText('101–100')).toBeInTheDocument();
-    expect(within(bottom).getByText('101–100')).toBeInTheDocument();
+    expect(within(top).getByText('101–120')).toBeInTheDocument();
+    expect(within(bottom).getByText('101–120')).toBeInTheDocument();
     expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
     expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
     expect(pageButton(top, NEXT_PAGE, isMobile)).toBeDisabled();
@@ -444,7 +529,7 @@ describe('WaitlistView', () => {
     ['mobile cards', true],
   ])('shows no page controls on an empty first page on the %s', async (_label, isMobile) => {
     installMatchMedia(isMobile);
-    api.getWaitlist.mockResolvedValue([]);
+    api.getWaitlist.mockResolvedValue({ rows: [], total_rows: 0 });
 
     render(<WaitlistView />);
 

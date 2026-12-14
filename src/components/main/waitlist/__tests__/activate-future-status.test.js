@@ -27,6 +27,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     getWaitlist: jest.fn(),
+    getWaitlistVeteranGroups: jest.fn().mockResolvedValue([]),
     activateFutureStatus: jest.fn(),
   },
 }));
@@ -121,7 +122,7 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
     mockCan.mockImplementation(() => true);
     api.getWaitlist.mockReset();
     api.activateFutureStatus.mockReset();
-    api.getWaitlist.mockResolvedValue([makeGuardian()]);
+    api.getWaitlist.mockResolvedValue({ rows: [makeGuardian()], total_rows: 1 });
     api.activateFutureStatus.mockResolvedValue({
       status: 200,
       body: { counts: { changed: 12, failed: 0 } },

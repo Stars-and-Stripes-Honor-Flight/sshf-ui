@@ -12,35 +12,29 @@ import { ErrorState } from '@/components/core/error-state';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
+import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
+import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
+import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
 import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
+import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { GridSegmentedToggle } from '@/components/core/grid';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import {
+  WAITLIST_CONFLICT_OPTIONS,
+  WAITLIST_GRID_CONTROLS,
+  WAITLIST_PAGE_SIZE,
+  WAITLIST_STATUS_OPTIONS,
+  countWaitlistActiveFilters,
+  waitlistConflictLabel,
+  waitlistHasActiveFilters,
+  waitlistStatusLabel,
+} from '@/components/main/waitlist/waitlist-controls';
 import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
 import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
-
-const DEFAULT_PAGE_SIZE = 100;
-
-const WAITLIST_CONTROLS = {
-  type: { defaultValue: 'veterans' },
-  page: {
-    defaultValue: 0,
-    parse(pageParam) {
-      if (pageParam == null || pageParam === '') {
-        return 0;
-      }
-      const parsed = Number.parseInt(pageParam, 10);
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        return 0;
-      }
-      return parsed;
-    },
-    serialize: (value) => String(value),
-  },
-};
 
 const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
   actions: {
@@ -50,9 +44,38 @@ const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
 };
 
 function displayedRange(page, rowsPerPage, count) {
-  const from = count === 0 ? 0 : page * rowsPerPage + 1;
+  if (count === 0) {
+    return { from: 0, to: 0 };
+  }
+  const from = page * rowsPerPage + 1;
   const to = count === -1 ? (page + 1) * rowsPerPage : Math.min(count, (page + 1) * rowsPerPage);
-  return `${from}\u2013${to}`;
+  return { from, to };
+}
+
+function buildFilterEmptyMessage({ waitlistType, q, vet_type, group, status }) {
+  const parts = [];
+  const trimmedQ = q?.trim();
+  if (trimmedQ) {
+    parts.push(`last name starting with “${trimmedQ}”`);
+  }
+  if (waitlistType === 'veterans' && vet_type) {
+    parts.push(`conflict ${waitlistConflictLabel(vet_type)}`);
+  }
+  if (waitlistType === 'veterans' && group) {
+    parts.push(`group ${group}`);
+  }
+  if (status) {
+    parts.push(`status ${waitlistStatusLabel(status)}`);
+  }
+  if (parts.length === 0) {
+    return null;
+  }
+  const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
+  if (parts.length === 1) {
+    return `No ${noun} match ${parts[0]}.`;
+  }
+  const tail = parts.pop();
+  return `No ${noun} match ${parts.join(', ')} and ${tail}.`;
 }
 
 function WaitlistTablePagination(tablePaginationProps) {
@@ -81,8 +104,9 @@ function WaitlistTablePagination(tablePaginationProps) {
 
 export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
+  const searchInputRef = React.useRef(null);
   const { values, setValues } = useGridControls({
-    schema: WAITLIST_CONTROLS,
+    schema: WAITLIST_GRID_CONTROLS,
     pathname: '/waitlist',
   });
 
@@ -90,13 +114,23 @@ export function WaitlistView({ onReloadReady }) {
   const [error, setError] = React.useState(null);
   const [entries, setEntries] = React.useState([]);
   const [totalRows, setTotalRows] = React.useState(0);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [groupOptions, setGroupOptions] = React.useState([{ value: '', label: 'All groups' }]);
 
   const waitlistType = values.type === 'guardians' ? 'guardians' : 'veterans';
   const currentPage = values.page;
-  const offset = currentPage * DEFAULT_PAGE_SIZE;
+  const offset = currentPage * WAITLIST_PAGE_SIZE;
+  const lastname = values.q?.trim() || '';
+  const vetType = waitlistType === 'veterans' ? values.vet_type || '' : '';
+  const group = waitlistType === 'veterans' ? values.group || '' : '';
+  const status = values.status || '';
 
   const handleTypeChange = (_event, newType) => {
     if (!newType) {
+      return;
+    }
+    if (newType === 'guardians') {
+      setValues({ type: newType, page: 0, vet_type: '', group: '' });
       return;
     }
     setValues({ type: newType, page: 0 });
@@ -110,14 +144,31 @@ export function WaitlistView({ onReloadReady }) {
     // Fixed page size for now
   };
 
-  const waitlistRequest = React.useMemo(
-    () => ({
+  const handleClearFilters = React.useCallback(() => {
+    setValues({ q: '', vet_type: '', group: '', status: '', page: 0 });
+    searchInputRef.current?.focus();
+  }, [setValues]);
+
+  const waitlistRequest = React.useMemo(() => {
+    const request = {
       type: waitlistType,
       offset,
-      limit: DEFAULT_PAGE_SIZE + 1,
-    }),
-    [waitlistType, offset]
-  );
+      limit: WAITLIST_PAGE_SIZE,
+    };
+    if (lastname) {
+      request.lastname = lastname;
+    }
+    if (vetType) {
+      request.vet_type = vetType;
+    }
+    if (group) {
+      request.group = group;
+    }
+    if (status) {
+      request.status = status;
+    }
+    return request;
+  }, [waitlistType, offset, lastname, vetType, group, status]);
 
   const loadWaitlist = React.useCallback(async () => {
     try {
@@ -125,21 +176,24 @@ export function WaitlistView({ onReloadReady }) {
 
       const response = await api.getWaitlist(waitlistRequest);
 
-      const allResults = Array.isArray(response) ? response : response.rows || [];
-
-      const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
-      const pageEntries = allResults.slice(0, DEFAULT_PAGE_SIZE);
+      const pageEntries = Array.isArray(response) ? response : response.rows || [];
       setError(null);
       setEntries(pageEntries);
 
       if (!Array.isArray(response) && response.total_rows != null) {
         setTotalRows(response.total_rows);
-      } else if (hasMorePages) {
-        setTotalRows(offset + DEFAULT_PAGE_SIZE + 1);
       } else if (Array.isArray(response)) {
-        setTotalRows(offset + pageEntries.length);
+        const hasMoreGuess = pageEntries.length >= WAITLIST_PAGE_SIZE;
+        setTotalRows(
+          hasMoreGuess ? offset + WAITLIST_PAGE_SIZE + 1 : offset + pageEntries.length
+        );
       } else {
-        setTotalRows(offset + pageEntries.length);
+        const hasMore = Boolean(response.has_more);
+        if (hasMore) {
+          setTotalRows(offset + WAITLIST_PAGE_SIZE + 1);
+        } else {
+          setTotalRows(offset + pageEntries.length);
+        }
       }
     } catch (err) {
       setError({
@@ -161,52 +215,208 @@ export function WaitlistView({ onReloadReady }) {
     onReloadReady?.(loadWaitlist);
   }, [loadWaitlist, onReloadReady]);
 
-  const showPagination = !isLoading && !error && (entries.length > 0 || currentPage > 0);
-  const rangeLabel = displayedRange(currentPage, DEFAULT_PAGE_SIZE, totalRows);
+  React.useEffect(() => {
+    if (waitlistType !== 'veterans') {
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const groups = await api.getWaitlistVeteranGroups();
+        if (cancelled) {
+          return;
+        }
+        const options = [{ value: '', label: 'All groups' }];
+        for (const entry of Array.isArray(groups) ? groups : []) {
+          const groupName = typeof entry === 'string' ? entry : entry?.group;
+          if (groupName) {
+            options.push({ value: groupName, label: groupName });
+          }
+        }
+        setGroupOptions(options);
+      } catch {
+        if (!cancelled) {
+          setGroupOptions([{ value: '', label: 'All groups' }]);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [waitlistType]);
+
+  const hasActiveFilters = waitlistHasActiveFilters({ q: values.q, vet_type: vetType, group, status });
+  const filterCount = countWaitlistActiveFilters({
+    waitlistType,
+    q: values.q,
+    vet_type: vetType,
+    group,
+    status,
+  });
+
   const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
+  const { from, to } = displayedRange(currentPage, WAITLIST_PAGE_SIZE, totalRows);
+  const countLabel =
+    totalRows === 0
+      ? `Showing 0 of 0 ${noun}`
+      : `Showing ${from}–${to} of ${totalRows} ${noun}`;
+
+  const chips = React.useMemo(() => {
+    const next = [];
+    const trimmedQ = values.q?.trim();
+    if (trimmedQ) {
+      next.push({
+        id: 'q',
+        label: `Last name: ${trimmedQ}`,
+        onRemove: () => setValues({ q: '', page: 0 }),
+      });
+    }
+    if (waitlistType === 'veterans' && vetType) {
+      next.push({
+        id: 'vet_type',
+        label: `Conflict: ${waitlistConflictLabel(vetType)}`,
+        onRemove: () => setValues({ vet_type: '', page: 0 }),
+      });
+    }
+    if (waitlistType === 'veterans' && group) {
+      next.push({
+        id: 'group',
+        label: `Group: ${group}`,
+        onRemove: () => setValues({ group: '', page: 0 }),
+      });
+    }
+    if (status) {
+      next.push({
+        id: 'status',
+        label: `Status: ${waitlistStatusLabel(status)}`,
+        onRemove: () => setValues({ status: '', page: 0 }),
+      });
+    }
+    return next;
+  }, [values.q, waitlistType, vetType, group, status, setValues]);
+
+  const filterFields = (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      {waitlistType === 'veterans' ? (
+        <>
+          <GridFilterSelect
+            label="Conflict"
+            value={vetType}
+            options={WAITLIST_CONFLICT_OPTIONS}
+            onChange={(value) => setValues({ vet_type: value, page: 0 })}
+            minWidth={160}
+            displayValue={(selected) => waitlistConflictLabel(selected) || 'All conflicts'}
+          />
+          <GridFilterSelect
+            label="Group"
+            value={group}
+            options={groupOptions}
+            onChange={(value) => setValues({ group: value, page: 0 })}
+            minWidth={140}
+            displayValue={(selected) => selected || 'All groups'}
+          />
+        </>
+      ) : null}
+      <GridFilterSelect
+        label="Status"
+        value={status}
+        options={WAITLIST_STATUS_OPTIONS}
+        onChange={(value) => setValues({ status: value, page: 0 })}
+        minWidth={168}
+        displayValue={(selected) => waitlistStatusLabel(selected) || 'All statuses'}
+      />
+    </Stack>
+  );
+
+  const showPagination = !isLoading && !error && (totalRows > 0 || currentPage > 0);
+  const filterEmptyMessage = buildFilterEmptyMessage({
+    waitlistType,
+    q: values.q,
+    vet_type: vetType,
+    group,
+    status,
+  });
+  const showFilterEmpty = !isLoading && !error && entries.length === 0 && hasActiveFilters && filterEmptyMessage;
+  const showGenericEmpty = !isLoading && !error && entries.length === 0 && !hasActiveFilters;
 
   const tablePaginationProps = {
     count: totalRows,
     onPageChange: handlePageChange,
     onRowsPerPageChange: handleRowsPerPageChange,
     page: currentPage,
-    rowsPerPage: DEFAULT_PAGE_SIZE,
-    rowsPerPageOptions: [DEFAULT_PAGE_SIZE],
-    labelDisplayedRows: ({ from, to }) => `${from}\u2013${to}`,
+    rowsPerPage: WAITLIST_PAGE_SIZE,
+    rowsPerPageOptions: [WAITLIST_PAGE_SIZE],
+    labelDisplayedRows: ({ from: pageFrom, to: pageTo }) => `${pageFrom}\u2013${pageTo}`,
   };
 
   const tableRows = entries.map((entry, index) => ({
     id: `${waitlistType}-${entry.id}-${index}`,
     entry,
-    position: offset + index + 1,
+    position: entry.position ?? offset + index + 1,
   }));
 
   return (
     <GridShell>
       <Stack spacing={0}>
         <GridChrome>
-          <GridToolbar label="Waitlist">
-            <GridSegmentedToggle
-              label="Waitlist type"
-              value={waitlistType}
-              onChange={handleTypeChange}
-              options={[
-                { value: 'veterans', label: 'Veterans' },
-                { value: 'guardians', label: 'Guardians' },
-              ]}
-            />
-          </GridToolbar>
+          <Stack spacing={1} sx={{ width: '100%' }}>
+            <GridToolbar label="Waitlist" sx={{ flexWrap: 'wrap', width: '100%' }}>
+              <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
+                <GridSearchField
+                  inputRef={searchInputRef}
+                  label="Last name starts with"
+                  placeholder="Last name starts with"
+                  value={values.q || ''}
+                  onChange={(value) => setValues({ q: value, page: 0 })}
+                />
+              </Box>
+              <GridSegmentedToggle
+                label="Waitlist type"
+                value={waitlistType}
+                onChange={handleTypeChange}
+                options={[
+                  { value: 'veterans', label: 'Veterans' },
+                  { value: 'guardians', label: 'Guardians' },
+                ]}
+              />
+              {isCompact ? (
+                <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+              ) : (
+                filterFields
+              )}
+            </GridToolbar>
+            {!error && !isLoading ? (
+              <GridResultStrip
+                countLabel={countLabel}
+                chips={chips}
+                showClear={hasActiveFilters}
+                onClear={handleClearFilters}
+                searchInputRef={searchInputRef}
+                clearLabel="Clear filters"
+              />
+            ) : null}
+          </Stack>
           {showPagination ? (
             <Stack
               direction={{ xs: 'column', md: 'row' }}
               spacing={1}
-              sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
+              sx={{ alignItems: { md: 'center' }, justifyContent: 'flex-end' }}
             >
-              <GridResultStrip countLabel={`Showing ${rangeLabel} ${noun}`} />
               <WaitlistTablePagination {...tablePaginationProps} />
             </Stack>
           ) : null}
         </GridChrome>
+
+        {isCompact ? (
+          <GridFiltersSheet
+            open={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+            onApply={() => setFiltersOpen(false)}
+            title="Filters"
+          >
+            {filterFields}
+          </GridFiltersSheet>
+        ) : null}
 
         {error ? (
           <Box sx={{ p: 2 }}>
@@ -221,8 +431,14 @@ export function WaitlistView({ onReloadReady }) {
 
         {isLoading ? (
           <GridSkeleton label="Loading waitlist" />
-        ) : error ? null : entries.length === 0 ? (
-          <GridEmptyState message={`No ${waitlistType} on waitlist.`} />
+        ) : error ? null : showFilterEmpty ? (
+          <GridEmptyState
+            message={filterEmptyMessage}
+            actionLabel="Clear filters"
+            onAction={handleClearFilters}
+          />
+        ) : showGenericEmpty ? (
+          <GridEmptyState message={`No ${noun} on waitlist.`} />
         ) : isCompact ? (
           <GridCardList label={`${noun} waitlist`}>
             {entries.map((entry, index) => (
@@ -230,7 +446,7 @@ export function WaitlistView({ onReloadReady }) {
                 key={`${waitlistType}-${entry.id}-${index}`}
                 entry={entry}
                 type={waitlistType}
-                position={offset + index + 1}
+                position={entry.position ?? offset + index + 1}
               />
             ))}
           </GridCardList>
