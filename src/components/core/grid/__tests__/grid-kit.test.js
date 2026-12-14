@@ -416,8 +416,8 @@ describe('DataTable stickyTop', () => {
 
     const header = screen.getByRole('columnheader', { name: 'Name' });
     expect(header).toHaveAttribute('data-sticky', 'true');
-    expect(header.getAttribute('data-sticky-top')).toContain('var(--AppHeader-height, 56px)');
-    expect(header.getAttribute('data-sticky-top')).toContain('var(--GridChrome-height, 0px)');
+    expect(header).toHaveAttribute('data-sticky-top', expect.stringContaining('var(--AppHeader-height, 56px)'));
+    expect(header).toHaveAttribute('data-sticky-top', expect.stringContaining('var(--GridChrome-height, 0px)'));
     const head = header.closest('thead');
     expect(head).toHaveAttribute('data-header-surface', 'opaque');
     expect(head.getAttribute('data-header-background') || '').not.toMatch(/transparent|color-mix|blur|42%/i);

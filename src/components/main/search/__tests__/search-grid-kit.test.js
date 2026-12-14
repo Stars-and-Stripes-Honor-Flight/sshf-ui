@@ -167,10 +167,9 @@ describe('Search grid kit', () => {
     await user.click(await screen.findByRole('option', { name: 'May2026' }));
 
     await waitFor(() => {
-      const url = String(mockReplace.mock.calls.at(-1)[0]);
-      expect(url).toContain('flight=May2026');
-      expect(url).toContain('status=All');
+      expect(String(mockReplace.mock.calls.at(-1)[0])).toContain('flight=May2026');
     });
+    expect(String(mockReplace.mock.calls.at(-1)[0])).toContain('status=All');
     expect(mockReplace.mock.calls.at(-1)[1]).toEqual({ scroll: false });
   });
 

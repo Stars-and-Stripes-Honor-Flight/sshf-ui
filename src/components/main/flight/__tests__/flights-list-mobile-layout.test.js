@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -96,9 +96,7 @@ describe('Flights list at 390px (#344)', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: /Past \(1\)/ }));
-    act(() => {
-      rerenderFlightsList?.();
-    });
+    rerenderFlightsList?.();
     const row = screen.getByText('Autumn2099').closest('[role="button"]');
     expect(within(row).getByText('Completed')).toBeInTheDocument();
   });

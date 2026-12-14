@@ -632,17 +632,13 @@ describe('Flight Details roster toolbar (#340)', () => {
     jest.useFakeTimers();
     try {
       const search = within(toolbar()).getByRole('textbox', { name: 'Search roster' });
-      act(() => {
-        fireEvent.change(search, { target: { value: 'Ada' } });
-      });
+      fireEvent.change(search, { target: { value: 'Ada' } });
       expect(screen.getByText(/Showing 1 of 4 pairs/)).toBeInTheDocument();
 
       act(() => {
         jest.advanceTimersByTime(50);
       });
-      act(() => {
-        fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-      });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
       act(() => {
         jest.advanceTimersByTime(500);
       });

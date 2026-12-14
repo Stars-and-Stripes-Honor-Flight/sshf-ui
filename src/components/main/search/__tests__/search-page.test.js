@@ -238,9 +238,8 @@ describe('Search page', () => {
     await user.click(await screen.findByRole('option', { name: 'May2026' }));
 
     await waitFor(() => {
-      const url = String(mockReplace.mock.calls.at(-1)[0]);
-      expect(url).toContain('flight=May2026');
-      expect(url).toContain('status=All');
+      expect(String(mockReplace.mock.calls.at(-1)[0])).toContain('flight=May2026');
     });
+    expect(String(mockReplace.mock.calls.at(-1)[0])).toContain('status=All');
   });
 });

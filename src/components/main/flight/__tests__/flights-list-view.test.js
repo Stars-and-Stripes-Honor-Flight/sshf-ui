@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
@@ -39,9 +39,7 @@ function renderFlightsList() {
 }
 
 function syncFlightsListFromUrl() {
-  act(() => {
-    rerenderFlightsList?.();
-  });
+  rerenderFlightsList?.();
 }
 
 jest.mock('@/lib/flights', () => ({
