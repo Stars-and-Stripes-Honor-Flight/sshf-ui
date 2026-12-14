@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.1.0
+ * OpenAPI spec version: 2.2.0
  */
 import * as zod from 'zod';
 
@@ -11,10 +11,17 @@ export const getReviewApplicationsParamsStatusDefault = `New`;
 export const getReviewApplicationsParamsLimitDefault = 25;
 export const getReviewApplicationsParamsLimitMax = 500;
 
+export const getReviewApplicationsParamsOffsetDefault = 0;
+export const getReviewApplicationsParamsOffsetMin = 0;
+export const getReviewApplicationsParamsOffsetMax = 10000;
+
 
 export const GetReviewApplicationsParams = zod.object({
   "status": zod.enum(['New', 'Hold', 'Accepted', 'Rejected', 'Trash']).default(getReviewApplicationsParamsStatusDefault),
-  "limit": zod.number().int().min(1).max(getReviewApplicationsParamsLimitMax).default(getReviewApplicationsParamsLimitDefault)
+  "limit": zod.number().int().min(1).max(getReviewApplicationsParamsLimitMax).default(getReviewApplicationsParamsLimitDefault),
+  "offset": zod.number().int().min(getReviewApplicationsParamsOffsetMin).max(getReviewApplicationsParamsOffsetMax).default(getReviewApplicationsParamsOffsetDefault),
+  "type": zod.enum(['VeteranApp', 'GuardianApp']).optional(),
+  "lastname": zod.string().optional()
 })
 
 export type GetReviewApplicationsParams = zod.input<typeof GetReviewApplicationsParams>;

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.1.0
+ * OpenAPI spec version: 2.2.0
  */
 import * as zod from 'zod';
 
@@ -27,6 +27,7 @@ import {
   ReportResult,
   ReviewApplication,
   ReviewApplicationAcceptResult,
+  ReviewApplicationCounts,
   ReviewApplicationIntake,
   ReviewApplicationList,
   ReviewApplicationStatusUpdate,
@@ -36,6 +37,7 @@ import {
   StructuredSearchResults,
   UserPermissions,
   Veteran,
+  WaitlistResults,
   WaitlistVeteranGroup
 } from './.';
 
@@ -696,21 +698,35 @@ export const PostReviewApplicationsResponse = ReviewApplication
 
 
 /**
- * Returns applications with the given status, newest first, using the legacy hf-app-review/new_apps view in the review database.
+ * Returns applications in the given review status, newest first by default. Without type or lastname filters, rows come from hf-app-review/new_apps with CouchDB skip/limit paging (the view reads one row beyond the page size to detect has_more). With type set and no last-name filter, rows come from apps_by_status_type. With a non-empty lastname prefix (apostrophes, periods, and spaces ignored; hyphens significant), rows come from apps_by_status_last_name, optional type is applied in the API, then results are sorted newest first and paged in memory. total_rows is the exact match count before paging, not CouchDB total_rows.
  * @summary List applications awaiting review
  */
 export const getReviewApplicationsQueryStatusDefault = `New`;
 export const getReviewApplicationsQueryLimitDefault = 25;
 export const getReviewApplicationsQueryLimitMax = 500;
 
+export const getReviewApplicationsQueryOffsetDefault = 0;
+export const getReviewApplicationsQueryOffsetMin = 0;
+export const getReviewApplicationsQueryOffsetMax = 10000;
+
 
 
 export const GetReviewApplicationsQueryParams = zod.object({
   "status": zod.enum(['New', 'Hold', 'Accepted', 'Rejected', 'Trash']).default(getReviewApplicationsQueryStatusDefault).describe('Application status to list'),
-  "limit": zod.number().int().min(1).max(getReviewApplicationsQueryLimitMax).default(getReviewApplicationsQueryLimitDefault).describe('Maximum number of rows to return (clamped to 1-500)')
+  "limit": zod.number().int().min(1).max(getReviewApplicationsQueryLimitMax).default(getReviewApplicationsQueryLimitDefault).describe('Maximum number of rows to return (clamped to 1-500)'),
+  "offset": zod.number().int().min(getReviewApplicationsQueryOffsetMin).max(getReviewApplicationsQueryOffsetMax).default(getReviewApplicationsQueryOffsetDefault).describe('Zero-based offset into the matching list (clamped to 0-10000)'),
+  "type": zod.enum(['VeteranApp', 'GuardianApp']).optional().describe('Optional application type filter'),
+  "lastname": zod.string().optional().describe('Optional last-name prefix filter (case- and punctuation-insensitive; apostrophes, periods, and spaces are ignored; hyphens are significant)\n')
 })
 
 export const GetReviewApplicationsResponse = ReviewApplicationList
+
+
+/**
+ * Returns zero-filled totals for every review status and application type using one grouped reduce query on apps_by_status_type. Query parameters are ignored.
+ * @summary Count review applications by status and type
+ */
+export const GetReviewApplicationsCountsResponse = ReviewApplicationCounts
 
 
 /**
@@ -1108,12 +1124,25 @@ export const GetWaitlistVeteranGroupsResponse = zod.array(GetWaitlistVeteranGrou
 
 
 /**
- * Retrieves paginated waitlist entries from the database.
- * The veteran waitlist shows veterans waiting to be assigned to a flight,
- * ordered as WWII, then Korea, then Vietnam, then all other conflicts by
- * application date as defined by the database views.
- * The guardian waitlist shows unpaired guardians waiting to be matched with a veteran.
- * Guardian results are returned in waitlist order as defined by the database views.
+ * Returns a paged envelope of waitlist entries in global waitlist order.
+ * The handler reads the full waitlist view (up to 10000 keys, without
+ * include_docs), assigns each row a global position (index + 1 in view
+ * key order), applies optional filters in the API layer, pages the
+ * filtered list, then loads full documents for the current page with
+ * POST /_all_docs?include_docs=true.
+ *
+ * Veteran waitlist order is WWII, then Korea, then Vietnam, then all
+ * other conflicts by application date as defined by the database views.
+ * The guardian waitlist shows unpaired guardians in waitlist order as
+ * defined by the database views.
+ *
+ * Last-name filter matches a case- and punctuation-insensitive prefix
+ * (apostrophes, periods, and spaces are ignored; hyphens are not).
+ * vet_type is an exact match; WWII also matches veterans with a blank
+ * vet_type. group is an exact, case-sensitive match. status must be one
+ * of the waitlist flight statuses when provided.
+ *
+ * vet_type and group filters are not supported when type is guardians.
  * @summary Retrieve waitlist entries for veterans or guardians
  */
 export const getWaitlistQueryOffsetDefault = 0;
@@ -1127,9 +1156,12 @@ export const getWaitlistQueryLimitMax = 101;
 
 export const GetWaitlistQueryParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']).describe('Type of waitlist to retrieve'),
-  "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset for pagination (number of records to skip). Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
-  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.')
+  "offset": zod.number().int().min(getWaitlistQueryOffsetMin).max(getWaitlistQueryOffsetMax).default(getWaitlistQueryOffsetDefault).describe('Zero-based offset into the filtered waitlist. Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0.'),
+  "limit": zod.number().int().min(1).max(getWaitlistQueryLimitMax).default(getWaitlistQueryLimitDefault).describe('Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default.'),
+  "lastname": zod.string().optional().describe('Optional last-name prefix filter (case- and punctuation-insensitive; hyphens are significant)'),
+  "vet_type": zod.string().optional().describe('Optional veteran conflict filter (exact match). WWII also matches records with a blank or missing vet_type. Not valid when type is guardians.'),
+  "group": zod.string().optional().describe('Optional veteran flight group filter (exact, case-sensitive). Not valid when type is guardians.'),
+  "status": zod.enum(['Active', 'Future-Fall', 'Future-Spring', 'Future-PostRestriction']).optional().describe('Optional waitlist flight status filter')
 })
 
-export const GetWaitlistResponseItem = zod.union([Veteran,Guardian])
-export const GetWaitlistResponse = zod.array(GetWaitlistResponseItem)
+export const GetWaitlistResponse = WaitlistResults

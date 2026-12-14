@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.1.0
+ * OpenAPI spec version: 2.2.0
  */
 import * as zod from 'zod';
 
@@ -18,7 +18,11 @@ export const getWaitlistParamsLimitMax = 101;
 export const GetWaitlistParams = zod.object({
   "type": zod.enum(['veterans', 'guardians']),
   "offset": zod.number().int().min(getWaitlistParamsOffsetMin).max(getWaitlistParamsOffsetMax).default(getWaitlistParamsOffsetDefault),
-  "limit": zod.number().int().min(1).max(getWaitlistParamsLimitMax).default(getWaitlistParamsLimitDefault)
+  "limit": zod.number().int().min(1).max(getWaitlistParamsLimitMax).default(getWaitlistParamsLimitDefault),
+  "lastname": zod.string().optional(),
+  "vet_type": zod.string().optional(),
+  "group": zod.string().optional(),
+  "status": zod.enum(['Active', 'Future-Fall', 'Future-Spring', 'Future-PostRestriction']).optional()
 })
 
 export type GetWaitlistParams = zod.input<typeof GetWaitlistParams>;

@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "SSHF API",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "description": "API for managing veterans documents with Google authentication"
   },
   "servers": [
@@ -3419,19 +3419,167 @@
       },
       "ReviewApplicationList": {
         "type": "object",
+        "required": [
+          "rows",
+          "total_rows",
+          "offset",
+          "has_more"
+        ],
         "properties": {
           "total_rows": {
             "type": "integer",
-            "description": "Total number of rows in the result set"
+            "description": "Exact number of applications in this status after the type and last-name filters, before paging"
           },
           "offset": {
             "type": "integer",
-            "description": "Starting offset of the result set"
+            "description": "Zero-based offset requested by the caller, after clamping to 0-10000"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "True when another page of matching applications exists after this one"
           },
           "rows": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReviewApplicationSummary"
+            }
+          }
+        }
+      },
+      "ReviewApplicationCounts": {
+        "type": "object",
+        "required": [
+          "counts",
+          "by_type"
+        ],
+        "properties": {
+          "counts": {
+            "type": "object",
+            "required": [
+              "New",
+              "Hold",
+              "Accepted",
+              "Rejected",
+              "Trash"
+            ],
+            "properties": {
+              "New": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Hold": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Accepted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Rejected": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Trash": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "by_type": {
+            "type": "object",
+            "required": [
+              "New",
+              "Hold",
+              "Accepted",
+              "Rejected",
+              "Trash"
+            ],
+            "properties": {
+              "New": {
+                "type": "object",
+                "required": [
+                  "VeteranApp",
+                  "GuardianApp"
+                ],
+                "properties": {
+                  "VeteranApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "GuardianApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "Hold": {
+                "type": "object",
+                "required": [
+                  "VeteranApp",
+                  "GuardianApp"
+                ],
+                "properties": {
+                  "VeteranApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "GuardianApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "Accepted": {
+                "type": "object",
+                "required": [
+                  "VeteranApp",
+                  "GuardianApp"
+                ],
+                "properties": {
+                  "VeteranApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "GuardianApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "Rejected": {
+                "type": "object",
+                "required": [
+                  "VeteranApp",
+                  "GuardianApp"
+                ],
+                "properties": {
+                  "VeteranApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "GuardianApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "Trash": {
+                "type": "object",
+                "required": [
+                  "VeteranApp",
+                  "GuardianApp"
+                ],
+                "properties": {
+                  "VeteranApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "GuardianApp": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
             }
           }
         }
@@ -4400,6 +4548,77 @@
           },
           "catalogVersion": {
             "type": "string"
+          }
+        }
+      },
+      "WaitlistResults": {
+        "type": "object",
+        "required": [
+          "rows",
+          "total_rows",
+          "offset",
+          "has_more"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "description": "Waitlist entries for this page in global waitlist order. Each row includes a computed position (1-based index in the full waitlist view order before paging). position is not persisted on the document.",
+            "items": {
+              "oneOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Veteran"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "position"
+                      ],
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Global position in the waitlist view (not stored in CouchDB)"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Guardian"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "position"
+                      ],
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "Global position in the waitlist view (not stored in CouchDB)"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "total_rows": {
+            "type": "integer",
+            "description": "Total waitlist entries matching the active filters (before paging)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Zero-based offset into the filtered waitlist used for this page"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "True when additional filtered rows exist after this page"
           }
         }
       }
@@ -7669,7 +7888,7 @@
       },
       "get": {
         "summary": "List applications awaiting review",
-        "description": "Returns applications with the given status, newest first, using the legacy hf-app-review/new_apps view in the review database.\n",
+        "description": "Returns applications in the given review status, newest first by default. Without type or lastname filters, rows come from hf-app-review/new_apps with CouchDB skip/limit paging (the view reads one row beyond the page size to detect has_more). With type set and no last-name filter, rows come from apps_by_status_type. With a non-empty lastname prefix (apostrophes, periods, and spaces ignored; hyphens significant), rows come from apps_by_status_last_name, optional type is applied in the API, then results are sorted newest first and paged in memory. total_rows is the exact match count before paging, not CouchDB total_rows.\n",
         "tags": [
           "Review Applications"
         ],
@@ -7706,6 +7925,37 @@
               "default": 25
             },
             "description": "Maximum number of rows to return (clamped to 1-500)"
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            },
+            "description": "Zero-based offset into the matching list (clamped to 0-10000)"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VeteranApp",
+                "GuardianApp"
+              ]
+            },
+            "description": "Optional application type filter"
+          },
+          {
+            "in": "query",
+            "name": "lastname",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional last-name prefix filter (case- and punctuation-insensitive; apostrophes, periods, and spaces are ignored; hyphens are significant)\n"
           }
         ],
         "responses": {
@@ -7720,7 +7970,7 @@
             }
           },
           "400": {
-            "description": "Invalid application status",
+            "description": "Invalid application status or type",
             "content": {
               "application/json": {
                 "schema": {
@@ -7730,6 +7980,45 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "500": {
+            "description": "Server error"
+          },
+          "503": {
+            "description": "Review database session unavailable"
+          }
+        }
+      }
+    },
+    "/review/applications/counts": {
+      "get": {
+        "summary": "Count review applications by status and type",
+        "description": "Returns zero-filled totals for every review status and application type using one grouped reduce query on apps_by_status_type. Query parameters are ignored.\n",
+        "tags": [
+          "Review Applications"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "applications:review",
+        "responses": {
+          "200": {
+            "description": "Application counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewApplicationCounts"
                 }
               }
             }
@@ -9810,7 +10099,7 @@
     "/waitlist": {
       "get": {
         "summary": "Retrieve waitlist entries for veterans or guardians",
-        "description": "Retrieves paginated waitlist entries from the database.\nThe veteran waitlist shows veterans waiting to be assigned to a flight,\nordered as WWII, then Korea, then Vietnam, then all other conflicts by\napplication date as defined by the database views.\nThe guardian waitlist shows unpaired guardians waiting to be matched with a veteran.\nGuardian results are returned in waitlist order as defined by the database views.\n",
+        "description": "Returns a paged envelope of waitlist entries in global waitlist order.\nThe handler reads the full waitlist view (up to 10000 keys, without\ninclude_docs), assigns each row a global position (index + 1 in view\nkey order), applies optional filters in the API layer, pages the\nfiltered list, then loads full documents for the current page with\nPOST /_all_docs?include_docs=true.\n\nVeteran waitlist order is WWII, then Korea, then Vietnam, then all\nother conflicts by application date as defined by the database views.\nThe guardian waitlist shows unpaired guardians in waitlist order as\ndefined by the database views.\n\nLast-name filter matches a case- and punctuation-insensitive prefix\n(apostrophes, periods, and spaces are ignored; hyphens are not).\nvet_type is an exact match; WWII also matches veterans with a blank\nvet_type. group is an exact, case-sensitive match. status must be one\nof the waitlist flight statuses when provided.\n\nvet_type and group filters are not supported when type is guardians.\n",
         "tags": [
           "Waitlist"
         ],
@@ -9843,7 +10132,7 @@
               "maximum": 10000,
               "default": 0
             },
-            "description": "Zero-based offset for pagination (number of records to skip). Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0."
+            "description": "Zero-based offset into the filtered waitlist. Values above 10000 are clamped to 10000. Non-numeric or negative values default to 0."
           },
           {
             "in": "query",
@@ -9855,67 +10144,59 @@
               "default": 20
             },
             "description": "Maximum number of results to return. Values above 101 are clamped to 101. Non-numeric or values below 1 use the default."
+          },
+          {
+            "in": "query",
+            "name": "lastname",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional last-name prefix filter (case- and punctuation-insensitive; hyphens are significant)"
+          },
+          {
+            "in": "query",
+            "name": "vet_type",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional veteran conflict filter (exact match). WWII also matches records with a blank or missing vet_type. Not valid when type is guardians."
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional veteran flight group filter (exact, case-sensitive). Not valid when type is guardians."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Active",
+                "Future-Fall",
+                "Future-Spring",
+                "Future-PostRestriction"
+              ]
+            },
+            "description": "Optional waitlist flight status filter"
           }
         ],
         "responses": {
           "200": {
-            "description": "Waitlist entries retrieved successfully",
+            "description": "Waitlist page retrieved successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/components/schemas/Veteran"
-                      },
-                      {
-                        "$ref": "#/components/schemas/Guardian"
-                      }
-                    ]
-                  }
-                },
-                "examples": {
-                  "veterans": {
-                    "summary": "Veteran waitlist response",
-                    "value": [
-                      {
-                        "_id": "vet123",
-                        "type": "Veteran",
-                        "name": {
-                          "first": "John",
-                          "last": "Smith"
-                        },
-                        "address": {
-                          "city": "Chicago",
-                          "state": "IL"
-                        }
-                      }
-                    ]
-                  },
-                  "guardians": {
-                    "summary": "Guardian waitlist response",
-                    "value": [
-                      {
-                        "_id": "guard456",
-                        "type": "Guardian",
-                        "name": {
-                          "first": "Jane",
-                          "last": "Doe"
-                        },
-                        "address": {
-                          "city": "Springfield",
-                          "state": "IL"
-                        }
-                      }
-                    ]
-                  }
+                  "$ref": "#/components/schemas/WaitlistResults"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid or missing type parameter",
+            "description": "Invalid or missing type parameter, unsupported guardian filters, or invalid status",
             "content": {
               "application/json": {
                 "schema": {
@@ -9926,8 +10207,24 @@
                     }
                   }
                 },
-                "example": {
-                  "error": "type parameter is required"
+                "examples": {
+                  "missingType": {
+                    "value": {
+                      "error": "type parameter is required"
+                    }
+                  },
+                  "guardianVetType": {
+                    "summary": "vet_type is not supported for guardians",
+                    "value": {
+                      "error": "The vet_type filter is not supported for guardians waitlist requests"
+                    }
+                  },
+                  "invalidStatus": {
+                    "summary": "status must be a waitlist flight status",
+                    "value": {
+                      "error": "status must be one of Active, Future-Fall, Future-Spring, Future-PostRestriction"
+                    }
+                  }
                 }
               }
             }

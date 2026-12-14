@@ -3,15 +3,16 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.1.0
+ * OpenAPI spec version: 2.2.0
  */
 import * as zod from 'zod';
 import { ReviewApplicationSummary } from './reviewApplicationSummary.zod';
 
 export const ReviewApplicationList = zod.object({
-  "total_rows": zod.number().int().optional().describe('Total number of rows in the result set'),
-  "offset": zod.number().int().optional().describe('Starting offset of the result set'),
-  "rows": zod.array(ReviewApplicationSummary).optional()
+  "total_rows": zod.number().int().describe('Exact number of applications in this status after the type and last-name filters, before paging'),
+  "offset": zod.number().int().describe('Zero-based offset requested by the caller, after clamping to 0-10000'),
+  "has_more": zod.boolean().describe('True when another page of matching applications exists after this one'),
+  "rows": zod.array(ReviewApplicationSummary)
 });
 
 export type ReviewApplicationList = zod.input<typeof ReviewApplicationList>;
