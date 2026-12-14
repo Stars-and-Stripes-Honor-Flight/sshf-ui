@@ -109,6 +109,32 @@ describe('Grid search field', () => {
     fireEvent.click(clear);
     expect(onChange).toHaveBeenCalledWith('');
     expect(field).toHaveFocus();
+    onChange.mockClear();
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('cancels a pending debounced commit when the value is cleared before the delay elapses', () => {
+    jest.useFakeTimers();
+    const onChange = jest.fn();
+    const { rerender } = renderWithTheme(
+      <GridSearchField label="Search" placeholder="Search" value="" onChange={onChange} />
+    );
+
+    const field = screen.getByRole('textbox', { name: 'Search' });
+    fireEvent.change(field, { target: { value: 'Ada' } });
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(<GridSearchField label="Search" placeholder="Search" value="" onChange={onChange} />);
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(onChange).not.toHaveBeenCalledWith('Ada');
   });
 
   test('does not reset in-progress text from a stale value prop while focused', () => {

@@ -22,8 +22,8 @@ import {
   ROSTER_DARK_PRIMARY,
   rosterOutlinedPrimarySx,
 } from '@/components/main/flight/roster-accessible-primary';
-import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
+import { Sliders as SlidersIcon } from '@phosphor-icons/react/dist/ssr/Sliders';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
@@ -90,6 +90,7 @@ export function RosterToolbar({
   allCount,
   nameFilter,
   onNameFilterChange,
+  onNameFilterInput,
   busFilter,
   onBusFilterChange,
   busOptions,
@@ -111,7 +112,60 @@ export function RosterToolbar({
     activeSecondaryFilterCount > 0 ? `Filters, ${activeSecondaryFilterCount} active` : 'Filters';
 
   const filtersButton = (
-    <GridFiltersButton count={activeSecondaryFilterCount} onClick={onOpenFilters} />
+    <Button
+      variant="outlined"
+      onClick={onOpenFilters}
+      aria-haspopup="dialog"
+      aria-expanded={filtersOpen}
+      aria-controls={filtersOpen ? 'roster-filters-surface' : undefined}
+      aria-label={filtersAccessibleName}
+      startIcon={<SlidersIcon size={18} />}
+      sx={{
+        width: { xs: 'auto', md: 'auto' },
+        flexShrink: 0,
+        borderColor:
+          activeSecondaryFilterCount > 0
+            ? isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.55)
+              : 'primary.main'
+            : isDark
+              ? alpha(ROSTER_DARK_PRIMARY, 0.45)
+              : 'divider',
+        bgcolor:
+          activeSecondaryFilterCount > 0
+            ? alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1)
+            : 'transparent',
+        whiteSpace: 'nowrap',
+        ...TOUCH_TARGET_SX,
+        ...rosterOutlinedPrimarySx(theme),
+      }}
+    >
+      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+        Filters
+        {activeSecondaryFilterCount > 0 ? (
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: 20,
+              height: 20,
+              px: 0.75,
+              borderRadius: 999,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              lineHeight: 1,
+            }}
+          >
+            {activeSecondaryFilterCount}
+          </Box>
+        ) : null}
+      </Box>
+    </Button>
   );
 
   const issuesAllGroup = (
@@ -143,7 +197,15 @@ export function RosterToolbar({
       label="Search roster"
       placeholder="Search name, phone…"
       value={nameFilter}
+      onInputChange={onNameFilterInput}
       onChange={onNameFilterChange}
+      sx={{
+        height: 'auto',
+        '& .MuiInputBase-root': {
+          minHeight: { xs: 44, md: 40 },
+          height: 'auto',
+        },
+      }}
     />
   );
 

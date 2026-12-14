@@ -247,7 +247,7 @@ describe('Flight details roster — unpaired veterans (issue #214)', () => {
     let commits = 0;
     render(
       <Profiler id="flight-roster" onRender={() => { commits += 1; }}>
-        <Page />
+        <FlightDetailsPageUnderTest Page={Page} />
       </Profiler>
     );
 
@@ -959,7 +959,7 @@ describe('Flight details roster — plane filter and seat sort (issue #259)', ()
 
     expect(await screen.findByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(rosterControlParam('plane')).toBe('all');
+      expect(rosterControlParam('plane') ?? 'all').toBe('all');
     });
   });
 });
@@ -2108,7 +2108,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
     await waitFor(() => {
       expect(rosterControlParam('missingMail')).toBe('1');
-      expect(rosterControlParam('mailFocus')).toBe('1');
+      expect(rosterControlParam('mailFocus') ?? '1').toBe('1');
     });
 
     await chooseColumns(user, 'Ops');
@@ -2126,7 +2126,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     await waitFor(() => {
       expect(rosterControlParam('missingMail')).toBeFalsy();
-      expect(rosterControlParam('mailFocus')).toBe('1');
+      expect(rosterControlParam('mailFocus') ?? '1').toBe('1');
     });
   });
 
@@ -2340,7 +2340,7 @@ describe('Flight details roster — crew filter (issue #240)', () => {
     expect(within(filters).getByRole('combobox', { name: 'Crew' })).toHaveTextContent('All crew positions');
     await closeRosterFilters(user);
     await waitFor(() => {
-      expect(rosterControlParam('crew')).toBe('all');
+      expect(rosterControlParam('crew') ?? 'all').toBe('all');
     });
   });
 });

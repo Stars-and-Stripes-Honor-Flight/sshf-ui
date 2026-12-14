@@ -96,8 +96,14 @@ function FlightDetailsPage() {
     pathname: '/flights/details',
   });
   const rosterControls = React.useMemo(() => buildRosterControlsFromUrl(rosterUrlValues), [rosterUrlValues]);
+  const nameFilterFromUrl = rosterControls.nameFilter;
+  const [nameFilterDraft, setNameFilterDraft] = React.useState(null);
+  const nameFilter = nameFilterDraft ?? nameFilterFromUrl;
+
+  React.useEffect(() => {
+    setNameFilterDraft((draft) => (draft === nameFilterFromUrl ? null : draft));
+  }, [nameFilterFromUrl]);
   const {
-    nameFilter,
     statusFilter,
     busFilter,
     crewFilter,
@@ -111,7 +117,18 @@ function FlightDetailsPage() {
     sortBy,
     activityPreset,
   } = rosterControls;
-  const setNameFilter = React.useCallback((name) => setRosterUrlValues({ name }), [setRosterUrlValues]);
+  const setNameFilter = React.useCallback(
+    (name) => {
+      setRosterUrlValues({ name });
+      if (name === '') {
+        setNameFilterDraft(null);
+      }
+    },
+    [setRosterUrlValues]
+  );
+  const setNameFilterInput = React.useCallback((name) => {
+    setNameFilterDraft(name);
+  }, []);
   const setStatusFilter = React.useCallback((status) => setRosterUrlValues({ status }), [setRosterUrlValues]);
   const setBusFilter = React.useCallback((bus) => setRosterUrlValues({ bus }), [setRosterUrlValues]);
   const setCrewFilter = React.useCallback((crew) => setRosterUrlValues({ crew }), [setRosterUrlValues]);
@@ -318,6 +335,7 @@ function FlightDetailsPage() {
   }, [flightId, searchParams, setRosterUrlValues]);
 
   const handleResetRosterFilters = React.useCallback(() => {
+    setNameFilterDraft(null);
     clearRosterUrl();
   }, [clearRosterUrl]);
 
@@ -584,6 +602,7 @@ function FlightDetailsPage() {
                     isCompleted={isCompleted}
                     nameFilter={nameFilter}
                     setNameFilter={setNameFilter}
+                    setNameFilterInput={setNameFilterInput}
                     statusFilter={statusFilter}
                     setStatusFilter={setStatusFilter}
                     busFilter={busFilter}

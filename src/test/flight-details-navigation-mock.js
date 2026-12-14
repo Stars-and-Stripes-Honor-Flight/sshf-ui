@@ -39,26 +39,21 @@ export function createFlightDetailsNavigationMock(flightId = 'flight-214') {
           return;
         }
         const raw = String(url);
-        let params = readQuery();
         if (raw === '/flights/details' || raw === `/flights/details?id=${flightId}`) {
-          params = new URLSearchParams(`id=${flightId}`);
-        } else if (raw.startsWith('?')) {
-          const merged = new URLSearchParams(params.toString());
-          const patch = new URLSearchParams(raw.slice(1));
-          patch.forEach((value, key) => {
-            if (value === '') {
-              merged.delete(key);
-            } else {
-              merged.set(key, value);
-            }
-          });
-          if (!merged.get('id')) {
-            merged.set('id', flightId);
-          }
-          params = merged;
+          window.history.pushState({}, '', `/flights/details?id=${flightId}`);
+          bumpNavigationListeners();
+          return;
         }
-        const query = params.toString();
-        window.history.pushState({}, '', query ? `?${query}` : `/flights/details?id=${flightId}`);
+        if (raw.startsWith('?')) {
+          const params = new URLSearchParams(raw.slice(1));
+          if (!params.get('id')) {
+            params.set('id', flightId);
+          }
+          window.history.pushState({}, '', `?${params.toString()}`);
+          bumpNavigationListeners();
+          return;
+        }
+        window.history.pushState({}, '', raw);
         bumpNavigationListeners();
       },
     }),
@@ -83,10 +78,6 @@ export function rosterControlParam(key) {
 
 export function rosterUrlHas(key, value) {
   return readQuery().get(key) === value;
-}
-
-export function rosterControlParam(key) {
-  return readQuery().get(key);
 }
 
 export function seedRosterControlsInUrl(fields, flightId = 'flight-214') {

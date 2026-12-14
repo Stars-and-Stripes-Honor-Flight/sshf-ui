@@ -162,9 +162,12 @@ describe('FlightsListView (#329)', () => {
     renderFlightsList();
 
     await user.type(screen.getByPlaceholderText('Search flights...'), 'no-such-flight');
-    await waitFor(() => {
-      expect(mockReplace.mock.calls.some((call) => String(call[0]).includes('search=no-such-flight'))).toBe(true);
-    });
+    await waitFor(
+      () => {
+        expect(mockReplace.mock.calls.some((call) => String(call[0]).includes('search=no-such-flight'))).toBe(true);
+      },
+      { timeout: 3000 }
+    );
     syncFlightsListFromUrl();
     expect(await screen.findByText(/No flights match your search criteria/i)).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);

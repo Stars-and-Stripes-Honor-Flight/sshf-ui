@@ -29,7 +29,6 @@ import {
   getTrainingTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
-import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 const ROSTER_STICKY_Z_INDEX = 6;
@@ -45,6 +44,7 @@ export function FlightRosterSection({
   detailsLoading = false,
   nameFilter,
   setNameFilter,
+  setNameFilterInput,
   statusFilter,
   setStatusFilter,
   busFilter,
@@ -198,6 +198,7 @@ export function FlightRosterSection({
         allCount={allCount}
         nameFilter={nameFilter}
         onNameFilterChange={setNameFilter}
+        onNameFilterInput={setNameFilterInput}
         busFilter={busFilter}
         onBusFilterChange={setBusFilter}
         busOptions={allBuses}
@@ -255,6 +256,7 @@ export function FlightRosterSection({
     allCount,
     nameFilter,
     onNameFilterChange: setNameFilter,
+    onNameFilterInput: setNameFilterInput,
     busFilter,
     onBusFilterChange: setBusFilter,
     busOptions: allBuses,
@@ -353,7 +355,7 @@ export function FlightRosterSection({
               }}
             >
               <Box data-roster-sticky-chrome="true" sx={{ flexShrink: 0, borderTopLeftRadius: 'inherit', borderTopRightRadius: 'inherit' }}>
-                <GridChrome>{rosterToolbarChrome}</GridChrome>
+                {rosterToolbarChrome}
               </Box>
               <Box
                 sx={{
@@ -370,7 +372,7 @@ export function FlightRosterSection({
           ) : (
             <>
               <Box data-roster-sticky-chrome="true" sx={{ position: 'relative', zIndex: 0 }}>
-                <GridChrome>{rosterToolbarChrome}</GridChrome>
+                {rosterToolbarChrome}
               </Box>
               <Box sx={{ px: 2, pt: 1, pb: 2 }}>{rosterGrid}</Box>
             </>
