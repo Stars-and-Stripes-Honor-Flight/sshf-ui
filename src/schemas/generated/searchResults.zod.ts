@@ -9,13 +9,14 @@ import * as zod from 'zod';
 import { SearchResult } from './searchResult.zod';
 
 export const SearchResults = zod.object({
-  "total_rows": zod.number().int().optional().describe('Total number of rows in the result set'),
-  "offset": zod.number().int().optional().describe('Starting offset of the result set'),
+  "total_rows": zod.number().int().describe('Exact number of rows matching the caller filters, independent of paging'),
+  "offset": zod.number().int().describe('Starting offset of the returned page (0-10000 from the request)'),
+  "has_more": zod.boolean().describe('Whether more matching rows exist after this page'),
   "rows": zod.array(zod.object({
   "id": zod.string().optional().describe('Document ID'),
   "key": zod.array(zod.string()).optional().describe('Search key used for this result'),
   "value": SearchResult.optional()
-})).optional()
+}))
 });
 
 export type SearchResults = zod.input<typeof SearchResults>;

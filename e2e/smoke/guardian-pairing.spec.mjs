@@ -11,7 +11,7 @@ test.describe('Guardian pairing smoke', () => {
     await installMockApi(page, state);
 
     await page.goto(`/guardians/details?id=${GUARDIAN_ID}`);
-    await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible({ timeout: 30_000 });
 
     await page.getByRole('button', { name: 'Manage Pairing', exact: true }).click();
     await expect(
@@ -24,7 +24,7 @@ test.describe('Guardian pairing smoke', () => {
     await page.getByText('Taylor Example').click();
     await page.getByRole('button', { name: /^Apply \(\d+\)$/ }).click();
 
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.getByText(/guardian updated successfully/i)).toBeVisible({ timeout: 15_000 });
 
     const pairings = state.lastGuardianUpdate?.veteran?.pairings ?? [];

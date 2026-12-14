@@ -11,13 +11,13 @@ test.describe('Veteran edit smoke', () => {
 
     await page.goto(`/veterans/details?id=${VETERAN_ID}`);
 
-    await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
 
     const notes = page.locator('textarea[name="call.notes"]');
     await notes.scrollIntoViewIfNeeded();
     await notes.fill('E2E call center note from smoke test.');
 
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByRole('button', { name: 'Save Changes' }).click();
     await expect(page.getByText(/updated successfully/i)).toBeVisible({ timeout: 15_000 });
 
     expect(state.lastVeteranUpdate?.call?.notes).toBe('E2E call center note from smoke test.');

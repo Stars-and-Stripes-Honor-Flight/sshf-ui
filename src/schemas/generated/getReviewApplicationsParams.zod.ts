@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 export const getReviewApplicationsParamsStatusDefault = `New`;
 export const getReviewApplicationsParamsLimitDefault = 25;
-export const getReviewApplicationsParamsLimitMax = 500;
+export const getReviewApplicationsParamsLimitMax = 100;
 
 export const getReviewApplicationsParamsOffsetDefault = 0;
 export const getReviewApplicationsParamsOffsetMin = 0;
