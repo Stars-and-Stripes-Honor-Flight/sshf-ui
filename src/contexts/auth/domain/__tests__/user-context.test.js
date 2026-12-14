@@ -53,12 +53,13 @@ const READ_USER = {
 };
 
 function SessionStatus() {
-  const { isLoading, user } = useUser();
+  const { isLoading, user, flights } = useUser();
 
   return (
     <div>
       <span data-testid="session-loading">{String(isLoading)}</span>
       <span data-testid="session-user">{user ? 'present' : 'absent'}</span>
+      <span data-testid="flight-count">{Array.isArray(flights) ? flights.length : 'missing'}</span>
     </div>
   );
 }
@@ -180,5 +181,33 @@ describe('UserProvider checkSession', () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith("Couldn't load the flight list.");
     expect(toast.error.mock.calls[0][0]).not.toMatch(/secret/);
+    expect(screen.getByTestId('flight-count')).toHaveTextContent('0');
+  });
+
+  test('publishes cached flights on the context without fetching again', async () => {
+    localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1', name: 'SSHF-May2026' }]));
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+    expect(api.listFlights).not.toHaveBeenCalled();
+  });
+
+  test('publishes flights loaded after sign-in', async () => {
+    api.listFlights.mockResolvedValue([{ id: 'flight-2', name: 'SSHF-Fall2026' }]);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+    expect(api.listFlights).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem('flights-list'))).toEqual([
+      { id: 'flight-2', name: 'SSHF-Fall2026' },
+    ]);
   });
 });

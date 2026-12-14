@@ -13,16 +13,6 @@ jest.mock('next/navigation', () => ({
   }),
 }));
 
-const mockGetFlights = jest.fn(() => []);
-
-jest.mock('@/lib/flights', () => {
-  const actual = jest.requireActual('@/lib/flights');
-  return {
-    ...actual,
-    getFlights: (...args) => mockGetFlights(...args),
-  };
-});
-
 jest.mock('@/lib/api', () => ({
   api: {
     search: jest.fn(),
@@ -38,6 +28,12 @@ import { SearchPageView } from '@/components/main/search/search-page-view';
 import { searchColumns } from '@/components/main/search/search-columns';
 import { emotionCss, responsiveToken } from '@/test/theme-render';
 import { renderWithUser } from '@/test/render-with-user';
+
+const LOADED_FLIGHTS = [{ _id: 'f1', name: 'SSHF-May2026' }];
+
+function renderSearch() {
+  return renderWithUser(<SearchPageView />, { flights: LOADED_FLIGHTS });
+}
 
 function installMatchMedia(matches) {
   window.matchMedia = jest.fn().mockImplementation((query) => ({
@@ -79,7 +75,6 @@ describe('Search grid kit', () => {
   beforeEach(() => {
     mockReplace.mockClear();
     mockSearchParamsGet.mockImplementation(() => null);
-    mockGetFlights.mockReturnValue([{ _id: 'f1', name: 'SSHF-May2026' }]);
     api.search.mockReset();
     api.search.mockResolvedValue({
       rows: [person(1)],
@@ -91,7 +86,7 @@ describe('Search grid kit', () => {
   });
 
   test('keeps Status and Flight inline on desktop and sticks the column header', async () => {
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     expect(await screen.findByRole('link', { name: /Casey Quinn1/ })).toBeInTheDocument();
     const toolbar = screen.getByRole('toolbar', { name: 'Search Veterans & Guardians' });
@@ -118,7 +113,7 @@ describe('Search grid kit', () => {
     installMatchMedia(true);
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
     const user = userEvent.setup();
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     const link = await screen.findByRole('link', { name: /Casey Quinn1/ });
     expect(link.closest('li')).not.toBeNull();
@@ -142,7 +137,7 @@ describe('Search grid kit', () => {
 
   test('tabs from search to Status and sizes the search field with the shared touch styles', async () => {
     const user = userEvent.setup();
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     const search = await screen.findByRole('textbox', { name: 'Search by last name or phone' });
     const field = search.closest('.MuiInputBase-root');
@@ -158,7 +153,7 @@ describe('Search grid kit', () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'status' ? 'Flown' : null));
     window.history.pushState({}, '', '/search?status=Flown');
     const user = userEvent.setup();
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     await screen.findByRole('link', { name: /Casey Quinn1/ });
     expect(api.search).toHaveBeenCalledWith(expect.objectContaining({ status: 'Flown', flight: 'All' }));
@@ -179,7 +174,7 @@ describe('Search grid kit', () => {
       if (key === 'status') return 'All';
       return null;
     });
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     expect(
       await screen.findByRole('button', { name: 'Remove Status: All (auto-updated for flight)' })
@@ -195,7 +190,7 @@ describe('Search grid kit', () => {
     mockSearchParamsGet.mockImplementation((key) => (key === 'lastName' ? 'Quinn' : null));
     api.search.mockResolvedValue({ rows: [], total_rows: 0 });
     const user = userEvent.setup();
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     const empty = await screen.findByRole('status', { name: /No results match these filters/i });
     await user.click(within(empty).getByRole('button', { name: 'Clear filters' }));
@@ -206,7 +201,7 @@ describe('Search grid kit', () => {
     installMatchMedia(true);
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
     const user = userEvent.setup();
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     const filtersButton = await screen.findByRole('button', { name: 'Filters' });
     expect(filtersButton).toHaveTextContent('Filters (0)');
@@ -238,7 +233,7 @@ describe('Search grid kit', () => {
       ],
       total_rows: 2,
     });
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     await screen.findByRole('link', { name: /Casey Quinn1/ });
     expect(screen.getByText('None')).toBeInTheDocument();
@@ -257,14 +252,14 @@ describe('Search grid kit', () => {
       rows: [person(1)],
       total_rows: 1,
     });
-    renderWithUser(<SearchPageView />);
+    renderSearch();
     await screen.findByRole('link', { name: /Casey Quinn1/ });
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByText('None').closest('.MuiChip-root')).toHaveClass('MuiChip-outlined');
   });
 
   test('does not render a separate Role column', async () => {
-    renderWithUser(<SearchPageView />);
+    renderSearch();
     await screen.findByRole('link', { name: /Casey Quinn1/ });
     expect(screen.queryByRole('columnheader', { name: 'Role' })).not.toBeInTheDocument();
   });
@@ -280,7 +275,7 @@ describe('Search grid kit', () => {
       rows: [person(1, 'Future-Spring')],
       total_rows: 1,
     });
-    renderWithUser(<SearchPageView />);
+    renderSearch();
 
     const chip = (await screen.findByText('Future-Spring')).closest('.MuiChip-root');
     expect(chip).toHaveStyle({ backgroundColor: '#99f6e4', color: '#134e4a' });

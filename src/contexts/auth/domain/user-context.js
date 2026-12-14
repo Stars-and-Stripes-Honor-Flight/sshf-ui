@@ -8,6 +8,7 @@ import { authClient } from '@/lib/auth/domain/client';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import { onPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { logger } from '@/lib/default-logger';
+import { getFlights } from '@/lib/flights';
 
 export const UserContext = React.createContext(undefined);
 
@@ -21,6 +22,7 @@ export function UserProvider({ children }) {
     user: null,
     error: null,
     isLoading: true,
+    flights: [],
   });
 
   const checkSession = React.useCallback(async () => {
@@ -44,6 +46,7 @@ export function UserProvider({ children }) {
           user: null,
           error: null,
           isLoading: false,
+          flights: [],
         }));
         return;
       }
@@ -53,6 +56,7 @@ export function UserProvider({ children }) {
         user: data,
         error: null,
         isLoading: false,
+        flights: getFlights(),
       }));
 
       // Load flights into local storage only after authentication is confirmed and user data exists
@@ -60,12 +64,21 @@ export function UserProvider({ children }) {
         const existingFlights = localStorage.getItem('flights-list');
         if (!existingFlights && data.id && hasPermission(data.permissions, PERMISSIONS.RECORDS_READ)) {
           const flights = await api.listFlights();
-          localStorage.setItem('flights-list', JSON.stringify(flights));
+          const nextFlights = Array.isArray(flights) ? flights : [];
+          localStorage.setItem('flights-list', JSON.stringify(nextFlights));
+          setState((prev) => ({
+            ...prev,
+            flights: nextFlights,
+          }));
         }
       } catch (err) {
         logger.error('Failed to load flights:', err);
         reportApiError(err, "Couldn't load the flight list.");
         localStorage.removeItem('flights-list');
+        setState((prev) => ({
+          ...prev,
+          flights: [],
+        }));
       }
     } catch (err) {
       logger.error(err);
@@ -75,6 +88,7 @@ export function UserProvider({ children }) {
         user: null,
         error: null,
         isLoading: false,
+        flights: [],
       }));
     }
   }, []);
@@ -89,6 +103,7 @@ export function UserProvider({ children }) {
           user: null,
           error: null,
           isLoading: false,
+          flights: [],
         }));
         return;
       }
