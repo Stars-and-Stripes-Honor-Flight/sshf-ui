@@ -326,7 +326,7 @@ describe('FlightPacketPrintButton', () => {
     expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
   });
 
-  test('a 403 keeps only the permission toast and does not add the generic packet toast', async () => {
+  test('a 403 toasts the permission message once and not the generic packet error', async () => {
     const targetWindow = fakeWindow();
     window.open = jest.fn(() => targetWindow);
     const error = new Error('You are not authorized to perform this action.');
@@ -339,9 +339,10 @@ describe('FlightPacketPrintButton', () => {
     await user.click(screen.getByRole('button', { name: 'Flight packet' }));
 
     await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('You are not authorized to perform this action.');
+    expect(toast.error).not.toHaveBeenCalledWith('Could not prepare the flight packet. Please try again.');
     expect(screen.queryByText(/Could not prepare the flight packet/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/not authorized/)).not.toBeInTheDocument();
     expectFixedStatusLog(errorSpy, 403, 'not authorized');
   });
 

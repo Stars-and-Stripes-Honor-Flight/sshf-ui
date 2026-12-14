@@ -207,11 +207,11 @@ describe('api.getWaitlist', () => {
     expect(entry.prefs).toBe('Prefers fall flight | RN for 20 years');
   });
 
-  test('shows toast error and rethrows on failure', async () => {
+  test('rethrows and does not toast on failure', async () => {
     fetchMock = jest.fn().mockRejectedValue(new Error('Network error'));
     global.fetch = fetchMock;
 
     await expect(api.getWaitlist()).rejects.toThrow('Network error');
-    expect(toast.error).toHaveBeenCalledWith('Failed to fetch waitlist: Network error');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

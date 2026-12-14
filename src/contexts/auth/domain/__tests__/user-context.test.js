@@ -4,11 +4,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { paths } from '@/paths';
+import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth/domain/client';
 import { UserProvider } from '@/contexts/auth/user-context';
 import { useUser } from '@/hooks/use-user';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { FullAccessGuard } from '@/components/auth/full-access-guard';
+import { toast } from '@/components/core/toaster';
 
 const mockReplace = jest.fn();
 
@@ -26,6 +28,12 @@ jest.mock('@/lib/auth/domain/client', () => ({
 jest.mock('@/lib/api', () => ({
   api: {
     listFlights: jest.fn().mockResolvedValue([]),
+  },
+}));
+
+jest.mock('@/components/core/toaster', () => ({
+  toast: {
+    error: jest.fn(),
   },
 }));
 
@@ -155,5 +163,22 @@ describe('UserProvider checkSession', () => {
     expect(screen.getByTestId('session-loading')).toHaveTextContent('false');
     expect(screen.getByTestId('session-user')).toHaveTextContent('present');
     expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(api.listFlights).toHaveBeenCalled();
+    });
+  });
+
+  test('toasts once when the signed-in flight list cannot be loaded', async () => {
+    const error = new Error('database exploded: secret detail');
+    error.status = 500;
+    api.listFlights.mockRejectedValue(error);
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    expect(await screen.findByText('Protected content')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("Couldn't load the flight list.");
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/secret/);
   });
 });

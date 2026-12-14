@@ -30,7 +30,7 @@ describe('ApiClient 403 handling', () => {
     }
   });
 
-  test('toasts a safe message and throws on 403', async () => {
+  test('throws a safe message and does not toast on 403', async () => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status: 403,
@@ -44,8 +44,11 @@ describe('ApiClient 403 handling', () => {
       api = require('@/lib/api').api;
     });
 
-    await expect(api.request('/veterans/abc')).rejects.toMatchObject({ status: 403 });
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/not authorized|permission|forbidden/i));
+    await expect(api.request('/veterans/abc')).rejects.toMatchObject({
+      status: 403,
+      message: expect.stringMatching(/not authorized|permission|forbidden/i),
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   test('maps a permission 403 to friendlier copy that names the required permission', async () => {
@@ -70,11 +73,13 @@ describe('ApiClient 403 handling', () => {
       requiredPermission: 'records:delete',
       message: expect.stringMatching(/records:delete/),
     });
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/records:delete/));
-    expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/Forbidden: requires permission/));
+    await expect(api.request('/veterans/abc')).rejects.toMatchObject({
+      message: expect.not.stringMatching(/Forbidden: requires permission/),
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  test('logs a fixed string plus status and shows only the permission toast on 403', async () => {
+  test('logs a fixed string plus status and does not toast on 403', async () => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status: 403,
@@ -91,8 +96,7 @@ describe('ApiClient 403 handling', () => {
 
     try {
       await expect(api.request('/reports/flight-packet')).rejects.toMatchObject({ status: 403 });
-      expect(toast.error).toHaveBeenCalledTimes(1);
-      expect(toast.error).toHaveBeenCalledWith('You are not authorized to perform this action.');
+      expect(toast.error).not.toHaveBeenCalled();
       expect(errorSpy.mock.calls.flat().filter((arg) => arg instanceof Error)).toEqual([]);
       expect(errorSpy.mock.calls).toEqual(expect.arrayContaining([expect.arrayContaining([expect.any(String), 403])]));
       const logged = errorSpy.mock.calls

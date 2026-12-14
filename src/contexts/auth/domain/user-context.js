@@ -3,8 +3,9 @@
 import * as React from 'react';
 
 import { api } from '@/lib/api';
+import { reportApiError } from '@/lib/api-error';
 import { authClient } from '@/lib/auth/domain/client';
-import { PERMISSIONS, hasPermission } from '@/lib/auth/permissions';
+import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import { onPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { logger } from '@/lib/default-logger';
 
@@ -63,6 +64,7 @@ export function UserProvider({ children }) {
         }
       } catch (err) {
         logger.error('Failed to load flights:', err);
+        reportApiError(err, "Couldn't load the flight list.");
         localStorage.removeItem('flights-list');
       }
     } catch (err) {

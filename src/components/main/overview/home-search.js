@@ -14,7 +14,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 
+import { ErrorState } from '@/components/core/error-state';
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/api-error';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
 import {
   clearLastHomeSearch,
@@ -94,6 +96,7 @@ export function HomeSearch() {
   const [loading, setLoading] = React.useState(false);
   const [rows, setRows] = React.useState([]);
   const [resultError, setResultError] = React.useState(null);
+  const [catalogError, setCatalogError] = React.useState(null);
   const [needsUpdate, setNeedsUpdate] = React.useState(null);
   const [lastSelector, setLastSelector] = React.useState(null);
   const [lastCatalogVersion, setLastCatalogVersion] = React.useState(null);
@@ -144,6 +147,7 @@ export function HomeSearch() {
         .then((data) => {
           catalogRef.current = data;
           setCatalog(data);
+          setCatalogError(null);
           return data;
         })
         .catch((error) => {
@@ -451,7 +455,8 @@ export function HomeSearch() {
   const openLoadDialog = async () => {
     try {
       await ensureCatalog();
-    } catch {
+    } catch (error) {
+      setCatalogError(apiErrorMessage(error, "Couldn't load search fields. Try again."));
       return;
     }
     initializeSearchesIfEmpty();
@@ -462,7 +467,8 @@ export function HomeSearch() {
   const handleLoad = async (saved) => {
     try {
       await ensureCatalog();
-    } catch {
+    } catch (error) {
+      setCatalogError(apiErrorMessage(error, "Couldn't load search fields. Try again."));
       return;
     }
     requestSeqRef.current += 1;
@@ -592,8 +598,8 @@ export function HomeSearch() {
     try {
       await ensureCatalog();
       setFilterOpen(true);
-    } catch {
-      // api.getSearchCatalog already surfaces an error toast.
+    } catch (error) {
+      setCatalogError(apiErrorMessage(error, "Couldn't load search fields. Try again."));
     }
   };
 
@@ -698,6 +704,7 @@ export function HomeSearch() {
               />
 
               {helperText ? <FormHelperText error>{helperText}</FormHelperText> : null}
+              {catalogError ? <ErrorState message={catalogError} /> : null}
 
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="contained" disabled={searchDisabled} onClick={handleSearch}>

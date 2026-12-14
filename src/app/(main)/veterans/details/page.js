@@ -3,33 +3,35 @@
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import CircularProgress from '@mui/material/CircularProgress';
-import Alert from '@mui/material/Alert';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
-import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
-import { VeteranEditForm } from '@/components/main/veteran/veteran-edit-form';
-import { formatPersonDisplayName } from '@/lib/person-display-name';
 import { api } from '@/lib/api';
+import { recordLoadMessage, recordLoadTitle } from '@/lib/api-error';
+import { formatPersonDisplayName } from '@/lib/person-display-name';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { ErrorState } from '@/components/core/error-state';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
+import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
+import { VeteranEditForm } from '@/components/main/veteran/veteran-edit-form';
 
 export default function Page() {
   const searchParams = useSearchParams();
   const veteranId = searchParams.get('id');
-  
+
   const [veteran, setVeteran] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
+  const [retryKey, setRetryKey] = React.useState(0);
   const [isDirty, setIsDirty] = React.useState(false);
-  
+
   // Use shared navigation back hook
   const baseHandleGoBack = useNavigationBack();
-  
+
   // Use unsaved changes hook for page-level navigation
   const {
     handleNavigation: handleGoBack,
@@ -43,7 +45,7 @@ export default function Page() {
     onNavigate: baseHandleGoBack,
     entityType: 'veteran',
   });
-  
+
   // Handle form navigation ready callback
   const handleNavigationReady = React.useCallback(
     ({ isDirty: formIsDirty }) => {
@@ -54,26 +56,44 @@ export default function Page() {
   );
 
   React.useEffect(() => {
+    let ignore = false;
+
+    if (!veteranId) {
+      setError({ message: 'No veteran ID provided' });
+      setLoading(false);
+      return undefined;
+    }
+
     const fetchVeteran = async () => {
       try {
         setLoading(true);
         const data = await api.getVeteran(veteranId);
+        if (ignore) {
+          return;
+        }
+        setError(null);
         setVeteran(data);
       } catch (err) {
+        if (ignore) {
+          return;
+        }
         console.error('Failed to fetch veteran details:', err);
-        setError('Failed to load veteran details. Please try again later.');
+        setError({
+          status: err?.status,
+          message: recordLoadMessage(err, 'veteran'),
+        });
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
 
-    if (veteranId) {
-      fetchVeteran();
-    } else {
-      setError('No veteran ID provided');
-      setLoading(false);
-    }
-  }, [veteranId]);
+    fetchVeteran();
+    return () => {
+      ignore = true;
+    };
+  }, [veteranId, retryKey]);
 
   React.useEffect(() => {
     document.title = `Veteran Details | ${config.site.name}`;
@@ -84,12 +104,12 @@ export default function Page() {
       component="main"
       sx={{
         flexGrow: 1,
-        py: 1
+        py: 1,
       }}
     >
       <Box
         sx={{
-          px: { xs: 3, lg: 4 }
+          px: { xs: 3, lg: 4 },
         }}
       >
         <Stack spacing={3}>
@@ -106,27 +126,33 @@ export default function Page() {
               Veteran Details
             </Typography>
           </div>
-          
+
           {loading && (
             <Box display="flex" justifyContent="center" my={4}>
               <CircularProgress />
             </Box>
           )}
-          
-          {error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
-            </Alert>
-          )}
-          
-          {!loading && !error && veteran && (
-            <VeteranEditForm 
-              veteran={veteran} 
-              onNavigationReady={handleNavigationReady}
-              onNavigate={handleGoBack}
+
+          {error ? (
+            <ErrorState
+              title={recordLoadTitle(error, 'veteran')}
+              message={error.message}
+              actionLabel="Retry"
+              onAction={
+                !veteranId || error.status === 403 || error.status === 404
+                  ? undefined
+                  : () => setRetryKey((key) => key + 1)
+              }
+              actionDisabled={loading}
+              secondaryActionLabel="Back"
+              onSecondaryAction={handleGoBack}
             />
+          ) : null}
+
+          {!loading && !error && veteran && (
+            <VeteranEditForm veteran={veteran} onNavigationReady={handleNavigationReady} onNavigate={handleGoBack} />
           )}
-          
+
           <UnsavedChangesDialog
             open={unsavedChangesDialogOpen}
             onClose={handleCloseDialog}
@@ -137,4 +163,4 @@ export default function Page() {
       </Box>
     </Box>
   );
-} 
+}

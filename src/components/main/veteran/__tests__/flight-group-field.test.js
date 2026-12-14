@@ -171,5 +171,8 @@ describe('FlightGroupField', () => {
 
     expect(input).toHaveValue('MANUAL-VAL');
     expect(screen.getByTestId('field-value')).toHaveTextContent('MANUAL-VAL');
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("Couldn't load veteran groups. Try again.");
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/Network error/);
   });
 });

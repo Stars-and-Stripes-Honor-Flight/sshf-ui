@@ -1,10 +1,9 @@
 // API client for interacting with the backend API
-import { toast } from '@/components/core/toaster';
+import { paths } from '@/paths';
 import { tokenManager } from '@/lib/auth/domain/tokenManager';
 import { friendlyForbiddenMessage } from '@/lib/auth/permissions';
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
-import { paths } from '@/paths';
 
 class ApiClient {
   constructor() {
@@ -55,11 +54,11 @@ class ApiClient {
   // Generic request method with token refresh handling
   async request(endpoint, options = {}) {
     const url = `${this.baseUrl}${endpoint}`;
-    
+
     try {
       // Get headers with valid token
       const headers = await this.getHeaders();
-      
+
       const config = {
         ...options,
         headers: {
@@ -69,7 +68,7 @@ class ApiClient {
       };
 
       const response = await fetch(url, config);
-      
+
       let activeResponse = response;
 
       if (!activeResponse.ok) {
@@ -105,9 +104,10 @@ class ApiClient {
 
         const errorData = await activeResponse.json().catch(() => ({}));
 
+        // Callers choose the surface. A 403 is a thrown error with a friendly
+        // message, not a toast, so a page can show that message once.
         if (activeResponse.status === 403) {
           const message = friendlyForbiddenMessage(errorData);
-          toast.error(message);
           if (errorData.requiredPermission) {
             notifyPermissionsStale();
           }
@@ -119,7 +119,9 @@ class ApiClient {
           throw forbidden;
         }
 
-        const error = new Error(errorData.error || errorData.message || `API request failed with status ${activeResponse.status}`);
+        const error = new Error(
+          errorData.error || errorData.message || `API request failed with status ${activeResponse.status}`
+        );
         error.status = activeResponse.status;
         throw error;
       }
@@ -180,106 +182,76 @@ class ApiClient {
 
   // Search for veterans and guardians
   async search({ limit = 25, lastname = '', phone_num = '', status = 'Active', flight = 'All' }) {
-    try {
-      const queryParams = new URLSearchParams();
-      const usePhoneSearch = isValidPhoneSearchTerm(phone_num);
+    const queryParams = new URLSearchParams();
+    const usePhoneSearch = isValidPhoneSearchTerm(phone_num);
 
-      if (limit) queryParams.append('limit', limit);
-      if (usePhoneSearch) {
-        queryParams.append('phone_num', phone_num);
-      } else if (lastname) {
-        queryParams.append('lastname', lastname);
-      }
-      if (status) queryParams.append('status', status);
-      if (flight && flight !== 'All') queryParams.append('flight', flight);
-
-      const response = await this.request(`/search?${queryParams.toString()}`, {
-        method: 'GET',
-      });
-
-      return await response.json();
-    } catch (error) {
-      toast.error(`Search failed: ${error.message}`);
-      throw error;
+    if (limit) queryParams.append('limit', limit);
+    if (usePhoneSearch) {
+      queryParams.append('phone_num', phone_num);
+    } else if (lastname) {
+      queryParams.append('lastname', lastname);
     }
+    if (status) queryParams.append('status', status);
+    if (flight && flight !== 'All') queryParams.append('flight', flight);
+
+    const response = await this.request(`/search?${queryParams.toString()}`, {
+      method: 'GET',
+    });
+
+    return await response.json();
   }
 
   // Search for veterans specifically
   async searchVeterans({ limit = 25, lastname = '', status = 'Active' } = {}) {
-    try {
-      const queryParams = new URLSearchParams();
-      
-      if (limit) queryParams.append('limit', limit);
-      if (lastname) queryParams.append('lastname', lastname);
-      if (status) queryParams.append('status', status);
-      queryParams.append('type', 'Veteran'); // Filter to veterans only
+    const queryParams = new URLSearchParams();
 
-      const response = await this.request(`/veterans/search?${queryParams.toString()}`, {
-        method: 'GET',
-      });
+    if (limit) queryParams.append('limit', limit);
+    if (lastname) queryParams.append('lastname', lastname);
+    if (status) queryParams.append('status', status);
+    queryParams.append('type', 'Veteran'); // Filter to veterans only
 
-      const data = await response.json();
-      // Handle response wrapping - if data has rows property, extract it
-      return Array.isArray(data) ? data : (data.rows || data);
-    } catch (error) {
-      toast.error(`Veteran search failed: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/veterans/search?${queryParams.toString()}`, {
+      method: 'GET',
+    });
+
+    const data = await response.json();
+    // Handle response wrapping - if data has rows property, extract it
+    return Array.isArray(data) ? data : data.rows || data;
   }
 
   // Get a veteran by ID
   async getVeteran(id) {
-    try {
-      const response = await this.request(`/veterans/${id}`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch veteran: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/veterans/${id}`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Create a new veteran
   async createVeteran(data) {
-    try {
-      const response = await this.request('/veterans', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to create veteran: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/veterans', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Update a veteran
   async updateVeteran(id, data) {
-    try {
-      const response = await this.request(`/veterans/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update veteran: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/veterans/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Update a veteran's seat assignment
   async updateVeteranSeat(id, seat) {
-    try {
-      const response = await this.request(`/veterans/${id}/seat`, {
-        method: 'PATCH',
-        body: JSON.stringify({ value: seat }),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update veteran seat: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/veterans/${id}/seat`, {
+      method: 'PATCH',
+      body: JSON.stringify({ value: seat }),
+    });
+    return await response.json();
   }
 
   // Update a veteran's apparel shirt size
@@ -338,57 +310,37 @@ class ApiClient {
 
   // Get a guardian by ID
   async getGuardian(id) {
-    try {
-      const response = await this.request(`/guardians/${id}`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch guardian: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/guardians/${id}`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Create a new guardian
   async createGuardian(data) {
-    try {
-      const response = await this.request('/guardians', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to create guardian: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/guardians', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Update a guardian
   async updateGuardian(id, data) {
-    try {
-      const response = await this.request(`/guardians/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update guardian: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/guardians/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Update a guardian's seat assignment
   async updateGuardianSeat(id, seat) {
-    try {
-      const response = await this.request(`/guardians/${id}/seat`, {
-        method: 'PATCH',
-        body: JSON.stringify({ value: seat }),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update guardian seat: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/guardians/${id}/seat`, {
+      method: 'PATCH',
+      body: JSON.stringify({ value: seat }),
+    });
+    return await response.json();
   }
 
   // Update a guardian's apparel shirt size
@@ -438,121 +390,81 @@ class ApiClient {
 
   // Get a flight by ID
   async getFlight(id) {
-    try {
-      const response = await this.request(`/flights/${id}`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch flight: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/flights/${id}`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Get flight details (with pairs, stats, etc.)
   async getFlightDetails(id) {
-    try {
-      const response = await this.request(`/flights/${id}/detail`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch flight details: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/flights/${id}/detail`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Get flight assignments (veterans, guardians, counts)
   async getFlightAssignments(id) {
-    try {
-      const response = await this.request(`/flights/${id}/assignments`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch flight assignments: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/flights/${id}/assignments`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Add veterans from waitlist to flight
   async addVeteransToFlight(id, veteranCount) {
-    try {
-      const response = await this.request(`/flights/${id}/assignments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ veteranCount }),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to add veterans to flight: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/flights/${id}/assignments`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ veteranCount }),
+    });
+    return await response.json();
   }
 
   // Get all flights
   async listFlights() {
-    try {
-      const response = await this.request('/flights', {
-        method: 'GET',
-      });
-      const data = await response.json();
-      // Handle response wrapping - if data has rows property, extract it
-      return Array.isArray(data) ? data : (data.rows || data);
-    } catch (error) {
-      toast.error(`Failed to fetch flights: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/flights', {
+      method: 'GET',
+    });
+    const data = await response.json();
+    // Handle response wrapping - if data has rows property, extract it
+    return Array.isArray(data) ? data : data.rows || data;
   }
 
   // Create a new flight
   async createFlight(data) {
-    try {
-      const response = await this.request('/flights', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to create flight: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/flights', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Update a flight
   async updateFlight(id, data) {
-    try {
-      const response = await this.request(`/flights/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update flight: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/flights/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   // Get recent activity
   async getRecentActivity({ type = 'modified', offset = 0, limit = 20 } = {}) {
-    try {
-      const queryParams = new URLSearchParams();
-      
-      if (type) queryParams.append('type', type);
-      queryParams.append('offset', offset);
-      queryParams.append('limit', limit);
+    const queryParams = new URLSearchParams();
 
-      const response = await this.request(`/recent-activity?${queryParams.toString()}`, {
-        method: 'GET',
-      });
+    if (type) queryParams.append('type', type);
+    queryParams.append('offset', offset);
+    queryParams.append('limit', limit);
 
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch recent activity: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/recent-activity?${queryParams.toString()}`, {
+      method: 'GET',
+    });
+
+    return await response.json();
   }
 
   // Export flight roster as CSV
@@ -576,193 +488,155 @@ class ApiClient {
 
   // Get active veteran groups from waitlist
   async getWaitlistVeteranGroups() {
-    try {
-      const response = await this.request('/waitlist/veteran-groups', {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch veteran groups: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/waitlist/veteran-groups', {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   // Home dashboard aggregate (waitlist counts and upcoming flight summaries)
   async getDashboard() {
-    try {
-      const response = await this.request('/dashboard', {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch dashboard: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/dashboard', {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   async getSearchCatalog() {
-    try {
-      const response = await this.request('/search/catalog', {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch search catalog: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/search/catalog', {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   async postStructuredSearch(body) {
-    try {
-      const response = await this.request('/search/structured', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to run structured search: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request('/search/structured', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return await response.json();
   }
 
   // Get waitlist
-  async getWaitlist({
-    type = 'veterans',
-    offset = 0,
-    limit = 100,
-    lastname,
-    vet_type,
-    group,
-    status,
-  } = {}) {
-    try {
-      const queryParams = new URLSearchParams();
+  async getWaitlist({ type = 'veterans', offset = 0, limit = 100, lastname, vet_type, group, status } = {}) {
+    const queryParams = new URLSearchParams();
 
-      queryParams.append('type', type);
-      queryParams.append('offset', offset);
-      queryParams.append('limit', limit);
+    queryParams.append('type', type);
+    queryParams.append('offset', offset);
+    queryParams.append('limit', limit);
 
-      const trimmedLast = typeof lastname === 'string' ? lastname.trim() : '';
-      if (trimmedLast) {
-        queryParams.append('lastname', trimmedLast);
-      }
-      if (type === 'veterans') {
-        const trimmedVetType = typeof vet_type === 'string' ? vet_type.trim() : '';
-        const trimmedGroup = typeof group === 'string' ? group.trim() : '';
-        if (trimmedVetType) {
-          queryParams.append('vet_type', trimmedVetType);
-        }
-        if (trimmedGroup) {
-          queryParams.append('group', trimmedGroup);
-        }
-      }
-      const trimmedStatus = typeof status === 'string' ? status.trim() : '';
-      if (trimmedStatus) {
-        queryParams.append('status', trimmedStatus);
-      }
-
-      const response = await this.request(`/waitlist?${queryParams.toString()}`, {
-        method: 'GET',
-      });
-
-      const data = await response.json();
-      
-      // Transform the response to simplify fields for list display
-      const sourceRows = Array.isArray(data) ? data : (data.rows || []);
-      
-      const transformedRows = sourceRows.map(entry => {
-        // For guardians, combine notes.other and medical.experience
-        // For veterans, combine call.notes and flight.status_note
-        let prefs = '';
-        if (type === 'guardians') {
-          const notesOther = entry.notes?.other || '';
-          const medicalExp = entry.medical?.experience || '';
-          prefs = [notesOther, medicalExp].filter(Boolean).join(' | ');
-        } else {
-          const callNotes = entry.call?.notes || '';
-          const statusNote = entry.flight?.status_note || '';
-          prefs = [callNotes, statusNote].filter(Boolean).join(' | ');
-        }
-
-        // Format name as a simple "First Last" (no nickname or middle name)
-        let formattedName = entry.name;
-        if (typeof entry.name === 'object') {
-          formattedName = `${entry.name?.first || ''} ${entry.name?.last || ''}`.trim();
-        }
-
-        // Pairing names: veterans have a single guardian, guardians have veteran pairings
-        let pairings = [];
-        if (type === 'guardians') {
-          pairings = (entry.veteran?.pairings || [])
-            .filter((pairing) => pairing?.name)
-            .map((pairing) => ({ id: pairing.id || '', name: pairing.name }));
-        } else if (entry.guardian?.name) {
-          pairings = [{ id: entry.guardian.id || '', name: entry.guardian.name }];
-        }
-
-        // Calculate age from birth_date
-        let age = null;
-        if (entry.birth_date) {
-          const birthDate = new Date(entry.birth_date);
-          const today = new Date();
-          let calculatedAge = today.getFullYear() - birthDate.getFullYear();
-          const monthDiff = today.getMonth() - birthDate.getMonth();
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-            calculatedAge--;
-          }
-          age = calculatedAge;
-        }
-
-        return {
-          id: entry._id || entry.id,
-          name: formattedName,
-          age,
-          city: entry.address?.city || '',
-          appdate: entry.app_date || '',
-          birth_date: entry.birth_date || '',
-          prefs,
-          status: entry.flight?.status || '',
-          vet_type: type === 'veterans' ? entry.vet_type || '' : '',
-          group: type === 'veterans' ? entry.flight?.group || '' : '',
-          pairings,
-          position: typeof entry.position === 'number' ? entry.position : undefined,
-        };
-      });
-
-      if (Array.isArray(data)) {
-        return transformedRows;
-      }
-
-      const result = { rows: transformedRows };
-      if (data.total_rows != null) {
-        result.total_rows = data.total_rows;
-      }
-      if (data.offset != null) {
-        result.offset = data.offset;
-      }
-      if (data.has_more != null) {
-        result.has_more = data.has_more;
-      }
-      return result;
-    } catch (error) {
-      toast.error(`Failed to fetch waitlist: ${error.message}`);
-      throw error;
+    const trimmedLast = typeof lastname === 'string' ? lastname.trim() : '';
+    if (trimmedLast) {
+      queryParams.append('lastname', trimmedLast);
     }
+    if (type === 'veterans') {
+      const trimmedVetType = typeof vet_type === 'string' ? vet_type.trim() : '';
+      const trimmedGroup = typeof group === 'string' ? group.trim() : '';
+      if (trimmedVetType) {
+        queryParams.append('vet_type', trimmedVetType);
+      }
+      if (trimmedGroup) {
+        queryParams.append('group', trimmedGroup);
+      }
+    }
+    const trimmedStatus = typeof status === 'string' ? status.trim() : '';
+    if (trimmedStatus) {
+      queryParams.append('status', trimmedStatus);
+    }
+
+    const response = await this.request(`/waitlist?${queryParams.toString()}`, {
+      method: 'GET',
+    });
+
+    const data = await response.json();
+
+    // Transform the response to simplify fields for list display
+    const sourceRows = Array.isArray(data) ? data : data.rows || [];
+
+    const transformedRows = sourceRows.map((entry) => {
+      // For guardians, combine notes.other and medical.experience
+      // For veterans, combine call.notes and flight.status_note
+      let prefs = '';
+      if (type === 'guardians') {
+        const notesOther = entry.notes?.other || '';
+        const medicalExp = entry.medical?.experience || '';
+        prefs = [notesOther, medicalExp].filter(Boolean).join(' | ');
+      } else {
+        const callNotes = entry.call?.notes || '';
+        const statusNote = entry.flight?.status_note || '';
+        prefs = [callNotes, statusNote].filter(Boolean).join(' | ');
+      }
+
+      // Format name as a simple "First Last" (no nickname or middle name)
+      let formattedName = entry.name;
+      if (typeof entry.name === 'object') {
+        formattedName = `${entry.name?.first || ''} ${entry.name?.last || ''}`.trim();
+      }
+
+      // Pairing names: veterans have a single guardian, guardians have veteran pairings
+      let pairings = [];
+      if (type === 'guardians') {
+        pairings = (entry.veteran?.pairings || [])
+          .filter((pairing) => pairing?.name)
+          .map((pairing) => ({ id: pairing.id || '', name: pairing.name }));
+      } else if (entry.guardian?.name) {
+        pairings = [{ id: entry.guardian.id || '', name: entry.guardian.name }];
+      }
+
+      // Calculate age from birth_date
+      let age = null;
+      if (entry.birth_date) {
+        const birthDate = new Date(entry.birth_date);
+        const today = new Date();
+        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          calculatedAge--;
+        }
+        age = calculatedAge;
+      }
+
+      return {
+        id: entry._id || entry.id,
+        name: formattedName,
+        age,
+        city: entry.address?.city || '',
+        appdate: entry.app_date || '',
+        birth_date: entry.birth_date || '',
+        prefs,
+        status: entry.flight?.status || '',
+        vet_type: type === 'veterans' ? entry.vet_type || '' : '',
+        group: type === 'veterans' ? entry.flight?.group || '' : '',
+        pairings,
+        position: typeof entry.position === 'number' ? entry.position : undefined,
+      };
+    });
+
+    if (Array.isArray(data)) {
+      return transformedRows;
+    }
+
+    const result = { rows: transformedRows };
+    if (data.total_rows != null) {
+      result.total_rows = data.total_rows;
+    }
+    if (data.offset != null) {
+      result.offset = data.offset;
+    }
+    if (data.has_more != null) {
+      result.has_more = data.has_more;
+    }
+    return result;
   }
 
   // Execute ad-hoc Mango query
   async postQuery(body) {
-    try {
-      const response = await this.request('/query', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
+    const response = await this.request('/query', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
 
-      return await response.json();
-    } catch (error) {
-      toast.error(`Query failed: ${error.message}`);
-      throw error;
-    }
+    return await response.json();
   }
 
   // Export call center follow-up as CSV
@@ -785,91 +659,57 @@ class ApiClient {
   // --- Review applications (website intake queue) ---
 
   async listReviewApplications({ status = 'New', limit = 100 } = {}) {
-    try {
-      const queryParams = new URLSearchParams();
-      if (status) queryParams.append('status', status);
-      if (limit) queryParams.append('limit', limit);
+    const queryParams = new URLSearchParams();
+    if (status) queryParams.append('status', status);
+    if (limit) queryParams.append('limit', limit);
 
-      const response = await this.request(`/review/applications?${queryParams.toString()}`, {
-        method: 'GET',
-      });
-      const data = await response.json();
-      return Array.isArray(data?.rows) ? data.rows : [];
-    } catch (error) {
-      toast.error(`Failed to fetch review applications: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/review/applications?${queryParams.toString()}`, {
+      method: 'GET',
+    });
+    const data = await response.json();
+    return Array.isArray(data?.rows) ? data.rows : [];
   }
 
   async getReviewApplication(id) {
-    try {
-      const response = await this.request(`/review/applications/${id}`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch application: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/review/applications/${id}`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   async getReviewApplicationPossibleMatches(id) {
-    try {
-      const response = await this.request(`/review/applications/${id}/possible-matches`, {
-        method: 'GET',
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to fetch possible matches: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/review/applications/${id}/possible-matches`, {
+      method: 'GET',
+    });
+    return await response.json();
   }
 
   async updateReviewApplication(id, data) {
-    try {
-      const response = await this.request(`/review/applications/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to save application: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/review/applications/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return await response.json();
   }
 
   async updateReviewApplicationStatus(id, { app_status, app_status_note } = {}) {
-    try {
-      const response = await this.request(`/review/applications/${id}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ app_status, app_status_note }),
-      });
-      return await response.json();
-    } catch (error) {
-      toast.error(`Failed to update application status: ${error.message}`);
-      throw error;
-    }
+    const response = await this.request(`/review/applications/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ app_status, app_status_note }),
+    });
+    return await response.json();
   }
 
   /**
    * Accept into logistics (server maps to Veteran/Guardian and enforces accepted_as_rev).
    */
   async acceptReviewApplication(id, { app_status_note } = {}) {
-    try {
-      const body = app_status_note ? { app_status_note } : {};
-      const response = await this.request(`/review/applications/${id}/accept`, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
-      return await response.json();
-    } catch (error) {
-      if (error.status === 409) {
-        toast.error(error.message || 'Logistics record was modified since the last accept.');
-      } else {
-        toast.error(`Failed to accept application: ${error.message}`);
-      }
-      throw error;
-    }
+    const body = app_status_note ? { app_status_note } : {};
+    const response = await this.request(`/review/applications/${id}/accept`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return await response.json();
   }
 
   /**
@@ -937,4 +777,4 @@ class ApiClient {
   }
 }
 
-export const api = new ApiClient(); 
+export const api = new ApiClient();

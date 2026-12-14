@@ -704,10 +704,10 @@ describe('Reports page (#341)', () => {
     expect(targetWindow.location.href).toBe('');
   });
 
-  test('a 403 shows no second error alert and logs a fixed string plus status', async () => {
+  test('a 403 shows one permission alert and does not toast', async () => {
     const targetWindow = fakeWindow();
     window.open = jest.fn(() => targetWindow);
-    const error = new Error('internal detail 9f3c');
+    const error = new Error('You are not authorized to perform this action.');
     error.status = 403;
     api.runReport.mockRejectedValue(error);
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -718,10 +718,12 @@ describe('Reports page (#341)', () => {
     await chooseFlight(user, 'May 2026');
     await user.click(screen.getByRole('button', { name: /export pdf/i }));
 
-    await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(alert).toHaveTextContent('You are not authorized to perform this action.');
+    expect(alert).not.toHaveTextContent('internal detail 9f3c');
     expect(toast.error).not.toHaveBeenCalled();
+    await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
     expectFixedStatusLog(errorSpy, 403, 'internal detail 9f3c');
   });
 

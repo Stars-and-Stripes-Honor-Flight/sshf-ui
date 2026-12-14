@@ -212,11 +212,9 @@ describe('QueryView', () => {
     const runButton = screen.getByText('Run Query');
     await user.click(runButton);
 
-    await waitFor(() => {
-      expect(api.postQuery).toHaveBeenCalled();
-    });
-
-    // Should not show results
+    const alert = await screen.findByRole('alert', { name: /query failed/i });
+    expect(alert).toHaveTextContent('Query failed. Check the request and try again.');
+    expect(alert).not.toHaveTextContent('API Error');
     expect(screen.queryByText('Document 1')).not.toBeInTheDocument();
   });
 

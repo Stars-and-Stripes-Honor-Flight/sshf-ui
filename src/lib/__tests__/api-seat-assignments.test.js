@@ -58,7 +58,7 @@ describe('ApiClient seat and assignment methods', () => {
     expect(JSON.parse(options.body)).toEqual({ veteranCount: 3 });
   });
 
-  test('toasts and rethrows when a seat update fails', async () => {
+  test('rethrows and does not toast when a seat update fails', async () => {
     let toast;
     fetchMock.mockResolvedValueOnce({
       ok: false,
@@ -72,6 +72,6 @@ describe('ApiClient seat and assignment methods', () => {
     });
 
     await expect(api.updateVeteranSeat('vet-1', '1A')).rejects.toMatchObject({ status: 502 });
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Failed to update veteran seat/i));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

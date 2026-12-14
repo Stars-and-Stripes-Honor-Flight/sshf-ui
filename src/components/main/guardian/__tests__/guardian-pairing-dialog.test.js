@@ -99,7 +99,9 @@ describe('GuardianPairingDialog', () => {
     await waitFor(() => {
       expect(screen.getByText(/No veterans found matching/i)).toBeInTheDocument();
     });
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('Veteran search failed. Try again.');
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/search down/);
   });
 
   test('auto-adds a veteran from session storage and clears the key', async () => {
