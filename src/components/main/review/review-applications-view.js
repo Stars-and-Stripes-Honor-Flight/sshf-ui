@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -15,10 +15,19 @@ import Typography from '@mui/material/Typography';
 
 import { api } from '@/lib/api';
 import { DEFAULT_LIST_LIMIT } from '@/lib/review/constants';
+import { useGridControls } from '@/hooks/use-grid-controls';
 import { paths } from '@/paths';
 import { ReviewStatusFilter } from '@/components/main/review/review-status-filter';
 import { ReviewTypeFilter } from '@/components/main/review/review-type-filter';
 import { ReviewStatusChip } from '@/components/main/review/review-status-chip';
+
+const reviewListSchema = {
+  status: { defaultValue: 'New' },
+  type: {
+    defaultValue: 'all',
+    serialize: (value) => (value === 'all' ? '' : value),
+  },
+};
 
 function formatApplicationType(type) {
   if (type === 'VeteranApp') return 'Veteran';
@@ -28,30 +37,16 @@ function formatApplicationType(type) {
 
 export function ReviewApplicationsView() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const status = searchParams.get('status') || 'New';
-  const typeFilter = searchParams.get('type') || 'all';
+  const { values, setValues } = useGridControls({
+    schema: reviewListSchema,
+    pathname: paths.main.review.applications.list,
+  });
+  const status = values.status;
+  const typeFilter = values.type;
 
   const [rows, setRows] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState(null);
-
-  const updateQuery = React.useCallback(
-    (updates) => {
-      const params = new URLSearchParams(window.location.search);
-      Object.entries(updates).forEach(([key, value]) => {
-        if (value) {
-          params.set(key, value);
-        } else {
-          params.delete(key);
-        }
-      });
-      const query = params.toString();
-      router.replace(query ? `?${query}` : paths.main.review.applications.list, { scroll: false });
-    },
-    [router]
-  );
 
   React.useEffect(() => {
     let cancelled = false;
@@ -102,13 +97,13 @@ export function ReviewApplicationsView() {
         <Box sx={{ px: 2, pt: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
           <ReviewStatusFilter
             value={status}
-            onChange={(newStatus) => updateQuery({ status: newStatus })}
+            onChange={(newStatus) => setValues({ status: newStatus })}
           />
         </Box>
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <ReviewTypeFilter
             value={typeFilter}
-            onChange={(newType) => updateQuery({ type: newType === 'all' ? '' : newType })}
+            onChange={(newType) => setValues({ type: newType })}
           />
           <Typography variant="body2" color="text.secondary">
             {filteredRows.length} application{filteredRows.length === 1 ? '' : 's'}
