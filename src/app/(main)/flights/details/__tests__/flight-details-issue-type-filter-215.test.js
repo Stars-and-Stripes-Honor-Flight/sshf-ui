@@ -24,6 +24,7 @@ import {
   FlightDetailsPageUnderTest,
   rosterControlParam,
   rosterUrlHas,
+  seedRosterControlsInUrl,
 } from '@/test/flight-details-navigation-mock';
 
 jest.mock('next/navigation', () => {
@@ -128,6 +129,15 @@ describe('Flight Details issue-type filter (#215)', () => {
 
     const noGuardian = filterPairs(rosterPairs, { issueTypeFilter: 'noGuardian' }).map((pair) => pair.pairId);
     expect(noGuardian.sort()).toEqual(['two-problems', 'unpaired'].sort());
+  });
+
+  test('clears an invalid issue param from the URL after roster pairs finish loading', async () => {
+    seedRosterControlsInUrl({ issue: 'not-a-real-issue' }, 'flight-215');
+    await renderRoster(1280);
+    await waitFor(() => {
+      expect(rosterControlParam('issue')).toBeNull();
+    });
+    expect(rosterUrlHas('issue', 'not-a-real-issue')).toBe(false);
   });
 
   test('desktop Ops shows issue-type context chips and commits issue to the URL', async () => {

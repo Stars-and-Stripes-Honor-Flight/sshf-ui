@@ -96,7 +96,6 @@ export function GridFiltersSheet({
             id: surfaceId,
             role: 'dialog',
             'aria-modal': 'true',
-            'aria-label': title,
             'aria-labelledby': titleId,
             sx: { width: popoverWidth, maxWidth: 'calc(100vw - 16px)', p: 0 },
           },

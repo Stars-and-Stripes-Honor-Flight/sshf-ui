@@ -105,6 +105,8 @@ function WaitlistTablePagination(tablePaginationProps) {
 export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
+  const filtersButtonRef = React.useRef(null);
+  const waitlistRequestSeqRef = React.useRef(0);
   const { values, setValues } = useGridControls({
     schema: WAITLIST_GRID_CONTROLS,
     pathname: '/waitlist',
@@ -171,10 +173,14 @@ export function WaitlistView({ onReloadReady }) {
   }, [waitlistType, offset, lastname, vetType, group, status]);
 
   const loadWaitlist = React.useCallback(async () => {
+    const requestSeq = ++waitlistRequestSeqRef.current;
     try {
       setIsLoading(true);
 
       const response = await api.getWaitlist(waitlistRequest);
+      if (requestSeq !== waitlistRequestSeqRef.current) {
+        return;
+      }
 
       const pageEntries = Array.isArray(response) ? response : response.rows || [];
       setError(null);
@@ -196,6 +202,9 @@ export function WaitlistView({ onReloadReady }) {
         }
       }
     } catch (err) {
+      if (requestSeq !== waitlistRequestSeqRef.current) {
+        return;
+      }
       setError({
         status: err.status,
         message: "Couldn't load the waitlist.",
@@ -203,7 +212,9 @@ export function WaitlistView({ onReloadReady }) {
       setEntries([]);
       setTotalRows(0);
     } finally {
-      setIsLoading(false);
+      if (requestSeq === waitlistRequestSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [waitlistRequest, offset]);
 
@@ -380,7 +391,12 @@ export function WaitlistView({ onReloadReady }) {
                 ]}
               />
               {isCompact ? (
-                <GridFiltersButton count={filterCount} onClick={() => setFiltersOpen(true)} />
+                <GridFiltersButton
+                  ref={filtersButtonRef}
+                  count={filterCount}
+                  open={filtersOpen}
+                  onClick={() => setFiltersOpen(true)}
+                />
               ) : (
                 filterFields
               )}
@@ -413,6 +429,8 @@ export function WaitlistView({ onReloadReady }) {
             onClose={() => setFiltersOpen(false)}
             onApply={() => setFiltersOpen(false)}
             title="Filters"
+            compactPresentation="sheet"
+            returnFocusRef={filtersButtonRef}
           >
             {filterFields}
           </GridFiltersSheet>

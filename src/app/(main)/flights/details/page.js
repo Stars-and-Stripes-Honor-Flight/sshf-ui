@@ -636,7 +636,7 @@ function FlightDetailsPage() {
                     setActivityPreset={setActivityPreset}
                     onResetRosterFilters={handleResetRosterFilters}
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
-                    detailsLoading={false}
+                    detailsLoading={loading}
                     onUpdatePerson={handleUpdatePerson}
                     onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
                     flightDate={flight?.flight_date}

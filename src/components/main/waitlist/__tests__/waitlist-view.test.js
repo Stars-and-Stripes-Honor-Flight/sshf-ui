@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -330,6 +330,41 @@ describe('WaitlistView', () => {
         status: 'Future-Fall',
       });
     });
+  });
+
+  test('ignores a superseded getWaitlist response when a newer request finishes first', async () => {
+    let resolveSlow;
+    const slowPromise = new Promise((resolve) => {
+      resolveSlow = resolve;
+    });
+    api.getWaitlist
+      .mockImplementationOnce(() => slowPromise)
+      .mockResolvedValueOnce({
+        rows: [makeVeteran({ name: 'Newer Veteran' })],
+        total_rows: 1,
+      });
+
+    const { rerender } = render(<WaitlistView />);
+    expect(api.getWaitlist).toHaveBeenCalledTimes(1);
+
+    mockWaitlistQuery({ page: '1' });
+    rerender(<WaitlistView />);
+
+    await waitFor(() => {
+      expect(api.getWaitlist).toHaveBeenCalledTimes(2);
+    });
+    expect(await screen.findByText('Newer Veteran')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveSlow({
+        rows: [makeVeteran({ name: 'Stale Veteran' })],
+        total_rows: 99,
+      });
+      await slowPromise;
+    });
+
+    expect(screen.queryByText('Stale Veteran')).not.toBeInTheDocument();
+    expect(screen.getByText('Newer Veteran')).toBeInTheDocument();
   });
 
   test('Clear filters resets search and filter params and page', async () => {

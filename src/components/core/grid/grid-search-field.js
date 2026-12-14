@@ -96,6 +96,10 @@ export function GridSearchField({
         },
         onBlur: () => {
           focusedRef.current = false;
+          if (debounceTimerRef.current != null) {
+            cancelPendingDebounce();
+            onChangeRef.current?.(textRef.current);
+          }
         },
       }}
       placeholder={placeholder}

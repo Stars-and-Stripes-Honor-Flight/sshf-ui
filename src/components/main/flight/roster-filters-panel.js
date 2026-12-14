@@ -39,6 +39,8 @@ function FiltersBody({
     issueTypeFilter && issueTypeFilter !== 'all' && issueTypeOptions.some((option) => option.id === issueTypeFilter)
       ? issueTypeFilter
       : 'all';
+  const passengersCrewPositionActive = CREW_POSITION_OPTIONS.includes(crewFilter);
+  const passengersSelectValue = crewFilter === 'any' ? 'any' : 'all';
 
   return (
     <Stack spacing={2}>
@@ -83,7 +85,8 @@ function FiltersBody({
               <Select
                 labelId="roster-filters-passengers-mobile-label"
                 label="Passengers"
-                value={crewFilter === 'any' ? 'any' : crewFilter === 'all' ? 'all' : 'all'}
+                value={passengersSelectValue}
+                disabled={passengersCrewPositionActive}
                 onChange={(e) => {
                   const value = e.target.value;
                   if (value === 'all') onCrewFilterChange('all');
@@ -201,7 +204,8 @@ function FiltersBody({
             <Select
               labelId="roster-filters-passengers-label"
               label="Passengers"
-              value={crewFilter === 'any' ? 'any' : crewFilter === 'all' ? 'all' : 'all'}
+              value={passengersSelectValue}
+              disabled={passengersCrewPositionActive}
               onChange={(e) => {
                 const value = e.target.value;
                 if (value === 'all') onCrewFilterChange('all');

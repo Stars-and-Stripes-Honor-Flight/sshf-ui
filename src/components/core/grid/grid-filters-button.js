@@ -12,7 +12,8 @@ import { GRID_TOOLBAR_CONTROL_SX } from '@/components/core/grid/grid-touch-targe
  * Toolbar button that opens the filters surface.
  * Default: `Filters (count)` label. With `badgeCount` + `badge`: pill badge and optional active tint (roster).
  */
-export function GridFiltersButton({
+export const GridFiltersButton = React.forwardRef(function GridFiltersButton(
+  {
   count = 0,
   badgeCount,
   badge = false,
@@ -23,7 +24,9 @@ export function GridFiltersButton({
   accessibleName,
   startIcon,
   sx,
-}) {
+},
+  ref
+) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const activeCount = badge ? (badgeCount ?? count) : 0;
@@ -48,6 +51,7 @@ export function GridFiltersButton({
 
   return (
     <Button
+      ref={ref}
       type="button"
       variant="outlined"
       onClick={onClick}
@@ -93,4 +97,4 @@ export function GridFiltersButton({
       )}
     </Button>
   );
-}
+});

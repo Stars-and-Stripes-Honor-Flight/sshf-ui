@@ -132,6 +132,14 @@ export function rosterUrlHasControlParams(searchParams) {
   return ROSTER_URL_KEYS.some((key) => searchParams.get(key) != null);
 }
 
+/** Whether `issueTypeFilter` appears in loaded issue-type options for the current flight. */
+export function rosterIssueTypeFilterIsValid(issueTypeFilter, issueTypeOptions) {
+  if (!issueTypeFilter || issueTypeFilter === 'all') {
+    return true;
+  }
+  return (issueTypeOptions ?? []).some((option) => option.id === issueTypeFilter);
+}
+
 export function buildRosterControlsFromUrl(values) {
   return {
     nameFilter: values.name ?? DEFAULT_ROSTER_CONTROLS.nameFilter,

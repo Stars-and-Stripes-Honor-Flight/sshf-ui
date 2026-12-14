@@ -1,17 +1,12 @@
+import { VET_TYPES } from '@/lib/review/constants';
+
 /** URL-backed waitlist grid controls (Phase B / #382). */
 
 export const WAITLIST_PAGE_SIZE = 100;
 
 export const WAITLIST_CONFLICT_OPTIONS = [
   { value: '', label: 'All conflicts' },
-  { value: 'WWII', label: 'WWII' },
-  { value: 'Korea', label: 'Korea' },
-  { value: 'Vietnam', label: 'Vietnam' },
-  { value: 'Cold War', label: 'Cold War' },
-  { value: 'Gulf War', label: 'Gulf War' },
-  { value: 'Afghanistan', label: 'Afghanistan' },
-  { value: 'Iraq', label: 'Iraq' },
-  { value: 'Other', label: 'Other' },
+  ...VET_TYPES.map((type) => ({ value: type, label: type })),
 ];
 
 export const WAITLIST_STATUS_OPTIONS = [
@@ -84,6 +79,7 @@ export const WAITLIST_GRID_CONTROLS = {
 
 export function countWaitlistActiveFilters({ waitlistType, q, vet_type, group, status }) {
   let count = 0;
+  if (q?.trim()) count += 1;
   if (status) count += 1;
   if (waitlistType === 'veterans') {
     if (vet_type) count += 1;

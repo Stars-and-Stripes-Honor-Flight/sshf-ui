@@ -154,6 +154,25 @@ describe('Grid search field', () => {
     expect(onChange).not.toHaveBeenCalledWith('Ada');
   });
 
+  test('commits pending debounced text immediately on blur', () => {
+    jest.useFakeTimers();
+    const onChange = jest.fn();
+    renderWithTheme(
+      <GridSearchField label="Search" placeholder="Search" value="" onChange={onChange} debounceMs={250} />
+    );
+
+    const field = screen.getByRole('textbox', { name: 'Search' });
+    fireEvent.change(field, { target: { value: 'Ada' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledWith('Ada');
+    onChange.mockClear();
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('does not reset in-progress text from a stale value prop while focused', () => {
     const onChange = jest.fn();
     const { rerender } = renderWithTheme(
@@ -303,6 +322,8 @@ describe('Grid filters sheet', () => {
 
     const surface = document.getElementById('roster-filters-surface');
     expect(surface).toHaveAttribute('role', 'dialog');
+    expect(surface).toHaveAttribute('aria-labelledby');
+    expect(surface).not.toHaveAttribute('aria-label');
     expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });

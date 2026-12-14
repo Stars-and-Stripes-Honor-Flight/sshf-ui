@@ -115,6 +115,19 @@ export function FlightRosterSection({
       : 'all';
   const activeIssueTypeLabel = issueTypeOptions.find((option) => option.id === effectiveIssueTypeFilter)?.label;
 
+  React.useEffect(() => {
+    if (detailsLoading) {
+      return;
+    }
+    if (
+      issueTypeFilter &&
+      issueTypeFilter !== 'all' &&
+      !validIssueIds.has(issueTypeFilter)
+    ) {
+      setIssueTypeFilter('all');
+    }
+  }, [detailsLoading, issueTypeFilter, validIssueIds, setIssueTypeFilter]);
+
   const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
