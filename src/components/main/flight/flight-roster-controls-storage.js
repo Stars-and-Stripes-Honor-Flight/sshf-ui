@@ -28,6 +28,7 @@ export const DEFAULT_ROSTER_CONTROLS = {
   trainingGuardiansFocus: true,
   missingMailOnly: false,
   mailCallVeteransFocus: true,
+  issueTypeFilter: 'all',
 };
 
 const STATUS_FILTER_VALUES = new Set(['all', 'ok', 'issues', 'nofly']);
@@ -150,6 +151,7 @@ export function loadFlightRosterControls(flightId) {
         parsed.mailCallVeteransFocus,
         DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus
       ),
+      issueTypeFilter: normalizeString(parsed.issueTypeFilter, DEFAULT_ROSTER_CONTROLS.issueTypeFilter),
     };
   } catch (error) {
     console.warn('Failed to load flight roster controls:', error);
@@ -198,6 +200,7 @@ export function saveFlightRosterControls(flightId, controls) {
       controls.mailCallVeteransFocus,
       DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus
     ),
+    issueTypeFilter: normalizeString(controls.issueTypeFilter, DEFAULT_ROSTER_CONTROLS.issueTypeFilter),
   };
 
   try {

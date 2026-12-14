@@ -102,6 +102,9 @@ function buildActiveChips({
   onGuardiansFocusClear,
   mailCallVeteransFocus,
   onMailCallVeteransFocusClear,
+  issueTypeFilter,
+  issueTypeLabel,
+  onIssueTypeClear,
 }) {
   /** @type {{ key: string, label: string, onRemove: () => void, tone: 'accent' | 'neutral' }[]} */
   const chips = [];
@@ -187,6 +190,14 @@ function buildActiveChips({
       tone: 'accent',
     });
   }
+  if (issueTypeFilter && issueTypeFilter !== 'all' && issueTypeLabel) {
+    chips.push({
+      key: 'issue-type',
+      label: `Issue: ${issueTypeLabel}`,
+      onRemove: onIssueTypeClear,
+      tone: 'neutral',
+    });
+  }
 
   return chips;
 }
@@ -219,6 +230,9 @@ export function RosterResultStrip({
   onGuardiansFocusClear,
   mailCallVeteransFocus,
   onMailCallVeteransFocusClear,
+  issueTypeFilter,
+  issueTypeLabel,
+  onIssueTypeClear,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -246,6 +260,9 @@ export function RosterResultStrip({
     onGuardiansFocusClear,
     mailCallVeteransFocus,
     onMailCallVeteransFocusClear,
+    issueTypeFilter,
+    issueTypeLabel,
+    onIssueTypeClear,
   });
 
   const showingLabel = hasActiveFilters

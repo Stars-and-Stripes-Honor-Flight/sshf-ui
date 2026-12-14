@@ -118,6 +118,12 @@ export const ROSTER_GRID_CONTROLS = {
     parse: (raw) => parseBoolean(raw, DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus),
     serialize: (value) => serializeBoolean(value, DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus),
   },
+  issue: {
+    defaultValue: DEFAULT_ROSTER_CONTROLS.issueTypeFilter,
+    parse: (raw) => (raw == null || raw === '' ? DEFAULT_ROSTER_CONTROLS.issueTypeFilter : raw),
+    serialize: (value) =>
+      value == null || value === '' || value === DEFAULT_ROSTER_CONTROLS.issueTypeFilter ? '' : String(value),
+  },
 };
 
 const ROSTER_URL_KEYS = Object.keys(ROSTER_GRID_CONTROLS);
@@ -140,6 +146,7 @@ export function buildRosterControlsFromUrl(values) {
     trainingGuardiansFocus: values.trainingFocus ?? DEFAULT_ROSTER_CONTROLS.trainingGuardiansFocus,
     missingMailOnly: values.missingMail ?? DEFAULT_ROSTER_CONTROLS.missingMailOnly,
     mailCallVeteransFocus: values.mailFocus ?? DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus,
+    issueTypeFilter: values.issue ?? DEFAULT_ROSTER_CONTROLS.issueTypeFilter,
     activityPreset: values.view ?? ACTIVITY_PRESETS.OPS,
   };
 }
@@ -160,6 +167,7 @@ export function buildRosterUrlUpdatesFromSaved(flightId, savedPreset) {
     trainingFocus: saved.trainingGuardiansFocus,
     missingMail: saved.missingMailOnly,
     mailFocus: saved.mailCallVeteransFocus,
+    issue: saved.issueTypeFilter,
   };
 }
 

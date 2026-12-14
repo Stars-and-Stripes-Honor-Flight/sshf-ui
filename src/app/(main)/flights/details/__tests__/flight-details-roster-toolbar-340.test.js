@@ -544,7 +544,7 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Search guardians' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Session' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Training' })).not.toBeInTheDocument();
 
     await chooseViewPreset(user, 'Mail Call');

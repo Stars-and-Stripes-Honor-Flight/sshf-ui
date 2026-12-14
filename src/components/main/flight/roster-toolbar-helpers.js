@@ -23,12 +23,14 @@ export function countSecondaryRosterFilters({
   planeFilter,
   showPlaneFilter,
   statusFilter,
+  issueTypeFilter,
 }) {
   let count = 0;
   if (crewFilter !== 'all') count += 1;
   if (assignedCallerFilter !== 'all') count += 1;
   if (showPlaneFilter && planeFilter !== 'all') count += 1;
   if (statusFilter === 'ok' || statusFilter === 'nofly') count += 1;
+  if (issueTypeFilter && issueTypeFilter !== 'all') count += 1;
   return count;
 }
 

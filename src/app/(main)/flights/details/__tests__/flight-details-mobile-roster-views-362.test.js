@@ -194,6 +194,17 @@ async function openEdit(user, name) {
   return sheet;
 }
 
+/** Training defaults to check-in mode; turn off Guardians focus to open the card list + sheet. */
+async function showVeteranTrainingFields(user) {
+  await chooseView(user, 'Training');
+  const focus = await screen.findByRole('button', { name: 'Guardians focus' });
+  if (focus.getAttribute('aria-pressed') !== 'false') {
+    await user.click(focus);
+  }
+  const roster = screen.getByRole('tabpanel', { name: 'Roster' });
+  await within(roster).findByRole('list', { name: 'Roster' });
+}
+
 function classCss(el) {
   if (!el) return '';
   const chunks = [];
@@ -695,5 +706,35 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
     expect(api.updateVeteranApparelNotes).not.toHaveBeenCalled();
+  });
+
+  test('reuses desktop training fields in the mobile sheet when veterans are shown', async () => {
+    const user = userEvent.setup();
+    await renderRoster();
+    await showVeteranTrainingFields(user);
+    const sheet = await openEdit(user, 'Ada Example');
+    const view = within(sheet);
+
+    expect(view.getByRole('heading', { name: sheetHeadingForView('Training') })).toBeInTheDocument();
+    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeInTheDocument();
+    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeInTheDocument();
+    expect(view.queryByRole('textbox', { name: 'Search guardians' })).not.toBeInTheDocument();
+  });
+
+  test('keeps the Training view after closing the sheet with unsaved edits discarded', async () => {
+    const user = userEvent.setup();
+    await renderRoster();
+    await showVeteranTrainingFields(user);
+    const sheet = await openEdit(user, 'Ada Example');
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Waiver' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: sheetHeadingForView('Training') })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Guardians focus' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(screen.getByRole('tabpanel', { name: 'Roster' })).getByRole('list', { name: 'Roster' })).toBeInTheDocument();
   });
 });

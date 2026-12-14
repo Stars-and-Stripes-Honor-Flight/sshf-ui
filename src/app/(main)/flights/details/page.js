@@ -114,6 +114,7 @@ function FlightDetailsPage() {
     trainingGuardiansFocus,
     missingMailOnly,
     mailCallVeteransFocus,
+    issueTypeFilter,
     sortBy,
     activityPreset,
   } = rosterControls;
@@ -155,6 +156,10 @@ function FlightDetailsPage() {
   );
   const setMailCallVeteransFocus = React.useCallback(
     (mailFocus) => setRosterUrlValues({ mailFocus }),
+    [setRosterUrlValues]
+  );
+  const setIssueTypeFilter = React.useCallback(
+    (issue) => setRosterUrlValues({ issue: issue === 'all' ? '' : issue }),
     [setRosterUrlValues]
   );
   const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
@@ -345,6 +350,7 @@ function FlightDetailsPage() {
       plane: 'all',
       caller: 'all',
       status: statusFilter === 'issues' ? 'issues' : 'all',
+      issue: '',
     });
   }, [setRosterUrlValues, statusFilter]);
 
@@ -623,6 +629,8 @@ function FlightDetailsPage() {
                     setMissingMailOnly={setMissingMailOnly}
                     mailCallVeteransFocus={mailCallVeteransFocus}
                     setMailCallVeteransFocus={setMailCallVeteransFocus}
+                    issueTypeFilter={issueTypeFilter}
+                    setIssueTypeFilter={setIssueTypeFilter}
                     sortBy={sortBy}
                     setSortBy={setSortBy}
                     activityPreset={activityPreset}

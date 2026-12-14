@@ -458,7 +458,7 @@ describe('Flight details roster — training preset (issue #212)', () => {
 
     expect(screen.getByRole('progressbar', { name: 'Training progress' })).toBeInTheDocument();
     expect(screen.getByText(/trained · .* waivers · .* See Medical/)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Uma Unpaired' })).not.toBeInTheDocument();
   });
 });

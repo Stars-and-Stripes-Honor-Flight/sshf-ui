@@ -36,8 +36,15 @@ function FiltersBody({
   onPlaneFilterChange,
   sortBy,
   onSortByChange,
+  issueTypeOptions,
+  issueTypeFilter,
+  onIssueTypeFilterChange,
 }) {
   const statusValue = scopeIsIssues && statusFilter === 'issues' ? 'all' : statusFilter;
+  const issueSelectValue =
+    issueTypeFilter && issueTypeFilter !== 'all' && issueTypeOptions.some((option) => option.id === issueTypeFilter)
+      ? issueTypeFilter
+      : 'all';
 
   return (
     <Stack spacing={2}>
@@ -153,6 +160,25 @@ function FiltersBody({
               ))}
             </Select>
           </FormControl>
+          {issueTypeOptions.length > 0 ? (
+            <FormControl fullWidth sx={TOUCH_TARGET_SX}>
+              <InputLabel id="roster-filters-issue-mobile-label">Issue type</InputLabel>
+              <Select
+                labelId="roster-filters-issue-mobile-label"
+                label="Issue type"
+                value={issueSelectValue}
+                onChange={(e) => onIssueTypeFilterChange(e.target.value)}
+                inputProps={{ 'aria-label': 'Issue type' }}
+              >
+                <MenuItem value="all">All issue types</MenuItem>
+                {issueTypeOptions.map((option) => (
+                  <MenuItem key={option.id} value={option.id}>
+                    {`${option.label} (${option.count})`}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          ) : null}
         </Stack>
       ) : (
         <Box
@@ -249,6 +275,25 @@ function FiltersBody({
               ))}
             </Select>
           </FormControl>
+          {issueTypeOptions.length > 0 ? (
+            <FormControl fullWidth sx={{ gridColumn: '1 / -1', ...TOUCH_TARGET_SX }}>
+              <InputLabel id="roster-filters-issue-label">Issue type</InputLabel>
+              <Select
+                labelId="roster-filters-issue-label"
+                label="Issue type"
+                value={issueSelectValue}
+                onChange={(e) => onIssueTypeFilterChange(e.target.value)}
+                inputProps={{ 'aria-label': 'Issue type' }}
+              >
+                <MenuItem value="all">All issue types</MenuItem>
+                {issueTypeOptions.map((option) => (
+                  <MenuItem key={option.id} value={option.id}>
+                    {`${option.label} (${option.count})`}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          ) : null}
         </Box>
       )}
     </Stack>
@@ -276,6 +321,9 @@ export function RosterFiltersPanel({
   onPlaneFilterChange,
   sortBy,
   onSortByChange,
+  issueTypeOptions,
+  issueTypeFilter,
+  onIssueTypeFilterChange,
 }) {
   const theme = useTheme();
   const isBottomSheet = useMediaQuery(theme.breakpoints.down('md'));
@@ -295,6 +343,9 @@ export function RosterFiltersPanel({
     onPlaneFilterChange,
     sortBy,
     onSortByChange,
+    issueTypeOptions: issueTypeOptions ?? [],
+    issueTypeFilter: issueTypeFilter ?? 'all',
+    onIssueTypeFilterChange,
   };
 
   const headerSubtitle = isBottomSheet

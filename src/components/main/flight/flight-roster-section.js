@@ -27,6 +27,7 @@ import {
   sortPairs,
   getUniqueAssignedCallers,
   getTrainingTypeOptions,
+  collectFlightIssueTypeOptions,
   flightHasBothPlanes,
 } from '@/components/main/flight/roster-helpers';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
@@ -65,6 +66,8 @@ export function FlightRosterSection({
   setMissingMailOnly,
   mailCallVeteransFocus,
   setMailCallVeteransFocus,
+  issueTypeFilter,
+  setIssueTypeFilter,
   sortBy,
   setSortBy,
   activityPreset,
@@ -103,7 +106,16 @@ export function FlightRosterSection({
     sessionOptions,
     drawerTrainingTypeOptions,
   } = useTrainingSessionFilter(pairs);
-  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING;
+  const issueTypeOptions = React.useMemo(() => collectFlightIssueTypeOptions(pairs), [pairs]);
+  const validIssueIds = React.useMemo(() => new Set(issueTypeOptions.map((option) => option.id)), [issueTypeOptions]);
+  const effectiveIssueTypeFilter =
+    issueTypeFilter && issueTypeFilter !== 'all' && validIssueIds.has(issueTypeFilter)
+      ? issueTypeFilter
+      : 'all';
+  const activeIssueTypeLabel = issueTypeOptions.find((option) => option.id === effectiveIssueTypeFilter)?.label;
+
+  const isTrainingCheckIn =
+    activityPreset === ACTIVITY_PRESETS.TRAINING && (isDesktopRoster || trainingGuardiansFocus);
   const { issuesCount, allCount } = React.useMemo(() => countRosterScopePairs(pairs), [pairs]);
 
   const filteredPairs = React.useMemo(
@@ -118,6 +130,7 @@ export function FlightRosterSection({
         noGuardianOnly,
         trainingTypeFilter: activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingTypeFilter : [],
         missingMailOnly: activityPreset === ACTIVITY_PRESETS.MAIL_CALL && missingMailOnly,
+        issueTypeFilter: effectiveIssueTypeFilter,
       }),
     [
       pairs,
@@ -131,6 +144,7 @@ export function FlightRosterSection({
       activityPreset,
       trainingTypeFilter,
       missingMailOnly,
+      effectiveIssueTypeFilter,
     ]
   );
 
@@ -142,6 +156,7 @@ export function FlightRosterSection({
     planeFilter,
     showPlaneFilter,
     statusFilter,
+    issueTypeFilter: effectiveIssueTypeFilter,
   });
 
   const hasActiveFilters = rosterHasActiveDisplayFilters({
@@ -185,6 +200,7 @@ export function FlightRosterSection({
     onMissingMailClear: () => setMissingMailOnly(false),
     onGuardiansFocusClear: () => setTrainingGuardiansFocus(true),
     onMailCallVeteransFocusClear: () => setMailCallVeteransFocus(true),
+    onIssueTypeClear: () => setIssueTypeFilter('all'),
   };
 
   const rosterToolbarChrome = (
@@ -240,6 +256,8 @@ export function FlightRosterSection({
         missingMailOnly={missingMailOnly}
         trainingGuardiansFocus={trainingGuardiansFocus}
         mailCallVeteransFocus={mailCallVeteransFocus}
+        issueTypeFilter={effectiveIssueTypeFilter}
+        issueTypeLabel={activeIssueTypeLabel}
         crewFilter={crewFilter}
         assignedCallerFilter={assignedCallerFilter}
         {...chipClearHandlers}
@@ -269,6 +287,21 @@ export function FlightRosterSection({
     onNoGuardianOnlyChange: setNoGuardianOnly,
   };
 
+  const trainingViewContextBar = (
+    <RosterViewContextBar
+      activityPreset={activityPreset}
+      trainingTypeFilter={trainingTypeFilter}
+      onTrainingTypeFilterChange={setTrainingTypeFilter}
+      trainingTypeOptions={trainingTypeOptions}
+      trainingGuardiansFocus={trainingGuardiansFocus}
+      onTrainingGuardiansFocusChange={setTrainingGuardiansFocus}
+      missingMailOnly={missingMailOnly}
+      onMissingMailOnlyChange={setMissingMailOnly}
+      mailCallVeteransFocus={mailCallVeteransFocus}
+      onMailCallVeteransFocusChange={setMailCallVeteransFocus}
+    />
+  );
+
   const trainingCheckInPanel =
     detailsLoading || !onGuardianTrainingCheckIn ? null : (
       <TrainingCheckInMode
@@ -283,6 +316,7 @@ export function FlightRosterSection({
         trainingTypeOptions={drawerTrainingTypeOptions}
         onBatchCheckIn={onGuardianTrainingCheckIn}
         rosterToolbarProps={rosterToolbarProps}
+        rosterViewContextBar={activityPreset === ACTIVITY_PRESETS.TRAINING ? trainingViewContextBar : null}
         mainNavHeightPx={appHeaderHeightPx}
       />
     );
@@ -400,6 +434,9 @@ export function FlightRosterSection({
           onPlaneFilterChange={setPlaneFilter}
           sortBy={sortBy}
           onSortByChange={setSortBy}
+          issueTypeOptions={issueTypeOptions}
+          issueTypeFilter={effectiveIssueTypeFilter}
+          onIssueTypeFilterChange={setIssueTypeFilter}
         />
       </CardContent>
     </Card>

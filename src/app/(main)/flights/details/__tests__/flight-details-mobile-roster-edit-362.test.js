@@ -739,6 +739,77 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.queryByRole('button', { name: /expand/i })).not.toBeInTheDocument();
   });
 
+  async function showVeteranTrainingFields(user) {
+    await chooseView(user, 'Training');
+    const focus = await screen.findByRole('button', { name: 'Guardians focus' });
+    if (focus.getAttribute('aria-pressed') !== 'false') {
+      await user.click(focus);
+    }
+    await within(screen.getByRole('tabpanel', { name: 'Roster' })).findByRole('list', { name: 'Roster' });
+  }
+
+  test('keeps the sheet open and rebases saved fields when one training write fails', async () => {
+    const user = userEvent.setup();
+    await renderRoster(390);
+    await showVeteranTrainingFields(user);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const view = within(sheet);
+
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
+    await user.click(view.getByRole('checkbox', { name: 'See medical' }));
+
+    api.updateGuardian.mockImplementation(async (id, payload) => {
+      const person = mockRoster.details.pairs
+        .flatMap((pair) => pair.people)
+        .find((entry) => entry.id === id);
+      if (payload?.name?.middle !== undefined) {
+        person.name_middle = payload.name.middle;
+      }
+    });
+    api.updateGuardianTrainingSeeDoc.mockRejectedValue(new Error('nope'));
+
+    await user.click(view.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to update See medical');
+    });
+    expect(screen.getByRole('heading', { name: EDIT_PAIR_HEADING })).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toHaveValue('Lee');
+    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeChecked();
+    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  test('shows Saving… and disables the sheet while a training write is in progress', async () => {
+    const user = userEvent.setup();
+    await renderRoster(390);
+    await showVeteranTrainingFields(user);
+    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    const view = within(sheet);
+    let release;
+    api.updateGuardian.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    );
+
+    const middle = view.getByRole('textbox', { name: 'Guardian Middle name' });
+    await user.clear(middle);
+    await user.type(middle, 'Lee');
+    await user.click(view.getByRole('button', { name: 'Save' }));
+
+    expect(await within(sheet).findByText('Saving…')).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeDisabled();
+    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeDisabled();
+
+    release({});
+    await waitFor(() => {
+      expect(within(sheet).queryByText('Saving…')).not.toBeInTheDocument();
+    });
+  });
+
   test('keeps inline grid editing at 900px and does not open a sheet', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(900);

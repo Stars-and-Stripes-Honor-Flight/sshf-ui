@@ -391,6 +391,31 @@ export function pairHasIssues(pair) {
 }
 
 /**
+ * Issue-type options present on this flight, with counts (highest first, then label).
+ * @param {Array} pairs
+ * @returns {{ id: string, label: string, count: number }[]}
+ */
+export function collectFlightIssueTypeOptions(pairs) {
+  /** @type {Map<string, { label: string, count: number }>} */
+  const byId = new Map();
+
+  for (const pair of pairs || []) {
+    for (const issue of getPairStatusIssues(pair)) {
+      const current = byId.get(issue.id);
+      if (current) {
+        current.count += 1;
+      } else {
+        byId.set(issue.id, { label: issue.label, count: 1 });
+      }
+    }
+  }
+
+  return [...byId.entries()]
+    .map(([id, { label, count }]) => ({ id, label, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+/**
  * Filter pairs based on search criteria
  * @param {Array} pairs - Array of pair objects
  * @param {Object} filters - Filter criteria
@@ -402,6 +427,7 @@ export function pairHasIssues(pair) {
  * @param {boolean} filters.noGuardianOnly - When true, keep only veterans with no guardian
  * @param {string[]} filters.trainingTypeFilter - Guardian training types to keep; empty means all
  * @param {boolean} filters.missingMailOnly - When true, keep only veterans without mail received
+ * @param {string} filters.issueTypeFilter - Issue id from getPairStatusIssues(); all means no filter
  * @param {string} filters.crewFilter - Crew filter (all/any or a crew position)
  * @returns {Array} Filtered pairs
  */
@@ -440,6 +466,7 @@ export function filterPairs(pairs, filters) {
     noGuardianOnly = false,
     trainingTypeFilter = [],
     missingMailOnly = false,
+    issueTypeFilter = 'all',
   } = filters;
   
   return pairs.filter(pair => {
@@ -531,6 +558,12 @@ export function filterPairs(pairs, filters) {
 
     if (missingMailOnly) {
       if (!veteran || veteran.mail_call_received === true) {
+        return false;
+      }
+    }
+
+    if (issueTypeFilter && issueTypeFilter !== 'all') {
+      if (!getPairStatusIssues(pair).some((issue) => issue.id === issueTypeFilter)) {
         return false;
       }
     }
