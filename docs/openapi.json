@@ -6018,19 +6018,7 @@
                       }
                     }
                   }
-                },
-                "example": [
-                  {
-                    "_id": "422fc05d0401190a7a13ad7ffde62d3c",
-                    "name": "SSHF-Nov2011",
-                    "flight_date": "2011-11-05",
-                    "capacity": 448,
-                    "completed": true,
-                    "veterans": 82,
-                    "guardians": 74,
-                    "crew": 8
-                  }
-                ]
+                }
               }
             }
           },
@@ -7567,16 +7555,6 @@
                     "limit": 10
                   }
                 },
-                "withBookmark": {
-                  "summary": "Paginated query with bookmark",
-                  "value": {
-                    "selector": {
-                      "flight": "SSHF-Nov2024"
-                    },
-                    "bookmark": "g1AAAAG3eJzLYWBg4M",
-                    "limit": 50
-                  }
-                },
                 "withSort": {
                   "summary": "Query with sorting",
                   "value": {
@@ -7820,23 +7798,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecentActivityList"
-                },
-                "example": {
-                  "rows": [
-                    {
-                      "id": "doc-sampleton-01",
-                      "type": "Veteran",
-                      "name": "Rae Sampleton",
-                      "city": "Faketown, WI",
-                      "appdate": "2024-03-15",
-                      "recdate": "2026-06-02T10:00:00Z",
-                      "recby": "Quinn Editor",
-                      "change": "changed flight from: Alpha1 to: Bravo1"
-                    }
-                  ],
-                  "total_rows": 42,
-                  "offset": 0,
-                  "has_more": true
                 }
               }
             }
@@ -10265,22 +10226,7 @@
                   "items": {
                     "$ref": "#/components/schemas/WaitlistVeteranGroup"
                   }
-                },
-                "example": [
-                  {
-                    "group": "853-3",
-                    "names": [
-                      "William Mathias (SSHF-Mark1)",
-                      "Robert Kossow (SSHF-Mark1)"
-                    ]
-                  },
-                  {
-                    "group": "855-2",
-                    "names": [
-                      "Philip Schultz"
-                    ]
-                  }
-                ]
+                }
               }
             }
           },

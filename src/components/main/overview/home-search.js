@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/core/error-state';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/api-error';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
+import { tokenManager } from '@/lib/auth/domain/tokenManager';
 import {
   clearLastHomeSearch,
   readLastHomeSearch,
@@ -169,7 +170,11 @@ export function HomeSearch() {
       .catch(() => {});
   };
 
-  const rememberResults = (request, trail, index, resultRows, nextBookmark, snapshot) => {
+  const rememberResults = (request, trail, index, resultRows, nextBookmark, snapshot, sessionEndCount) => {
+    // A search that resolves after the session ended must not re-create the cache.
+    if (sessionEndCount !== tokenManager.getSessionEndCount()) {
+      return;
+    }
     const source = snapshot ?? lastQuerySnapshotRef.current;
     const state = {
       text: source.text,
@@ -355,6 +360,7 @@ export function HomeSearch() {
       index: 0,
     });
 
+    const sessionEndCount = tokenManager.getSessionEndCount();
     try {
       const data = await api.postStructuredSearch(body);
       if (seq !== requestSeqRef.current) {
@@ -367,7 +373,7 @@ export function HomeSearch() {
       setLastCatalogVersion(data.catalogVersion ?? null);
       setLastLimit(body.limit ?? 25);
       setResponseBookmark(nextBookmark);
-      rememberResults(body, [undefined], 0, nextRows, nextBookmark, snapshot);
+      rememberResults(body, [undefined], 0, nextRows, nextBookmark, snapshot, sessionEndCount);
     } catch (error) {
       if (seq !== requestSeqRef.current) {
         return;
@@ -404,6 +410,7 @@ export function HomeSearch() {
     const snapshot = lastQuerySnapshotRef.current;
     setLoading(true);
     setResultError(null);
+    const sessionEndCount = tokenManager.getSessionEndCount();
     try {
       const body = normalized.body;
       const data = await api.postStructuredSearch(body);
@@ -417,7 +424,7 @@ export function HomeSearch() {
       setRows(nextRows);
       setResponseBookmark(nextBookmark);
       setLastSelector(data.selector ?? lastSelector);
-      rememberResults(lastBody, trail, index, nextRows, nextBookmark, snapshot);
+      rememberResults(lastBody, trail, index, nextRows, nextBookmark, snapshot, sessionEndCount);
     } catch {
       if (seq !== requestSeqRef.current) {
         return;

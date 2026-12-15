@@ -61,8 +61,9 @@ Workflows involved (all in `.github/workflows/`):
 These four values are **public** (they ship in the browser bundle). They are
 **not** stored in Secret Manager. CI reads them from GitHub Actions variables
 and writes them to `.env.production` / `--update-build-env-vars` before the
-Cloud Run source build. `scripts/check-build-env.mjs` fails the workflow if
-any of the required variables are missing. `NEXT_PUBLIC_FEATURE_ADHOC_QUERY`
+Cloud Run source build. `scripts/check-build-env.mjs` (dev) and the same
+inline check in the production workflow fail the workflow if any of the
+required variables are missing. `NEXT_PUBLIC_FEATURE_ADHOC_QUERY`
 is optional; unset means Ad-hoc Query stays hidden. Authorization group
 emails live only on the API (`AUTHZ_ROLE_*_GROUPS`); the UI does not take
 `NEXT_PUBLIC_ROLE_FULL_ACCESS`.
@@ -107,13 +108,16 @@ onto the Cloud Run service at runtime for the OAuth token exchange routes.
 1. In GitHub: **Releases → Draft a new release**. Create a new tag `vX.Y.Z`
    targeting `main` (must match `v[0-9]+.[0-9]+.[0-9]+`). Write brief release
    notes and **Publish**.
-2. The `Release to Cloud Run Production` workflow starts and pauses at the
-   `production` environment gate. A required reviewer approves it under
+2. The `Release to Cloud Run Production` workflow first resolves the tag to a
+   commit SHA in a job with no production secrets (shown in the run summary),
+   then pauses at the `production` environment gate. A required reviewer
+   confirms the pinned SHA and approves under
    **Actions → the running workflow → Review deployments**.
 3. After approval the workflow, running as the prod deploy service account via
    Workload Identity Federation:
-   1. Checks out the release tag.
-   2. Validates the required `NEXT_PUBLIC_*` production variables.
+   1. Validates the required `NEXT_PUBLIC_*` production variables.
+   2. Checks out the pinned commit SHA (moving the tag afterwards has no
+      effect on this run).
    3. Source-deploys into `sshf-ui-prd`:
       - **First release** (service does not exist yet): creates the Cloud Run
         service and sends it traffic immediately. Cloud Run rejects
@@ -245,7 +249,8 @@ gh release create v1.0.0 --target main --title "v1.0.0" --notes "First productio
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Deploy fails at `check-build-env` | A `NEXT_PUBLIC_*` GitHub variable is missing or blank for that environment. |
+| Deploy fails at `check-build-env` / `Validate client build environment` | A `NEXT_PUBLIC_*` GitHub variable is missing or blank for that environment. |
+| Release fails at `Resolve tag to commit` | The version is a branch rather than a tag, an annotated tag object name mismatches, or the tag was moved after the release was published. |
 | Prod UI talks to the dev API | Build vars were wrong, or an old `.env.local` / fallback leaked into the build. Re-run the release workflow; confirm smoke-test grep passes. |
 | Release never asks for approval | The `production` GitHub environment or its required reviewer is missing. |
 | Auth step fails with a token/OIDC error | WIF provider, attribute condition, or SA binding was changed. |

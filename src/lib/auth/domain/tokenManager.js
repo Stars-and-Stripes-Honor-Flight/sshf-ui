@@ -2,6 +2,8 @@
 
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { SAME_ORIGIN_AUTH_HEADERS } from '@/lib/auth/same-origin-request';
+import { clearLastHomeSearch } from '@/lib/home-search-last-search';
+import { clearHomeSearchResults } from '@/lib/home-search-results-cache';
 
 class TokenManager {
   constructor() {
@@ -16,6 +18,7 @@ class TokenManager {
     this.isRefreshing = false;
     this.refreshQueue = [];
     this.refreshTimer = null;
+    this.sessionEndCount = 0;
 
     this.scrubReadableRefreshToken();
     this.startPeriodicRefresh();
@@ -96,14 +99,25 @@ class TokenManager {
     return Date.now() + this.refreshBuffer >= expiry;
   }
 
+  // Increments on every session end. Callers that cache record data after an
+  // await compare it with the value read before the await.
+  getSessionEndCount() {
+    return this.sessionEndCount;
+  }
+
+  // Every session end (sign-out, failed refresh, failed session check, 401
+  // redirect) goes through here, so session-scoped record data is dropped too.
   removeLocalCredentials() {
     if (typeof window === 'undefined') return;
 
+    this.sessionEndCount += 1;
     localStorage.removeItem(this.accessTokenKey);
     localStorage.removeItem(this.refreshTokenKey);
     localStorage.removeItem(this.tokenExpiryKey);
     localStorage.removeItem(this.refreshSessionKey);
     sessionStorage.removeItem(this.refreshTokenKey);
+    clearLastHomeSearch();
+    clearHomeSearchResults();
     this.stopPeriodicRefresh();
   }
 
