@@ -59,7 +59,9 @@ export const GetDashboardResponse = Dashboard
  * The body is validated with that type's model. The body `_id` is required
  * and must not refer to a design or system document. Client-supplied
  * `_rev`, `_deleted`, design-document fields, and audit metadata are not
- * stored. Creation and update metadata are set from the authenticated user.
+ * stored. Client history arrays are not stored; a new Guardian or Veteran
+ * starts with empty history. Creation and update metadata are set from
+ * the authenticated user.
  * A new flight is stored with completed false.
  * @summary Create an allowlisted logistics document
  */
@@ -156,6 +158,9 @@ export const GetDocsIdDiffResponse = DocDiff
 
 /**
  * Returns a flight roster CSV for the selected flight and optional role filter.
+ * flightName must equal the name of an existing flight exactly (after
+ * trimming); prefixes and `None` (people not on a flight) are not matched.
+ * Only people on that flight are read, in pages of 500 rows.
  * The response is served as a downloadable CSV attachment. Text cells escape
  * embedded double quotes (RFC 4180) and prefix leading spreadsheet formula
  * characters (`=`, `+`, `-`, `@`) with a single quote.
@@ -164,7 +169,7 @@ export const GetDocsIdDiffResponse = DocDiff
 export const getExportsFlightQueryFilterDefault = `All`;
 
 export const GetExportsFlightQueryParams = zod.object({
-  "flightName": zod.string().optional().describe('Flight name to export.'),
+  "flightName": zod.string().optional().describe('Exact name of an existing flight to export.'),
   "filter": zod.enum(['All', 'Veterans', 'Guardians']).default(getExportsFlightQueryFilterDefault).describe('Optional role-based filter for the flight export.')
 })
 
@@ -172,13 +177,16 @@ export const GetExportsFlightResponse = zod.unknown()
 
 
 /**
- * Returns a call center follow-up CSV for the selected flight. Text cells
+ * Returns a call center follow-up CSV for the selected flight. flightName
+ * must equal the name of an existing flight exactly (after trimming);
+ * prefixes and `None` (people not on a flight) are not matched. Only
+ * people on that flight are read, in pages of 500 rows. Text cells
  * escape embedded double quotes (RFC 4180) and prefix leading spreadsheet
  * formula characters (`=`, `+`, `-`, `@`) with a single quote.
  * @summary Export call center follow-up list as CSV
  */
 export const GetExportsCallcenterfollowupQueryParams = zod.object({
-  "flightName": zod.string().optional().describe('Flight name to export.')
+  "flightName": zod.string().optional().describe('Exact name of an existing flight to export.')
 })
 
 export const GetExportsCallcenterfollowupResponse = zod.unknown()
@@ -186,8 +194,9 @@ export const GetExportsCallcenterfollowupResponse = zod.unknown()
 
 /**
  * Returns a tour lead CSV for the selected flight. flightName must equal
- * the name of an existing flight exactly (after trimming); prefixes are
- * not matched. Only people on that flight are read, in pages of 500 rows.
+ * the name of an existing flight exactly (after trimming); prefixes and
+ * `None` (people not on a flight) are not matched. Only people on that
+ * flight are read, in pages of 500 rows.
  * Text cells escape embedded double quotes (RFC 4180) and prefix leading
  * spreadsheet formula characters (`=`, `+`, `-`, `@`) with a single quote.
  * @summary Export tour lead data as CSV
@@ -224,6 +233,10 @@ export const GetFlightsIdAssignmentsResponse = FlightAssignment
  *   then all other conflicts by application date. When a veteran in a
  *   group is selected, all group members are added regardless of tier.
  * - Veterans with paired guardians have their guardian added automatically
+ *   when the paired id loads a document of type Guardian. Any other
+ *   document is left unchanged and listed in skipped; skips alone do
+ *   not change the status code. If a conflict retry re-reads a
+ *   different record (another _id or type), it is not saved either.
  * - Flight history entries are recorded for each assignment
  *
  * Each veteran is saved, then each paired guardian. A CouchDB 409 is

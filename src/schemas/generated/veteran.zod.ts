@@ -117,7 +117,7 @@ export const Veteran = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of changes to flight-related fields. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.group, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, medical.release, medical.form.\n')
+})).optional().describe('History of changes to flight-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.group, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, medical.release, medical.form.\n')
 }).optional(),
   "medical": zod.object({
   "form": zod.boolean().default(veteranMedicalFormDefault).describe('Indicates medical form is received. Changes are recorded in flight.history.'),
@@ -142,7 +142,7 @@ export const Veteran = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of guardian pairing changes. Records pairing events: "paired to: {guardianName} by: {userName}" and "unpaired from: {guardianName} by: {userName}".\n')
+})).optional().describe('History of guardian pairing changes. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records pairing events: "paired to: {guardianName} by: {userName}" and "unpaired from: {guardianName} by: {userName}".\n')
 }).optional(),
   "app_date": zod.string().optional(),
   "vet_type": zod.enum(['WWII', 'Korea', 'Vietnam', 'Cold War', 'Gulf War', 'Afghanistan', 'Iraq', 'Other']).default(veteranVetTypeDefault).describe('Type of veteran/war conflict served'),
@@ -154,7 +154,7 @@ export const Veteran = zod.object({
   "created_by": zod.string().optional(),
   "updated_at": zod.string().datetime({"offset":true}).optional(),
   "updated_by": zod.string().optional()
-}).optional(),
+}).optional().describe('Set by the server from the signed-in user and clock; client values are ignored'),
   "weight": zod.string().regex(veteranWeightRegExp).optional().describe('Weight in pounds (1-999) (Obsolete)'),
   "alt_contact": zod.object({
   "name": zod.string().regex(veteranAltContactNameRegExp).optional().describe('Alternate contact name'),
@@ -218,7 +218,7 @@ export const Veteran = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of changes to call-related fields. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.mail_sent, call.email_sent, mail_call.received, mail_call.adopt.\n')
+})).optional().describe('History of changes to call-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.mail_sent, call.email_sent, mail_call.received, mail_call.adopt.\n')
 }).optional(),
   "homecoming": zod.object({
   "destination": zod.string().optional().describe('Homecoming destination')

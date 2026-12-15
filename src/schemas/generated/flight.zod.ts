@@ -29,7 +29,7 @@ export const Flight = zod.object({
   "created_by": zod.string().optional().describe('User who created the record'),
   "updated_at": zod.string().datetime({"offset":true}).optional().describe('Last update timestamp'),
   "updated_by": zod.string().optional().describe('User who last updated the record')
-}).optional()
+}).optional().describe('Set by the server from the signed-in user and clock; client values are ignored')
 });
 
 export type Flight = zod.input<typeof Flight>;

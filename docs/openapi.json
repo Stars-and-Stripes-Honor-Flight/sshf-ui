@@ -481,6 +481,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -495,7 +496,7 @@
                     }
                   }
                 },
-                "description": "History of changes to flight-related fields. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.group, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, medical.release, medical.form.\n"
+                "description": "History of changes to flight-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.group, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, medical.release, medical.form.\n"
               }
             }
           },
@@ -606,6 +607,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -620,7 +622,7 @@
                     }
                   }
                 },
-                "description": "History of guardian pairing changes. Records pairing events: \"paired to: {guardianName} by: {userName}\" and \"unpaired from: {guardianName} by: {userName}\".\n"
+                "description": "History of guardian pairing changes. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records pairing events: \"paired to: {guardianName} by: {userName}\" and \"unpaired from: {guardianName} by: {userName}\".\n"
               }
             }
           },
@@ -664,6 +666,8 @@
           },
           "metadata": {
             "type": "object",
+            "readOnly": true,
+            "description": "Set by the server from the signed-in user and clock; client values are ignored",
             "properties": {
               "created_at": {
                 "type": "string",
@@ -1021,6 +1025,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -1035,7 +1040,7 @@
                     }
                   }
                 },
-                "description": "History of changes to call-related fields. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.mail_sent, call.email_sent, mail_call.received, mail_call.adopt.\n"
+                "description": "History of changes to call-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.mail_sent, call.email_sent, mail_call.received, mail_call.adopt.\n"
               }
             }
           },
@@ -1257,6 +1262,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -1271,7 +1277,7 @@
                     }
                   }
                 },
-                "description": "History of changes to flight-related fields. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.training, flight.paid, flight.training_see_doc, flight.training_complete, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, flight.exempt, flight.booksOrdered, medical.release, medical.form.\n"
+                "description": "History of changes to flight-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.training, flight.paid, flight.training_see_doc, flight.training_complete, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, flight.exempt, flight.booksOrdered, medical.release, medical.form.\n"
               },
               "nofly": {
                 "type": "boolean",
@@ -1451,6 +1457,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -1465,7 +1472,7 @@
                     }
                   }
                 },
-                "description": "History of veteran pairing changes. Records pairing events: \"paired to: {veteranName} by: {userName}\" and \"unpaired from: {veteranName} by: {userName}\".\n"
+                "description": "History of veteran pairing changes. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records pairing events: \"paired to: {veteranName} by: {userName}\" and \"unpaired from: {veteranName} by: {userName}\".\n"
               },
               "pairings": {
                 "type": "array",
@@ -1546,6 +1553,8 @@
           },
           "metadata": {
             "type": "object",
+            "readOnly": true,
+            "description": "Set by the server from the signed-in user and clock; client values are ignored",
             "properties": {
               "created_at": {
                 "type": "string",
@@ -1777,6 +1786,7 @@
               },
               "history": {
                 "type": "array",
+                "readOnly": true,
                 "items": {
                   "type": "object",
                   "properties": {
@@ -1791,7 +1801,7 @@
                     }
                   }
                 },
-                "description": "History of changes to call-related fields. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.email_sent.\n"
+                "description": "History of changes to call-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.email_sent.\n"
               }
             }
           },
@@ -1950,6 +1960,8 @@
           },
           "metadata": {
             "type": "object",
+            "readOnly": true,
+            "description": "Set by the server from the signed-in user and clock; client values are ignored",
             "properties": {
               "created_at": {
                 "type": "string",
@@ -2208,6 +2220,31 @@
               "type": "string"
             },
             "description": "Error messages for documents that failed to save, in the same order as failed"
+          },
+          "skipped": {
+            "type": "array",
+            "description": "Paired ids that were left unchanged because the stored document is not\na guardian record. Present only when at least one pairing was skipped.\n",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Paired document id that was not saved"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "veteran",
+                    "guardian"
+                  ],
+                  "description": "The pairing role the id was expected to fill"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why the pairing was skipped"
+                }
+              }
+            }
           }
         }
       },
@@ -3889,7 +3926,7 @@
       },
       "GenericDocumentWrite": {
         "type": "object",
-        "description": "Logistics document written through POST /docs or PUT /docs/{id}. type must be Flight, Guardian, or Veteran. The stored document is built with that type's model, so the same field validation applies as on the typed routes. _id is required and must not refer to a design or system document. On update, _id must match the URL id and the type must match the stored document. Client-supplied _rev, _deleted, other underscore fields, design-document fields, and audit metadata are ignored. Creation metadata and history are preserved on update. updated_by and updated_at are set from the authenticated user. A new flight is stored with completed false. Update uses the revision currently stored in CouchDB.\n",
+        "description": "Logistics document written through POST /docs or PUT /docs/{id}. type must be Flight, Guardian, or Veteran. The stored document is built with that type's model, so the same field validation applies as on the typed routes. _id is required and must not refer to a design or system document. On update, _id must match the URL id and the type must match the stored document. Client-supplied _rev, _deleted, other underscore fields, design-document fields, and audit metadata are ignored. Client history arrays are never stored: a new document starts with empty history, and creation metadata and history are preserved on update. updated_by and updated_at are set from the authenticated user. A new flight is stored with completed false. Update uses the revision currently stored in CouchDB.\n",
         "required": [
           "_id",
           "type"
@@ -4780,7 +4817,7 @@
     "/docs": {
       "post": {
         "summary": "Create an allowlisted logistics document",
-        "description": "Stores a new CouchDB document whose type is Flight, Guardian, or Veteran.\nThe body is validated with that type's model. The body `_id` is required\nand must not refer to a design or system document. Client-supplied\n`_rev`, `_deleted`, design-document fields, and audit metadata are not\nstored. Creation and update metadata are set from the authenticated user.\nA new flight is stored with completed false.\n",
+        "description": "Stores a new CouchDB document whose type is Flight, Guardian, or Veteran.\nThe body is validated with that type's model. The body `_id` is required\nand must not refer to a design or system document. Client-supplied\n`_rev`, `_deleted`, design-document fields, and audit metadata are not\nstored. Client history arrays are not stored; a new Guardian or Veteran\nstarts with empty history. Creation and update metadata are set from\nthe authenticated user.\nA new flight is stored with completed false.\n",
         "tags": [
           "Documents"
         ],
@@ -5258,7 +5295,7 @@
     "/exports/flight": {
       "get": {
         "summary": "Export flight roster data as CSV",
-        "description": "Returns a flight roster CSV for the selected flight and optional role filter.\nThe response is served as a downloadable CSV attachment. Text cells escape\nembedded double quotes (RFC 4180) and prefix leading spreadsheet formula\ncharacters (`=`, `+`, `-`, `@`) with a single quote.\n",
+        "description": "Returns a flight roster CSV for the selected flight and optional role filter.\nflightName must equal the name of an existing flight exactly (after\ntrimming); prefixes and `None` (people not on a flight) are not matched.\nOnly people on that flight are read, in pages of 500 rows.\nThe response is served as a downloadable CSV attachment. Text cells escape\nembedded double quotes (RFC 4180) and prefix leading spreadsheet formula\ncharacters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5276,7 +5313,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Flight name to export."
+            "description": "Exact name of an existing flight to export."
           },
           {
             "in": "query",
@@ -5322,6 +5359,16 @@
           "403": {
             "description": "Forbidden - missing required permission"
           },
+          "404": {
+            "description": "No flight has the given name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Failed to retrieve export data",
             "content": {
@@ -5348,7 +5395,7 @@
     "/exports/callcenterfollowup": {
       "get": {
         "summary": "Export call center follow-up list as CSV",
-        "description": "Returns a call center follow-up CSV for the selected flight. Text cells\nescape embedded double quotes (RFC 4180) and prefix leading spreadsheet\nformula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
+        "description": "Returns a call center follow-up CSV for the selected flight. flightName\nmust equal the name of an existing flight exactly (after trimming);\nprefixes and `None` (people not on a flight) are not matched. Only\npeople on that flight are read, in pages of 500 rows. Text cells\nescape embedded double quotes (RFC 4180) and prefix leading spreadsheet\nformula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5366,7 +5413,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Flight name to export."
+            "description": "Exact name of an existing flight to export."
           }
         ],
         "responses": {
@@ -5397,6 +5444,16 @@
           "403": {
             "description": "Forbidden - missing required permission"
           },
+          "404": {
+            "description": "No flight has the given name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Failed to retrieve export data",
             "content": {
@@ -5423,7 +5480,7 @@
     "/exports/tourlead": {
       "get": {
         "summary": "Export tour lead data as CSV",
-        "description": "Returns a tour lead CSV for the selected flight. flightName must equal\nthe name of an existing flight exactly (after trimming); prefixes are\nnot matched. Only people on that flight are read, in pages of 500 rows.\nText cells escape embedded double quotes (RFC 4180) and prefix leading\nspreadsheet formula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
+        "description": "Returns a tour lead CSV for the selected flight. flightName must equal\nthe name of an existing flight exactly (after trimming); prefixes and\n`None` (people not on a flight) are not matched. Only people on that\nflight are read, in pages of 500 rows.\nText cells escape embedded double quotes (RFC 4180) and prefix leading\nspreadsheet formula characters (`=`, `+`, `-`, `@`) with a single quote.\n",
         "tags": [
           "Exports"
         ],
@@ -5574,7 +5631,7 @@
       },
       "post": {
         "summary": "Add veterans from waitlist to flight",
-        "description": "Adds a specified number of veterans from the waitlist to the flight.\n\nThe selection follows these rules:\n- Veterans are taken in waitlist order: WWII, then Korea, then Vietnam,\n  then all other conflicts by application date. When a veteran in a\n  group is selected, all group members are added regardless of tier.\n- Veterans with paired guardians have their guardian added automatically\n- Flight history entries are recorded for each assignment\n\nEach veteran is saved, then each paired guardian. A CouchDB 409 is\nretried once after the current revision is re-read. If that retry still\nconflicts, the failure is a conflict for that document.\n\nThe response is 200 only when every attempted save succeeds. When a\nveteran or guardian save fails, the status is 409 if any remaining\nfailure is a conflict and 500 otherwise. Both failure responses list\nthe ids that were saved and the ids that failed.\n\nThe veteranCount must be between 1 and 100.\n",
+        "description": "Adds a specified number of veterans from the waitlist to the flight.\n\nThe selection follows these rules:\n- Veterans are taken in waitlist order: WWII, then Korea, then Vietnam,\n  then all other conflicts by application date. When a veteran in a\n  group is selected, all group members are added regardless of tier.\n- Veterans with paired guardians have their guardian added automatically\n  when the paired id loads a document of type Guardian. Any other\n  document is left unchanged and listed in skipped; skips alone do\n  not change the status code. If a conflict retry re-reads a\n  different record (another _id or type), it is not saved either.\n- Flight history entries are recorded for each assignment\n\nEach veteran is saved, then each paired guardian. A CouchDB 409 is\nretried once after the current revision is re-read. If that retry still\nconflicts, the failure is a conflict for that document.\n\nThe response is 200 only when every attempted save succeeds. When a\nveteran or guardian save fails, the status is 409 if any remaining\nfailure is a conflict and 500 otherwise. Both failure responses list\nthe ids that were saved and the ids that failed.\n\nThe veteranCount must be between 1 and 100.\n",
         "tags": [
           "Flight Assignments"
         ],
