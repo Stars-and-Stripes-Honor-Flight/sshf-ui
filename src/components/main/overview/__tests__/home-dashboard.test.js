@@ -1,5 +1,4 @@
 import React from 'react';
-import { createTheme } from '@mui/material/styles';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -9,7 +8,6 @@ import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { dayjs } from '@/lib/dayjs';
-import { rosterOutlinedSemanticChipSx } from '@/components/main/flight/roster-accessible-chips';
 import { HomeDashboard } from '@/components/main/overview/home-dashboard';
 import { span } from '@/components/main/shared/__tests__/grid-size';
 
@@ -51,10 +49,6 @@ const BAR_NAMES = [
   'Crew training complete',
   'Medical forms',
 ];
-
-// Same stroke the roster uses for an outlined warning chip. Home dashboard tests
-// render without a ThemeProvider, so this is the default theme the bar will read.
-const warningChipSx = rosterOutlinedSemanticChipSx(createTheme(), 'warning');
 
 function flightCard(name) {
   const heading = screen.getByRole('heading', { name });
@@ -98,20 +92,6 @@ function expectSegmentWidths(bar, widths) {
   for (const [segment, width] of Object.entries(widths)) {
     expect(bar.querySelector(`[data-segment="${segment}"]`)).toHaveStyle({ width: `${width}%` });
   }
-}
-
-function expectMissingChip(card, { count, label }) {
-  const region = barRegion(card, 'Medical forms');
-  const labelNode = within(region).getByText(label);
-  const missingText = within(region).getByText(`${count} missing`);
-  const chip = missingText.closest('.MuiChip-root');
-  expect(chip).not.toBeNull();
-  expect(chip).toHaveClass('MuiChip-outlined');
-  expect(chip).toHaveClass('MuiChip-sizeSmall');
-  expect(chip).toHaveStyle({ color: warningChipSx.color, fontWeight: String(warningChipSx.fontWeight) });
-  expect(labelNode.parentElement).toContainElement(chip);
-  expect(labelNode.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  return chip;
 }
 
 function expectNoMissingChip(card) {
@@ -330,19 +310,19 @@ describe('HomeDashboard', () => {
     expectSegmentWidths(medical, { veterans: 42, guardians: 48, crew: 6 });
   });
 
-  test('shows an outlined warning chip when medical forms are outstanding', async () => {
+  test('shows plain X of Y with no chip when medical forms are outstanding', async () => {
     render(<HomeDashboard />);
 
     expect(await screen.findByRole('heading', { name: 'Test Flight A' })).toBeInTheDocument();
     const card = flightCard('Test Flight A');
-    expectMissingChip(card, { count: 10, label: '240 of 250' });
-    expect(within(card).getAllByText(/missing/i)).toHaveLength(1);
-    for (const name of BAR_NAMES.filter((name) => name !== 'Medical forms')) {
-      expect(within(barRegion(card, name)).queryByText(/missing/i)).not.toBeInTheDocument();
+    expectBar(card, 'Medical forms', { value: 96, label: '240 of 250' });
+    expectNoMissingChip(card);
+    for (const name of BAR_NAMES) {
+      expect(barRegion(card, name).querySelector('.MuiChip-root')).toBeNull();
     }
   });
 
-  test('shows no missing chip when every medical form is in', async () => {
+  test('shows Medical forms at 100 when every medical form is in', async () => {
     api.getDashboard.mockResolvedValue(
       dashboardFixture({
         flights: [
@@ -385,7 +365,7 @@ describe('HomeDashboard', () => {
     expectNoMissingChip(card);
   });
 
-  test('shows an empty Medical forms bar and no missing chip when nobody is assigned', async () => {
+  test('shows an empty Medical forms bar when nobody is assigned', async () => {
     render(<HomeDashboard />);
 
     expect(await screen.findByRole('heading', { name: 'Test Flight B' })).toBeInTheDocument();
@@ -395,7 +375,7 @@ describe('HomeDashboard', () => {
     expectNoMissingChip(card);
   });
 
-  test('shows 0 of N and a missing chip when every medical_form count is zero', async () => {
+  test('shows 0 of N with no chip when every medical_form count is zero', async () => {
     api.getDashboard.mockResolvedValue(
       dashboardFixture({
         flights: [
@@ -419,7 +399,7 @@ describe('HomeDashboard', () => {
     const card = flightCard('Test Flight H');
     const medical = expectBar(card, 'Medical forms', { value: 0, label: '0 of 8' });
     expectSegmentWidths(medical, { veterans: 0, guardians: 0, crew: 0 });
-    expectMissingChip(card, { count: 8, label: '0 of 8' });
+    expectNoMissingChip(card);
   });
 
   test.each([
@@ -468,7 +448,7 @@ describe('HomeDashboard', () => {
     }
   });
 
-  test('clamps Medical forms at 100 and shows the real count without a missing chip', async () => {
+  test('clamps Medical forms at 100 and shows the real count', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     api.getDashboard.mockResolvedValue(
       dashboardFixture({

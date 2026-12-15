@@ -5,15 +5,12 @@ import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Grid from '@mui/material/Grid2';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
 
 import { api } from '@/lib/api';
-import { rosterOutlinedSemanticChipSx } from '@/components/main/flight/roster-accessible-chips';
 import { dayjs } from '@/lib/dayjs';
 import { paths } from '@/paths';
 import {
@@ -54,38 +51,16 @@ function hasFiniteMedicalFormCounts(flight) {
   );
 }
 
-function DashboardBar({ name, value, label, segments, missing }) {
-  const theme = useTheme();
-  const showMissing = typeof missing === 'number' && missing > 0;
-
+function DashboardBar({ name, value, label, segments }) {
   return (
     <Stack spacing={0.5}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}
-      >
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {name}
         </Typography>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-          {showMissing ? (
-            <Chip
-              label={`${missing} missing`}
-              size="small"
-              variant="outlined"
-              sx={{
-                ...rosterOutlinedSemanticChipSx(theme, 'warning'),
-                fontSize: '0.75rem',
-                height: 'auto',
-                py: 0.25,
-              }}
-            />
-          ) : null}
-        </Stack>
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
       </Stack>
       <Box
         role="progressbar"
@@ -301,7 +276,6 @@ function FlightSummaryCard({ flight, onNavigate }) {
       assignedTotal === 0
         ? formatCountOf(0, 0)
         : formatCountOf(medicalReceived, assignedTotal);
-    const medicalMissing = Math.max(0, assignedTotal - medicalReceived);
 
     barMetrics.push({
       name: 'Medical forms',
@@ -315,7 +289,6 @@ function FlightSummaryCard({ flight, onNavigate }) {
               crew: percentOf(flight.crew.medical_form, assignedTotal),
             }
           : null,
-      missing: medicalMissing,
     });
   }
 
@@ -347,7 +320,6 @@ function FlightSummaryCard({ flight, onNavigate }) {
                 value={metric.value}
                 label={metric.label}
                 segments={metric.segments}
-                missing={metric.missing}
               />
             ))}
           </Stack>
