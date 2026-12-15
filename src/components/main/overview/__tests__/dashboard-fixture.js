@@ -17,6 +17,7 @@ function partyStats(overrides = {}) {
     confirmed: 0,
     seated: 0,
     training_complete: 0,
+    medical_form: 0,
     ...overrides,
   };
 }
@@ -33,18 +34,21 @@ export function flightSummary(overrides = {}) {
       confirmed: 110,
       seated: 110,
       mail_received: 102,
+      medical_form: 105,
     },
     guardians: partyStats({
       assigned: 125,
       confirmed: 123,
       seated: 125,
       training_complete: 125,
+      medical_form: 120,
     }),
     crew: partyStats({
       assigned: 15,
       confirmed: 15,
       seated: 15,
       training_complete: 15,
+      medical_form: 15,
     }),
     ...overrides,
   };
@@ -62,6 +66,7 @@ export function emptyFlightSummary(overrides = {}) {
       confirmed: 0,
       seated: 0,
       mail_received: 0,
+      medical_form: 0,
     },
     guardians: partyStats(),
     crew: partyStats(),

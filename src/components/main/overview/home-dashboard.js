@@ -41,6 +41,16 @@ function totalSeated(flight) {
   return flight.veterans.seated + flight.guardians.seated + flight.crew.seated;
 }
 
+function totalMedicalForm(flight) {
+  return flight.veterans.medical_form + flight.guardians.medical_form + flight.crew.medical_form;
+}
+
+function hasFiniteMedicalFormCounts(flight) {
+  return [flight.veterans, flight.guardians, flight.crew].every(
+    (bucket) => typeof bucket.medical_form === 'number' && Number.isFinite(bucket.medical_form)
+  );
+}
+
 function DashboardBar({ name, value, label, segments }) {
   return (
     <Stack spacing={0.5}>
@@ -259,6 +269,28 @@ function FlightSummaryCard({ flight, onNavigate }) {
       label: crewTrainingLabel,
     },
   ];
+
+  if (hasFiniteMedicalFormCounts(flight)) {
+    const medicalReceived = totalMedicalForm(flight);
+    const medicalLabel =
+      assignedTotal === 0
+        ? formatCountOf(0, 0)
+        : formatCountOf(medicalReceived, assignedTotal);
+
+    barMetrics.push({
+      name: 'Medical forms',
+      value: percentOf(medicalReceived, assignedDenominator),
+      label: medicalLabel,
+      segments:
+        assignedDenominator > 0
+          ? {
+              veterans: percentOf(flight.veterans.medical_form, assignedTotal),
+              guardians: percentOf(flight.guardians.medical_form, assignedTotal),
+              crew: percentOf(flight.crew.medical_form, assignedTotal),
+            }
+          : null,
+    });
+  }
 
   return (
     <Card

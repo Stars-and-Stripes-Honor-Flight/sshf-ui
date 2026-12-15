@@ -7,12 +7,22 @@
  */
 import * as zod from 'zod';
 
+export const getFlights200ItemVeteransMin = 0;
+
+export const getFlights200ItemGuardiansMin = 0;
+
+export const getFlights200ItemCrewMin = 0;
+
+
 export const GetFlights200Item = zod.object({
-  "_id": zod.string().optional().describe('Flight document ID'),
-  "name": zod.string().optional().describe('Flight name'),
-  "flight_date": zod.string().date().optional().describe('Flight date in YYYY-MM-DD format'),
-  "capacity": zod.number().int().optional().describe('Flight capacity'),
-  "completed": zod.boolean().optional().describe('Whether the flight is completed')
+  "_id": zod.string().describe('Flight document ID'),
+  "name": zod.string().describe('Flight name'),
+  "flight_date": zod.string().date().describe('Flight date in YYYY-MM-DD format'),
+  "capacity": zod.number().int().describe('Flight capacity'),
+  "completed": zod.boolean().describe('Whether the flight is completed'),
+  "veterans": zod.number().int().min(getFlights200ItemVeteransMin).describe('Count of Veteran documents assigned to this flight (includes nofly)'),
+  "guardians": zod.number().int().min(getFlights200ItemGuardiansMin).describe('Count of Guardian documents on this flight without a non-empty crew.crew_position (includes nofly)'),
+  "crew": zod.number().int().min(getFlights200ItemCrewMin).describe('Count of Guardian documents on this flight with a non-empty crew.crew_position (includes nofly)')
 })
 
 export type GetFlights200Item = zod.input<typeof GetFlights200Item>;
