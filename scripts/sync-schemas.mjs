@@ -13,6 +13,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { stripProductionRecordExamples } from './openapi-examples.mjs';
 import { resolveOpenApiUrl } from './resolve-openapi-url.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -42,7 +43,11 @@ async function fetchOpenApi(url) {
   return spec;
 }
 
-function writeOpenApi(spec) {
+function writeOpenApi(fetched) {
+  const { spec, removed } = stripProductionRecordExamples(fetched);
+  for (const pointer of removed) {
+    console.warn(`Dropped example that looks like a logistics record: ${pointer}`);
+  }
   writeFileSync(OPENAPI_PATH, `${JSON.stringify(spec, null, 2)}\n`, 'utf8');
   console.log(`Wrote ${path.relative(ROOT, OPENAPI_PATH)}`);
 }
