@@ -65,7 +65,7 @@ function unquote(value) {
 }
 
 function parseWorkflow(text) {
-  const lines = text.split('\n');
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
   const workflow = { env: {}, jobs: [] };
   let i = 0;
 
