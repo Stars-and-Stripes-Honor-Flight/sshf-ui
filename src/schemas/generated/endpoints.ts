@@ -313,16 +313,30 @@ export const PostFlightsFutureStatusActivateResponse = FlightStatusBulkResult
 
 
 /**
- * Retrieves all flights from the database using the CouchDB "Flights" view.
- * Returns an array of flight objects containing name, flight_date, capacity, and completed fields.
+ * Retrieves all flights from the database using the CouchDB "flights" view and
+ * merges per-flight seat counts (`veterans`, `guardians`, `crew`) from the grouped
+ * `flight_seat_counts` reduce view. Includes `nofly` people on each flight;
+ * guardians with a non-empty `crew.crew_position` count under `crew`, and all
+ * other guardians count under `guardians`.
  * @summary Retrieve a list of all flights
  */
+export const getFlightsResponseVeteransMin = 0;
+
+export const getFlightsResponseGuardiansMin = 0;
+
+export const getFlightsResponseCrewMin = 0;
+
+
+
 export const GetFlightsResponseItem = zod.object({
-  "_id": zod.string().optional().describe('Flight document ID'),
-  "name": zod.string().optional().describe('Flight name'),
-  "flight_date": zod.string().date().optional().describe('Flight date in YYYY-MM-DD format'),
-  "capacity": zod.number().int().optional().describe('Flight capacity'),
-  "completed": zod.boolean().optional().describe('Whether the flight is completed')
+  "_id": zod.string().describe('Flight document ID'),
+  "name": zod.string().describe('Flight name'),
+  "flight_date": zod.string().date().describe('Flight date in YYYY-MM-DD format'),
+  "capacity": zod.number().int().describe('Flight capacity'),
+  "completed": zod.boolean().describe('Whether the flight is completed'),
+  "veterans": zod.number().int().min(getFlightsResponseVeteransMin).describe('Count of Veteran documents assigned to this flight (includes nofly)'),
+  "guardians": zod.number().int().min(getFlightsResponseGuardiansMin).describe('Count of Guardian documents on this flight without a non-empty crew.crew_position (includes nofly)'),
+  "crew": zod.number().int().min(getFlightsResponseCrewMin).describe('Count of Guardian documents on this flight with a non-empty crew.crew_position (includes nofly)')
 })
 export const GetFlightsResponse = zod.array(GetFlightsResponseItem)
 

@@ -5893,7 +5893,7 @@
     "/flights": {
       "get": {
         "summary": "Retrieve a list of all flights",
-        "description": "Retrieves all flights from the database using the CouchDB \"Flights\" view.\nReturns an array of flight objects containing name, flight_date, capacity, and completed fields.\n",
+        "description": "Retrieves all flights from the database using the CouchDB \"flights\" view and\nmerges per-flight seat counts (`veterans`, `guardians`, `crew`) from the grouped\n`flight_seat_counts` reduce view. Includes `nofly` people on each flight;\nguardians with a non-empty `crew.crew_position` count under `crew`, and all\nother guardians count under `guardians`.\n",
         "tags": [
           "Flights"
         ],
@@ -5912,6 +5912,16 @@
                   "type": "array",
                   "items": {
                     "type": "object",
+                    "required": [
+                      "_id",
+                      "name",
+                      "flight_date",
+                      "capacity",
+                      "completed",
+                      "veterans",
+                      "guardians",
+                      "crew"
+                    ],
                     "properties": {
                       "_id": {
                         "type": "string",
@@ -5933,6 +5943,21 @@
                       "completed": {
                         "type": "boolean",
                         "description": "Whether the flight is completed"
+                      },
+                      "veterans": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Count of Veteran documents assigned to this flight (includes nofly)"
+                      },
+                      "guardians": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Count of Guardian documents on this flight without a non-empty crew.crew_position (includes nofly)"
+                      },
+                      "crew": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Count of Guardian documents on this flight with a non-empty crew.crew_position (includes nofly)"
                       }
                     }
                   }
@@ -5943,7 +5968,10 @@
                     "name": "SSHF-Nov2011",
                     "flight_date": "2011-11-05",
                     "capacity": 448,
-                    "completed": true
+                    "completed": true,
+                    "veterans": 82,
+                    "guardians": 74,
+                    "crew": 8
                   }
                 ]
               }
