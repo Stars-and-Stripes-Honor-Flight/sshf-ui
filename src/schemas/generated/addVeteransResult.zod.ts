@@ -22,7 +22,12 @@ export const AddVeteransResult = zod.object({
   "status": zod.number().int().optional().describe('Status for this document. 409 is a conflict that remained after one revision retry.'),
   "error": zod.string().optional().describe('Error message for this document')
 })).optional().describe('Documents that were not saved, including each document id'),
-  "errors": zod.array(zod.string()).optional().describe('Error messages for documents that failed to save, in the same order as failed')
+  "errors": zod.array(zod.string()).optional().describe('Error messages for documents that failed to save, in the same order as failed'),
+  "skipped": zod.array(zod.object({
+  "id": zod.string().optional().describe('Paired document id that was not saved'),
+  "type": zod.enum(['veteran', 'guardian']).optional().describe('The pairing role the id was expected to fill'),
+  "reason": zod.string().optional().describe('Why the pairing was skipped')
+})).optional().describe('Paired ids that were left unchanged because the stored document is not\na guardian record. Present only when at least one pairing was skipped.\n')
 }).describe('Result of adding veterans to a flight. Returned with 200 when every save\nsucceeded, 409 when a document conflict remains after one retry, and 500\nwhen a veteran or guardian save failed for another reason. Failure\nresponses list the document ids that were saved and the ids that failed.\n');
 
 export type AddVeteransResult = zod.input<typeof AddVeteransResult>;

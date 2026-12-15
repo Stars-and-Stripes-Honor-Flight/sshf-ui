@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { veteranSchema } from '@/schemas/veteran';
 import { getMobilityLevelColor } from '@/constants/mobility-levels';
 

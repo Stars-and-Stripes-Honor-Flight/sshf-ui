@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { ACCEPT_CONFLICT_MESSAGE } from '@/lib/review/constants';
 import { getAcceptConflictMessage, isPatchableReviewStatus } from '@/lib/review/status';
 

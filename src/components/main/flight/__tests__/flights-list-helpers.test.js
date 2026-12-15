@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import {
   FLIGHT_LIST_SCOPES,
   collectFlightYears,

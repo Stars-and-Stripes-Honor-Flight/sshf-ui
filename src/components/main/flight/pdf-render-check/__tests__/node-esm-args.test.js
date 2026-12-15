@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import path from 'node:path';
 
 import { nodeEsmInvokeArgs } from '../node-esm-args.mjs';

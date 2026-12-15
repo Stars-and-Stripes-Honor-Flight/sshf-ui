@@ -11,7 +11,8 @@ import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Phone, Users } from '@phosphor-icons/react';
+import { Phone } from '@phosphor-icons/react/dist/ssr/Phone';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { Controller } from 'react-hook-form';
 
 import { AddressInformationCard } from '@/components/main/shared/address-information-card';

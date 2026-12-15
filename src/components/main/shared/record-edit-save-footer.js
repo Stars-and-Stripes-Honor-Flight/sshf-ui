@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
-import { ArrowUp } from '@phosphor-icons/react';
+import { ArrowUp } from '@phosphor-icons/react/dist/ssr/ArrowUp';
 
 const barSx = {
   position: 'fixed',

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import {
   FULL_ONLY_PERMISSIONS,
   PERMISSIONS,

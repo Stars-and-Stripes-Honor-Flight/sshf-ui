@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { defaultUpcomingFlightId } from '../reports-flights';
 
 describe('defaultUpcomingFlightId', () => {

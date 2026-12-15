@@ -19,12 +19,10 @@ import Tooltip from '@mui/material/Tooltip';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import {
-  Airplane,
-  FirstAid,
-  Headset,
-  Medal,
-} from '@phosphor-icons/react';
+import { Airplane } from '@phosphor-icons/react/dist/ssr/Airplane';
+import { FirstAid } from '@phosphor-icons/react/dist/ssr/FirstAid';
+import { Headset } from '@phosphor-icons/react/dist/ssr/Headset';
+import { Medal } from '@phosphor-icons/react/dist/ssr/Medal';
 import { alpha } from '@mui/material/styles';
 import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';

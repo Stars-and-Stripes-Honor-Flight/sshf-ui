@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
 
 describe('getFlightStatusChipColor', () => {

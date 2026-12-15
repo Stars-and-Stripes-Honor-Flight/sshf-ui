@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { HOW_HEARD_ABOUT_VALUES, howHeardAboutSchema } from '@/schemas/call';
 import openapi from '../../../docs/openapi.json';
 

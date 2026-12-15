@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import {
   CONTACT_COPY_ACTIONS,
   formatOverwriteMessage,

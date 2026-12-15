@@ -5,7 +5,7 @@ import { useWatch } from 'react-hook-form';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Grid2';
-import { User } from '@phosphor-icons/react';
+import { User } from '@phosphor-icons/react/dist/ssr/User';
 import { FormSectionHeader } from './form-section-header';
 import { FormTextField } from './form-text-field';
 import { FormSelectField } from './form-select-field';

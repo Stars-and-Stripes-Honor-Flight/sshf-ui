@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import * as generated from '@/schemas/generated';
 
 const dashboardPayload = {

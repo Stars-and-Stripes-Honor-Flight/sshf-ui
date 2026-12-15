@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { ReportCatalog } from '@/schemas/generated/reportCatalog.zod';
 import { ReportResult } from '@/schemas/generated/reportResult.zod';
 

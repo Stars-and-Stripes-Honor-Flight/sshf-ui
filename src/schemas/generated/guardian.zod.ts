@@ -93,7 +93,7 @@ export const Guardian = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of changes to flight-related fields. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.training, flight.paid, flight.training_see_doc, flight.training_complete, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, flight.exempt, flight.booksOrdered, medical.release, medical.form.\n'),
+})).optional().describe('History of changes to flight-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: flight.id, flight.bus, flight.status, flight.seat, flight.confirmed_date, flight.training, flight.paid, flight.training_see_doc, flight.training_complete, flight.waiver, flight.mediaWaiver, flight.vaccinated, flight.infection_test, flight.nofly, flight.exempt, flight.booksOrdered, medical.release, medical.form.\n'),
   "nofly": zod.boolean().default(guardianFlightNoflyDefault).describe('Indicates guardian is not flying. Changes are recorded in flight.history.'),
   "vaccinated": zod.boolean().default(guardianFlightVaccinatedDefault).describe('Indicates guardian is vaccinated. Changes are recorded in flight.history.'),
   "mediaWaiver": zod.boolean().default(guardianFlightMediaWaiverDefault).describe('Indicates media waiver is received. Changes are recorded in flight.history.'),
@@ -122,7 +122,7 @@ export const Guardian = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of veteran pairing changes. Records pairing events: "paired to: {veteranName} by: {userName}" and "unpaired from: {veteranName} by: {userName}".\n'),
+})).optional().describe('History of veteran pairing changes. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records pairing events: "paired to: {veteranName} by: {userName}" and "unpaired from: {veteranName} by: {userName}".\n'),
   "pairings": zod.array(zod.object({
   "id": zod.string().optional().describe('Veteran ID'),
   "name": zod.string().optional().describe('Veteran name')
@@ -141,7 +141,7 @@ export const Guardian = zod.object({
   "created_by": zod.string().optional().describe('User who created the record'),
   "updated_at": zod.string().datetime({"offset":true}).optional().describe('Last update timestamp'),
   "updated_by": zod.string().optional().describe('User who last updated the record')
-}).optional(),
+}).optional().describe('Set by the server from the signed-in user and clock; client values are ignored'),
   "weight": zod.string().regex(guardianWeightRegExp).optional().describe('Weight in pounds (60-450)'),
   "emerg_contact": zod.object({
   "name": zod.string().regex(guardianEmergContactNameRegExp).optional().describe('Emergency contact name'),
@@ -189,7 +189,7 @@ export const Guardian = zod.object({
   "history": zod.array(zod.object({
   "id": zod.string().datetime({"offset":true}).optional().describe('Timestamp of the change'),
   "change": zod.string().optional().describe('Description of what changed')
-})).optional().describe('History of changes to call-related fields. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.email_sent.\n')
+})).optional().describe('History of changes to call-related fields. Server-managed: ignored in create and update request bodies; a new record starts with an empty list. Records changes to: call.assigned_to, call.fm_number, call.how_heard_about, call.email_sent.\n')
 }).optional(),
   "apparel": zod.object({
   "jacket_size": zod.enum(['None', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']).default(guardianApparelJacketSizeDefault).describe('Jacket size'),

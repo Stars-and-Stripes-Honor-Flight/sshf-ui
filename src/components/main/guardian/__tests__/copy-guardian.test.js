@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { buildCopiedGuardianPayload } from '../copy-guardian';
 
 const copiedAt = new Date('2026-10-22T15:04:05.987Z');

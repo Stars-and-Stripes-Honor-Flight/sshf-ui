@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { alpha } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import { Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react/dist/ssr/Warning';
 
 export function EnvironmentWarningBanner({ label, layout = 'overlay' }) {
   if (!label) {

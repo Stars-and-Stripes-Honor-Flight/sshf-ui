@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { VET_TYPES } from '@/lib/review/constants';
 
 import {

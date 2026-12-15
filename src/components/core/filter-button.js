@@ -8,7 +8,7 @@ import { FunnelX as FunnelXIcon } from '@phosphor-icons/react/dist/ssr/FunnelX';
 import { Funnel as FunnelIcon } from '@phosphor-icons/react/dist/ssr/Funnel';
 
 import { usePopover } from '@/hooks/use-popover';
-import { Tooltip } from '@mui/material';
+import Tooltip from '@mui/material/Tooltip';
 
 function noop(..._) {
   // Do nothing

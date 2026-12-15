@@ -1,10 +1,8 @@
-import {
-  HandHeart,
-  PersonSimpleHike,
-  PersonSimpleWalk,
-  Wheelchair,
-  WheelchairMotion,
-} from '@phosphor-icons/react';
+import { HandHeart } from '@phosphor-icons/react/dist/ssr/HandHeart';
+import { PersonSimpleHike } from '@phosphor-icons/react/dist/ssr/PersonSimpleHike';
+import { PersonSimpleWalk } from '@phosphor-icons/react/dist/ssr/PersonSimpleWalk';
+import { Wheelchair } from '@phosphor-icons/react/dist/ssr/Wheelchair';
+import { WheelchairMotion } from '@phosphor-icons/react/dist/ssr/WheelchairMotion';
 
 export const MOBILITY_LEVELS = [
   { value: '', label: 'Not set', meaning: 'No level recorded yet', accent: 'neutral' },

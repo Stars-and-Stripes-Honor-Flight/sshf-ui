@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 jest.mock('@/components/core/toaster', () => ({
   toast: { error: jest.fn() },
 }));

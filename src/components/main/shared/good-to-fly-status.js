@@ -13,7 +13,14 @@ import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import { ThumbsUp, ArrowRight, FirstAid, EnvelopeSimple, Phone, Airplane, CurrencyDollar, Users } from '@phosphor-icons/react';
+import { ThumbsUp } from '@phosphor-icons/react/dist/ssr/ThumbsUp';
+import { ArrowRight } from '@phosphor-icons/react/dist/ssr/ArrowRight';
+import { FirstAid } from '@phosphor-icons/react/dist/ssr/FirstAid';
+import { EnvelopeSimple } from '@phosphor-icons/react/dist/ssr/EnvelopeSimple';
+import { Phone } from '@phosphor-icons/react/dist/ssr/Phone';
+import { Airplane } from '@phosphor-icons/react/dist/ssr/Airplane';
+import { CurrencyDollar } from '@phosphor-icons/react/dist/ssr/CurrencyDollar';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 
 /**
  * Checks if a veteran is good to fly

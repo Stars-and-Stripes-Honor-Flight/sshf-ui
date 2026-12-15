@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 

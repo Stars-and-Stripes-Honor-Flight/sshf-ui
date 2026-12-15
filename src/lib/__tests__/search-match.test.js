@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { classifySearchResults } from '@/lib/search-match';
 
 describe('classifySearchResults', () => {

@@ -29,7 +29,7 @@ import { Upload as UploadIcon } from '@phosphor-icons/react/dist/ssr/Upload';
 import { Users as UsersIcon } from '@phosphor-icons/react/dist/ssr/Users';
 import { WarningDiamond as WarningDiamondIcon } from '@phosphor-icons/react/dist/ssr/WarningDiamond';
 import { LightningA as LightningAIcon } from '@phosphor-icons/react/dist/ssr/LightningA';
-import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr';
+import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { AirplaneTilt as AirplaneTiltIcon } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';

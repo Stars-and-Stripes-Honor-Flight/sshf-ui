@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { REQUIRED_BUILD_ENV_VARS, findMissingBuildEnvVars } from '../check-build-env.mjs';
 
 describe('check-build-env', () => {

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 /**
  * Drift guard for the mobile roster sheet (#362).
  * Every desktop column is either editable in the sheet or explicitly read-only,

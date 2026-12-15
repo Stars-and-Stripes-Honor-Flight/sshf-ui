@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { colorSchemes } from '../color-schemes';
 
 function luminance(hex) {

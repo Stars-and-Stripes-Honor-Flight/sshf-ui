@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { resolveOpenApiUrl } from '../resolve-openapi-url.mjs';
 
 const DEV_URL = 'https://sshf-api-330507742215.us-central1.run.app/openapi.json';

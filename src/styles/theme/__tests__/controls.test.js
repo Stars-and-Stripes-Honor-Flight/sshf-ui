@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { createTheme } from '@/styles/theme/create-theme';
 import { controls } from '@/styles/theme/controls';
 
