@@ -241,7 +241,8 @@ describe('Run Tests workflow (.github/workflows/run-tests.yml)', () => {
   });
 
   test('parses CRLF checkouts identically to LF checkouts', () => {
-    const crlf = rawWorkflow.replace(/\n/g, '\r\n');
-    expect(parseRunTestsWorkflow(crlf)).toEqual(workflow);
+    const lf = rawWorkflow.replace(/\r\n/g, '\n');
+    const crlf = lf.replace(/\n/g, '\r\n');
+    expect(parseRunTestsWorkflow(crlf)).toEqual(parseRunTestsWorkflow(lf));
   });
 });
