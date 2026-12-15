@@ -15,7 +15,8 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Clock, X as XIcon } from '@phosphor-icons/react';
+import { Clock } from '@phosphor-icons/react/dist/ssr/Clock';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { ActivityChangeDisplay } from '@/components/main/activity/activity-change-display';
 import { dayjs } from '@/lib/dayjs';

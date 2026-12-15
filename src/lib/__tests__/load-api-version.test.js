@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { loadApiVersion, resetApiVersionCache } from '@/lib/api-version';
 
 const mockGetPublicApiVersion = jest.fn();

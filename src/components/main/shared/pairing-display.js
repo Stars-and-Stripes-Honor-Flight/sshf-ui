@@ -9,7 +9,9 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { Eye, Gear, LinkBreak } from '@phosphor-icons/react';
+import { Eye } from '@phosphor-icons/react/dist/ssr/Eye';
+import { Gear } from '@phosphor-icons/react/dist/ssr/Gear';
+import { LinkBreak } from '@phosphor-icons/react/dist/ssr/LinkBreak';
 import { paths } from '@/paths';
 
 export function PairingDisplay({ 

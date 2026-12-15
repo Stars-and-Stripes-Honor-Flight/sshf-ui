@@ -1,7 +1,7 @@
 import React from 'react';
 import { screen } from '@testing-library/react';
 import Button from '@mui/material/Button';
-import { Phone } from '@phosphor-icons/react';
+import { Phone } from '@phosphor-icons/react/dist/ssr/Phone';
 import '@testing-library/jest-dom';
 
 import { FormSectionHeader } from '../form-section-header';

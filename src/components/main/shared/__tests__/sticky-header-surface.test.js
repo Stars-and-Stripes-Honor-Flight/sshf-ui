@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { stickyHeaderBarSurfaceSx } from '../sticky-header-surface';
 
 describe('stickyHeaderBarSurfaceSx', () => {

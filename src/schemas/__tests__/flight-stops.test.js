@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { flightApiSchema, flightSchema } from '@/schemas/flight';
 
 const baseFlight = {

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import * as generated from '@/schemas/generated';
 import { flightApiSchema, flightSchema } from '@/schemas/flight';
 import { guardianApiSchema, guardianSchema } from '@/schemas/guardian';

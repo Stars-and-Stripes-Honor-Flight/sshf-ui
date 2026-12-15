@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { flightPacketFixture } from '../__fixtures__/flight-packet-fixture';
 
 function buildFlightPacketModel(result) {

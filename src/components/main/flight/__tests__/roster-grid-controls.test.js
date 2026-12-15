@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import {
   rosterIssueTypeFilterIsValid,
 } from '@/components/main/flight/roster-grid-controls';

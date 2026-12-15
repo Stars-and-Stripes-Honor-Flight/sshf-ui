@@ -13,7 +13,10 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Users, X, CheckCircle, AirplaneTilt } from '@phosphor-icons/react';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
+import { X } from '@phosphor-icons/react/dist/ssr/X';
+import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
+import { AirplaneTilt } from '@phosphor-icons/react/dist/ssr/AirplaneTilt';
 
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import {
   SESSION_FILTER_ALL,
   TRAINING_QUICK_FILTERS,

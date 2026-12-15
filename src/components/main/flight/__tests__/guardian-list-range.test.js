@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
 
 import {

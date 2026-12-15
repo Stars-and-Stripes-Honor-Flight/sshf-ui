@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { formatCountOf, percentOf } from '@/components/main/overview/dashboard-percent';
 
 /**

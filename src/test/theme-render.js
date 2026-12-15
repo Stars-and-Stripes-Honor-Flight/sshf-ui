@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 
-import { getStyleEntries } from '@/test/css-rule-index';
+import { getEntriesForClasses } from '@/test/css-rule-index';
 import { createTheme } from '@/styles/theme/create-theme';
 
 const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
@@ -21,12 +21,9 @@ export function rerenderWithTheme(view, ui) {
  * JSDOM getComputedStyle ignores @media, so responsive sx has to be read here.
  */
 export function emotionCss(element) {
-  const classes = [...element.classList];
   const rules = [];
-  for (const entry of getStyleEntries()) {
-    if (classes.some((cls) => entry.cssText.includes(`.${cls}`))) {
-      rules.push({ media: entry.media || null, text: entry.cssText });
-    }
+  for (const entry of getEntriesForClasses(element.classList)) {
+    rules.push({ media: entry.media || null, text: entry.cssText });
   }
   return rules;
 }

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { buildColumnWidths } from '@/components/main/reports/flight-packet-layout';
 
 describe('buildColumnWidths', () => {

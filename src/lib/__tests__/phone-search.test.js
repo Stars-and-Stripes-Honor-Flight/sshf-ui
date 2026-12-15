@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { countPhoneDigits, isValidPhoneSearchTerm } from '@/lib/phone-search';
 
 describe('phone-search', () => {

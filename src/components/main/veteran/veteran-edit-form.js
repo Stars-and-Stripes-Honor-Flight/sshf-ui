@@ -13,10 +13,8 @@ import DialogContent from '@mui/material/DialogContent';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import Chip from '@mui/material/Chip';
-import { 
-  Users,
-  X
-} from '@phosphor-icons/react';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
+import { X } from '@phosphor-icons/react/dist/ssr/X';
 
 import { logger } from '@/lib/default-logger';
 import { getFlightStatusChipColor } from '@/lib/flight-status-chip';

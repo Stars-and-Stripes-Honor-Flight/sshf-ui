@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { applicationToFormDefaults } from '@/schemas/review-application';
 
 describe('applicationToFormDefaults', () => {

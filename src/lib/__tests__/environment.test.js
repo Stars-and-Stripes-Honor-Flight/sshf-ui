@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { getEnvironmentBanner } from '@/lib/environment';
 
 describe('getEnvironmentBanner', () => {

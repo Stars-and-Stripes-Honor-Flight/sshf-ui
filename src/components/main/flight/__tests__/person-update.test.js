@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { buildPersonUpdatePayload } from '../person-update';
 
 describe('buildPersonUpdatePayload', () => {

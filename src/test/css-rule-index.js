@@ -4,8 +4,11 @@
  * cssText from jsdom on every call dominated the flight-details roster tests.
  */
 
+const CLASS_TOKEN_RE = /\.([A-Za-z0-9_-]+)/g;
+
 let cachedVersion = null;
 let cachedEntries = [];
+let cachedByClass = new Map();
 
 function sheetVersion() {
   const parts = [];
@@ -37,6 +40,7 @@ function collect(rules, media, out) {
       continue;
     }
     out.push({
+      index: out.length,
       selectorText: rule.selectorText,
       cssText: rule.cssText,
       media: media || '',
@@ -48,13 +52,13 @@ function collect(rules, media, out) {
 export function invalidateStyleRuleCache() {
   cachedVersion = null;
   cachedEntries = [];
+  cachedByClass = new Map();
 }
 
-/** Style rules in document order, including rules nested in @media. */
-export function getStyleEntries() {
+function ensureStyleCache() {
   const version = sheetVersion();
   if (version === cachedVersion) {
-    return cachedEntries;
+    return;
   }
   const entries = [];
   for (const sheet of document.styleSheets) {
@@ -64,9 +68,56 @@ export function getStyleEntries() {
       // Ignore sheets the browser will not expose.
     }
   }
+  const byClass = new Map();
+  for (const entry of entries) {
+    const seen = new Set();
+    for (const match of entry.selectorText.matchAll(CLASS_TOKEN_RE)) {
+      const className = match[1];
+      if (seen.has(className)) {
+        continue;
+      }
+      seen.add(className);
+      let list = byClass.get(className);
+      if (!list) {
+        list = [];
+        byClass.set(className, list);
+      }
+      list.push(entry);
+    }
+  }
   cachedEntries = entries;
+  cachedByClass = byClass;
   cachedVersion = version;
+}
+
+/** Style rules in document order, including rules nested in @media. */
+export function getStyleEntries() {
+  ensureStyleCache();
   return cachedEntries;
+}
+
+/** Deduplicated style entries whose selector references any class in `classList`, in document order. */
+export function getEntriesForClasses(classList) {
+  if (!classList?.length) {
+    return [];
+  }
+  ensureStyleCache();
+  const seen = new Set();
+  const matches = [];
+  for (const className of classList) {
+    const bucket = cachedByClass.get(className);
+    if (!bucket) {
+      continue;
+    }
+    for (const entry of bucket) {
+      if (!seen.has(entry.index)) {
+        seen.add(entry.index);
+        matches.push(entry);
+      }
+    }
+  }
+  matches.sort((a, b) => a.index - b.index);
+  return matches;
 }
 
 /**
@@ -78,16 +129,20 @@ export function classCss(element) {
   if (!element?.classList?.length) {
     return '';
   }
+  ensureStyleCache();
   const classes = [...element.classList];
-  const chunks = [];
-  for (const entry of getStyleEntries()) {
-    for (const className of classes) {
-      if (entry.selectorText.includes(`.${className}`)) {
-        chunks.push(entry.cssText);
-      }
+  const pairs = [];
+  for (let classIdx = 0; classIdx < classes.length; classIdx += 1) {
+    const bucket = cachedByClass.get(classes[classIdx]);
+    if (!bucket) {
+      continue;
+    }
+    for (const entry of bucket) {
+      pairs.push({ entryIndex: entry.index, classIdx, cssText: entry.cssText });
     }
   }
-  return chunks.join('\n');
+  pairs.sort((a, b) => a.entryIndex - b.entryIndex || a.classIdx - b.classIdx);
+  return pairs.map((item) => item.cssText).join('\n');
 }
 
 export function selectorMatches(element, selectorText) {

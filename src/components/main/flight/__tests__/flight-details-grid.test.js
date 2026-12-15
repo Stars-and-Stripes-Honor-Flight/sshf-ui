@@ -1,5 +1,5 @@
 import React from 'react';
-import { Headset } from '@phosphor-icons/react';
+import { Headset } from '@phosphor-icons/react/dist/ssr/Headset';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 

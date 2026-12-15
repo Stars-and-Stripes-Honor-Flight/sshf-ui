@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { Guardian } from '@/schemas/generated/guardian.zod';
 import { Veteran } from '@/schemas/generated/veteran.zod';
 import {

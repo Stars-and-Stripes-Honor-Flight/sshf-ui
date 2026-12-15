@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { createTheme } from '@mui/material/styles';
 
 import { createTheme as buildTheme } from '@/styles/theme/create-theme';

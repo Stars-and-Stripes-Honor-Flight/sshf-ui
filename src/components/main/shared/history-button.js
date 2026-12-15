@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
-import { Clock } from '@phosphor-icons/react';
+import { Clock } from '@phosphor-icons/react/dist/ssr/Clock';
 
 export function HistoryButton({ 
   title, 

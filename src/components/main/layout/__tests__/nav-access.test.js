@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { layoutConfig } from '../config';
 import { getNavItemsForAccess, getVisibleNavItems } from '../nav-access';
 import { PERMISSIONS } from '@/lib/auth/permissions';

@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { catalogField, catalogFixture, SEEDED_SEARCHES } from '@/test/home-search-fixtures';
 
 import {

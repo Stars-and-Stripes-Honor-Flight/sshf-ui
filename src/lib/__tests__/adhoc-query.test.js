@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
 
 describe('isAdhocQueryEnabled', () => {

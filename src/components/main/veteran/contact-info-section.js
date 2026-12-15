@@ -17,7 +17,10 @@ import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { EnvelopeSimple, MagnifyingGlass, Phone, Users } from '@phosphor-icons/react';
+import { EnvelopeSimple } from '@phosphor-icons/react/dist/ssr/EnvelopeSimple';
+import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
+import { Phone } from '@phosphor-icons/react/dist/ssr/Phone';
+import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { Controller, useWatch } from 'react-hook-form';
 
 import { paths } from '@/paths';

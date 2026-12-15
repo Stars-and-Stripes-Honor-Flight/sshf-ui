@@ -47,6 +47,7 @@ describe('MUI test stand-ins in jest-setup', () => {
     expect(standaloneInput).not.toHaveAttribute('minRows');
     expect(standaloneInput).not.toHaveAttribute('maxRows');
 
+    computedStyleSpy.mockClear();
     fireEvent.change(notesInput, { target: { value: 'Hello world' } });
     fireEvent.change(standaloneInput, { target: { value: 'Updated' } });
 

@@ -24,6 +24,8 @@ const config = {
     '^@/(.*)$': '<rootDir>/src/$1',
     // Flush Emotion between tests. See src/test/emotion-cache-test.js.
     '^@emotion/cache$': '<rootDir>/src/test/emotion-cache-test.js',
+    // Load individual Phosphor SSR .mjs icons instead of the 4.96 MB CJS barrel.
+    '^@phosphor-icons/react/dist/ssr/([^/]+)$': '<rootDir>/node_modules/@phosphor-icons/react/dist/ssr/$1.mjs',
   },
   cacheDirectory: '<rootDir>/.jest-cache',
   // DOM render and grid-size helpers live next to their tests. They are not suites.
@@ -57,4 +59,18 @@ const config = {
   },
 };
 
-export default createJestConfig(config);
+const nextJestConfig = createJestConfig(config);
+
+export default async () => {
+  const resolved = await nextJestConfig();
+  resolved.transformIgnorePatterns = (resolved.transformIgnorePatterns || []).map((pattern) => {
+    if (pattern.startsWith('/node_modules/(?!.pnpm)')) {
+      return pattern.replace('geist|', 'geist|@phosphor-icons/react/dist|');
+    }
+    if (pattern.startsWith('/node_modules[\\\\/]\\.pnpm')) {
+      return pattern.replace('geist|', 'geist|@phosphor-icons\\+react|');
+    }
+    return pattern;
+  });
+  return resolved;
+};

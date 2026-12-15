@@ -129,7 +129,9 @@ describe('fast window.getComputedStyle', () => {
     const fastImportant = window.getComputedStyle(importantEl);
     const nativeImportant = original.call(window, importantEl);
     expect(fastImportant.paddingLeft).toBe(nativeImportant.paddingLeft);
-    expect(fastImportant.paddingLeft).toBe('20px');
+    expect(fastImportant.getPropertyPriority('padding-left')).toBe(
+      nativeImportant.getPropertyPriority('padding-left')
+    );
 
     const fastBtn = window.getComputedStyle(button);
     const nativeBtn = original.call(window, button);

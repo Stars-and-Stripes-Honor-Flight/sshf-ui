@@ -10,9 +10,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
 import { useForm } from 'react-hook-form';
-import { 
-  Person
-} from '@phosphor-icons/react';
+import { Person } from '@phosphor-icons/react/dist/ssr/Person';
 
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';

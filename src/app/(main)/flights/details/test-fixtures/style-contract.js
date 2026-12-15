@@ -12,13 +12,14 @@ export function styleDeclarations(element, property) {
   }
   const found = [];
   for (const entry of getStyleEntries()) {
+    const value = entry.style.getPropertyValue(property);
+    if (!value) {
+      continue;
+    }
     if (!selectorMatches(element, entry.selectorText)) {
       continue;
     }
-    const value = entry.style.getPropertyValue(property);
-    if (value) {
-      found.push({ media: entry.media, value: value.trim() });
-    }
+    found.push({ media: entry.media, value: value.trim() });
   }
   return found;
 }

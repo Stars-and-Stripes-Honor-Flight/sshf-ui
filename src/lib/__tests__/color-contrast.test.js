@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { contrastRatio, meetsWcagAa, relativeLuminance } from '@/lib/color-contrast';
 
 describe('color-contrast', () => {

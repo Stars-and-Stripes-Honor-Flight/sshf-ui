@@ -46,7 +46,7 @@ jobs:
       run: npm run build
 
     - name: Run tests with coverage
-      run: npm test -- --maxWorkers=2 --coverage
+      run: npm test -- --maxWorkers=3 --coverage
       env:
         NODE_ENV: test
         TZ: America/Chicago

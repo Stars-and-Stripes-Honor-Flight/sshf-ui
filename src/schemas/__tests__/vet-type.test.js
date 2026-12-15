@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { ReviewApplication, Veteran } from '@/schemas/generated';
 import { reviewApplicationFormSchema } from '@/schemas/review-application';
 import { veteranCreateSchema, veteranSchema } from '@/schemas/veteran';

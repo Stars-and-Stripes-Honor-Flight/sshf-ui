@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 import { formatPhoneNumber } from '@/lib/format-phone-number';
 
 /**
