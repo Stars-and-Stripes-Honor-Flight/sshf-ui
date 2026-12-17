@@ -1,5 +1,5 @@
 import * as generated from '@/schemas/generated';
-import { catalogFixture, structuredResultsFixture } from '@/test/home-search-fixtures';
+import { catalogFixture, interpretResultFixture, structuredResultsFixture } from '@/test/home-search-fixtures';
 
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
@@ -78,6 +78,71 @@ describe('api search catalog and structured search', () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
     await expect(api.postStructuredSearch(exampleRequest)).rejects.toThrow('Network error');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test('postInterpretSearch POSTs the JSON body to /search/interpret and returns the payload', async () => {
+    const payload = interpretResultFixture();
+    const requestBody = {
+      question: 'veterans from Sample City on F23 who still need a jacket',
+      flights: [{ name: 'F23', flight_date: '2026-11-04' }],
+    };
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(payload),
+    });
+    global.fetch = fetchMock;
+
+    const result = await api.postInterpretSearch(requestBody);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(String(url).endsWith('/search/interpret')).toBe(true);
+    expect(options.method).toBe('POST');
+    expect(options.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(options.body)).toEqual(requestBody);
+    expect(result).toEqual(payload);
+  });
+
+  test('postInterpretSearch rethrows and does not toast when the request fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
+
+    await expect(api.postInterpretSearch({ question: 'veterans without a flight' })).rejects.toThrow(
+      'Network error'
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test('postInterpretSearch attaches status 422 and dropped array on 422 responses without toasting', async () => {
+    const dropped = [{ clause: 'tall', reason: 'No height field exists in catalog' }];
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: () =>
+        Promise.resolve({
+          error: 'Could not map question to any supported search filter',
+          dropped,
+        }),
+    });
+
+    await expect(api.postInterpretSearch({ question: 'tall veterans' })).rejects.toMatchObject({
+      status: 422,
+      dropped,
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test('postInterpretSearch attaches status 400 and error message on 400 responses without toasting', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: () => Promise.resolve({ error: 'Social Security numbers are not allowed.' }),
+    });
+
+    await expect(api.postInterpretSearch({ question: '123-45-6789' })).rejects.toMatchObject({
+      status: 400,
+      message: 'Social Security numbers are not allowed.',
+    });
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
@@ -164,5 +229,68 @@ describe('structured search OpenAPI schemas', () => {
     }).success).toBe(false);
     expect(schema.safeParse({ types: ['Veteran'], bookmark: 'x'.repeat(2001) }).success).toBe(false);
     expect(schema.safeParse({ types: ['Veteran'], bookmark: 'x'.repeat(2000) }).success).toBe(true);
+  });
+
+  test('SearchCatalog parses with features.interpret true, false, or omitted', () => {
+    expect(generated.SearchCatalog.safeParse(catalogFixture()).success).toBe(true);
+    expect(generated.SearchCatalog.safeParse(catalogFixture({ features: { interpret: true } })).success).toBe(true);
+    expect(generated.SearchCatalog.safeParse(catalogFixture({ features: { interpret: false } })).success).toBe(true);
+  });
+
+  test('SearchInterpretRequest validates question and flights caps', () => {
+    expect(generated.SearchInterpretRequest).toBeDefined();
+    expect(
+      generated.SearchInterpretRequest.safeParse({
+        question: 'veterans from Sample City on F23',
+        flights: [{ name: 'F23', flight_date: '2026-11-04' }],
+      }).success
+    ).toBe(true);
+    expect(generated.SearchInterpretRequest.safeParse({ question: '' }).success).toBe(false);
+    expect(generated.SearchInterpretRequest.safeParse({ question: 'a'.repeat(501) }).success).toBe(false);
+    expect(
+      generated.SearchInterpretRequest.safeParse({
+        question: 'veterans on F23',
+        flights: Array.from({ length: 50 }, (_, index) => ({ name: `F${index + 1}` })),
+      }).success
+    ).toBe(true);
+    expect(
+      generated.SearchInterpretRequest.safeParse({
+        question: 'veterans on F23',
+        flights: Array.from({ length: 51 }, (_, index) => ({ name: `F${index + 1}` })),
+      }).success
+    ).toBe(false);
+  });
+
+  test('SearchInterpretResult and PostSearchInterpret422 parse valid payloads and reject oversized fields', () => {
+    expect(generated.SearchInterpretResult).toBeDefined();
+    expect(generated.PostSearchInterpret422).toBeDefined();
+
+    expect(generated.SearchInterpretResult.safeParse(interpretResultFixture()).success).toBe(true);
+    expect(
+      generated.SearchInterpretResult.safeParse(
+        interpretResultFixture({
+          dropped: [{ clause: 'tall', reason: 'No height field' }],
+        })
+      ).success
+    ).toBe(true);
+    expect(
+      generated.SearchInterpretResult.safeParse(
+        interpretResultFixture({ explanation: 'a'.repeat(301) })
+      ).success
+    ).toBe(false);
+    expect(
+      generated.SearchInterpretResult.safeParse(
+        interpretResultFixture({
+          structured: { types: [], text: '', conditions: [] },
+        })
+      ).success
+    ).toBe(false);
+
+    expect(
+      generated.PostSearchInterpret422.safeParse({
+        error: 'No filters survived',
+        dropped: [{ clause: 'tall', reason: 'Unsupported' }],
+      }).success
+    ).toBe(true);
   });
 });

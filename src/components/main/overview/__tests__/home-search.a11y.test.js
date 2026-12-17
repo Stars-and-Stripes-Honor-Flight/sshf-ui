@@ -1,10 +1,10 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import '@testing-library/jest-dom';
 
-import { catalogFixture, structuredResultsFixture } from '@/test/home-search-fixtures';
+import { catalogFixture, interpretResultFixture, structuredResultsFixture } from '@/test/home-search-fixtures';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { HomeSearch } from '../home-search';
@@ -18,6 +18,7 @@ jest.mock('@/lib/api', () => ({
   api: {
     getSearchCatalog: jest.fn(),
     postStructuredSearch: jest.fn(),
+    postInterpretSearch: jest.fn(),
   },
 }));
 
@@ -50,5 +51,28 @@ describe('HomeSearch accessibility', () => {
 
     const withResults = await axe(container);
     expect(withResults).toHaveNoViolations();
+  });
+
+  test('Ask AI mode with explanation, dropped warning, and chips has no detectable accessibility violations', async () => {
+    const user = userEvent.setup();
+    api.getSearchCatalog.mockResolvedValue(catalogFixture({ features: { interpret: true } }));
+    api.postInterpretSearch.mockResolvedValue(
+      interpretResultFixture({
+        dropped: [{ clause: 'tall', reason: 'No height field exists in catalog' }],
+      })
+    );
+
+    const { container } = render(<HomeSearch />);
+
+    const group = await screen.findByRole('group', { name: /search mode/i });
+    await user.click(within(group).getByRole('button', { name: 'Ask AI' }));
+
+    const form = screen.getByRole('search');
+    await user.type(within(form).getByRole('textbox'), 'tall veterans from Sample City');
+    await user.click(within(form).getByRole('button', { name: /ask ai/i }));
+
+    await screen.findByText(/No height field exists in catalog/);
+    const withAskResults = await axe(container);
+    expect(withAskResults).toHaveNoViolations();
   });
 });

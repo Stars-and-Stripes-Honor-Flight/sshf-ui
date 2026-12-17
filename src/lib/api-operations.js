@@ -45,6 +45,14 @@ export const operationsApiMethods = {
     return await response.json();
   },
 
+  async postInterpretSearch(body) {
+    const response = await this.request('/search/interpret', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return await response.json();
+  },
+
   // Get waitlist
   async getWaitlist({ type = 'veterans', offset = 0, limit = 100, lastname, vet_type, group, status } = {}) {
     const queryParams = new URLSearchParams();

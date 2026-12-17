@@ -42,6 +42,7 @@ jest.mock('@/lib/api', () => ({
     getDashboard: jest.fn(),
     getSearchCatalog: jest.fn(),
     postStructuredSearch: jest.fn(),
+    postInterpretSearch: jest.fn(),
   },
 }));
 
@@ -131,6 +132,7 @@ describe('Home search', () => {
     api.getDashboard.mockReset();
     api.getSearchCatalog.mockReset();
     api.postStructuredSearch.mockReset();
+    api.postInterpretSearch.mockReset();
     saveLastQuery.mockReset();
     api.getDashboard.mockResolvedValue(dashboardFixture());
     api.getSearchCatalog.mockResolvedValue(catalogFixture());
@@ -157,7 +159,7 @@ describe('Home search', () => {
     expect(search.compareDocumentPosition(flight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText('Home hero')).not.toBeInTheDocument();
     expect(api.getDashboard).toHaveBeenCalledTimes(1);
-    expect(api.getSearchCatalog).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
   });
 
   test('keeps the hero and hides search without records:read', async () => {
@@ -173,14 +175,12 @@ describe('Home search', () => {
     });
   });
 
-  test('does not fetch the catalog on mount and fetches it once on first focus', async () => {
+  test('fetches the catalog once on mount and reuses it on focus and Add filter', async () => {
     render(<HomeSearch />);
 
-    expect(api.getSearchCatalog).not.toHaveBeenCalled();
-
-    await user.click(searchBox());
     await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
 
+    await user.click(searchBox());
     await user.tab();
     await user.click(searchBox());
     await user.click(screen.getByRole('button', { name: 'Add filter' }));
@@ -1411,7 +1411,6 @@ describe('Home search', () => {
     const view = render(<HomeSearch />);
 
     expect(localStorage.getItem('sshf-saved-home-searches')).toBeNull();
-    expect(api.getSearchCatalog).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Load Search' }));
     const dialog = await screen.findByRole('dialog', { name: 'Load Search' });
@@ -1509,7 +1508,6 @@ describe('Home search', () => {
     expect(searchBox()).toHaveValue('');
     await waitFor(() => {
       expect(api.postStructuredSearch).not.toHaveBeenCalled();
-      expect(api.getSearchCatalog).not.toHaveBeenCalled();
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
@@ -1846,8 +1844,12 @@ describe('Home search', () => {
     api.getSearchCatalog
       .mockRejectedValueOnce(new Error('Catalog 503 internal details'))
       .mockRejectedValueOnce(new Error('Catalog 503 internal details'))
+      .mockRejectedValueOnce(new Error('Catalog 503 internal details'))
       .mockResolvedValueOnce(catalogFixture());
     render(<HomeSearch />);
+
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     await user.click(searchBox());
     await user.type(searchBox(), 'smith');
@@ -1866,7 +1868,7 @@ describe('Home search', () => {
       });
     });
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    expect(api.getSearchCatalog).toHaveBeenCalledTimes(3);
+    expect(api.getSearchCatalog).toHaveBeenCalledTimes(4);
   });
 
   test('shows accurate chip labels for is_not and multi-value seeded searches', async () => {
