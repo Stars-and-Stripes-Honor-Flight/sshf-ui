@@ -2,23 +2,38 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import FormHelperText from '@mui/material/FormHelperText';
 import InputAdornment from '@mui/material/InputAdornment';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { MagnifyingGlass as MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
+import { Sparkle as SparkleIcon } from '@phosphor-icons/react/dist/ssr/Sparkle';
 
 import { ErrorState } from '@/components/core/error-state';
+import { GridSegmentedToggle } from '@/components/core/grid/grid-segmented-toggle';
+import {
+  ROSTER_DARK_PRIMARY,
+  rosterOutlinedPrimarySx,
+} from '@/components/main/flight/roster-accessible-primary';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/api-error';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
 import { tokenManager } from '@/lib/auth/domain/tokenManager';
+import {
+  ASK_AI_EXAMPLES,
+  ASK_AI_MAX_QUESTION_LENGTH,
+  buildInterpretRequest,
+  formatInterpretError,
+  shouldShowAskAiNudge,
+} from '@/lib/home-search-interpret';
 import {
   clearLastHomeSearch,
   readLastHomeSearch,
@@ -53,6 +68,15 @@ import {
   HomeLoadSearchDialog,
   HomeSaveSearchDialog,
 } from '@/components/main/overview/home-saved-searches-dialog';
+
+const ACTION_BUTTON_SX = {
+  minHeight: { xs: '44px', md: '32px' },
+};
+
+const SEARCH_MODE_OPTIONS = [
+  { value: 'filter', label: 'Filter' },
+  { value: 'ask', label: 'Ask AI' },
+];
 
 function mergeConditions(existing, added) {
   const next = [...existing];
@@ -105,6 +129,18 @@ export function HomeSearch() {
 
   const [pinnedQuery, setPinnedQuery] = React.useState(null);
   const [activeSaved, setActiveSaved] = React.useState(null);
+
+  const [mode, setMode] = React.useState('filter');
+  const [question, setQuestion] = React.useState('');
+  const [askedQuestion, setAskedQuestion] = React.useState('');
+  const [interpreting, setInterpreting] = React.useState(false);
+  const [interpretExplanation, setInterpretExplanation] = React.useState(null);
+  const [interpretDropped, setInterpretDropped] = React.useState([]);
+  const [pendingInterpretConfirm, setPendingInterpretConfirm] = React.useState(false);
+  const [interpretError, setInterpretError] = React.useState(null);
+  const [hasInterpreted, setHasInterpreted] = React.useState(false);
+  const askInputRef = React.useRef(null);
+  const interpretSeqRef = React.useRef(0);
 
   const [bookmarkTrail, setBookmarkTrail] = React.useState([undefined]);
   const [bookmarkIndex, setBookmarkIndex] = React.useState(0);
@@ -163,12 +199,27 @@ export function HomeSearch() {
     void ensureCatalog()
       .then((data) => {
         const pending = textRef.current;
-        if (pending && !pinnedQuery) {
+        if (pending && !pinnedQuery && mode !== 'ask') {
           applyParseSource(pending, data);
         }
       })
       .catch(() => {});
   };
+
+  React.useEffect(() => {
+    if (typeof api.getSearchCatalog !== 'function') {
+      return undefined;
+    }
+    let active = true;
+    void ensureCatalog().catch(() => {
+      if (!active) {
+        return;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ensureCatalog]);
 
   const rememberResults = (request, trail, index, resultRows, nextBookmark, snapshot, sessionEndCount) => {
     // A search that resolves after the session ended must not re-create the cache.
@@ -261,8 +312,8 @@ export function HomeSearch() {
   };
 
   const built = React.useMemo(
-    () => buildStructuredRequest({ types, text, conditions }, catalog),
-    [catalog, types, text, conditions]
+    () => buildStructuredRequest({ types, text, conditions }, mode === 'ask' ? null : catalog),
+    [catalog, mode, types, text, conditions]
   );
 
   const searchDisabled = !built.ok || loading;
@@ -324,6 +375,16 @@ export function HomeSearch() {
           return;
         }
         body = normalized.body;
+      } else if (mode === 'ask') {
+        const request = structuredSearchPayload({
+          types: typesRef.current,
+          text: textRef.current,
+          conditions: conditionsRef.current,
+        });
+        if (!request.ok) {
+          return;
+        }
+        body = request.body;
       } else {
         applyParseSource(textRef.current, cat, { flush: true });
         const request = buildStructuredRequest(
@@ -441,6 +502,128 @@ export function HomeSearch() {
     void runSearch();
   };
 
+  const resetAskState = () => {
+    interpretSeqRef.current += 1;
+    setInterpreting(false);
+    setQuestion('');
+    setAskedQuestion('');
+    setInterpretExplanation(null);
+    setInterpretDropped([]);
+    setPendingInterpretConfirm(false);
+    setInterpretError(null);
+    setHasInterpreted(false);
+  };
+
+  const runInterpret = async (rawQuestion) => {
+    const trimmed = String(rawQuestion ?? '').trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const interpretSeq = ++interpretSeqRef.current;
+    requestSeqRef.current += 1;
+    setInterpreting(true);
+    setInterpretError(null);
+    setNeedsUpdate(null);
+    setResultError(null);
+
+    try {
+      const data = await api.postInterpretSearch(buildInterpretRequest(trimmed));
+      if (interpretSeq !== interpretSeqRef.current) {
+        return;
+      }
+
+      const structured = data?.structured ?? {};
+      const nextTypes = structured.types?.length ? structured.types : undefined;
+      const nextConditions = Array.isArray(structured.conditions) ? structured.conditions : [];
+      const nextText = typeof structured.text === 'string' ? structured.text : '';
+      const nextDropped = Array.isArray(data?.dropped) ? data.dropped : [];
+
+      typesRef.current = nextTypes;
+      setTypes(nextTypes);
+      conditionsRef.current = nextConditions;
+      setConditions(nextConditions);
+      textRef.current = nextText;
+      setText(nextText);
+      setPinnedQuery(null);
+      setActiveSaved(null);
+      setAskedQuestion(trimmed);
+      setInterpretExplanation(data?.explanation || null);
+      setInterpretDropped(nextDropped);
+      setHasInterpreted(true);
+      setLastCatalogVersion(data?.catalogVersion ?? null);
+
+      if (nextDropped.length === 0) {
+        setPendingInterpretConfirm(false);
+        const normalized = structuredSearchPayload({
+          types: nextTypes,
+          text: nextText,
+          conditions: nextConditions,
+        });
+        if (normalized.ok) {
+          void runSearch(normalized.body);
+        }
+      } else {
+        setPendingInterpretConfirm(true);
+        setRows([]);
+        setHasSearched(false);
+      }
+    } catch (error) {
+      if (interpretSeq !== interpretSeqRef.current) {
+        return;
+      }
+      setInterpretError(formatInterpretError(error));
+    } finally {
+      if (interpretSeq === interpretSeqRef.current) {
+        setInterpreting(false);
+      }
+    }
+  };
+
+  const handleModeChange = (_event, nextMode) => {
+    if (!nextMode || nextMode === mode) {
+      return;
+    }
+    setInterpretError(null);
+    setMode(nextMode);
+  };
+
+  const handleSwitchToFilter = () => {
+    setInterpretError(null);
+    setMode('filter');
+  };
+
+  const handleAcceptNudge = () => {
+    const draft = textRef.current.trim();
+    if (!draft) {
+      return;
+    }
+    setQuestion(draft);
+    textRef.current = '';
+    setText('');
+    setInterpretError(null);
+    setMode('ask');
+    void runInterpret(draft);
+  };
+
+  const handleExampleClick = (example) => {
+    setQuestion(example);
+    setInterpretError(null);
+    void runInterpret(example);
+  };
+
+  const handleEditQuestion = () => {
+    if (askedQuestion) {
+      setQuestion(askedQuestion);
+    }
+    askInputRef.current?.focus();
+  };
+
+  const handleConfirmDroppedSearch = () => {
+    setPendingInterpretConfirm(false);
+    void runSearch();
+  };
+
   const handleNext = () => {
     if (loading || !responseBookmark) {
       return;
@@ -480,6 +663,8 @@ export function HomeSearch() {
     }
     requestSeqRef.current += 1;
     setLoadOpen(false);
+    setMode('filter');
+    resetAskState();
     setActiveSaved(saved);
     setPinnedQuery(saved.query);
     setTypes(saved.query.types);
@@ -507,18 +692,23 @@ export function HomeSearch() {
   const handleSave = (name) => {
     const request = pinnedQuery ?? lastBody ?? built.body ?? { types: ['Veteran', 'Guardian'], text, limit: 25 };
     const savedText = pinnedQuery ? text : lastBody ? lastQuerySnapshotRef.current.text : text;
-    saveSearch(name, {
+    const record = {
       text: savedText,
       query: request,
       selector: lastSelector,
       catalogVersion: lastCatalogVersion,
-    });
+    };
+    if (askedQuestion) {
+      record.originalQuestion = askedQuestion;
+    }
+    saveSearch(name, record);
     setSaveOpen(false);
   };
 
   const handleClear = () => {
     requestSeqRef.current += 1;
     lastQuerySnapshotRef.current = { text: '', types: undefined, conditions: [] };
+    resetAskState();
     setLoading(false);
     setText('');
     textRef.current = '';
@@ -644,23 +834,213 @@ export function HomeSearch() {
     setActiveSaved(null);
   };
 
+  const clearFreeText = () => {
+    requestSeqRef.current += 1;
+    textRef.current = '';
+    setText('');
+    setPinnedQuery(null);
+    setActiveSaved(null);
+  };
+
   const helperText =
     built.ok || !built.reasons
       ? ''
       : built.reasons.find((reason) => /word/i.test(reason)) ?? built.reasons[0];
 
   const catalogForUi = catalogRef.current ?? catalog;
+  const interpretEnabled = catalogForUi?.features?.interpret === true;
+  const activeMode = interpretEnabled ? mode : 'filter';
+  const showAskAiNudge = shouldShowAskAiNudge({
+    interpretEnabled,
+    mode: activeMode,
+    text,
+    conditions,
+    types,
+  });
+  const hasActiveFilters = Boolean(
+    hasInterpreted || types?.length || conditions.length > 0 || text.trim()
+  );
 
   return (
     <Card component="section" aria-label="Record search">
       <CardContent>
         <Stack spacing={2}>
-          <Typography component="h2" variant="h6" sx={{ fontWeight: 600 }}>
-            Search
-          </Typography>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between' }}
+          >
+            <Typography component="h2" variant="h6" sx={{ fontWeight: 600 }}>
+              Search
+            </Typography>
+            {interpretEnabled ? (
+              <GridSegmentedToggle
+                label="Search mode"
+                value={activeMode}
+                onChange={handleModeChange}
+                options={SEARCH_MODE_OPTIONS}
+                fullWidth={false}
+              />
+            ) : null}
+          </Stack>
 
           <Box component="form" role="search" onSubmit={(event) => event.preventDefault()}>
             <Stack spacing={1.5}>
+              {activeMode === 'ask' ? (
+                <>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                    <OutlinedInput
+                      fullWidth
+                      inputRef={askInputRef}
+                      placeholder="Ask in plain language, e.g. veterans from Racine on F23 needing a jacket…"
+                      inputProps={{
+                        'aria-label': 'Ask a question in plain language',
+                        maxLength: ASK_AI_MAX_QUESTION_LENGTH,
+                      }}
+                      value={question}
+                      onChange={(event) => setQuestion(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && question.trim() && !interpreting) {
+                          event.preventDefault();
+                          void runInterpret(question);
+                        }
+                      }}
+                      startAdornment={
+                        <InputAdornment position="start">
+                          <SparkleIcon />
+                        </InputAdornment>
+                      }
+                    />
+                    <Button
+                      variant="contained"
+                      disabled={!question.trim() || interpreting}
+                      onClick={() => void runInterpret(question)}
+                      sx={{ minHeight: { xs: '44px', sm: '40px' }, flexShrink: 0 }}
+                    >
+                      {interpreting ? (
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <CircularProgress size={16} color="inherit" />
+                          <span>Asking…</span>
+                        </Stack>
+                      ) : (
+                        'Ask AI'
+                      )}
+                    </Button>
+                  </Stack>
+
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ alignItems: 'center' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      Try:
+                    </Typography>
+                    {ASK_AI_EXAMPLES.map((example) => (
+                      <Button
+                        key={example}
+                        size="small"
+                        variant="outlined"
+                        disabled={interpreting}
+                        onClick={() => handleExampleClick(example)}
+                        sx={(theme) => ({
+                          ...ACTION_BUTTON_SX,
+                          ...rosterOutlinedPrimarySx(theme),
+                          textTransform: 'none',
+                        })}
+                      >
+                        {example}
+                      </Button>
+                    ))}
+                  </Stack>
+
+                  {interpretError ? (
+                    <Alert
+                      severity="error"
+                      role="alert"
+                      onClose={() => setInterpretError(null)}
+                    >
+                      <Stack spacing={1}>
+                        <Typography variant="body2">{interpretError.message}</Typography>
+                        {interpretError.dropped.length > 0 ? (
+                          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                            {interpretError.dropped.map((item, idx) => (
+                              <Typography key={`${item.clause ?? idx}-${idx}`} component="li" variant="body2">
+                                {item.clause ? `${item.clause}: ` : ''}
+                                {item.reason}
+                              </Typography>
+                            ))}
+                          </Box>
+                        ) : null}
+                        {interpretError.showSwitchToFilter ? (
+                          <Box>
+                            <Button
+                              size="small"
+                              color="inherit"
+                              onClick={handleSwitchToFilter}
+                              sx={ACTION_BUTTON_SX}
+                            >
+                              Switch to Filter
+                            </Button>
+                          </Box>
+                        ) : null}
+                      </Stack>
+                    </Alert>
+                  ) : null}
+
+                  {interpretExplanation ? (
+                    <Alert severity="info" role="status">
+                      <Stack spacing={0.5}>
+                        <Typography variant="body2">{interpretExplanation}</Typography>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          flexWrap="wrap"
+                          useFlexGap
+                          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+                        >
+                          {askedQuestion ? (
+                            <Typography variant="caption" color="text.secondary">
+                              Asked: &ldquo;{askedQuestion}&rdquo;
+                            </Typography>
+                          ) : null}
+                          <Button size="small" onClick={handleEditQuestion} sx={ACTION_BUTTON_SX}>
+                            Edit question
+                          </Button>
+                        </Stack>
+                      </Stack>
+                    </Alert>
+                  ) : null}
+
+                  {interpretDropped.length > 0 ? (
+                    <Alert severity="warning" role="alert">
+                      <Stack spacing={1}>
+                        <Typography variant="body2">
+                          Some parts of your question could not be turned into filters:
+                        </Typography>
+                        <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                          {interpretDropped.map((item, idx) => (
+                            <Typography key={`${item.clause ?? idx}-${idx}`} component="li" variant="body2">
+                              {item.clause ? `${item.clause}: ` : ''}
+                              {item.reason}
+                            </Typography>
+                          ))}
+                        </Box>
+                        {pendingInterpretConfirm ? (
+                          <Box>
+                            <Button
+                              variant="contained"
+                              size="small"
+                              disabled={searchDisabled}
+                              onClick={handleConfirmDroppedSearch}
+                              sx={ACTION_BUTTON_SX}
+                            >
+                              Run with these filters
+                            </Button>
+                          </Box>
+                        ) : null}
+                      </Stack>
+                    </Alert>
+                  ) : null}
+                </>
+              ) : null}
+
               <Stack direction="row" flexWrap="wrap" gap={1} sx={{ alignItems: 'center' }}>
                 {types?.map((type) => (
                   <Chip
@@ -688,35 +1068,68 @@ export function HomeSearch() {
                       onDelete={() => deleteConditionAt(index)}
                     />
                   ))}
+                {activeMode === 'ask' && text.trim() ? (
+                  <Chip label={`Text: ${text.trim()}`} onDelete={clearFreeText} />
+                ) : null}
               </Stack>
 
-              <OutlinedInput
-                fullWidth
-                placeholder="Search veterans and guardians…"
-                inputProps={{ 'aria-label': 'Search veterans and guardians' }}
-                value={text}
-                onChange={handleTextChange}
-                onFocus={handleFocus}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !searchDisabled) {
-                    event.preventDefault();
-                    handleSearch();
-                  }
-                }}
-                startAdornment={
-                  <InputAdornment position="start">
-                    <MagnifyingGlassIcon />
-                  </InputAdornment>
-                }
-              />
+              {activeMode === 'filter' ? (
+                <>
+                  <OutlinedInput
+                    fullWidth
+                    placeholder="Search veterans and guardians…"
+                    inputProps={{ 'aria-label': 'Search veterans and guardians' }}
+                    value={text}
+                    onChange={handleTextChange}
+                    onFocus={handleFocus}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !searchDisabled) {
+                        event.preventDefault();
+                        handleSearch();
+                      }
+                    }}
+                    startAdornment={
+                      <InputAdornment position="start">
+                        <MagnifyingGlassIcon />
+                      </InputAdornment>
+                    }
+                  />
+                  {showAskAiNudge ? (
+                    <Box>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={handleAcceptNudge}
+                        sx={(theme) => ({
+                          ...ACTION_BUTTON_SX,
+                          px: 0.5,
+                          textTransform: 'none',
+                          color:
+                            theme.palette.mode === 'dark'
+                              ? ROSTER_DARK_PRIMARY
+                              : theme.palette.primary.main,
+                        })}
+                      >
+                        Try Ask AI with this question →
+                      </Button>
+                    </Box>
+                  ) : null}
+                </>
+              ) : null}
 
               {helperText ? <FormHelperText error>{helperText}</FormHelperText> : null}
               {catalogError ? <ErrorState message={catalogError} /> : null}
 
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                <Button variant="contained" disabled={searchDisabled} onClick={handleSearch}>
-                  Search
-                </Button>
+                {activeMode === 'filter' ? (
+                  <Button variant="contained" disabled={searchDisabled} onClick={handleSearch}>
+                    Search
+                  </Button>
+                ) : hasActiveFilters && !pendingInterpretConfirm ? (
+                  <Button variant="contained" disabled={searchDisabled} onClick={handleSearch}>
+                    Run filters
+                  </Button>
+                ) : null}
                 <Button variant="outlined" onClick={handleClear}>
                   Clear search
                 </Button>

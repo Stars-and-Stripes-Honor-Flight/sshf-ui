@@ -125,6 +125,9 @@ class ApiClient {
           errorData.error || errorData.message || `API request failed with status ${activeResponse.status}`
         );
         error.status = activeResponse.status;
+        if (Array.isArray(errorData.dropped)) {
+          error.dropped = errorData.dropped;
+        }
         throw error;
       }
 
