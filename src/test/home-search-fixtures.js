@@ -79,6 +79,15 @@ const CATALOG = {
       operators: [...TEXT_OPERATORS],
     }),
     field({
+      field: 'apparel.jacket_size',
+      label: 'Jacket size',
+      group: 'Apparel',
+      type: 'enum',
+      recordTypes: ['Veteran', 'Guardian'],
+      operators: [...ENUM_OPERATORS],
+      options: options(['S', 'M', 'L', 'XL', '2XL']),
+    }),
+    field({
       field: 'app_date',
       label: 'Application date',
       group: 'Application',
@@ -171,9 +180,12 @@ const CATALOG = {
   ],
 };
 
-export function catalogFixture() {
+export function catalogFixture(overrides = {}) {
   // JSON clone: Jest's jsdom global does not provide structuredClone.
-  return JSON.parse(JSON.stringify(CATALOG));
+  return {
+    ...JSON.parse(JSON.stringify(CATALOG)),
+    ...overrides,
+  };
 }
 
 export function catalogField(name, catalog = CATALOG) {
@@ -220,6 +232,24 @@ export function structuredResultsFixture(overrides = {}) {
     rows: RESULT_ROWS.map((row) => ({ ...row })),
     bookmark: null,
     selector: { type: { $in: ['Veteran', 'Guardian'] } },
+    catalogVersion: FIXTURE_CATALOG_VERSION,
+    ...overrides,
+  };
+}
+
+export function interpretResultFixture(overrides = {}) {
+  return {
+    structured: {
+      types: ['Veteran'],
+      text: '',
+      conditions: [
+        { field: 'address.city', op: 'equals', value: 'Sample City' },
+        { field: 'flight.id', op: 'equals', value: 'F23' },
+        { field: 'apparel.jacket_size', op: 'is_empty' },
+      ],
+    },
+    explanation: 'Veterans from Sample City on F23 whose jacket size is empty.',
+    dropped: [],
     catalogVersion: FIXTURE_CATALOG_VERSION,
     ...overrides,
   };

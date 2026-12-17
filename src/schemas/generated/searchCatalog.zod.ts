@@ -27,7 +27,10 @@ export const SearchCatalog = zod.object({
   "value": zod.string().optional(),
   "label": zod.string().optional()
 }))).nullish()
-}))
+})),
+  "features": zod.object({
+  "interpret": zod.boolean().optional()
+}).optional().describe('Runtime feature-flag state for AI-assisted search capabilities')
 });
 
 export type SearchCatalog = zod.input<typeof SearchCatalog>;

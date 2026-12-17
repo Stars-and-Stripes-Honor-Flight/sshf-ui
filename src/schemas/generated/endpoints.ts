@@ -32,6 +32,8 @@ import {
   ReviewApplicationList,
   ReviewApplicationStatusUpdate,
   SearchCatalog,
+  SearchInterpretRequest,
+  SearchInterpretResult,
   SearchResults,
   StructuredSearchRequest,
   StructuredSearchResults,
@@ -822,6 +824,18 @@ export const GetReviewApplicationsIdPossibleMatchesParams = zod.object({
 })
 
 export const GetReviewApplicationsIdPossibleMatchesResponse = PossibleMatches
+
+
+/**
+ * Uses Gemini on Vertex AI (when AI_SEARCH_INTERPRET_ENABLED=true) to translate
+ * a plain-language question into validated filters compatible with POST /search/structured.
+ * Only field catalog metadata, optional flight names/dates, and the sanitized question
+ * are sent to the model; no veteran or guardian record data is sent or queried.
+ * @summary Interpret a plain-language search question into a structured search query
+ */
+export const PostSearchInterpretBody = SearchInterpretRequest
+
+export const PostSearchInterpretResponse = SearchInterpretResult
 
 
 /**

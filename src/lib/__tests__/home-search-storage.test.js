@@ -160,6 +160,32 @@ describe('home-search-storage', () => {
 
       mockSetItem.mockRestore();
     });
+
+    it('persists originalQuestion alongside query, selector, and catalogVersion and still omits rows', () => {
+      saveSearch(
+        'Ask AI saved',
+        exampleRecord({
+          originalQuestion: 'veterans from Sample City without a jacket',
+          rows: [{ id: 'vet-100', name: 'Alex Example', phone: '414-555-0100' }],
+        })
+      );
+
+      const raw = localStorage.getItem(KEY);
+      expect(raw).not.toContain('Alex Example');
+      expect(raw).not.toContain('414-555-0100');
+      expect(raw).not.toContain('vet-100');
+
+      const saved = getSavedSearches();
+      expect(saved[0].rows).toBeUndefined();
+      expect(saved[0]).toMatchObject({
+        name: 'Ask AI saved',
+        originalQuestion: 'veterans from Sample City without a jacket',
+        text: 'smith',
+        query: { text: 'smith', limit: 25 },
+        selector: { type: 'Veteran' },
+        catalogVersion: 'fixture-catalog-version',
+      });
+    });
   });
 
   describe('deleteSearch', () => {
@@ -280,6 +306,32 @@ describe('home-search-storage', () => {
       expect(sessionStorage.getItem(FLAG)).toBeNull();
 
       mockSetItem.mockRestore();
+    });
+
+    it('persists originalQuestion alongside query, selector, and catalogVersion and still omits rows', () => {
+      saveSearch(
+        'Ask AI saved',
+        exampleRecord({
+          originalQuestion: 'veterans from Sample City without a jacket',
+          rows: [{ id: 'vet-100', name: 'Alex Example', phone: '414-555-0100' }],
+        })
+      );
+
+      const raw = localStorage.getItem(KEY);
+      expect(raw).not.toContain('Alex Example');
+      expect(raw).not.toContain('414-555-0100');
+      expect(raw).not.toContain('vet-100');
+
+      const saved = getSavedSearches();
+      expect(saved[0].rows).toBeUndefined();
+      expect(saved[0]).toMatchObject({
+        name: 'Ask AI saved',
+        originalQuestion: 'veterans from Sample City without a jacket',
+        text: 'smith',
+        query: { text: 'smith', limit: 25 },
+        selector: { type: 'Veteran' },
+        catalogVersion: 'fixture-catalog-version',
+      });
     });
   });
 
