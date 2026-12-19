@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
-import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESET_STORAGE_KEY, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { useFlightDetailsRosterControls } from '@/components/main/flight/use-flight-details-roster-controls';
 
 const mockReplace = jest.fn((url) => {
@@ -53,7 +53,24 @@ function Probe() {
 describe('useFlightDetailsRosterControls view switches (#462)', () => {
   beforeEach(() => {
     mockReplace.mockClear();
+    localStorage.clear();
     window.history.pushState({}, '', '/flights/details?id=flight-1');
+  });
+
+  test('uses the saved preset for the deferred grid when the URL has no view', () => {
+    localStorage.setItem(ACTIVITY_PRESET_STORAGE_KEY, ACTIVITY_PRESETS.MAIL_CALL);
+    render(<Probe />);
+
+    expect(screen.getByText(`view:${ACTIVITY_PRESETS.OPS}`)).toBeInTheDocument();
+    expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.MAIL_CALL}`)).toBeInTheDocument();
+  });
+
+  test('applies a saved URL view to the deferred preset without waiting on a transition', async () => {
+    window.history.pushState({}, '', '/flights/details?id=flight-1&view=mailcall');
+    render(<Probe />);
+
+    expect(screen.getByText(`view:${ACTIVITY_PRESETS.MAIL_CALL}`)).toBeInTheDocument();
+    expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.MAIL_CALL}`)).toBeInTheDocument();
   });
 
   test('syncs a local activity preset to the URL and keeps Clear all from changing the view', async () => {

@@ -1,11 +1,23 @@
 import * as React from 'react';
 
+import { loadSavedPreset } from '@/components/main/flight/column-configs';
 import {
   ROSTER_GRID_CONTROLS,
   buildRosterControlsFromUrl,
   buildRosterFilterResetUrlUpdates,
 } from '@/components/main/flight/roster-grid-controls';
 import { useGridControls } from '@/hooks/use-grid-controls';
+
+function initialDeferredActivityPreset(urlPreset) {
+  if (typeof window === 'undefined') {
+    return urlPreset;
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view')) {
+    return urlPreset;
+  }
+  return loadSavedPreset();
+}
 
 export function useFlightDetailsRosterControls() {
   const { values: rosterUrlValues, setValues: setRosterUrlValues } = useGridControls({
@@ -14,15 +26,32 @@ export function useFlightDetailsRosterControls() {
   });
   const rosterControls = React.useMemo(() => buildRosterControlsFromUrl(rosterUrlValues), [rosterUrlValues]);
   const urlActivityPreset = rosterControls.activityPreset;
-  const [activityPreset, setLocalActivityPreset] = React.useState(urlActivityPreset);
+  const [activityPreset, setLocalActivityPreset] = React.useState(() =>
+    initialDeferredActivityPreset(urlActivityPreset)
+  );
+  const userViewSwitchRef = React.useRef(false);
+  const urlViewHydratedRef = React.useRef(false);
   const nameFilterFromUrl = rosterControls.nameFilter;
   const [nameFilterDraft, setNameFilterDraft] = React.useState(null);
   const nameFilter = nameFilterDraft ?? nameFilterFromUrl;
 
   React.useEffect(() => {
-    React.startTransition(() => {
-      setLocalActivityPreset(urlActivityPreset);
-    });
+    const urlHasView =
+      typeof window !== 'undefined' && Boolean(new URLSearchParams(window.location.search).get('view'));
+    if (!urlViewHydratedRef.current && !urlHasView) {
+      urlViewHydratedRef.current = true;
+      return;
+    }
+    urlViewHydratedRef.current = true;
+
+    if (userViewSwitchRef.current) {
+      userViewSwitchRef.current = false;
+      React.startTransition(() => {
+        setLocalActivityPreset(urlActivityPreset);
+      });
+      return;
+    }
+    setLocalActivityPreset(urlActivityPreset);
   }, [urlActivityPreset]);
 
   React.useEffect(() => {
@@ -91,6 +120,7 @@ export function useFlightDetailsRosterControls() {
   const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
   const setActivityPreset = React.useCallback(
     (view) => {
+      userViewSwitchRef.current = true;
       setRosterUrlValues({ view });
       React.startTransition(() => {
         setLocalActivityPreset(view);
