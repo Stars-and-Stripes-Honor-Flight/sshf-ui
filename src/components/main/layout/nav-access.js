@@ -3,11 +3,18 @@ import { NAV_LEAF_PERMISSION } from '@/lib/auth/permissions';
 
 const ADHOC_QUERY_NAV_KEY = 'tools:query';
 
+function navLeafAllowed(nodeKey, can) {
+  if (!(nodeKey in NAV_LEAF_PERMISSION)) {
+    return false;
+  }
+  const permission = NAV_LEAF_PERMISSION[nodeKey];
+  return permission === null || can(permission);
+}
+
 function filterNavNode(node, can) {
   if (Array.isArray(node.items)) {
     if (node.href && node.items.length === 0) {
-      const permission = NAV_LEAF_PERMISSION[node.key];
-      if (!permission || !can(permission)) {
+      if (!navLeafAllowed(node.key, can)) {
         return null;
       }
       return node;
@@ -20,8 +27,7 @@ function filterNavNode(node, can) {
     return { ...node, items };
   }
 
-  const permission = NAV_LEAF_PERMISSION[node.key];
-  if (!permission || !can(permission)) {
+  if (!navLeafAllowed(node.key, can)) {
     return null;
   }
 

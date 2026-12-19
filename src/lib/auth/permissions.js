@@ -30,6 +30,8 @@ export const FULL_ONLY_PERMISSIONS = [
  * Settings is always visible and is not listed.
  */
 export const NAV_LEAF_PERMISSION = {
+  /** Home dashboard — any signed-in user (matches requiredPermissionForPath for `/`). */
+  overview: null,
   search: PERMISSIONS.RECORDS_READ,
   'search:flights': PERMISSIONS.RECORDS_READ,
   'veteran:details': PERMISSIONS.RECORDS_READ,
