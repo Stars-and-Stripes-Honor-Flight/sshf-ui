@@ -380,6 +380,146 @@ describe('FlightDetailsGrid - assigned_to display', () => {
   });
 });
 
+function buildCallerGroupPair({
+  pairId,
+  veteranId,
+  guardianId,
+  veteranFirst,
+  veteranLast,
+  guardianFirst,
+  guardianLast,
+  group,
+} = {}) {
+  return {
+    pairId: pairId ?? 'pair-caller-group',
+    busMismatch: false,
+    missingPairedPerson: false,
+    people: [
+      {
+        type: 'Veteran',
+        id: veteranId ?? 'vet-ann',
+        name_first: veteranFirst ?? 'Ann',
+        name_last: veteranLast ?? 'Alpha',
+        bus: 'Alpha4',
+        seat: '09E',
+        assigned_to: 'Sam Caller',
+        confirmed: true,
+        phone_mbl: '555-010-0100',
+        fm_number: '12',
+        group,
+        medical_form: true,
+        medical_level: 'Level 1',
+        nofly: false,
+      },
+      {
+        type: 'Guardian',
+        id: guardianId ?? 'guard-gina',
+        name_first: guardianFirst ?? 'Gina',
+        name_last: guardianLast ?? 'Alpha',
+        bus: 'Alpha4',
+        seat: 'NF',
+        assigned_to: 'Sam Caller',
+        confirmed: true,
+        phone_mbl: '555-010-0101',
+        fm_number: '13',
+        group: 'Ignored Guardian Group',
+        medical_form: true,
+        training_complete: true,
+        training: 'Complete',
+        nofly: false,
+      },
+    ],
+  };
+}
+
+function renderCallerGrid(pairs) {
+  render(
+    <FlightDetailsGrid
+      pairs={pairs}
+      onUpdate={jest.fn()}
+      nameFilter=""
+      statusFilter="all"
+      busFilter="all"
+      flightId="flight-1"
+      flightName="Test Flight"
+      activityPreset={ACTIVITY_PRESETS.CALLER}
+    />
+  );
+}
+
+function callerHeaderLabels() {
+  return screen
+    .getAllByRole('columnheader')
+    .map((cell) => cell.textContent.trim())
+    .filter(Boolean);
+}
+
+describe('FlightDetailsGrid - caller flight group column (issue #473)', () => {
+  test('shows Caller headers in order with Group between Phone and FM #', () => {
+    renderCallerGrid([buildCallerGroupPair({ group: 'Alpha' })]);
+
+    expect(callerHeaderLabels()).toEqual([
+      'Veteran/Guardian',
+      'Assigned to',
+      'Confirmed',
+      'Phone',
+      'Group',
+      'FM #',
+    ]);
+  });
+
+  test('shows a veteran flight group, an em dash when the veteran has no group, and an em dash on the guardian row', () => {
+    const withGroup = buildCallerGroupPair({
+      pairId: 'pair-with-group',
+      veteranId: 'vet-ann',
+      guardianId: 'guard-gina',
+      group: '  Alpha Flight  ',
+    });
+    const withoutGroup = buildCallerGroupPair({
+      pairId: 'pair-without-group',
+      veteranId: 'vet-ben',
+      guardianId: 'guard-glen',
+      veteranFirst: 'Ben',
+      veteranLast: 'Bravo',
+      guardianFirst: 'Glen',
+      guardianLast: 'Bravo',
+      group: ' ',
+    });
+
+    renderCallerGrid([withGroup, withoutGroup]);
+
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent.trim());
+    const groupIndex = headers.indexOf('Group');
+    expect(groupIndex).toBeGreaterThan(-1);
+
+    const annRow = screen.getByRole('link', { name: 'Ann Alpha' }).closest('tr');
+    const ginaRow = screen.getByRole('link', { name: 'Gina Alpha' }).closest('tr');
+    const benRow = screen.getByRole('link', { name: 'Ben Bravo' }).closest('tr');
+
+    expect(within(annRow).getAllByRole('cell')[groupIndex]).toHaveTextContent('Alpha Flight');
+    expect(within(benRow).getAllByRole('cell')[groupIndex]).toHaveTextContent('—');
+    expect(within(ginaRow).getAllByRole('cell')[groupIndex]).toHaveTextContent('—');
+  });
+
+  test('renders the Caller Group cell as read-only with no textbox or combobox', () => {
+    renderCallerGrid([buildCallerGroupPair({ group: 'Alpha' })]);
+
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent.trim());
+    const groupIndex = headers.indexOf('Group');
+    expect(groupIndex).toBeGreaterThan(-1);
+
+    const veteranRow = screen.getByRole('link', { name: 'Ann Alpha' }).closest('tr');
+    const guardianRow = screen.getByRole('link', { name: 'Gina Alpha' }).closest('tr');
+    const veteranGroupCell = within(veteranRow).getAllByRole('cell')[groupIndex];
+    const guardianGroupCell = within(guardianRow).getAllByRole('cell')[groupIndex];
+
+    expect(within(veteranGroupCell).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(veteranGroupCell).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(guardianGroupCell).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(guardianGroupCell).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+});
+
 describe('FlightDetailsGrid - ops flight group column (issue #165)', () => {
   test('shows veteran flight group on ops preset and em dash on guardian row', () => {
     const pair = buildPair({ veteranAssignedTo: 'Karyn', guardianAssignedTo: 'Karyn' });
