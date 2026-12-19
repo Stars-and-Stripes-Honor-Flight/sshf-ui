@@ -61,7 +61,7 @@ function segmentWidthPercent(count, capacity, filled) {
   return (count / denominator) * 100;
 }
 
-function renderCard(flight) {
+function mountCard(flight) {
   renderWithTheme(<FlightCard flight={flight} />);
   return screen.getByRole('heading', { level: 3, name: 'Honor2099' }).closest('.MuiCard-root');
 }
@@ -80,10 +80,12 @@ function expectSeatBarContents(card, flight) {
   expect(within(card).queryByText(`Capacity ${flight.capacity}`)).not.toBeInTheDocument();
 
   const bar = seatBar(card, 'Honor2099');
+  // Progressbar metrics use aria-valuenow, not form value.
+  // eslint-disable-next-line jest-dom/prefer-to-have-value -- ARIA progressbar, not an input
   expect(bar).toHaveAttribute('aria-valuenow', String(filled));
   expect(bar).toHaveAttribute('aria-valuemin', '0');
   expect(bar).toHaveAttribute('aria-valuemax', String(flight.capacity));
-  expect(bar.getAttribute('aria-label')).toEqual(expect.stringContaining('Honor2099'));
+  expect(bar).toHaveAttribute('aria-label', expect.stringContaining('Honor2099'));
 
   for (const [segment, count, color] of [
     ['veterans', flight.veterans, honorFlightBlue[500]],
@@ -118,7 +120,7 @@ function expectSeatBarContents(card, flight) {
 
 describe('FlightCard seat bar (#448)', () => {
   test('renders the combined Veterans / Guardians / Crew seat bar when counts are numbers', () => {
-    const card = renderCard(countedFlight);
+    const card = mountCard(countedFlight);
     expectSeatBarContents(card, countedFlight);
   });
 
@@ -129,7 +131,7 @@ describe('FlightCard seat bar (#448)', () => {
       guardians: 0,
       crew: 0,
     };
-    const card = renderCard(emptyFlight);
+    const card = mountCard(emptyFlight);
     expectSeatBarContents(card, emptyFlight);
     expect(card).toHaveTextContent('0 / 180 filled · 180 open');
     const bar = seatBar(card, 'Honor2099');
@@ -145,7 +147,7 @@ describe('FlightCard seat bar (#448)', () => {
       guardians: 80,
       crew: 20,
     };
-    const card = renderCard(overCapacityFlight);
+    const card = mountCard(overCapacityFlight);
     expectSeatBarContents(card, overCapacityFlight);
     expect(card).toHaveTextContent('190 / 180 filled · 0 open');
     expect(within(card).getByText('0 open')).toHaveStyle({
@@ -161,7 +163,7 @@ describe('FlightCard seat bar (#448)', () => {
       guardians: 0,
       crew: 0,
     };
-    const card = renderCard(zeroFlight);
+    const card = mountCard(zeroFlight);
     expect(card).toHaveTextContent('0 / 0 filled · 0 open');
     const bar = seatBar(card, 'Honor2099');
     for (const segment of ['veterans', 'guardians', 'crew']) {
@@ -177,7 +179,7 @@ describe('FlightCard seat bar (#448)', () => {
     ['non-numeric counts', { veterans: '82', guardians: '74', crew: '8' }],
     ['a missing crew count', { veterans: 82, guardians: 74, crew: undefined }],
   ])('falls back to Capacity when %s', (_label, counts) => {
-    const card = renderCard({ ...countedFlight, ...counts });
+    const card = mountCard({ ...countedFlight, ...counts });
     expect(within(card).getByText('Capacity 180')).toBeInTheDocument();
     expect(within(card).queryByRole('progressbar')).not.toBeInTheDocument();
     expect(within(card).queryByText('Seats')).not.toBeInTheDocument();

@@ -36,7 +36,7 @@ function segmentWidthPercent(count, capacity, filled) {
   return (count / denominator) * 100;
 }
 
-function renderRow(flight) {
+function mountRow(flight) {
   renderWithTheme(<FlightPastRow flight={flight} />);
   return screen.getByText('Autumn2098').closest('[role="button"]');
 }
@@ -51,10 +51,12 @@ function expectSeatBarContents(row, flight) {
   expect(row).not.toHaveTextContent(`Capacity ${flight.capacity}`);
 
   const bar = within(row).getByRole('progressbar', { name: /Autumn2098/ });
+  // Progressbar metrics use aria-valuenow, not form value.
+  // eslint-disable-next-line jest-dom/prefer-to-have-value -- ARIA progressbar, not an input
   expect(bar).toHaveAttribute('aria-valuenow', String(filled));
   expect(bar).toHaveAttribute('aria-valuemin', '0');
   expect(bar).toHaveAttribute('aria-valuemax', String(flight.capacity));
-  expect(bar.getAttribute('aria-label')).toEqual(expect.stringContaining('Autumn2098'));
+  expect(bar).toHaveAttribute('aria-label', expect.stringContaining('Autumn2098'));
 
   for (const [segment, count, color] of [
     ['veterans', flight.veterans, honorFlightBlue[500]],
@@ -90,7 +92,7 @@ function expectSeatBarContents(row, flight) {
 
 describe('FlightPastRow seat bar (#448)', () => {
   test('renders the combined seat bar and drops Capacity from the subtitle when counts are present', () => {
-    const row = renderRow(countedPastFlight);
+    const row = mountRow(countedPastFlight);
     expectSeatBarContents(row, countedPastFlight);
   });
 
@@ -101,7 +103,7 @@ describe('FlightPastRow seat bar (#448)', () => {
       guardians: 0,
       crew: 0,
     };
-    const row = renderRow(emptyFlight);
+    const row = mountRow(emptyFlight);
     expectSeatBarContents(row, emptyFlight);
     expect(row).toHaveTextContent('0 / 180 filled · 180 open');
   });
@@ -113,7 +115,7 @@ describe('FlightPastRow seat bar (#448)', () => {
       guardians: 80,
       crew: 20,
     };
-    const row = renderRow(overCapacityFlight);
+    const row = mountRow(overCapacityFlight);
     expectSeatBarContents(row, overCapacityFlight);
     expect(row).toHaveTextContent('190 / 180 filled · 0 open');
     expect(within(row).getByText('0 open')).toHaveStyle({
@@ -129,7 +131,7 @@ describe('FlightPastRow seat bar (#448)', () => {
       guardians: 0,
       crew: 0,
     };
-    const row = renderRow(zeroFlight);
+    const row = mountRow(zeroFlight);
     const bar = within(row).getByRole('progressbar', { name: /Autumn2098/ });
     for (const segment of ['veterans', 'guardians', 'crew']) {
       const node = bar.querySelector(`[data-segment="${segment}"]`);
@@ -143,7 +145,7 @@ describe('FlightPastRow seat bar (#448)', () => {
     ['null counts', { veterans: null, guardians: null, crew: null }],
     ['non-numeric counts', { veterans: '86', guardians: '78', crew: '9' }],
   ])('falls back to Capacity in the subtitle when %s', (_label, counts) => {
-    const row = renderRow({ ...countedPastFlight, ...counts });
+    const row = mountRow({ ...countedPastFlight, ...counts });
     expect(row).toHaveTextContent('Capacity 180');
     expect(within(row).queryByRole('progressbar')).not.toBeInTheDocument();
     expect(within(row).queryByText('Seats')).not.toBeInTheDocument();
