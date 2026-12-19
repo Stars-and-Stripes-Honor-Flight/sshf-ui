@@ -31,17 +31,38 @@ function Probe() {
     handleResetRosterFilters,
     nameFilter,
     setNameFilter,
+    rosterUrlValues,
+    setRosterUrlValues,
   } = useFlightDetailsRosterControls();
   return (
     <div>
       <span>{`view:${activityPreset}`}</span>
       <span>{`deferred:${deferredActivityPreset}`}</span>
       <span>{`name:${nameFilter}`}</span>
+      <span>{`issue:${rosterUrlValues.issue ?? ''}`}</span>
       <button type="button" onClick={() => setActivityPreset(ACTIVITY_PRESETS.APPAREL)}>
         Apparel
       </button>
+      <button type="button" onClick={() => setActivityPreset(ACTIVITY_PRESETS.TRAINING)}>
+        Training
+      </button>
+      <button type="button" onClick={() => setActivityPreset(ACTIVITY_PRESETS.OPS)}>
+        Ops
+      </button>
       <button type="button" onClick={() => setNameFilter('ada')}>
         Filter Ada
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          setRosterUrlValues({
+            issue: 'veteranMedicalLevel',
+            noGuardian: true,
+            sort: 'seat',
+          })
+        }
+      >
+        Set issue filters
       </button>
       <button type="button" onClick={handleResetRosterFilters}>
         Clear all
@@ -98,5 +119,45 @@ describe('useFlightDetailsRosterControls view switches (#462)', () => {
     expect(screen.getByText(`view:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
     expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get('view')).toBe('apparel');
+  });
+
+  test('clears roster filters from the URL when switching views but keeps sort', async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/flights/details?id=flight-1&sort=seat');
+    render(<Probe />);
+
+    await user.click(screen.getByRole('button', { name: 'Set issue filters' }));
+    await waitFor(() => {
+      expect(new URLSearchParams(window.location.search).get('issue')).toBe('veteranMedicalLevel');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Training' }));
+
+    await waitFor(() => {
+      const params = new URLSearchParams(window.location.search);
+      expect(params.get('view')).toBe('training');
+      expect(params.get('sort')).toBe('seat');
+      expect(params.get('issue')).toBeNull();
+      expect(params.get('noGuardian')).toBeNull();
+      expect(params.get('id')).toBe('flight-1');
+    });
+    expect(screen.getByText('issue:all')).toBeInTheDocument();
+  });
+
+  test('does not clear filters when re-selecting the active view', async () => {
+    const user = userEvent.setup();
+    window.history.pushState(
+      {},
+      '',
+      '/flights/details?id=flight-1&view=ops&issue=veteranMedicalLevel&noGuardian=1'
+    );
+    render(<Probe />);
+
+    await user.click(screen.getByRole('button', { name: 'Ops' }));
+
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('issue')).toBe('veteranMedicalLevel');
+    expect(params.get('noGuardian')).toBe('1');
+    expect(params.get('view')).toBe('ops');
   });
 });

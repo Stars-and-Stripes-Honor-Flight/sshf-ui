@@ -119,7 +119,7 @@ export function FlightRosterSection({
   }, [detailsLoading, issueTypeFilter, validIssueIds, setIssueTypeFilter]);
 
   const contentActivityPreset = deferredActivityPreset;
-  const isTrainingCheckIn = contentActivityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
+  const isTrainingCheckIn = contentActivityPreset === ACTIVITY_PRESETS.TRAINING;
   const {
     busOptions: allBuses,
     callers,

@@ -25,7 +25,6 @@ import {
   sortCombobox,
   toggleMissingMailOnly,
   toggleNoGuardian,
-  trainingViewContext,
   viewButton,
 } from '../test-fixtures/roster-toolbar-interaction';
 
@@ -615,47 +614,20 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
   });
 
-  test('mobile Training Clear all restores Training type and Guardians focus defaults and keeps Training selected', async () => {
+  test('mobile Training uses check-in mode without roster Filters or Training view filter bar', async () => {
     const user = userEvent.setup();
     await renderRoster(390);
 
     await chooseMobileView(user, 'Training');
-    await setMobileSort(user, 'Seat');
     await waitFor(() => {
       expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.TRAINING);
     });
+
+    expect(await screen.findByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Search guardians')).toBeInTheDocument();
+    expect(within(rosterToolbar()).queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-
-    const trainingContext = trainingViewContext();
-    await user.click(within(trainingContext).getByRole('combobox', { name: 'Training type' }));
-    await user.click(await screen.findByRole('option', { name: 'Main' }));
-    await user.keyboard('{Escape}');
-    await setGuardiansFocus(user, false);
-
-    await waitFor(() => {
-      expect(rosterControlParam('trainingTypes')).toBe('Main');
-      expect(rosterControlParam('trainingFocus')).toBe('0');
-    });
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('trainingTypes')).toBeNull();
-      expect(rosterControlParam('trainingFocus')).toBeNull();
-    });
-    expect(within(rosterToolbar()).getByRole('combobox', { name: 'View' })).toHaveTextContent('Training');
-    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.TRAINING);
-    expect(rosterControlParam('sort')).toBe('seat');
-    expect(within(trainingViewContext()).getByRole('combobox', { name: 'Training type' })).toHaveTextContent(
-      'All types'
-    );
-    expect(within(trainingViewContext()).getByRole('button', { name: 'Guardians focus' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.TRAINING, sort: 'seat' });
   });
 
   test('desktop Clear all in Caller view keeps Caller selected after clearing bus and search', async () => {
