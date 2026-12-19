@@ -110,6 +110,11 @@ function createRosterClickToEditStore() {
   let pendingKey = null;
   let focusKey = null;
   const focusListeners = new Set();
+  const scrollTargetListeners = new Set();
+  const scrollListeners = new Set();
+  const activeListeners = new Set();
+  let traversalCellKeys = [];
+  let pendingTabNavigation = null;
   const optimistic = Object.create(null);
   const baselines = Object.create(null);
   const pendingSaves = Object.create(null);
@@ -133,6 +138,21 @@ function createRosterClickToEditStore() {
 
   const emitFocus = () => {
     focusListeners.forEach((listener) => listener());
+  };
+
+  const notifyScrollTarget = (key) => {
+    if (!key) {
+      return;
+    }
+    scrollTargetListeners.forEach((listener) => listener(key));
+  };
+
+  const notifyScroll = () => {
+    scrollListeners.forEach((listener) => listener());
+  };
+
+  const notifyActive = () => {
+    activeListeners.forEach((listener) => listener());
   };
 
   const store = {
@@ -190,6 +210,60 @@ function createRosterClickToEditStore() {
       focusKey = null;
       emitFocus();
     },
+    subscribeScrollTarget(listener) {
+      scrollTargetListeners.add(listener);
+      return () => {
+        scrollTargetListeners.delete(listener);
+      };
+    },
+    subscribeScroll(listener) {
+      scrollListeners.add(listener);
+      return () => {
+        scrollListeners.delete(listener);
+      };
+    },
+    notifyScroll() {
+      notifyScroll();
+    },
+    subscribeActive(listener) {
+      activeListeners.add(listener);
+      return () => {
+        activeListeners.delete(listener);
+      };
+    },
+    setTraversalCellKeys(keys) {
+      traversalCellKeys = Array.isArray(keys) ? keys : [];
+    },
+    getPendingTabNavigation() {
+      return pendingTabNavigation;
+    },
+    clearPendingTabNavigation() {
+      pendingTabNavigation = null;
+    },
+    resetViewState() {
+      activeCellKey = null;
+      activation = { source: 'pointer', openSelect: false };
+      pendingKey = null;
+      focusKey = null;
+      pendingTabNavigation = null;
+      snapshots.clear();
+      emitAll();
+      emitFocus();
+      notifyActive();
+    },
+    resetFlightState() {
+      store.resetViewState();
+      Object.keys(optimistic).forEach((key) => {
+        delete optimistic[key];
+      });
+      Object.keys(baselines).forEach((key) => {
+        delete baselines[key];
+      });
+      Object.keys(pendingSaves).forEach((key) => {
+        delete pendingSaves[key];
+      });
+      emitAll();
+    },
     setReadOnly(nextReadOnly) {
       if (readOnly === nextReadOnly) {
         return;
@@ -216,6 +290,8 @@ function createRosterClickToEditStore() {
       activeCellKey = key;
       emit([previous, key]);
       emitFocus();
+      notifyActive();
+      notifyScrollTarget(key);
     },
     deactivate(options = {}) {
       const current = activeCellKey;
@@ -226,6 +302,7 @@ function createRosterClickToEditStore() {
         activation = { source: 'pointer', openSelect: true };
         activeCellKey = pending;
         emit([current, pending]);
+        notifyActive();
         return;
       }
 
@@ -239,14 +316,63 @@ function createRosterClickToEditStore() {
       }
       emit([current]);
       emitFocus();
+      notifyActive();
+      if (focusKey) {
+        notifyScrollTarget(focusKey);
+      }
     },
     moveToAdjacentCell(direction) {
       const current = activeCellKey;
       const roots = listCellRoots();
-      const index = roots.findIndex((node) => node.getAttribute('data-roster-cell') === current);
-      const next = index < 0 ? null : direction < 0 ? roots[index - 1] : roots[index + 1];
-      const nextKey = next?.getAttribute('data-roster-cell') ?? current;
-      store.deactivate({ restoreFocus: false, focusKey: nextKey });
+      const domIndex = roots.findIndex((node) => node.getAttribute('data-roster-cell') === current);
+      const domNext = domIndex < 0 ? null : direction < 0 ? roots[domIndex - 1] : roots[domIndex + 1];
+      let nextKey = domNext?.getAttribute('data-roster-cell') ?? null;
+
+      if (!nextKey && traversalCellKeys.length > 0 && current) {
+        const orderIndex = traversalCellKeys.indexOf(current);
+        if (orderIndex >= 0) {
+          const nextOrderIndex = direction < 0 ? orderIndex - 1 : orderIndex + 1;
+          if (nextOrderIndex >= 0 && nextOrderIndex < traversalCellKeys.length) {
+            nextKey = traversalCellKeys[nextOrderIndex];
+          }
+        }
+      }
+
+      if (!nextKey || nextKey === current) {
+        if (current) {
+          pendingTabNavigation = null;
+          pendingKey = null;
+          activation = { source: 'tab', openSelect: false };
+          activeCellKey = null;
+          focusKey = current;
+          emit([current]);
+          emitFocus();
+          notifyActive();
+        }
+        return;
+      }
+
+      notifyScrollTarget(nextKey);
+      const mounted = Boolean(findCellRoot(nextKey));
+      if (mounted) {
+        pendingTabNavigation = null;
+        pendingKey = null;
+        activation = { source: 'tab', openSelect: false };
+        activeCellKey = null;
+        focusKey = nextKey;
+        emit([current]);
+        emitFocus();
+        notifyActive();
+        return;
+      }
+
+      pendingTabNavigation = { key: nextKey };
+      focusKey = nextKey;
+      activeCellKey = null;
+      pendingKey = null;
+      emit([current]);
+      emitFocus();
+      notifyActive();
     },
     completeEdit(key, options) {
       if (activeCellKey !== key) {
@@ -296,17 +422,36 @@ function createRosterClickToEditStore() {
   return store;
 }
 
-export function RosterClickToEditProvider({ children, readOnly = false }) {
+export function RosterClickToEditProvider({ children, readOnly = false, activityPreset, flightId }) {
   const storeRef = React.useRef(null);
   if (!storeRef.current) {
     storeRef.current = createRosterClickToEditStore();
     storeRef.current.setReadOnly(readOnly);
   }
   const store = storeRef.current;
+  const activityPresetRef = React.useRef(activityPreset);
+  const flightIdRef = React.useRef(flightId);
 
   React.useEffect(() => {
     store.setReadOnly(readOnly);
   }, [readOnly, store]);
+
+  React.useEffect(() => {
+    if (activityPresetRef.current === activityPreset) {
+      return;
+    }
+    activityPresetRef.current = activityPreset;
+    store.resetViewState();
+  }, [activityPreset, store]);
+
+  React.useEffect(() => {
+    if (flightIdRef.current === flightId) {
+      return undefined;
+    }
+    flightIdRef.current = flightId;
+    store.resetFlightState();
+    return undefined;
+  }, [flightId, store]);
 
   const value = React.useMemo(
     () => ({
@@ -335,6 +480,14 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
   );
 }
 
+function activateAfterVirtualMount(store, cellKey) {
+  const columnId = cellKey.split(':')[2];
+  store.activate(cellKey, {
+    source: 'tab',
+    openSelect: columnId === 'bus' || columnId === 'shirt_size' || columnId === 'jacket_size',
+  });
+}
+
 function RosterClickToEditFocusRestorer() {
   const ctx = useRosterClickToEdit();
   const store = ctx?.store;
@@ -343,18 +496,29 @@ function RosterClickToEditFocusRestorer() {
     () => store?.getFocusKey() ?? null,
     () => store?.getFocusKey() ?? null
   );
+  const pendingTab = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeActive(onStoreChange) ?? (() => {}), [store]),
+    () => store?.getPendingTabNavigation() ?? null,
+    () => store?.getPendingTabNavigation() ?? null
+  );
 
   React.useEffect(() => {
-    if (!focusKey) {
+    const pendingKey = pendingTab?.key ?? focusKey;
+    if (!pendingKey) {
       return undefined;
     }
     let secondFrame = 0;
     const frame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
-        if (store?.getActiveCellKey() || store?.getFocusKey() !== focusKey) {
+        if (store?.getPendingTabNavigation()?.key === pendingKey && findCellRoot(pendingKey)) {
+          store.clearPendingTabNavigation();
+          activateAfterVirtualMount(store, pendingKey);
           return;
         }
-        focusCell(focusKey);
+        if (store?.getActiveCellKey() || store?.getFocusKey() !== pendingKey) {
+          return;
+        }
+        focusCell(pendingKey);
         store?.clearFocusKey();
       });
     });
@@ -362,7 +526,7 @@ function RosterClickToEditFocusRestorer() {
       window.cancelAnimationFrame(frame);
       window.cancelAnimationFrame(secondFrame);
     };
-  }, [focusKey, store]);
+  }, [focusKey, pendingTab, store]);
 
   return null;
 }

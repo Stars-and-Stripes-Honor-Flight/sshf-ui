@@ -48,7 +48,7 @@ import { personIconColor } from '@/lib/person-icon-color';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
-import { RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
+import { buildRosterTraversalCellKeys, RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import {
   rosterCellKeyFromPoint,
   RosterClickToEditProvider,
@@ -63,6 +63,7 @@ import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-ed
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 
 const BUS_OPTIONS = [
   'None',
@@ -341,7 +342,8 @@ function EditableField({
     }
   }, [autoFocus, selectOnFocus, cursorAtEnd]);
 
-  const commit = async ({ tabDirection = 0 } = {}) => {
+  const commitRef = React.useRef(null);
+  commitRef.current = async ({ tabDirection = 0 } = {}) => {
     if (cancelledRef.current || committedRef.current) {
       return;
     }
@@ -371,12 +373,23 @@ function EditableField({
     }
   };
 
+  React.useEffect(() => {
+    if (!clickToEdit) {
+      return undefined;
+    }
+    return () => {
+      if (!cancelledRef.current && !committedRef.current) {
+        void commitRef.current?.();
+      }
+    };
+  }, [clickToEdit]);
+
   const handleBlur = async () => {
     if (cancelledRef.current) {
       return;
     }
     try {
-      await commit();
+      await commitRef.current?.();
     } catch {
       // Row handlers already toast; keep the editor from crashing the grid.
     }
@@ -396,7 +409,7 @@ function EditableField({
     if (event.key === 'Tab') {
       event.preventDefault();
       try {
-        await commit({ tabDirection: event.shiftKey ? -1 : 1 });
+        await commitRef.current?.({ tabDirection: event.shiftKey ? -1 : 1 });
       } catch {
         onEditTab?.(event.shiftKey ? -1 : 1);
       }
@@ -405,7 +418,7 @@ function EditableField({
     if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       try {
-        await commit();
+        await commitRef.current?.();
       } catch {
         onEditComplete?.();
       }
@@ -557,6 +570,22 @@ const BusSelector = React.memo(function BusSelector({
       selectRef.current?.focus();
     }
   }, [clickToEdit]);
+
+  React.useEffect(() => {
+    return clickToEditCtx?.store?.subscribeScroll?.(() => {
+      if (!open) {
+        return;
+      }
+      ignoreCloseRef.current = true;
+      setOpen(false);
+      if (clickToEdit) {
+        onEditComplete?.();
+      }
+      window.setTimeout(() => {
+        ignoreCloseRef.current = false;
+      }, 0);
+    });
+  }, [clickToEdit, clickToEditCtx, onEditComplete, open]);
 
   React.useEffect(() => {
     if (!open || !clickToEdit) {
@@ -791,6 +820,22 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
   }, [clickToEdit]);
 
   React.useEffect(() => {
+    return clickToEditCtx?.store?.subscribeScroll?.(() => {
+      if (!open) {
+        return;
+      }
+      ignoreCloseRef.current = true;
+      setOpen(false);
+      if (clickToEdit) {
+        onEditComplete?.();
+      }
+      window.setTimeout(() => {
+        ignoreCloseRef.current = false;
+      }, 0);
+    });
+  }, [clickToEdit, clickToEditCtx, onEditComplete, open]);
+
+  React.useEffect(() => {
     if (!open || !clickToEdit) {
       return undefined;
     }
@@ -963,10 +1008,265 @@ function rosterDataColumnSx(column) {
   };
 }
 
+const ROSTER_PAIR_ESTIMATE_PX = 136;
+const ROSTER_VIRTUAL_OVERSCAN = 9;
+const JSDOM_FALLBACK_SCROLL_RECT = {
+  width: 1200,
+  height: 800,
+  left: 0,
+  top: 0,
+  right: 1200,
+  bottom: 800,
+};
+
+function observeRosterScrollRect(instance, cb) {
+  const target = instance.scrollElement;
+  if (!target) {
+    return undefined;
+  }
+  const read = () => {
+    const rect = target.getBoundingClientRect();
+    if (rect.height > 0 && rect.width > 0) {
+      cb(rect);
+    } else {
+      cb(JSDOM_FALLBACK_SCROLL_RECT);
+    }
+  };
+  read();
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(read);
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+    };
+  }
+  return undefined;
+}
+
+function rosterPairIndexForCellKey(pairs, cellKey) {
+  if (!cellKey) {
+    return -1;
+  }
+  const parts = cellKey.split(':');
+  const personId = parts[1];
+  if (!personId) {
+    return -1;
+  }
+  return pairs.findIndex((pair) => pair.people?.some((person) => person.id === personId));
+}
+
+function useRosterVirtualScrollToCell(pairs, virtualizer, suppressNotifyRef) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+
+  React.useLayoutEffect(() => {
+    if (!store || !virtualizer) {
+      return undefined;
+    }
+    return store.subscribeScrollTarget((cellKey) => {
+      const pairIndex = rosterPairIndexForCellKey(pairs, cellKey);
+      if (pairIndex >= 0) {
+        if (suppressNotifyRef) {
+          suppressNotifyRef.current = true;
+        }
+        virtualizer.scrollToIndex(pairIndex, { align: 'auto' });
+        window.queueMicrotask(() => {
+          if (suppressNotifyRef) {
+            suppressNotifyRef.current = false;
+          }
+        });
+      }
+    });
+  }, [pairs, store, virtualizer, suppressNotifyRef]);
+}
+
+function RosterScrollSelectCloser({ scrollContainerRef, suppressNotifyRef }) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+
+  React.useEffect(() => {
+    const element = scrollContainerRef.current;
+    if (!element || !store) {
+      return undefined;
+    }
+    const onScroll = () => {
+      if (suppressNotifyRef?.current) {
+        return;
+      }
+      store.notifyScroll();
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      element.removeEventListener('scroll', onScroll);
+    };
+  }, [scrollContainerRef, store]);
+
+  return null;
+}
+
+function usePinnedPairIndices(pairs, store) {
+  const activePairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeActive(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getActiveCellKey()),
+    () => -1
+  );
+  const focusPairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeFocus(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getFocusKey()),
+    () => -1
+  );
+  const pendingPairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeActive(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getPendingTabNavigation()?.key),
+    () => -1
+  );
+
+  return React.useMemo(() => {
+    const indices = new Set();
+    [activePairIndex, focusPairIndex, pendingPairIndex].forEach((index) => {
+      if (index >= 0) {
+        indices.add(index);
+      }
+    });
+    return indices;
+  }, [activePairIndex, focusPairIndex, pendingPairIndex]);
+}
+
+function VirtualizedDesktopRosterPairs({
+  pairs,
+  scrollContainerRef,
+  columnSpan,
+  onUpdate,
+  onOpenPairingDialog,
+  activityPreset,
+  guardiansFocus,
+  veteransFocus,
+  readOnly,
+  compactRoster,
+  stickyEnabled,
+  expandedPairIds,
+  onTogglePairExpanded,
+  scrollPaddingStart,
+  ariaRowCount,
+  suppressScrollNotifyRef,
+}) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+  const pinnedPairIndices = usePinnedPairIndices(pairs, store);
+
+  React.useLayoutEffect(() => {
+    if (!store) {
+      return undefined;
+    }
+    store.setTraversalCellKeys(
+      buildRosterTraversalCellKeys(pairs, {
+        activityPreset,
+        guardiansFocus,
+        veteransFocus,
+        readOnly,
+      })
+    );
+    return undefined;
+  }, [store, pairs, activityPreset, guardiansFocus, veteransFocus, readOnly]);
+
+  const rangeExtractor = React.useCallback(
+    (range) => {
+      const next = new Set(defaultRangeExtractor(range));
+      pinnedPairIndices.forEach((index) => {
+        next.add(index);
+      });
+      return [...next].sort((left, right) => left - right);
+    },
+    [pinnedPairIndices]
+  );
+
+  const virtualizer = useVirtualizer({
+    count: pairs.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => ROSTER_PAIR_ESTIMATE_PX,
+    overscan: ROSTER_VIRTUAL_OVERSCAN,
+    observeElementRect: observeRosterScrollRect,
+    scrollPaddingStart,
+    rangeExtractor,
+  });
+
+  const measureElementRef = React.useRef(virtualizer.measureElement);
+  measureElementRef.current = virtualizer.measureElement;
+  const measurePairBody = React.useCallback((node) => {
+    measureElementRef.current?.(node);
+  }, []);
+
+  useRosterVirtualScrollToCell(pairs, virtualizer, suppressScrollNotifyRef);
+
+  const renderPairRow = (pair, index, bodyRef) => (
+    <PairRowStacked
+      key={pair.pairId}
+      pair={pair}
+      index={index}
+      onUpdate={onUpdate}
+      activityPreset={activityPreset}
+      guardiansFocus={guardiansFocus}
+      veteransFocus={veteransFocus}
+      onOpenPairingDialog={onOpenPairingDialog}
+      readOnly={readOnly}
+      compactRoster={compactRoster}
+      stickyEnabled={stickyEnabled}
+      bodyRef={bodyRef}
+      bodyDataIndex={index}
+      isExpanded={expandedPairIds.has(pair.pairId)}
+      onToggleExpanded={onTogglePairExpanded}
+      ariaRowIndex={index + 2}
+    />
+  );
+
+  const virtualItems = virtualizer.getVirtualItems();
+  const resolvedItems =
+    virtualItems.length > 0
+      ? virtualItems
+      : pairs.map((_, index) => ({
+          index,
+          key: index,
+          start: index * ROSTER_PAIR_ESTIMATE_PX,
+          end: (index + 1) * ROSTER_PAIR_ESTIMATE_PX,
+        }));
+
+  const paddingTop = virtualItems.length > 0 ? resolvedItems[0].start : 0;
+  const paddingBottom =
+    virtualItems.length > 0 ? virtualizer.getTotalSize() - resolvedItems[resolvedItems.length - 1].end : 0;
+
+  return (
+    <>
+      {paddingTop > 0 ? (
+        <TableBody aria-hidden>
+          <TableRow>
+            <TableCell
+              colSpan={columnSpan}
+              sx={{ height: paddingTop, p: 0, border: 0, lineHeight: 0, verticalAlign: 'top' }}
+            />
+          </TableRow>
+        </TableBody>
+      ) : null}
+      {resolvedItems.map((virtualRow) =>
+        renderPairRow(pairs[virtualRow.index], virtualRow.index, measurePairBody)
+      )}
+      {paddingBottom > 0 ? (
+        <TableBody aria-hidden>
+          <TableRow>
+            <TableCell
+              colSpan={columnSpan}
+              sx={{ height: paddingBottom, p: 0, border: 0, lineHeight: 0, verticalAlign: 'top' }}
+            />
+          </TableRow>
+        </TableBody>
+      ) : null}
+    </>
+  );
+}
+
 // Memoized so a parent render does not rebuild every visible row's inputs.
 // Name, status, and bus filters stay on the section; they are not row props,
 // so changing them does not invalidate rows whose pair data is unchanged.
-const PairRowStacked = React.memo(function PairRowStacked({
+export const PairRowStacked = React.memo(function PairRowStacked({
   pair,
   index,
   onUpdate,
@@ -977,10 +1277,14 @@ const PairRowStacked = React.memo(function PairRowStacked({
   readOnly = false,
   compactRoster = false,
   stickyEnabled = false,
+  bodyRef,
+  bodyDataIndex,
+  isExpanded = false,
+  onToggleExpanded,
+  ariaRowIndex,
 }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
@@ -1022,8 +1326,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
   const columns = getColumnConfig(activityPreset, guardiansFocus, { compactRoster });
   const veteranRowLabel = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : undefined;
 
-  const handleSyncCallAssignment = async () => {
-    // Sync guardian to veteran's call assignment
+  const handleSyncCallAssignment = React.useCallback(async () => {
     if (veteranAssignedTo && guardian && onUpdate) {
       try {
         setLocalAssignedTo(veteranAssignedTo);
@@ -1035,33 +1338,34 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to sync call assignment');
       }
     }
-  };
+  }, [guardian, onUpdate, veteranAssignedTo]);
 
-  const handleAssignedToCallChange = async (newValue) => {
-    if (veteran && onUpdate) {
-      try {
-        // Update local state for immediate visual feedback
-        setLocalAssignedTo(newValue);
-
-        await runRosterWrites(
-          onUpdate,
-          pairedRosterWrites(veteran.id, 'Veteran', { call: { assigned_to: newValue } }, guardian)
-        );
-
-        // Clear local state after successful update
-        setLocalAssignedTo(null);
-        toast.success('Call assignment updated');
-      } catch (error) {
-        // Clear local state on error
-        setLocalAssignedTo(null);
-        toast.error('Failed to update call assignment');
-        throw error;
+  const handleAssignedToCallChange = React.useCallback(
+    async (newValue) => {
+      if (veteran && onUpdate) {
+        try {
+          setLocalAssignedTo(newValue);
+          await runRosterWrites(
+            onUpdate,
+            pairedRosterWrites(veteran.id, 'Veteran', { call: { assigned_to: newValue } }, guardian)
+          );
+          setLocalAssignedTo(null);
+          toast.success('Call assignment updated');
+        } catch (error) {
+          setLocalAssignedTo(null);
+          toast.error('Failed to update call assignment');
+          throw error;
+        }
       }
-    }
-  };
+    },
+    [guardian, onUpdate, veteran]
+  );
 
-  const handleSeatChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleSeatChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, { flight: { seat: newValue } });
         toast.success('Seat updated');
@@ -1069,11 +1373,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update seat');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleBusChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleBusChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       const writes = pairedRosterWrites(personId, personType, { flight: { bus: newValue } }, guardian);
       try {
         await runRosterWrites(onUpdate, writes);
@@ -1082,18 +1390,21 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update bus');
         throw error;
       }
-    }
-  };
+    },
+    [guardian, onUpdate]
+  );
 
-  const handleAddGuardian = () => {
-    // Open pairing dialog with the veteran pre-selected
+  const handleAddGuardian = React.useCallback(() => {
     if (veteran) {
       onOpenPairingDialog(veteran);
     }
-  };
+  }, [onOpenPairingDialog, veteran]);
 
-  const handleMiddleNameChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleMiddleNameChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, { name: { middle: newValue } });
         toast.success('Middle name updated');
@@ -1101,11 +1412,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update middle name');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleMobilePhoneChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleMobilePhoneChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, { address: { phone_mbl: newValue } });
         toast.success('Mobile phone updated');
@@ -1113,11 +1428,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update mobile phone');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleTrainingCompleteChange = async (nextValue, personId) => {
-    if (onUpdate) {
+  const handleTrainingCompleteChange = React.useCallback(
+    async (nextValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Guardian', { flight: { training_complete: nextValue } });
         toast.success('Training updated');
@@ -1125,11 +1444,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update training');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleTrainingNotesChange = async (newValue, personId) => {
-    if (onUpdate) {
+  const handleTrainingNotesChange = React.useCallback(
+    async (newValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Guardian', { flight: { training_notes: newValue } });
         toast.success('Training notes updated');
@@ -1137,11 +1460,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update training notes');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleApparelNotesChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleApparelNotesChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, { apparel_notes: newValue });
         toast.success('Apparel notes updated');
@@ -1149,11 +1476,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update apparel notes');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleApparelShirtSizeChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleApparelShirtSizeChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, {
           apparel_shirt_size: normalizeApparelSizeValue(newValue),
@@ -1163,11 +1494,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update apparel shirt size');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleApparelJacketSizeChange = async (newValue, personId, personType) => {
-    if (onUpdate) {
+  const handleApparelJacketSizeChange = React.useCallback(
+    async (newValue, personId, personType) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, personType, {
           apparel_jacket_size: normalizeApparelSizeValue(newValue),
@@ -1177,11 +1512,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update apparel jacket size');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleWaiverChange = async (nextValue, personId) => {
-    if (onUpdate) {
+  const handleWaiverChange = React.useCallback(
+    async (nextValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Guardian', { flight_waiver: nextValue });
         toast.success('Waiver updated');
@@ -1189,11 +1528,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update waiver');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleTrainingSeeDocChange = async (nextValue, personId) => {
-    if (onUpdate) {
+  const handleTrainingSeeDocChange = React.useCallback(
+    async (nextValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Guardian', { flight_training_see_doc: nextValue });
         toast.success('See Medical updated');
@@ -1201,11 +1544,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update See Medical');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleMailCallReceivedChange = async (nextValue, personId) => {
-    if (onUpdate) {
+  const handleMailCallReceivedChange = React.useCallback(
+    async (nextValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Veteran', { mail_call_received: nextValue });
         toast.success('Mail call received updated');
@@ -1213,11 +1560,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update mail call received');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleMailCallAdoptChange = async (nextValue, personId) => {
-    if (onUpdate) {
+  const handleMailCallAdoptChange = React.useCallback(
+    async (nextValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Veteran', { mail_call_adopt: nextValue });
         toast.success('Mail call adoption updated');
@@ -1225,11 +1576,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update mail call adoption');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  const handleMailCallNotesChange = async (newValue, personId) => {
-    if (onUpdate) {
+  const handleMailCallNotesChange = React.useCallback(
+    async (newValue, personId) => {
+      if (!onUpdate) {
+        return;
+      }
       try {
         await onUpdate(personId, 'Veteran', { mail_call_notes: newValue });
         toast.success('Mail call notes updated');
@@ -1237,36 +1592,55 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.error('Failed to update mail call notes');
         throw error;
       }
-    }
-  };
+    },
+    [onUpdate]
+  );
 
-  // Stable component types plus a disabled flag. Inline wrappers such as
-  // `(props) => <Component {...props} disabled />` are a new component type
-  // on every render and remount the memoized selects.
-  const handlers = {
-    EditableField,
-    EditableCheckbox,
-    BusSelector,
-    ApparelShirtSizeSelect,
-    ApparelJacketSizeSelect,
-    readOnly,
-    handleSeatChange,
-    handleBusChange,
-    handleAssignedToCallChange,
-    handleSyncCallAssignment,
-    handleMiddleNameChange,
-    handleMobilePhoneChange,
-    handleTrainingCompleteChange,
-    handleTrainingNotesChange,
-    handleApparelNotesChange,
-    handleApparelShirtSizeChange,
-    handleApparelJacketSizeChange,
-    handleWaiverChange,
-    handleTrainingSeeDocChange,
-    handleMailCallReceivedChange,
-    handleMailCallAdoptChange,
-    handleMailCallNotesChange,
-  };
+  const handlers = React.useMemo(
+    () => ({
+      EditableField,
+      EditableCheckbox,
+      BusSelector,
+      ApparelShirtSizeSelect,
+      ApparelJacketSizeSelect,
+      readOnly,
+      handleSeatChange,
+      handleBusChange,
+      handleAssignedToCallChange,
+      handleSyncCallAssignment,
+      handleMiddleNameChange,
+      handleMobilePhoneChange,
+      handleTrainingCompleteChange,
+      handleTrainingNotesChange,
+      handleApparelNotesChange,
+      handleApparelShirtSizeChange,
+      handleApparelJacketSizeChange,
+      handleWaiverChange,
+      handleTrainingSeeDocChange,
+      handleMailCallReceivedChange,
+      handleMailCallAdoptChange,
+      handleMailCallNotesChange,
+    }),
+    [
+      readOnly,
+      handleSeatChange,
+      handleBusChange,
+      handleAssignedToCallChange,
+      handleSyncCallAssignment,
+      handleMiddleNameChange,
+      handleMobilePhoneChange,
+      handleTrainingCompleteChange,
+      handleTrainingNotesChange,
+      handleApparelNotesChange,
+      handleApparelShirtSizeChange,
+      handleApparelJacketSizeChange,
+      handleWaiverChange,
+      handleTrainingSeeDocChange,
+      handleMailCallReceivedChange,
+      handleMailCallAdoptChange,
+      handleMailCallNotesChange,
+    ]
+  );
 
   // Guardians focus keeps the guardian row as the one staff see first. A veteran
   // row stays when that pair has no guardian, so unpaired veterans can still be edited.
@@ -1282,8 +1656,13 @@ const PairRowStacked = React.memo(function PairRowStacked({
         }}
       >
         {isPrimary ? (
-          <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
-            {open ? <CaretUpIcon /> : <CaretDownIcon />}
+          <IconButton
+            aria-label="expand row"
+            aria-expanded={isExpanded}
+            size="small"
+            onClick={() => onToggleExpanded?.(pair.pairId)}
+          >
+            {isExpanded ? <CaretUpIcon /> : <CaretDownIcon />}
           </IconButton>
         ) : null}
       </TableCell>
@@ -1304,10 +1683,10 @@ const PairRowStacked = React.memo(function PairRowStacked({
   );
 
   return (
-    <>
+    <TableBody ref={bodyRef} data-index={bodyDataIndex} data-testid={`roster-pair-${pair.pairId}`}>
       {/* Veteran Row */}
       {showVeteranRow && (
-        <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel} aria-rowindex={ariaRowIndex}>
           {renderLeadingCells(true)}
           <TableCell
             sx={{
@@ -1412,7 +1791,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
       {/* Expandable Details Row */}
       <TableRow>
         <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={3 + columns.length}>
-          {open && (
+          {isExpanded ? (
             <Box sx={{ margin: 2 }}>
               <Stack spacing={2}>
                 {veteran && (
@@ -1531,10 +1910,10 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 )}
               </Stack>
             </Box>
-          )}
+          ) : null}
         </TableCell>
       </TableRow>
-    </>
+    </TableBody>
   );
 });
 
@@ -1758,6 +2137,7 @@ export function FlightDetailsGrid({
   onRosterRefresh,
   onPairingComplete,
   flightName,
+  flightId,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
   veteransFocus = false,
@@ -1783,6 +2163,44 @@ export function FlightDetailsGrid({
   const [selectedVeteranForPairing, setSelectedVeteranForPairing] = React.useState(null);
   const [editingPair, setEditingPair] = React.useState(null);
   const editReturnFocusRef = React.useRef(null);
+  const scrollContainerRef = React.useRef(null);
+  const suppressScrollNotifyRef = React.useRef(false);
+  const tableHeadRef = React.useRef(null);
+  const [scrollPaddingStart, setScrollPaddingStart] = React.useState(0);
+  const [expandedPairIds, setExpandedPairIds] = React.useState(() => new Set());
+  const rosterColumnSpan = 3 + columns.length;
+  const ariaRowCount = pairs.length + 1;
+
+  const onTogglePairExpanded = React.useCallback((pairId) => {
+    setExpandedPairIds((current) => {
+      const next = new Set(current);
+      if (next.has(pairId)) {
+        next.delete(pairId);
+      } else {
+        next.add(pairId);
+      }
+      return next;
+    });
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const head = tableHeadRef.current;
+    if (!head || isMobile) {
+      return undefined;
+    }
+    const measure = () => {
+      setScrollPaddingStart(head.getBoundingClientRect().height);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(head);
+    return () => {
+      observer.disconnect();
+    };
+  }, [isMobile, columns, compactRoster]);
 
   const handleOpenPairingDialog = React.useCallback((veteran) => {
     setSelectedVeteranForPairing(veteran);
@@ -1833,9 +2251,15 @@ export function FlightDetailsGrid({
             veteransFocus={veteransFocus}
           />
         ) : (
-          <RosterClickToEditProvider readOnly={readOnly} key={activityPreset}>
+          <RosterClickToEditProvider readOnly={readOnly} activityPreset={activityPreset} flightId={flightId}>
+          <RosterScrollSelectCloser
+            scrollContainerRef={scrollContainerRef}
+            suppressNotifyRef={suppressScrollNotifyRef}
+          />
           <Box
+            ref={scrollContainerRef}
             data-scroll-container="true"
+            data-testid="roster-scroll-container"
             data-sticky="true"
             sx={{
               width: '100%',
@@ -1864,9 +2288,11 @@ export function FlightDetailsGrid({
             <Table
               stickyHeader
               size={compactRoster ? 'small' : 'medium'}
-              sx={compactRoster ? { tableLayout: 'fixed', width: '100%' } : undefined}
+              aria-rowcount={ariaRowCount}
+              sx={{ tableLayout: 'fixed', width: '100%' }}
             >
               <TableHead
+                ref={tableHeadRef}
                 data-header-surface="opaque"
                 data-header-background={headerBackground}
                 data-header-shadow="true"
@@ -1945,23 +2371,24 @@ export function FlightDetailsGrid({
                   ))}
                 </TableRow>
               </TableHead>
-              <TableBody>
-                {pairs.map((pair, index) => (
-                  <PairRowStacked
-                    key={pair.pairId}
-                    pair={pair}
-                    index={index}
-                    onUpdate={onUpdate}
-                    activityPreset={activityPreset}
-                    guardiansFocus={guardiansFocus}
-                    veteransFocus={veteransFocus}
-                    onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
-                    readOnly={readOnly}
-                    compactRoster={compactRoster}
-                    stickyEnabled={stickyEnabled}
-                  />
-                ))}
-              </TableBody>
+              <VirtualizedDesktopRosterPairs
+                pairs={pairs}
+                scrollContainerRef={scrollContainerRef}
+                columnSpan={rosterColumnSpan}
+                onUpdate={onUpdate}
+                activityPreset={activityPreset}
+                guardiansFocus={guardiansFocus}
+                veteransFocus={veteransFocus}
+                onOpenPairingDialog={readOnly ? undefined : handleOpenPairingDialog}
+                readOnly={readOnly}
+                compactRoster={compactRoster}
+                stickyEnabled={stickyEnabled}
+                expandedPairIds={expandedPairIds}
+                onTogglePairExpanded={onTogglePairExpanded}
+                scrollPaddingStart={scrollPaddingStart}
+                ariaRowCount={ariaRowCount}
+                suppressScrollNotifyRef={suppressScrollNotifyRef}
+              />
             </Table>
           </Box>
           </RosterClickToEditProvider>

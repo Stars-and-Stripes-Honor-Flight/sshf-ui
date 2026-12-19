@@ -23,6 +23,7 @@ import { busAssignmentColors } from '@/lib/bus-assignment-colors';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
 import { normalizeApparelSizeValue } from '@/constants/apparel-size-options';
 
+import { ACTIVITY_PRESETS, getColumnConfig } from './column-configs';
 import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 import { ReadinessChipsCell } from './roster-readiness';
@@ -800,7 +801,7 @@ function rawClickToEditValue(columnId, person) {
   }
 }
 
-function clickToEditSpec(columnId, person, personType) {
+export function clickToEditSpec(columnId, person, personType) {
   if (!person) {
     return null;
   }
@@ -1073,4 +1074,42 @@ export function RosterActivityCell({
     localAssignedTo,
     hasCallMismatch
   );
+}
+
+/** Document order of editable roster cells for Tab traversal across virtualization. */
+export function buildRosterTraversalCellKeys(
+  pairs,
+  { activityPreset = ACTIVITY_PRESETS.OPS, guardiansFocus = false, veteransFocus = false, readOnly = false } = {}
+) {
+  if (readOnly || !pairs?.length) {
+    return [];
+  }
+  const columns = getColumnConfig(activityPreset, guardiansFocus, {});
+  const keys = [];
+  pairs.forEach((pair) => {
+    const veteran = pair.people?.find((person) => person.type === 'Veteran');
+    const guardian = pair.people?.find((person) => person.type === 'Guardian');
+    const showVeteranRow = !guardiansFocus || (Boolean(veteran) && !guardian);
+    const showGuardianRow = Boolean(guardian) && !(veteransFocus && veteran);
+    if (showVeteranRow && veteran) {
+      columns.forEach((column) => {
+        if (clickToEditSpec(column.id, veteran, 'Veteran')) {
+          keys.push(rosterCellKey(veteran.id, 'Veteran', column.id));
+        }
+      });
+    }
+    if (showGuardianRow && guardian) {
+      columns.forEach((column) => {
+        if (clickToEditSpec(column.id, guardian, 'Guardian')) {
+          keys.push(rosterCellKey(guardian.id, 'Guardian', column.id));
+        }
+      });
+    }
+  });
+  return keys;
+}
+
+export function rosterCellKeyOpensSelect(cellKey) {
+  const columnId = cellKey?.split(':')[2];
+  return columnId === 'bus' || columnId === 'shirt_size' || columnId === 'jacket_size';
 }
