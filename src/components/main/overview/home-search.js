@@ -892,7 +892,7 @@ export function HomeSearch() {
                     <OutlinedInput
                       fullWidth
                       inputRef={askInputRef}
-                      placeholder="Ask in plain language, e.g. veterans from Racine on F23 needing a jacket…"
+                      placeholder="Active veterans assigned to a flight that have not received their apparel"
                       inputProps={{
                         'aria-label': 'Ask a question in plain language',
                         maxLength: ASK_AI_MAX_QUESTION_LENGTH,
@@ -943,6 +943,9 @@ export function HomeSearch() {
                           ...ACTION_BUTTON_SX,
                           ...rosterOutlinedPrimarySx(theme),
                           textTransform: 'none',
+                          whiteSpace: 'normal',
+                          textAlign: 'left',
+                          height: 'auto',
                         })}
                       >
                         {example}
