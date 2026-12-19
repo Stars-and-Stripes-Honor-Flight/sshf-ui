@@ -132,6 +132,7 @@ function FlightDetailsPage() {
     sortBy,
     setSortBy,
     activityPreset,
+    deferredActivityPreset,
     setActivityPreset,
     handleResetRosterFilters,
     handleResetSecondaryRosterFilters,
@@ -407,6 +408,7 @@ function FlightDetailsPage() {
                     sortBy={sortBy}
                     setSortBy={setSortBy}
                     activityPreset={activityPreset}
+                    deferredActivityPreset={deferredActivityPreset}
                     setActivityPreset={setActivityPreset}
                     onResetRosterFilters={handleResetRosterFilters}
                     onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}

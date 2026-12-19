@@ -377,11 +377,11 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
     await openApparelPreset(user);
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
-    await user.click(within(veteranRow).getByRole('combobox', { name: 'Shirt size' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Shirt size for Vic Veteran: L' }));
     await user.click(await screen.findByRole('option', { name: 'XL' }));
 
     const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
-    await user.click(within(guardianRow).getByRole('combobox', { name: 'Jacket size' }));
+    await user.click(within(guardianRow).getByRole('button', { name: 'Jacket size for Gina Guardian: M' }));
     await user.click(await screen.findByRole('option', { name: '2XL' }));
 
     await waitFor(() => {
@@ -399,6 +399,7 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
     await openApparelPreset(user);
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
+    await user.click(within(veteranRow).getByRole('button', { name: 'Apparel notes for Vic Veteran: Needs tall sizes' }));
     const veteranNotes = within(veteranRow).getByRole('textbox', { name: 'Apparel notes' });
     expect(veteranNotes.tagName).toBe('TEXTAREA');
     await user.clear(veteranNotes);
@@ -406,6 +407,7 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
     await user.tab();
 
     const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
+    await user.click(within(guardianRow).getByRole('button', { name: 'Apparel notes for Gina Guardian: Exchange jacket' }));
     const guardianNotes = within(guardianRow).getByRole('textbox', { name: 'Apparel notes' });
     await user.clear(guardianNotes);
     await user.type(guardianNotes, 'Shipped 10/22');
@@ -812,7 +814,7 @@ describe('Flight details permission gating', () => {
       await screen.findByRole('button', { name: 'Add Veterans from Waitlist', hidden: true })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export flight data' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Seat for Pat Paired: 1A' })).toBeEnabled();
   });
 
   test('hides FULL-only actions and disables roster edits for a READ user', async () => {
@@ -822,7 +824,9 @@ describe('Flight details permission gating', () => {
     expect(await screen.findByRole('link', { name: 'Pat Paired' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Veterans from Waitlist' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export flight data' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
+    expect(screen.getByText('1A')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Seat for Pat Paired/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Veteran seat assignment' })).not.toBeInTheDocument();
   });
 });
 
@@ -1037,7 +1041,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
       'false'
     );
     expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeEnabled();
-    expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toHaveValue('Call Tuesday');
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' })).toBeInTheDocument();
 
     expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
     const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
@@ -1155,6 +1159,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const detailsBefore = api.getFlightDetails.mock.calls.length;
     const assignmentsBefore = api.getFlightAssignments.mock.calls.length;
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
+    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' }));
     const notes = within(zoeRow).getByRole('textbox', { name: 'Mail call notes' });
     expect(notes.tagName).toBe('TEXTAREA');
     expect(notes).toHaveAttribute('rows', '2');
@@ -1182,7 +1187,8 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
     expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
-    expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
+    expect(within(zoeRow).getByText('Call Tuesday')).toBeInTheDocument();
+    expect(within(zoeRow).queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
     expect(viewButton('Ops')).toBeEnabled();
   });
 
@@ -1194,7 +1200,8 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
     expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
-    expect(within(zoeRow).getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
+    expect(within(zoeRow).getByText('Call Tuesday')).toBeInTheDocument();
+    expect(within(zoeRow).queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
   });
 

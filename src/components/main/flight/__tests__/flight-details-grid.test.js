@@ -107,7 +107,7 @@ describe('FlightDetailsGrid accessible names', () => {
       />
     );
 
-    expect(screen.getByRole('combobox', { name: 'Bus for Daniel Schneider' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bus for Daniel Schneider: Alpha Green' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Veteran' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Guardian' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Confirmed' })).toHaveLength(2);
@@ -134,7 +134,9 @@ describe('FlightDetailsGrid readOnly', () => {
       />
     );
 
-    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
+    expect(screen.getByText('09E')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Seat for Daniel Schneider/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Veteran seat assignment' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
   });
 
@@ -172,30 +174,31 @@ describe('FlightDetailsGrid readOnly', () => {
 
     const { rerender } = render(<FlightDetailsGrid {...props} activityPreset={ACTIVITY_PRESETS.OPS} />);
 
-    const seat = screen.getByRole('textbox', { name: 'Veteran seat assignment' });
-    const bus = screen.getByRole('combobox', { name: 'Bus for Vic Veteran' });
-    expect(seat).toBeDisabled();
-    expect(bus).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('09E')).toBeInTheDocument();
+    expect(screen.getByText('Alpha Green')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Veteran seat assignment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Bus for Vic Veteran' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Seat for Vic Veteran/ })).not.toBeInTheDocument();
 
     rerender(<FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.OPS} />);
 
-    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBe(seat);
-    expect(screen.getByRole('combobox', { name: 'Bus for Vic Veteran' })).toBe(bus);
+    expect(screen.getByText('09E')).toBeInTheDocument();
+    expect(screen.getByText('Alpha Green')).toBeInTheDocument();
 
     rerender(<FlightDetailsGrid {...props} nameFilter="vic" activityPreset={ACTIVITY_PRESETS.APPAREL} />);
 
-    const shirt = screen.getByRole('combobox', { name: 'Shirt size' });
-    const jacket = screen.getByRole('combobox', { name: 'Jacket size' });
-    const notes = screen.getByRole('textbox', { name: 'Apparel notes' });
-    expect(shirt).toHaveAttribute('aria-disabled', 'true');
-    expect(jacket).toHaveAttribute('aria-disabled', 'true');
-    expect(notes).toBeDisabled();
+    expect(screen.getByText('L')).toBeInTheDocument();
+    expect(screen.getByText('M')).toBeInTheDocument();
+    expect(screen.getByText('Tall')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Shirt size' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Jacket size' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Apparel notes' })).not.toBeInTheDocument();
 
     rerender(<FlightDetailsGrid {...props} nameFilter="veteran" activityPreset={ACTIVITY_PRESETS.APPAREL} />);
 
-    expect(screen.getByRole('combobox', { name: 'Shirt size' })).toBe(shirt);
-    expect(screen.getByRole('combobox', { name: 'Jacket size' })).toBe(jacket);
-    expect(screen.getByRole('textbox', { name: 'Apparel notes' })).toBe(notes);
+    expect(screen.getByText('L')).toBeInTheDocument();
+    expect(screen.getByText('M')).toBeInTheDocument();
+    expect(screen.getByText('Tall')).toBeInTheDocument();
   });
 });
 
@@ -216,7 +219,7 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
-    expect(screen.getByDisplayValue('Karyn')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Assigned to for Daniel Schneider: Karyn' })).toBeInTheDocument();
     expect(screen.getByText('Karyn', { selector: '.MuiChip-label' })).toBeInTheDocument();
   });
 
@@ -238,7 +241,7 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
-    expect(screen.getByDisplayValue('Jim K')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Assigned to for Daniel Schneider: Jim K' })).toBeInTheDocument();
     expect(screen.getByText('Jim K', { selector: '.MuiChip-label' })).toBeInTheDocument();
   });
 
@@ -272,8 +275,8 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
-    expect(screen.getByDisplayValue('09E')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('NF')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Seat for Daniel Schneider: 09E' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Seat for Tracy Stouffer: NF' })).toBeInTheDocument();
   });
 
   test('updates guardian seat independently via onUpdate (issue #158)', async () => {
@@ -292,7 +295,8 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
-    const guardianSeatInput = screen.getByDisplayValue('NF');
+    await user.click(screen.getByRole('button', { name: 'Seat for Tracy Stouffer: NF' }));
+    const guardianSeatInput = screen.getByRole('textbox', { name: 'Guardian seat assignment' });
     await user.clear(guardianSeatInput);
     await user.type(guardianSeatInput, '25B');
     await user.tab();
@@ -319,6 +323,7 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
+    await user.click(screen.getByRole('button', { name: 'Assigned to for Daniel Schneider: Karyn' }));
     const input = screen.getByDisplayValue('Karyn');
     await user.clear(input);
     await user.type(input, 'New Caller');
@@ -353,7 +358,7 @@ describe('FlightDetailsGrid - assigned_to display', () => {
       />
     );
 
-    await user.click(screen.getByRole('combobox', { name: 'Bus for Daniel Schneider' }));
+    await user.click(screen.getByRole('button', { name: 'Bus for Daniel Schneider: Alpha Green' }));
     await user.click(screen.getByRole('option', { name: 'Alpha1' }));
 
     expect(onUpdate).toHaveBeenNthCalledWith(
@@ -827,8 +832,8 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     const veteranRow = screen.getByRole('link', { name: 'Daniel Schneider' }).closest('tr');
     const guardianRow = screen.getByRole('link', { name: 'Tracy Stouffer' }).closest('tr');
 
-    expect(within(veteranRow).getByRole('textbox', { name: 'Middle name' })).toHaveValue('Thomas');
-    expect(within(veteranRow).getByRole('textbox', { name: 'Mobile phone' })).toHaveValue('414-111-0000');
+    expect(within(veteranRow).getByRole('button', { name: 'Middle name for Daniel Schneider: Thomas' })).toBeInTheDocument();
+    expect(within(veteranRow).getByRole('button', { name: 'Mobile phone for Daniel Schneider: 414-111-0000' })).toBeInTheDocument();
     expect(within(veteranRow).getByText('01/02/1945')).toBeInTheDocument();
     expect(within(veteranRow).getByRole('checkbox', { name: 'Mail call received' })).toBeEnabled();
     expect(within(veteranRow).getByRole('checkbox', { name: 'Mail call received' })).not.toBeChecked();
@@ -841,7 +846,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(within(guardianRow).getByText('05/07/1969')).toBeInTheDocument();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Training complete' })).toBeEnabled();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Training complete' })).toBeChecked();
-    expect(within(guardianRow).getByRole('textbox', { name: 'Training notes' })).toHaveValue('Virtual training');
+    expect(within(guardianRow).getByRole('button', { name: 'Training notes for Tracy Stouffer: Virtual training' })).toBeInTheDocument();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Waiver' })).toBeEnabled();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Waiver' })).toBeChecked();
     expect(within(guardianRow).getByRole('checkbox', { name: 'See medical' })).toBeEnabled();
@@ -853,12 +858,14 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     const { onUpdate } = renderTraining([buildTrainingPair()]);
 
     const guardianRow = screen.getByRole('link', { name: 'Tracy Stouffer' }).closest('tr');
+    await user.click(within(guardianRow).getByRole('button', { name: 'Middle name for Tracy Stouffer: Marie' }));
     const middle = within(guardianRow).getByRole('textbox', { name: 'Middle name' });
     await user.clear(middle);
     await user.type(middle, 'Renee');
     await user.tab();
 
     const veteranRow = screen.getByRole('link', { name: 'Daniel Schneider' }).closest('tr');
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mobile phone for Daniel Schneider: 414-111-0000' }));
     const mobile = within(veteranRow).getByRole('textbox', { name: 'Mobile phone' });
     await user.clear(mobile);
     await user.type(mobile, '414-507-0565');
@@ -866,6 +873,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
 
     await user.click(within(guardianRow).getByRole('checkbox', { name: 'Training complete' }));
 
+    await user.click(within(guardianRow).getByRole('button', { name: 'Training notes for Tracy Stouffer: Virtual training' }));
     const notes = within(guardianRow).getByRole('textbox', { name: 'Training notes' });
     await user.clear(notes);
     await user.type(notes, 'Lives in MN');
@@ -914,7 +922,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(screen.queryByRole('link', { name: 'Daniel Schneider' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Tracy Stouffer' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Training complete' })).toBeEnabled();
-    expect(screen.getByRole('textbox', { name: 'Training notes' })).toHaveValue('Virtual training');
+    expect(screen.getByRole('button', { name: 'Training notes for Tracy Stouffer: Virtual training' })).toBeInTheDocument();
   });
 
   test('persists waiver, see doc, and mail call flags through onUpdate', async () => {
@@ -979,7 +987,7 @@ describe('FlightDetailsGrid - training preset (issue #212)', () => {
     expect(within(guardianRow).getByText('Web')).toBeInTheDocument();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Training complete' })).toBeEnabled();
     expect(within(guardianRow).getByRole('checkbox', { name: 'Training complete' })).toBeChecked();
-    expect(within(guardianRow).getByRole('textbox', { name: 'Training notes' })).toHaveValue('Virtual training');
+    expect(within(guardianRow).getByRole('button', { name: 'Training notes for Tracy Stouffer: Virtual training' })).toBeInTheDocument();
     expect(within(guardianRow).queryByRole('checkbox', { name: 'Mail call received' })).not.toBeInTheDocument();
     expect(within(guardianRow).queryByRole('checkbox', { name: 'Mail call adoption' })).not.toBeInTheDocument();
     expect(onUpdate).not.toHaveBeenCalled();
@@ -1275,11 +1283,11 @@ describe('FlightDetailsGrid - apparel preset (issue #275)', () => {
     );
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
-    await user.click(within(veteranRow).getByRole('combobox', { name: 'Shirt size' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Shirt size for Vic Veteran: L' }));
     await user.click(await screen.findByRole('option', { name: 'M' }));
 
     const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
-    await user.click(within(guardianRow).getByRole('combobox', { name: 'Jacket size' }));
+    await user.click(within(guardianRow).getByRole('button', { name: 'Jacket size for Gina Guardian: M' }));
     await user.click(await screen.findByRole('option', { name: 'L' }));
 
     expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { apparel_shirt_size: 'M' });
@@ -1303,11 +1311,11 @@ describe('FlightDetailsGrid - apparel preset (issue #275)', () => {
     );
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
-    await user.click(within(veteranRow).getByRole('combobox', { name: 'Shirt size' }));
+    await user.click(within(veteranRow).getByRole('button', { name: 'Shirt size for Vic Veteran: L' }));
     await user.click(await screen.findByRole('option', { name: 'None' }));
 
     const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
-    await user.click(within(guardianRow).getByRole('combobox', { name: 'Jacket size' }));
+    await user.click(within(guardianRow).getByRole('button', { name: 'Jacket size for Gina Guardian: M' }));
     await user.click(await screen.findByRole('option', { name: 'None' }));
 
     expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { apparel_shirt_size: 'None' });
@@ -1331,12 +1339,14 @@ describe('FlightDetailsGrid - apparel preset (issue #275)', () => {
     );
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
+    await user.click(within(veteranRow).getByRole('button', { name: 'Apparel notes for Vic Veteran: Tall sizes' }));
     const veteranNotes = within(veteranRow).getByRole('textbox', { name: 'Apparel notes' });
     await user.clear(veteranNotes);
     await user.type(veteranNotes, 'Ordered');
     await user.tab();
 
     const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
+    await user.click(within(guardianRow).getByRole('button', { name: 'Apparel notes for Gina Guardian: Exchange' }));
     const guardianNotes = within(guardianRow).getByRole('textbox', { name: 'Apparel notes' });
     await user.clear(guardianNotes);
     await user.type(guardianNotes, 'Shipped');
@@ -1361,7 +1371,7 @@ describe('FlightDetailsGrid - apparel preset (issue #275)', () => {
     );
 
     const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
-    expect(within(veteranRow).getByRole('combobox', { name: 'Shirt size' })).toHaveTextContent('L');
+    expect(within(veteranRow).getByRole('button', { name: 'Shirt size for Vic Veteran: L' })).toBeInTheDocument();
   });
 
   test('disables apparel size selects and notes when readOnly', () => {
@@ -1379,18 +1389,12 @@ describe('FlightDetailsGrid - apparel preset (issue #275)', () => {
       />
     );
 
-    expect(screen.getAllByRole('textbox', { name: 'Apparel notes' })).toHaveLength(2);
-    screen.getAllByRole('textbox', { name: 'Apparel notes' }).forEach((field) => {
-      expect(field).toBeDisabled();
-    });
-    expect(screen.getAllByRole('combobox', { name: 'Shirt size' })).toHaveLength(2);
-    expect(screen.getAllByRole('combobox', { name: 'Jacket size' })).toHaveLength(2);
-    screen.getAllByRole('combobox', { name: 'Shirt size' }).forEach((field) => {
-      expect(field).toHaveAttribute('aria-disabled', 'true');
-    });
-    screen.getAllByRole('combobox', { name: 'Jacket size' }).forEach((field) => {
-      expect(field).toHaveAttribute('aria-disabled', 'true');
-    });
+    expect(screen.getByText('Tall sizes')).toBeInTheDocument();
+    expect(screen.getByText('Exchange')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Apparel notes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Shirt size' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Jacket size' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Shirt size for/ })).not.toBeInTheDocument();
   });
 });
 
@@ -1490,14 +1494,12 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
     const received = within(veteranRow).getByRole('button', { name: 'Mail call received' });
     const adopt = within(veteranRow).getByRole('button', { name: 'Mail call adopt' });
-    const notes = within(veteranRow).getByRole('textbox', { name: 'Mail call notes' });
+    const notes = within(veteranRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' });
     expect(received).toBeEnabled();
     expect(received).toHaveAttribute('aria-pressed', 'false');
     expect(adopt).toBeEnabled();
     expect(adopt).toHaveAttribute('aria-pressed', 'true');
-    expect(notes.tagName).toBe('TEXTAREA');
-    expect(notes).toHaveAttribute('rows', '2');
-    expect(notes).toHaveValue('Call Tuesday');
+    expect(notes).toHaveTextContent('Call Tuesday');
     expect(within(veteranRow).queryByText('—')).not.toBeInTheDocument();
 
     const guardianRow = screen.getByRole('link', { name: 'Gary Zeta' }).closest('tr');
@@ -1534,6 +1536,7 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
     const { onUpdate } = renderMailGrid([buildMailPair()]);
 
     const veteranRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
+    await user.click(within(veteranRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' }));
     const notes = within(veteranRow).getByRole('textbox', { name: 'Mail call notes' });
     await user.clear(notes);
     await user.type(notes, 'Left at desk');
@@ -1553,7 +1556,9 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     expect(screen.getByRole('button', { name: 'Mail call received' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBeDisabled();
+    expect(screen.getByText('Call Tuesday')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mail call notes for/ })).not.toBeInTheDocument();
   });
 
   test('keeps mail call controls mounted when a read-only row re-renders', () => {
@@ -1573,16 +1578,16 @@ describe('FlightDetailsGrid - mail call preset (issue #284)', () => {
 
     const received = screen.getByRole('button', { name: 'Mail call received' });
     const adopt = screen.getByRole('button', { name: 'Mail call adopt' });
-    const notes = screen.getByRole('textbox', { name: 'Mail call notes' });
     expect(received).toBeDisabled();
     expect(adopt).toBeDisabled();
-    expect(notes).toBeDisabled();
+    expect(screen.getByText('Call Tuesday')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
 
     rerender(<FlightDetailsGrid {...props} nameFilter="zoe" />);
 
     expect(screen.getByRole('button', { name: 'Mail call received' })).toBe(received);
     expect(screen.getByRole('button', { name: 'Mail call adopt' })).toBe(adopt);
-    expect(screen.getByRole('textbox', { name: 'Mail call notes' })).toBe(notes);
+    expect(screen.getByText('Call Tuesday')).toBeInTheDocument();
   });
 
   test('shows a Vet Missing Mail chip once the guardian is trained', () => {

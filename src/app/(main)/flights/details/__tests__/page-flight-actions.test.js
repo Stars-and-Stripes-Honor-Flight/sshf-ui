@@ -587,12 +587,12 @@ describe('Completed flight roster edits (issue #286)', () => {
     const vicRow = () => screen.getByRole('link', { name: 'Vic Done' }).closest('tr');
     const ginaRow = () => screen.getByRole('link', { name: 'Gina Done' }).closest('tr');
 
-    expect(within(vicRow()).getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
-    expect(within(vicRow()).getByRole('combobox', { name: 'Bus for Vic Done' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    );
-    expect(within(ginaRow()).getByRole('textbox', { name: 'Guardian seat assignment' })).toBeDisabled();
+    expect(within(vicRow()).getByText('1A')).toBeInTheDocument();
+    expect(within(vicRow()).getByText('Alpha Red')).toBeInTheDocument();
+    expect(within(vicRow()).queryByRole('button', { name: /Seat for Vic Done/ })).not.toBeInTheDocument();
+    expect(within(vicRow()).queryByRole('combobox', { name: 'Bus for Vic Done' })).not.toBeInTheDocument();
+    expect(within(ginaRow()).getByText('1B')).toBeInTheDocument();
+    expect(within(ginaRow()).queryByRole('button', { name: /Seat for Gina Done/ })).not.toBeInTheDocument();
 
     await user.click(sortCombobox());
     await user.click(await screen.findByRole('option', { name: 'Seat' }));
@@ -606,7 +606,9 @@ describe('Completed flight roster edits (issue #286)', () => {
     expect(await screen.findByRole('link', { name: 'Vic Done' })).toBeInTheDocument();
 
     await chooseColumns(user, 'Caller');
-    expect(within(vicRow()).getByRole('textbox')).toBeDisabled();
+    expect(within(vicRow()).getByText('Karyn')).toBeInTheDocument();
+    expect(within(vicRow()).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(vicRow()).queryByRole('button', { name: /Assigned to for Vic Done/ })).not.toBeInTheDocument();
 
     await chooseColumns(user, 'Medical');
     expect(screen.getByRole('columnheader', { name: 'Med Notes / Med Experience' })).toBeInTheDocument();
@@ -617,16 +619,12 @@ describe('Completed flight roster edits (issue #286)', () => {
 
     await chooseColumns(user, 'Apparel');
     const apparelTable = screen.getByRole('table');
-    expect(within(apparelTable).getAllByRole('textbox', { name: 'Apparel notes' })).toHaveLength(3);
-    within(apparelTable).getAllByRole('textbox', { name: 'Apparel notes' }).forEach((field) => {
-      expect(field).toBeDisabled();
-    });
-    within(apparelTable).getAllByRole('combobox', { name: 'Shirt size' }).forEach((field) => {
-      expect(field).toHaveAttribute('aria-disabled', 'true');
-    });
-    within(apparelTable).getAllByRole('combobox', { name: 'Jacket size' }).forEach((field) => {
-      expect(field).toHaveAttribute('aria-disabled', 'true');
-    });
+    expect(within(apparelTable).getByText('Tall')).toBeInTheDocument();
+    expect(within(apparelTable).getByText('Exchange')).toBeInTheDocument();
+    expect(within(apparelTable).queryByRole('textbox', { name: 'Apparel notes' })).not.toBeInTheDocument();
+    expect(within(apparelTable).queryByRole('combobox', { name: 'Shirt size' })).not.toBeInTheDocument();
+    expect(within(apparelTable).queryByRole('combobox', { name: 'Jacket size' })).not.toBeInTheDocument();
+    expect(within(apparelTable).queryByRole('button', { name: /Shirt size for/ })).not.toBeInTheDocument();
 
     await chooseColumns(user, 'Training');
     expect(viewButton('Training')).toHaveAttribute('aria-pressed', 'true');
@@ -653,7 +651,8 @@ describe('Completed flight roster edits (issue #286)', () => {
 
     expect(await screen.findByRole('link', { name: 'Vic Done' })).toBeInTheDocument();
     const vicRow = screen.getByRole('link', { name: 'Vic Done' }).closest('tr');
-    expect(within(vicRow).getByRole('textbox', { name: 'Veteran seat assignment' })).toBeDisabled();
+    expect(within(vicRow).getByText('1A')).toBeInTheDocument();
+    expect(within(vicRow).queryByRole('textbox', { name: 'Veteran seat assignment' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
   });
 });
