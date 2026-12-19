@@ -187,15 +187,22 @@ async function openEdit(user, name) {
   return sheet;
 }
 
-/** Turn off Guardians focus so the mobile sheet includes veteran-side training fields. */
-async function showVeteranTrainingFields(user) {
+async function trainingQueue() {
+  return screen.findByRole('listbox', { name: 'Training check-in queue' });
+}
+
+async function showAllTrainingQueueGuardians(user) {
+  const notTrainedChip = await screen.findByRole('button', { name: /^Not trained \(\d+\)/ });
+  await user.click(notTrainedChip);
+}
+
+async function openMobileTrainingDrawer(user, guardianName) {
   await chooseView(user, 'Training');
-  const focus = await screen.findByRole('button', { name: 'Guardians focus' });
-  if (focus.getAttribute('aria-pressed') !== 'false') {
-    await user.click(focus);
-  }
-  const roster = screen.getByRole('tabpanel', { name: 'Roster' });
-  await within(roster).findByRole('list', { name: 'Roster' });
+  await showAllTrainingQueueGuardians(user);
+  const queue = await trainingQueue();
+  await user.click(within(queue).getByRole('button', { name: new RegExp(guardianName, 'i') }));
+  const drawer = await screen.findByLabelText('Training check-in drawer');
+  return drawer;
 }
 
 function hasFortyFourMinHeight(el) {
@@ -394,34 +401,29 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(screen.getByRole('option', { name: 'XXL' })).toBeInTheDocument();
   });
 
-  test('opens the Training edit sheet with guardian training fields from the card list', async () => {
+  test('opens Training Check-In Mode on mobile with queue and check-in drawer', async () => {
     const user = userEvent.setup();
     await renderRoster();
-    await chooseView(user, 'Training');
-    const roster = screen.getByRole('tabpanel', { name: 'Roster' });
-    await within(roster).findByRole('list', { name: 'Roster' });
-    const card = rosterCard('Ada Example');
-    expect(within(card).getByText('Waiver')).toBeInTheDocument();
-    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
+    const drawer = await openMobileTrainingDrawer(user, 'Gus Example');
+    const view = within(drawer);
 
-    const sheet = await openEdit(user, 'Ada Example');
-    const view = within(sheet);
-    expect(view.getByRole('heading', { name: sheetHeadingForView('Training') })).toBeInTheDocument();
-    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeInTheDocument();
-    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeInTheDocument();
-    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeInTheDocument();
-    expect(view.queryByRole('button', { name: /Check in & Next/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Search guardians')).toBeInTheDocument();
+    expect(screen.getByLabelText('Session')).toBeInTheDocument();
+    expect(view.getByRole('textbox', { name: 'Middle name' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: 'Waiver Signed' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: 'See Medical' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: /Check in & Next/ })).toBeInTheDocument();
   });
 
-  test('hides the veteran block on paired cards when Guardians focus is on', async () => {
+  test('lists paired veterans under guardians in the mobile training queue', async () => {
     const user = userEvent.setup();
     await renderRoster();
     await chooseView(user, 'Training');
-    const card = rosterCard('Ada Example');
-    expect(within(card).queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Gus Example' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Edit Ada Example' })).toBeInTheDocument();
-    expect(within(rosterCard('Uma Unpaired')).getByRole('link', { name: 'Uma Unpaired' })).toBeInTheDocument();
+    await showAllTrainingQueueGuardians(user);
+    const queue = within(await trainingQueue());
+    expect(queue.getByRole('button', { name: /Gus Example/ })).toBeInTheDocument();
+    expect(queue.getByText('Ada Example')).toBeInTheDocument();
+    expect(queue.queryByRole('button', { name: /Uma Unpaired/ })).not.toBeInTheDocument();
   });
 
   test('saves Mail Call notes for the veteran only', async () => {
@@ -460,15 +462,14 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(view.queryByRole('textbox', { name: 'Guardian Apparel notes' })).not.toBeInTheDocument();
   });
 
-  test('closes the Training sheet and switches views cleanly', async () => {
+  test('closes the mobile training drawer and switches views cleanly', async () => {
     const user = userEvent.setup();
     await renderRoster();
-    await chooseView(user, 'Training');
-    const sheet = await openEdit(user, 'Ada Example');
-    expect(within(sheet).getByRole('checkbox', { name: 'Waiver' })).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    const drawer = await openMobileTrainingDrawer(user, 'Gus Example');
+    expect(within(drawer).getByRole('button', { name: 'Waiver Signed' })).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Close check-in drawer' }));
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Training check-in drawer')).not.toBeInTheDocument();
     });
 
     await chooseView(user, 'Mail Call');
@@ -603,15 +604,14 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(api.updateGuardian.mock.calls.map((call) => [...call])).toEqual(mobileGuardian);
   });
 
-  test('saves guardian middle name from the Training sheet in one update', async () => {
+  test('saves guardian middle name from the mobile training drawer in one check-in', async () => {
     const user = userEvent.setup();
     await renderRoster(390);
-    await chooseView(user, 'Training');
-    const sheet = await openEdit(user, 'Ada Example');
-    const middle = within(sheet).getByRole('textbox', { name: 'Guardian Middle name' });
+    const drawer = await openMobileTrainingDrawer(user, 'Gus Example');
+    const middle = within(drawer).getByRole('textbox', { name: 'Middle name' });
     await user.clear(middle);
     await user.type(middle, 'Lou');
-    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await user.click(within(drawer).getByRole('button', { name: /Check in & Next/ }));
     await waitFor(() => {
       expect(api.updateGuardian).toHaveBeenCalledWith(
         'grd-gus',
@@ -628,15 +628,6 @@ describe('mobile roster sheet follows the active view (#362)', () => {
       ['Ops', 'Ada Example', [['textbox', 'Veteran Seat'], ['combobox', 'Veteran Bus'], ['textbox', 'Guardian Seat']]],
       ['Caller', 'Ada Example', [['textbox', 'Assigned to']]],
       ['Apparel', 'Ada Example', [['combobox', 'Veteran Shirt size'], ['combobox', 'Guardian Jacket size']]],
-      [
-        'Training',
-        'Ada Example',
-        [
-          ['checkbox', 'Waiver'],
-          ['checkbox', 'See medical'],
-          ['textbox', 'Guardian Middle name'],
-        ],
-      ],
       ['Mail Call', 'Ned District', [['checkbox', 'Mail call received'], ['textbox', 'Mail call notes']]],
     ];
 
@@ -675,33 +666,26 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     expect(api.updateVeteranApparelNotes).not.toHaveBeenCalled();
   });
 
-  test('reuses desktop training fields in the mobile sheet when veterans are shown', async () => {
-    const user = userEvent.setup();
+  test('keeps training check-in controls at least 44px tall on mobile', async () => {
+    const user = userEvent.setup({ delay: null });
     await renderRoster();
-    await showVeteranTrainingFields(user);
-    const sheet = await openEdit(user, 'Ada Example');
-    const view = within(sheet);
-
-    expect(view.getByRole('heading', { name: sheetHeadingForView('Training') })).toBeInTheDocument();
-    expect(view.getByRole('checkbox', { name: 'Waiver' })).toBeInTheDocument();
-    expect(view.getByRole('checkbox', { name: 'See medical' })).toBeInTheDocument();
-    expect(view.getByRole('textbox', { name: 'Guardian Middle name' })).toBeInTheDocument();
-    expect(view.queryByRole('textbox', { name: 'Search guardians' })).not.toBeInTheDocument();
+    const drawer = await openMobileTrainingDrawer(user, 'Gus Example');
+    const view = within(drawer);
+    expect(hasFortyFourMinHeight(view.getByRole('button', { name: /Check in & Next/ }))).toBe(true);
+    expect(hasFortyFourMinHeight(view.getByRole('button', { name: 'Waiver Signed' }))).toBe(true);
+    expect(hasFortyFourMinHeight(view.getByRole('textbox', { name: 'Middle name' }))).toBe(true);
   });
 
-  test('keeps the Training view after closing the sheet with unsaved edits discarded', async () => {
+  test('keeps Training view after closing the check-in drawer without saving', async () => {
     const user = userEvent.setup();
     await renderRoster();
-    await showVeteranTrainingFields(user);
-    const sheet = await openEdit(user, 'Ada Example');
-    await user.click(within(sheet).getByRole('checkbox', { name: 'Waiver' }));
-    await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    const drawer = await openMobileTrainingDrawer(user, 'Gus Example');
+    await user.click(within(drawer).getByRole('button', { name: 'Waiver Signed' }));
+    await user.click(within(drawer).getByRole('button', { name: 'Close check-in drawer' }));
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: sheetHeadingForView('Training') })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Training check-in drawer')).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: 'Guardians focus' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(screen.getByRole('tabpanel', { name: 'Roster' })).getByRole('list', { name: 'Roster' })).toBeInTheDocument();
+    expect(await trainingQueue()).toBeInTheDocument();
+    expect(screen.getByLabelText('Search guardians')).toBeInTheDocument();
   });
 });

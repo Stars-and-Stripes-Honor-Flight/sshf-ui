@@ -555,17 +555,17 @@ describe('Flight Details roster toolbar (#340)', () => {
     expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
   });
 
-  test('shows Training view filters and roster cards on mobile without check-in mode', async () => {
+  test('uses Training Check-In Mode on mobile when Training view is selected', async () => {
     const user = userEvent.setup();
     await renderLoaded(390);
     const bar = toolbar();
     await user.click(within(bar).getByRole('combobox', { name: 'View' }));
     await user.click(await screen.findByRole('option', { name: 'Training' }));
-    expect(await screen.findByRole('region', { name: 'Training view filters' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Guardians focus' })).toBeInTheDocument();
-    expect(screen.queryByRole('listbox', { name: 'Training check-in queue' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Search guardians' })).not.toBeInTheDocument();
-    await within(screen.getByRole('tabpanel', { name: 'Roster' })).findByRole('list', { name: 'Roster' });
+    expect(await screen.findByRole('listbox', { name: 'Training check-in queue' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search guardians' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Session' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('tabpanel', { name: 'Roster' })).queryByRole('list', { name: 'Roster' })).not.toBeInTheDocument();
   });
 
   test('opens secondary filters in a dialog on desktop and a bottom sheet at 390px', async () => {

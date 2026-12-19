@@ -125,14 +125,22 @@ export function useFlightDetailsRosterControls() {
   const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
   const setActivityPreset = React.useCallback(
     (view) => {
+      if (view === activityPreset && view === urlActivityPreset) {
+        return;
+      }
       userViewSwitchRef.current = true;
-      setRosterUrlValues({ view });
+      setNameFilterDraft(null);
+      setRosterUrlValues({
+        ...buildRosterFilterResetUrlUpdates(),
+        view,
+        sort: rosterUrlValues.sort,
+      });
       setLocalActivityPreset(view);
       React.startTransition(() => {
         setDeferredActivityPreset(view);
       });
     },
-    [setRosterUrlValues]
+    [activityPreset, rosterUrlValues.sort, setRosterUrlValues, urlActivityPreset]
   );
 
   const handleResetRosterFilters = React.useCallback(() => {

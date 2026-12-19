@@ -1289,12 +1289,12 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.queryByRole('region', { name: 'Mail Call view filters' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
-    expect(rosterControlParam('missingMail')).toBe('1');
+    expect(rosterControlParam('missingMail')).toBeFalsy();
 
     await chooseColumns(user, 'Mail Call');
-    expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Casey Crew' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Casey Crew' })).toBeInTheDocument();
 
     await resetRosterFilters(user);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
