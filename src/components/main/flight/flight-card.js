@@ -15,6 +15,7 @@ import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { paths } from '@/paths';
 import { FlightExportMenu } from './flight-export-menu';
+import { FlightSeatBar, hasFlightSeatCounts } from '@/components/main/flight/flight-seat-bar';
 import { FlightStatusChip } from '@/components/main/flight/flight-status-chip';
 
 function getActiveIconColors(isDark, theme) {
@@ -57,6 +58,8 @@ export function FlightCard({ flight }) {
     event.stopPropagation();
     router.push(paths.main.flights.details(flight._id));
   };
+
+  const showSeatBar = hasFlightSeatCounts(flight);
 
   return (
     <Card
@@ -128,6 +131,16 @@ export function FlightCard({ flight }) {
             </Box>
           </Stack>
 
+          {showSeatBar ? (
+            <FlightSeatBar
+              flightName={displayName}
+              capacity={flight.capacity}
+              veterans={flight.veterans}
+              guardians={flight.guardians}
+              crew={flight.crew}
+            />
+          ) : null}
+
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             spacing={1}
@@ -135,9 +148,11 @@ export function FlightCard({ flight }) {
           >
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
               <FlightStatusChip isCompleted={isCompleted} />
-              <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
-                Capacity {flight.capacity}
-              </Typography>
+              {!showSeatBar ? (
+                <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  Capacity {flight.capacity}
+                </Typography>
+              ) : null}
             </Stack>
             <Button
               variant="contained"
