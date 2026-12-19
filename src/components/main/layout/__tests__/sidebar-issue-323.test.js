@@ -40,6 +40,7 @@ jest.mock('@/lib/api', () => ({
 
 /** Destinations a staff member with full nav access should see, in order. */
 const PRIMARY_LINKS = [
+  ['Dashboard', '/'],
   ['Veterans & Guardians', '/search'],
   ['Flights', '/search-flights'],
   ['Waitlist', '/waitlist'],
@@ -160,7 +161,24 @@ describe('flattened sidebar (#323)', () => {
     expect(within(nav).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
+  test('marks Dashboard as current only on the home path, not on other routes', () => {
+    mockPathname = '/';
+    const { unmount } = render(<SideNav items={itemsFor(allowAll)} />);
+    let nav = screen.getByRole('navigation');
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    unmount();
+
+    for (const pathname of ['/search', '/flights', '/veterans', '/waitlist']) {
+      mockPathname = pathname;
+      const { unmount: tearDown } = render(<SideNav items={itemsFor(allowAll)} />);
+      nav = screen.getByRole('navigation');
+      expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current', 'page');
+      tearDown();
+    }
+  });
+
   test.each([
+    ['/', 'Dashboard'],
     ['/search', 'Veterans & Guardians'],
     ['/veterans/details', 'Veterans & Guardians'],
     ['/guardians/details', 'Veterans & Guardians'],

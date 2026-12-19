@@ -3,6 +3,14 @@ import { paths } from '@/paths';
 export const layoutConfig = {
   navItems: [
     {
+      key: 'overview',
+      title: 'Dashboard',
+      icon: 'house',
+      href: paths.main.overview,
+      items: [],
+      matcher: { type: 'equals', href: '/' },
+    },
+    {
       key: 'search',
       title: 'Veterans & Guardians',
       icon: 'address-book',
