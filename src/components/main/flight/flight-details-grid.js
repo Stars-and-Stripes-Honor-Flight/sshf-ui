@@ -320,6 +320,11 @@ function EditableField({
   const inputRef = React.useRef(null);
   const cancelledRef = React.useRef(false);
   const committedRef = React.useRef(false);
+  const localValueRef = React.useRef(value);
+  const baselineValueRef = React.useRef(value);
+
+  localValueRef.current = localValue;
+  baselineValueRef.current = value;
 
   React.useEffect(() => {
     setLocalValue(value);
@@ -378,11 +383,26 @@ function EditableField({
       return undefined;
     }
     return () => {
-      if (!cancelledRef.current && !committedRef.current) {
-        void commitRef.current?.();
+      if (cancelledRef.current || committedRef.current) {
+        return;
       }
+      const draft = localValueRef.current;
+      const baseline = baselineValueRef.current;
+      if (draft === baseline) {
+        return;
+      }
+      // Strict Mode runs this cleanup on the dev-only remount cycle; only persist a
+      // changed draft and never deactivate the cell from effect teardown.
+      onOptimisticSave?.(draft);
+      void onBlur(draft)
+        .then(() => {
+          onOptimisticSettled?.(true);
+        })
+        .catch(() => {
+          onOptimisticSettled?.(false);
+        });
     };
-  }, [clickToEdit]);
+  }, [clickToEdit, onBlur, onOptimisticSave, onOptimisticSettled]);
 
   const handleBlur = async () => {
     if (cancelledRef.current) {
