@@ -3,11 +3,12 @@ import * as React from 'react';
 import {
   ROSTER_GRID_CONTROLS,
   buildRosterControlsFromUrl,
+  buildRosterFilterResetUrlUpdates,
 } from '@/components/main/flight/roster-grid-controls';
 import { useGridControls } from '@/hooks/use-grid-controls';
 
 export function useFlightDetailsRosterControls() {
-  const { values: rosterUrlValues, setValues: setRosterUrlValues, clear: clearRosterUrl } = useGridControls({
+  const { values: rosterUrlValues, setValues: setRosterUrlValues } = useGridControls({
     schema: ROSTER_GRID_CONTROLS,
     pathname: '/flights/details',
   });
@@ -85,8 +86,12 @@ export function useFlightDetailsRosterControls() {
 
   const handleResetRosterFilters = React.useCallback(() => {
     setNameFilterDraft(null);
-    clearRosterUrl();
-  }, [clearRosterUrl]);
+    setRosterUrlValues({
+      ...buildRosterFilterResetUrlUpdates(),
+      view: rosterUrlValues.view,
+      sort: rosterUrlValues.sort,
+    });
+  }, [rosterUrlValues.sort, rosterUrlValues.view, setRosterUrlValues]);
 
   const handleResetSecondaryRosterFilters = React.useCallback(() => {
     setRosterUrlValues({
