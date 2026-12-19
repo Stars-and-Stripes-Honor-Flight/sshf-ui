@@ -571,9 +571,23 @@ const BusSelector = React.memo(function BusSelector({
         clickToEditCtx?.notePending(key);
       }
     };
+    const onKeyDown = (event) => {
+      if (event.key !== 'Tab') {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      tabbingRef.current = true;
+      setOpen(false);
+      onEditTab?.(event.shiftKey ? -1 : 1);
+    };
     document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [open, clickToEdit, clickToEditCtx]);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open, clickToEdit, clickToEditCtx, onEditTab]);
 
   const mountMenu = () => {
     setMenuMounted(true);
@@ -789,9 +803,23 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
         clickToEditCtx?.notePending(key);
       }
     };
+    const onKeyDown = (event) => {
+      if (event.key !== 'Tab') {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      tabbingRef.current = true;
+      setOpen(false);
+      onEditTab?.(event.shiftKey ? -1 : 1);
+    };
     document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [open, clickToEdit, clickToEditCtx]);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open, clickToEdit, clickToEditCtx, onEditTab]);
 
   const finishEdit = () => {
     setOpen(false);

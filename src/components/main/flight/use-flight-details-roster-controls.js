@@ -29,6 +29,9 @@ export function useFlightDetailsRosterControls() {
   const [activityPreset, setLocalActivityPreset] = React.useState(() =>
     initialDeferredActivityPreset(urlActivityPreset)
   );
+  const [deferredActivityPreset, setDeferredActivityPreset] = React.useState(() =>
+    initialDeferredActivityPreset(urlActivityPreset)
+  );
   const userViewSwitchRef = React.useRef(false);
   const urlViewHydratedRef = React.useRef(false);
   const nameFilterFromUrl = rosterControls.nameFilter;
@@ -46,12 +49,14 @@ export function useFlightDetailsRosterControls() {
 
     if (userViewSwitchRef.current) {
       userViewSwitchRef.current = false;
+      setLocalActivityPreset(urlActivityPreset);
       React.startTransition(() => {
-        setLocalActivityPreset(urlActivityPreset);
+        setDeferredActivityPreset(urlActivityPreset);
       });
       return;
     }
     setLocalActivityPreset(urlActivityPreset);
+    setDeferredActivityPreset(urlActivityPreset);
   }, [urlActivityPreset]);
 
   React.useEffect(() => {
@@ -122,8 +127,9 @@ export function useFlightDetailsRosterControls() {
     (view) => {
       userViewSwitchRef.current = true;
       setRosterUrlValues({ view });
+      setLocalActivityPreset(view);
       React.startTransition(() => {
-        setLocalActivityPreset(view);
+        setDeferredActivityPreset(view);
       });
     },
     [setRosterUrlValues]
@@ -178,8 +184,8 @@ export function useFlightDetailsRosterControls() {
     setIssueTypeFilter,
     sortBy,
     setSortBy,
-    activityPreset: urlActivityPreset,
-    deferredActivityPreset: activityPreset,
+    activityPreset,
+    deferredActivityPreset,
     setActivityPreset,
     handleResetRosterFilters,
     handleResetSecondaryRosterFilters,

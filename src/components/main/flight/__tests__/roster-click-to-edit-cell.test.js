@@ -8,6 +8,7 @@ import {
   RosterClickToEditProvider,
   rosterCellAriaLabel,
   rosterCellKey,
+  useRosterClickToEdit,
 } from '../roster-click-to-edit-cell';
 
 function Harness({ children, readOnly = false }) {
@@ -152,5 +153,47 @@ describe('RosterClickToEditCell', () => {
     screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeInTheDocument();
+  });
+
+  test('activating one cell does not re-render a sibling cell', async () => {
+    const user = userEvent.setup();
+    const siblingRenders = { count: 0 };
+
+    function SiblingCell() {
+      useRosterClickToEdit();
+      siblingRenders.count += 1;
+      return (
+        <RosterClickToEditCell
+          cellKey={rosterCellKey('vet-1', 'Veteran', 'bus')}
+          kind="select"
+          fieldLabel="Bus"
+          personName="Ada Example"
+          displayValue="Alpha Green"
+        >
+          <select aria-label="Bus for Ada Example" defaultValue="Alpha4" />
+        </RosterClickToEditCell>
+      );
+    }
+
+    render(
+      <Harness>
+        <RosterClickToEditCell
+          cellKey={rosterCellKey('vet-1', 'Veteran', 'seat')}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Ada Example"
+          displayValue="09E"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="09E" />
+        </RosterClickToEditCell>
+        <SiblingCell />
+      </Harness>
+    );
+
+    const rendersAfterMount = siblingRenders.count;
+    await user.click(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }));
+
+    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeInTheDocument();
+    expect(siblingRenders.count).toBe(rendersAfterMount);
   });
 });

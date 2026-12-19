@@ -57,11 +57,11 @@ describe('useFlightDetailsRosterControls view switches (#462)', () => {
     window.history.pushState({}, '', '/flights/details?id=flight-1');
   });
 
-  test('uses the saved preset for the deferred grid when the URL has no view', () => {
+  test('uses the saved preset for the toolbar and deferred grid when the URL has no view', () => {
     localStorage.setItem(ACTIVITY_PRESET_STORAGE_KEY, ACTIVITY_PRESETS.MAIL_CALL);
     render(<Probe />);
 
-    expect(screen.getByText(`view:${ACTIVITY_PRESETS.OPS}`)).toBeInTheDocument();
+    expect(screen.getByText(`view:${ACTIVITY_PRESETS.MAIL_CALL}`)).toBeInTheDocument();
     expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.MAIL_CALL}`)).toBeInTheDocument();
   });
 

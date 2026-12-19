@@ -79,9 +79,8 @@ export function RosterMobilePhoneField({
     try {
       await onBlur(formatted);
       onOptimisticSettled?.(true);
-    } catch (error) {
+    } catch {
       onOptimisticSettled?.(false);
-      throw error;
     } finally {
       setIsSaving(false);
     }
@@ -106,7 +105,7 @@ export function RosterMobilePhoneField({
               setLocalValue(next);
             },
             onBlur: () => {
-              void commitBlur();
+              void commitBlur().catch(() => {});
             },
             onKeyDown: (event) => {
               if (!clickToEdit) {
@@ -119,11 +118,11 @@ export function RosterMobilePhoneField({
               }
               if (event.key === 'Enter') {
                 event.preventDefault();
-                void commitBlur();
+                void commitBlur().catch(() => {});
               }
               if (event.key === 'Tab') {
                 event.preventDefault();
-                void commitBlur({ tabDirection: event.shiftKey ? -1 : 1 });
+                void commitBlur({ tabDirection: event.shiftKey ? -1 : 1 }).catch(() => {});
               }
             },
             disabled: disabled || isSaving,

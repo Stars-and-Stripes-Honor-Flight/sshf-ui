@@ -8,6 +8,14 @@ import { CaretDown as CaretDownIcon } from '@phosphor-icons/react/dist/ssr/Caret
 import { PencilSimple as PencilSimpleIcon } from '@phosphor-icons/react/dist/ssr/PencilSimple';
 
 const RosterClickToEditContext = React.createContext(null);
+const EMPTY_CELL_SNAPSHOT = Object.freeze({
+  isActive: false,
+  pending: false,
+  hasOptimistic: false,
+  optimistic: undefined,
+  activation: null,
+  readOnly: false,
+});
 
 export function rosterCellKey(personId, personType, columnId) {
   return `${personType}:${personId}:${columnId}`;
@@ -24,6 +32,28 @@ export function rosterPersonName(person) {
 
 export function useRosterClickToEdit() {
   return React.useContext(RosterClickToEditContext);
+}
+
+export function useRosterClickToEditCell(cellKey) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+  const subscribe = React.useCallback(
+    (onStoreChange) => {
+      if (!store || !cellKey) {
+        return () => {};
+      }
+      return store.subscribe(cellKey, onStoreChange);
+    },
+    [store, cellKey]
+  );
+  const getSnapshot = React.useCallback(() => {
+    if (!store || !cellKey) {
+      return EMPTY_CELL_SNAPSHOT;
+    }
+    return store.getCellSnapshot(cellKey);
+  }, [store, cellKey]);
+
+  return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 function findCellRoot(cellKey) {
@@ -53,6 +83,7 @@ function focusCell(cellKey) {
   }
 }
 
+
 export function rosterCellKeyFromPoint(clientX, clientY, fallbackTarget) {
   if (typeof document !== 'undefined' && typeof document.elementsFromPoint === 'function') {
     try {
@@ -72,180 +103,268 @@ export function rosterCellKeyFromPoint(clientX, clientY, fallbackTarget) {
   return fallbackRoot?.getAttribute('data-roster-cell') ?? null;
 }
 
-export function RosterClickToEditProvider({ children, readOnly = false }) {
-  const [activeCellKey, setActiveCellKey] = React.useState(null);
-  const [activation, setActivation] = React.useState({ source: 'pointer', openSelect: false });
-  const [optimistic, setOptimistic] = React.useState({});
-  const [pendingSaves, setPendingSaves] = React.useState({});
-  const pendingKeyRef = React.useRef(null);
-  const activeKeyRef = React.useRef(null);
-  const focusAfterExitRef = React.useRef(null);
-  const pendingSavesRef = React.useRef({});
-  const optimisticBaselineRef = React.useRef({});
-  activeKeyRef.current = activeCellKey;
-  pendingSavesRef.current = pendingSaves;
+function createRosterClickToEditStore() {
+  let activeCellKey = null;
+  let activation = { source: 'pointer', openSelect: false };
+  let readOnly = false;
+  let pendingKey = null;
+  let focusKey = null;
+  const focusListeners = new Set();
+  const optimistic = Object.create(null);
+  const baselines = Object.create(null);
+  const pendingSaves = Object.create(null);
+  const listeners = new Map();
+  const snapshots = new Map();
 
-  const notePending = React.useCallback((key) => {
-    pendingKeyRef.current = key;
-  }, []);
-
-  const activate = React.useCallback((key, options = {}) => {
-    pendingKeyRef.current = null;
-    const source = options.source ?? 'pointer';
-    setActivation({
-      source,
-      openSelect: options.openSelect ?? source !== 'tab',
+  const emit = (keys) => {
+    const unique = new Set(keys.filter(Boolean));
+    unique.forEach((key) => {
+      snapshots.delete(key);
+      listeners.get(key)?.forEach((listener) => listener());
     });
-    setActiveCellKey(key);
-  }, []);
+  };
 
-  const deactivate = React.useCallback((options = {}) => {
-    const current = activeKeyRef.current;
-    const pending = pendingKeyRef.current;
-    pendingKeyRef.current = null;
+  const emitAll = () => {
+    snapshots.clear();
+    listeners.forEach((set) => {
+      set.forEach((listener) => listener());
+    });
+  };
 
-    if (pending && pending !== current) {
-      focusAfterExitRef.current = null;
-      setActivation({ source: 'pointer', openSelect: true });
-      setActiveCellKey(pending);
-      return;
-    }
+  const emitFocus = () => {
+    focusListeners.forEach((listener) => listener());
+  };
 
-    if (options.focusKey) {
-      focusAfterExitRef.current = options.focusKey;
-    } else if (options.restoreFocus !== false && current) {
-      focusAfterExitRef.current = current;
-    } else {
-      focusAfterExitRef.current = null;
-    }
-    setActiveCellKey(null);
-  }, []);
+  const store = {
+    subscribe(cellKey, listener) {
+      if (!listeners.has(cellKey)) {
+        listeners.set(cellKey, new Set());
+      }
+      listeners.get(cellKey).add(listener);
+      return () => {
+        const set = listeners.get(cellKey);
+        if (!set) {
+          return;
+        }
+        set.delete(listener);
+        if (set.size === 0) {
+          listeners.delete(cellKey);
+        }
+      };
+    },
+    getCellSnapshot(cellKey) {
+      const cached = snapshots.get(cellKey);
+      if (cached) {
+        return cached;
+      }
+      const snapshot = {
+        isActive: activeCellKey === cellKey,
+        pending: Boolean(pendingSaves[cellKey]),
+        hasOptimistic: Object.prototype.hasOwnProperty.call(optimistic, cellKey),
+        optimistic: optimistic[cellKey],
+        activation: activeCellKey === cellKey ? activation : null,
+        readOnly,
+      };
+      snapshots.set(cellKey, snapshot);
+      return snapshot;
+    },
+    getActiveCellKey() {
+      return activeCellKey;
+    },
+    getActivation() {
+      return activation;
+    },
+    subscribeFocus(listener) {
+      focusListeners.add(listener);
+      return () => {
+        focusListeners.delete(listener);
+      };
+    },
+    getFocusKey() {
+      return focusKey;
+    },
+    clearFocusKey() {
+      if (!focusKey) {
+        return;
+      }
+      focusKey = null;
+      emitFocus();
+    },
+    setReadOnly(nextReadOnly) {
+      if (readOnly === nextReadOnly) {
+        return;
+      }
+      readOnly = nextReadOnly;
+      pendingKey = null;
+      activeCellKey = null;
+      focusKey = null;
+      emitAll();
+      emitFocus();
+    },
+    notePending(key) {
+      pendingKey = key;
+    },
+    activate(key, options = {}) {
+      const previous = activeCellKey;
+      pendingKey = null;
+      focusKey = null;
+      const source = options.source ?? 'pointer';
+      activation = {
+        source,
+        openSelect: options.openSelect ?? source !== 'tab',
+      };
+      activeCellKey = key;
+      emit([previous, key]);
+      emitFocus();
+    },
+    deactivate(options = {}) {
+      const current = activeCellKey;
+      const pending = pendingKey;
+      pendingKey = null;
 
-  const moveToAdjacentCell = React.useCallback(
-    (direction) => {
-      const current = activeKeyRef.current;
+      if (pending && pending !== current) {
+        activation = { source: 'pointer', openSelect: true };
+        activeCellKey = pending;
+        emit([current, pending]);
+        return;
+      }
+
+      activeCellKey = null;
+      if (options.focusKey) {
+        focusKey = options.focusKey;
+      } else if (options.restoreFocus !== false && current) {
+        focusKey = current;
+      } else {
+        focusKey = null;
+      }
+      emit([current]);
+      emitFocus();
+    },
+    moveToAdjacentCell(direction) {
+      const current = activeCellKey;
       const roots = listCellRoots();
       const index = roots.findIndex((node) => node.getAttribute('data-roster-cell') === current);
       const next = index < 0 ? null : direction < 0 ? roots[index - 1] : roots[index + 1];
       const nextKey = next?.getAttribute('data-roster-cell') ?? current;
-      deactivate({ restoreFocus: false, focusKey: nextKey });
+      store.deactivate({ restoreFocus: false, focusKey: nextKey });
     },
-    [deactivate]
-  );
-
-  React.useEffect(() => {
-    if (activeCellKey) {
-      return undefined;
-    }
-    const key = focusAfterExitRef.current;
-    if (!key) {
-      return undefined;
-    }
-    focusAfterExitRef.current = null;
-    const frame = window.requestAnimationFrame(() => {
-      focusCell(key);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeCellKey]);
-
-  React.useEffect(() => {
-    setActiveCellKey(null);
-    pendingKeyRef.current = null;
-  }, [readOnly]);
-
-  const setOptimisticValue = React.useCallback((key, value, baseline) => {
-    optimisticBaselineRef.current[key] = baseline;
-    setOptimistic((previous) => ({ ...previous, [key]: value }));
-  }, []);
-
-  const clearOptimisticValue = React.useCallback((key) => {
-    setOptimistic((previous) => {
-      if (!(key in previous)) {
-        return previous;
+    completeEdit(key, options) {
+      if (activeCellKey !== key) {
+        return;
       }
-      const next = { ...previous };
-      delete next[key];
-      return next;
-    });
-  }, []);
-
-  const reconcileOptimisticValue = React.useCallback((key, propValue) => {
-    if (pendingSavesRef.current[key]) {
-      return;
-    }
-    setOptimistic((previous) => {
-      if (!(key in previous)) {
-        return previous;
+      store.deactivate(options);
+    },
+    setOptimisticValue(key, value, baseline) {
+      baselines[key] = baseline;
+      optimistic[key] = value;
+      emit([key]);
+    },
+    clearOptimisticValue(key) {
+      if (!Object.prototype.hasOwnProperty.call(optimistic, key)) {
+        return;
       }
-      const baseline = optimisticBaselineRef.current[key];
+      delete optimistic[key];
+      delete baselines[key];
+      emit([key]);
+    },
+    reconcileOptimisticValue(key, propValue) {
+      if (pendingSaves[key] || !Object.prototype.hasOwnProperty.call(optimistic, key)) {
+        return;
+      }
       const propText = String(propValue ?? '');
-      const optimisticText = String(previous[key] ?? '');
-      const baselineText = String(baseline ?? '');
+      const optimisticText = String(optimistic[key] ?? '');
+      const baselineText = String(baselines[key] ?? '');
       if (propText === optimisticText || propText !== baselineText) {
-        const next = { ...previous };
-        delete next[key];
-        delete optimisticBaselineRef.current[key];
-        return next;
+        delete optimistic[key];
+        delete baselines[key];
+        emit([key]);
       }
-      return previous;
-    });
-  }, []);
-
-  const setPendingSave = React.useCallback((key, pending) => {
-    setPendingSaves((previous) => {
-      if (Boolean(previous[key]) === Boolean(pending)) {
-        return previous;
+    },
+    setPendingSave(key, pending) {
+      if (Boolean(pendingSaves[key]) === Boolean(pending)) {
+        return;
       }
-      const next = { ...previous };
       if (pending) {
-        next[key] = true;
+        pendingSaves[key] = true;
       } else {
-        delete next[key];
+        delete pendingSaves[key];
       }
-      return next;
-    });
-  }, []);
+      emit([key]);
+    },
+  };
+
+  return store;
+}
+
+export function RosterClickToEditProvider({ children, readOnly = false }) {
+  const storeRef = React.useRef(null);
+  if (!storeRef.current) {
+    storeRef.current = createRosterClickToEditStore();
+    storeRef.current.setReadOnly(readOnly);
+  }
+  const store = storeRef.current;
+
+  React.useEffect(() => {
+    store.setReadOnly(readOnly);
+  }, [readOnly, store]);
 
   const value = React.useMemo(
     () => ({
+      store,
       readOnly,
-      activeCellKey,
-      activation,
-      optimistic,
-      pendingSaves,
-      notePending,
-      activate,
-      deactivate,
-      moveToAdjacentCell,
-      setOptimisticValue,
-      clearOptimisticValue,
-      reconcileOptimisticValue,
-      setPendingSave,
-      completeEdit: (key, options) => {
-        if (activeKeyRef.current !== key) {
-          return;
-        }
-        deactivate(options);
-      },
+      notePending: store.notePending,
+      activate: store.activate,
+      deactivate: store.deactivate,
+      moveToAdjacentCell: store.moveToAdjacentCell,
+      completeEdit: store.completeEdit,
+      setOptimisticValue: store.setOptimisticValue,
+      clearOptimisticValue: store.clearOptimisticValue,
+      reconcileOptimisticValue: store.reconcileOptimisticValue,
+      setPendingSave: store.setPendingSave,
+      getActiveCellKey: store.getActiveCellKey,
+      getActivation: store.getActivation,
     }),
-    [
-      readOnly,
-      activeCellKey,
-      activation,
-      optimistic,
-      pendingSaves,
-      notePending,
-      activate,
-      deactivate,
-      moveToAdjacentCell,
-      setOptimisticValue,
-      clearOptimisticValue,
-      reconcileOptimisticValue,
-      setPendingSave,
-    ]
+    [readOnly, store]
   );
 
-  return <RosterClickToEditContext.Provider value={value}>{children}</RosterClickToEditContext.Provider>;
+  return (
+    <RosterClickToEditContext.Provider value={value}>
+      <RosterClickToEditFocusRestorer />
+      {children}
+    </RosterClickToEditContext.Provider>
+  );
+}
+
+function RosterClickToEditFocusRestorer() {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+  const focusKey = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeFocus(onStoreChange) ?? (() => {}), [store]),
+    () => store?.getFocusKey() ?? null,
+    () => store?.getFocusKey() ?? null
+  );
+
+  React.useEffect(() => {
+    if (!focusKey) {
+      return undefined;
+    }
+    let secondFrame = 0;
+    const frame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        if (store?.getActiveCellKey() || store?.getFocusKey() !== focusKey) {
+          return;
+        }
+        focusCell(focusKey);
+        store?.clearFocusKey();
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [focusKey, store]);
+
+  return null;
 }
 
 function readModeBorder(theme, empty) {
@@ -265,11 +384,12 @@ export function RosterClickToEditCell({
 }) {
   const theme = useTheme();
   const ctx = useRosterClickToEdit();
+  const cell = useRosterClickToEditCell(cellKey);
   const empty = displayValue == null || String(displayValue).trim() === '';
   const shown = empty ? placeholder : String(displayValue);
   const ariaLabel = rosterCellAriaLabel(fieldLabel, personName, displayValue, placeholder);
-  const pending = Boolean(ctx?.pendingSaves?.[cellKey]);
-  const isActive = ctx?.activeCellKey === cellKey;
+  const pending = Boolean(cell?.pending);
+  const isActive = Boolean(cell?.isActive);
   const buttonRef = React.useRef(null);
 
   if (!ctx || ctx.readOnly) {
@@ -291,6 +411,7 @@ export function RosterClickToEditCell({
   const hoverFill = theme.vars?.palette?.action?.hover ?? theme.palette.action.hover;
   const divider = theme.vars?.palette?.divider ?? theme.palette.divider;
   const focusBorder = theme.vars?.palette?.primary?.main ?? theme.palette.primary.main;
+  const darkFocusBorder = theme.vars?.palette?.primary?.light ?? theme.palette.primary.light;
   const secondary = theme.vars?.palette?.text?.secondary ?? theme.palette.text.secondary;
   const primaryText = theme.vars?.palette?.text?.primary ?? theme.palette.text.primary;
 
@@ -339,7 +460,7 @@ export function RosterClickToEditCell({
         },
         ...theme.applyStyles('dark', {
           '&:focus-visible': {
-            border: '1px solid #93c5fd',
+            border: `1px solid ${darkFocusBorder}`,
           },
         }),
         '& .roster-click-to-edit-icon': {
@@ -384,20 +505,22 @@ export function clickToEditEditorProps(ctx, cellKey, extra = {}) {
   if (!ctx) {
     return extra;
   }
+  const activation = ctx.getActivation?.() ?? ctx.activation;
   return {
     ...extra,
     autoFocus: true,
     clickToEdit: true,
-    defaultOpen: Boolean(ctx.activation?.openSelect),
+    defaultOpen: Boolean(activation?.openSelect),
     onEditCancel: () => ctx.completeEdit(cellKey, { restoreFocus: true }),
     onEditComplete: () => ctx.completeEdit(cellKey, { restoreFocus: true }),
     onEditTab: (direction) => {
-      if (ctx.activeCellKey === cellKey) {
+      const activeCellKey = ctx.getActiveCellKey?.() ?? ctx.activeCellKey;
+      if (activeCellKey === cellKey) {
         ctx.moveToAdjacentCell(direction);
       }
     },
-    onOptimisticSave: (displayValue) => {
-      ctx.setOptimisticValue(cellKey, displayValue);
+    onOptimisticSave: (displayValue, baseline) => {
+      ctx.setOptimisticValue(cellKey, displayValue, baseline);
       ctx.setPendingSave(cellKey, true);
     },
     onOptimisticSettled: (ok) => {

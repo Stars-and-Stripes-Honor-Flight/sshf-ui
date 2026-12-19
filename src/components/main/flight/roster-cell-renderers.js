@@ -32,6 +32,7 @@ import {
   rosterCellKey,
   rosterPersonName,
   useRosterClickToEdit,
+  useRosterClickToEditCell,
 } from './roster-click-to-edit-cell';
 
 const rosterWrapTextSx = {
@@ -920,8 +921,12 @@ function wrapClickToEditCell(columnId, person, displayPerson, personType, handle
     ctx && !readOnly && React.isValidElement(editor)
       ? React.cloneElement(editor, {
           ...editorProps,
-          onOptimisticSave: (displayValue) => {
-            ctx.setOptimisticValue(cellKey, displayValue, rawClickToEditValue(columnId, person));
+          onOptimisticSave: (displayValue, baseline) => {
+            ctx.setOptimisticValue(
+              cellKey,
+              displayValue,
+              baseline ?? rawClickToEditValue(columnId, person)
+            );
             ctx.setPendingSave(cellKey, true);
           },
           selectOnFocus: Boolean(spec.selectOnFocus),
@@ -1038,13 +1043,23 @@ export function RosterActivityCell({
   hasCallMismatch,
 }) {
   const clickToEditContext = useRosterClickToEdit();
+  const cellKey = person ? rosterCellKey(person.id, personType, columnId) : null;
+  const cellState = useRosterClickToEditCell(cellKey);
   React.useEffect(() => {
-    if (!clickToEditContext || !person) {
+    if (!clickToEditContext || !person || !cellKey) {
       return;
     }
-    const cellKey = rosterCellKey(person.id, personType, columnId);
     clickToEditContext.reconcileOptimisticValue?.(cellKey, rawClickToEditValue(columnId, person));
-  }, [clickToEditContext, columnId, person, personType]);
+  }, [clickToEditContext, columnId, person, personType, cellKey, cellState.pending, cellState.hasOptimistic]);
+  const mergedClickToEditContext = clickToEditContext
+    ? {
+        ...clickToEditContext,
+        activeCellKey: cellState.isActive ? cellKey : null,
+        activation: cellState.activation ?? clickToEditContext.getActivation?.() ?? null,
+        optimistic: cellState.hasOptimistic ? { [cellKey]: cellState.optimistic } : {},
+        pendingSaves: cellState.pending ? { [cellKey]: true } : {},
+      }
+    : null;
   return renderActivityCell(
     columnId,
     person,
@@ -1053,7 +1068,7 @@ export function RosterActivityCell({
     {
       ...handlers,
       clickToEdit: Boolean(clickToEditContext),
-      clickToEditContext,
+      clickToEditContext: mergedClickToEditContext,
     },
     localAssignedTo,
     hasCallMismatch
