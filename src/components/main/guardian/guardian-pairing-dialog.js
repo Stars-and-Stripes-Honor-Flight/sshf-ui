@@ -232,9 +232,11 @@ export function GuardianPairingDialog({
       onClose={handleClose}
       maxWidth="md"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderRadius: 2
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 2
+          }
         }
       }}
     >

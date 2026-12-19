@@ -53,11 +53,12 @@ const READ_USER = {
 };
 
 function SessionStatus() {
-  const { isLoading, user, flights } = useUser();
+  const { isLoading, user, flights, flightsLoading } = useUser();
 
   return (
     <div>
       <span data-testid="session-loading">{String(isLoading)}</span>
+      <span data-testid="flights-loading">{String(Boolean(flightsLoading))}</span>
       <span data-testid="session-user">{user ? 'present' : 'absent'}</span>
       <span data-testid="flight-count">{Array.isArray(flights) ? flights.length : 'missing'}</span>
     </div>
@@ -241,5 +242,53 @@ describe('UserProvider checkSession', () => {
     expect(JSON.parse(localStorage.getItem('flights-list'))).toEqual([
       { id: 'flight-2', name: 'SSHF-Fall2026' },
     ]);
+  });
+
+  test('keeps flightsLoading true until a cold-cache flight fetch finishes', async () => {
+    let resolveFlights;
+    api.listFlights.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFlights = resolve;
+        })
+    );
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    expect(await screen.findByText('Protected content')).toBeInTheDocument();
+    expect(screen.getByTestId('session-loading')).toHaveTextContent('false');
+    expect(screen.getByTestId('flights-loading')).toHaveTextContent('true');
+    expect(screen.getByTestId('flight-count')).toHaveTextContent('0');
+
+    resolveFlights([{ id: 'flight-cold', name: 'SSHF-Cold2026' }]);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flights-loading')).toHaveTextContent('false');
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+  });
+
+  test('updates context flights when refreshFlights writes a new cache', async () => {
+    localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1', name: 'SSHF-May2026' }]));
+    authClient.getUser.mockResolvedValue({ data: READ_USER });
+
+    renderProtectedPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
+    });
+
+    const { refreshFlights } = require('@/lib/flights');
+    api.listFlights.mockResolvedValue([
+      { id: 'flight-1', name: 'SSHF-May2026' },
+      { id: 'flight-3', name: 'SSHF-New2026' },
+    ]);
+
+    await refreshFlights();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flight-count')).toHaveTextContent('2');
+    });
   });
 });

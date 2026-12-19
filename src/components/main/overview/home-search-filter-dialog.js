@@ -210,19 +210,21 @@ export function HomeSearchFilterDialog({ open, onClose, catalog, types, onAdd })
                 size="small"
                 fullWidth
                 placeholder="Search fields"
-                inputProps={{ 'aria-label': 'Search fields' }}
                 value={fieldQuery}
                 onChange={(event) => setFieldQuery(event.target.value)}
                 onKeyDown={keepFieldSearchKeys}
                 onKeyUp={(event) => event.stopPropagation()}
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <MagnifyingGlassIcon />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  htmlInput: { 'aria-label': 'Search fields' },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <MagnifyingGlassIcon />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
             </ListSubheader>

@@ -15,6 +15,8 @@ import { Person } from '@phosphor-icons/react/dist/ssr/Person';
 import { paths } from '@/paths';
 import { logger } from '@/lib/default-logger';
 import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
+import { personIconColor } from '@/lib/person-icon-color';
+import { useTheme } from '@mui/material/styles';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useUser } from '@/hooks/use-user';
@@ -59,6 +61,7 @@ const getMedicalLevelColor = (level) => {
 
 
 export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
+  const theme = useTheme();
   const { can } = usePermissions();
   const canWriteRecords = can(PERMISSIONS.RECORDS_WRITE);
   const { user } = useUser();
@@ -453,7 +456,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                 <Person 
                   size={120}
                   weight="duotone"
-                  color="#ff9999"
+                  color={personIconColor(theme, 'guardian')}
                 />
               </Box>
             }
@@ -496,7 +499,7 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                         <Person 
                           size={120}
                           weight="duotone"
-                          color="#ff9999"
+                          color={personIconColor(theme, 'guardian')}
                         />
                       </Box>
                       <Stack spacing={1} sx={{ mt: 2, alignItems: 'center', textAlign: 'center' }}>

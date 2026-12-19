@@ -43,6 +43,8 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { formatBusDisplay, getBusSwatch } from '@/lib/bus-display';
+import { busAssignmentColors } from '@/lib/bus-assignment-colors';
+import { personIconColor } from '@/lib/person-icon-color';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
@@ -99,6 +101,7 @@ function StatusGlyph({ label, children }) {
 
 // Helper component to render person name with status icons
 function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
+  const theme = useTheme();
   if (!person) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -120,11 +123,11 @@ function PersonDisplay({ person, type = 'Veteran', tapTarget44 = false }) {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       {type === 'Veteran' ? (
         <StatusGlyph label="Veteran">
-          <MedalMilitaryIcon size={18} weight="fill" color="#b5ccf6" />
+          <MedalMilitaryIcon size={18} weight="fill" color={personIconColor(theme, 'veteran')} />
         </StatusGlyph>
       ) : (
         <StatusGlyph label="Guardian">
-          <UserIcon size={16} weight="regular" color="#ff9999" />
+          <UserIcon size={16} weight="regular" color={personIconColor(theme, 'guardian')} />
         </StatusGlyph>
       )}
       <RosterNameLink href={detailUrl} tapTarget44={tapTarget44}>
@@ -425,14 +428,8 @@ const BusSelector = React.memo(function BusSelector({
   ariaLabel,
 }) {
   const theme = useTheme();
-  const isDark = theme.palette.mode === 'dark';
   const isNone = value === 'None' || !value;
-  const noneFill = isDark ? alpha(theme.palette.error.main, 0.22) : '#FCE4EC';
-  const assignedFill = isDark ? alpha(theme.palette.success.main, 0.22) : '#c8e6c9';
-  const noneText = isDark ? theme.palette.error.light : '#C2185B';
-  const assignedText = isDark ? theme.palette.success.light : '#1b5e20';
-  const noneBorder = isDark ? theme.palette.error.main : '#C2185B';
-  const assignedBorder = isDark ? theme.palette.success.main : '#4caf50';
+  const pill = busAssignmentColors(theme, isNone);
   const menuItems = React.useMemo(
     () =>
       BUS_OPTIONS.map((bus) => (
@@ -482,21 +479,21 @@ const BusSelector = React.memo(function BusSelector({
         minWidth: 145,
         maxWidth: '100%',
         width: '100%',
-        backgroundColor: isNone ? noneFill : assignedFill,
+        backgroundColor: pill.fill,
         '& .MuiSelect-select': {
           paddingRight: '32px !important',
           whiteSpace: 'nowrap',
         },
-        color: isNone ? noneText : assignedText,
+        color: pill.text,
         borderRadius: '16px',
         '& .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? noneBorder : assignedBorder,
+          borderColor: pill.border,
         },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? noneBorder : assignedBorder,
+          borderColor: pill.border,
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-          borderColor: isNone ? noneBorder : assignedBorder,
+          borderColor: pill.border,
         },
       }}
     >
@@ -1257,7 +1254,7 @@ function RosterMobileCardList({
                   <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                       <StatusGlyph label="Guardian">
-                        <UserIcon size={16} weight="regular" color="#ff9999" />
+                        <UserIcon size={16} weight="regular" color={personIconColor(theme, 'guardian')} />
                       </StatusGlyph>
                       <Box sx={{ minWidth: 0, flex: 1 }}>
                         <RosterNameLink

@@ -33,4 +33,18 @@ describe('refreshFlights', () => {
     expect(toast.error).toHaveBeenCalledWith("Couldn't refresh the flight list.");
     expect(toast.error.mock.calls[0][0]).not.toMatch(/secret/);
   });
+
+  test('notifies listeners after a successful refresh writes the cache', async () => {
+    const nextFlights = [{ id: 'flight-9', name: 'SSHF-Refresh2026' }];
+    api.listFlights.mockResolvedValue(nextFlights);
+    const seen = [];
+    const onUpdate = (event) => seen.push(event.detail);
+    window.addEventListener('sshf:flights-updated', onUpdate);
+
+    await expect(refreshFlights()).resolves.toEqual(nextFlights);
+
+    expect(JSON.parse(localStorage.getItem('flights-list'))).toEqual(nextFlights);
+    expect(seen).toEqual([nextFlights]);
+    window.removeEventListener('sshf:flights-updated', onUpdate);
+  });
 });

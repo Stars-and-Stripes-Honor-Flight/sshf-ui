@@ -252,4 +252,24 @@ describe('TrainingCheckInMode', () => {
     renderMode({ readOnly: true });
     expect(screen.getByRole('button', { name: /Check in & Next/ })).toBeDisabled();
   });
+
+  test('keeps the mobile check-in drawer paper styles', async () => {
+    window.matchMedia = jest.fn().mockImplementation((query) => ({
+      matches: true,
+      media: query,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    }));
+    const user = userEvent.setup();
+    renderMode();
+
+    await user.click(screen.getByRole('button', { name: /Amy Alpha/ }));
+
+    const paper = document.querySelector('.MuiDrawer-paper');
+    expect(paper).toBeTruthy();
+    expect(paper).toHaveStyle({ maxHeight: '85dvh', overflow: 'hidden' });
+  });
 });

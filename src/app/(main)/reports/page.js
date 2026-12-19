@@ -22,7 +22,7 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Download';
 
-import { UserContext } from '@/contexts/auth/domain/user-context';
+import { useUser } from '@/hooks/use-user';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/api-error';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
@@ -73,7 +73,7 @@ function ReportsPage() {
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { defaultMatches: true });
   const searchParams = useSearchParams();
-  const userContext = React.useContext(UserContext);
+  const { user } = useUser();
 
   const selectFieldSx = React.useMemo(
     () => ({
@@ -112,7 +112,7 @@ function ReportsPage() {
   );
 
   const canViewExports = hasPermission(
-    userContext?.user?.permissions ?? [],
+    user?.permissions ?? [],
     PERMISSIONS.EXPORTS_READ
   );
 

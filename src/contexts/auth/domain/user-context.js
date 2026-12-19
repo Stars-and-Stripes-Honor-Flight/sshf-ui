@@ -8,7 +8,7 @@ import { authClient } from '@/lib/auth/domain/client';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import { onPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { logger } from '@/lib/default-logger';
-import { getFlights } from '@/lib/flights';
+import { FLIGHTS_UPDATED_EVENT, getFlights } from '@/lib/flights';
 
 export const UserContext = React.createContext(undefined);
 
@@ -23,6 +23,7 @@ export function UserProvider({ children }) {
     error: null,
     isLoading: true,
     flights: [],
+    flightsLoading: true,
   });
 
   const checkSession = React.useCallback(async () => {
@@ -47,9 +48,14 @@ export function UserProvider({ children }) {
           error: null,
           isLoading: false,
           flights: [],
+          flightsLoading: false,
         }));
         return;
       }
+
+      const existingFlights = localStorage.getItem('flights-list');
+      const canReadRecords = Boolean(data.id) && hasPermission(data.permissions, PERMISSIONS.RECORDS_READ);
+      const shouldFetchFlights = !existingFlights && canReadRecords;
 
       setState((prev) => ({
         ...prev,
@@ -57,18 +63,19 @@ export function UserProvider({ children }) {
         error: null,
         isLoading: false,
         flights: getFlights(),
+        flightsLoading: shouldFetchFlights,
       }));
 
       // Load flights into local storage only after authentication is confirmed and user data exists
       try {
-        const existingFlights = localStorage.getItem('flights-list');
-        if (!existingFlights && data.id && hasPermission(data.permissions, PERMISSIONS.RECORDS_READ)) {
+        if (shouldFetchFlights) {
           const flights = await api.listFlights();
           const nextFlights = Array.isArray(flights) ? flights : [];
           localStorage.setItem('flights-list', JSON.stringify(nextFlights));
           setState((prev) => ({
             ...prev,
             flights: nextFlights,
+            flightsLoading: false,
           }));
         }
       } catch (err) {
@@ -78,6 +85,7 @@ export function UserProvider({ children }) {
         setState((prev) => ({
           ...prev,
           flights: [],
+          flightsLoading: false,
         }));
       }
     } catch (err) {
@@ -89,6 +97,7 @@ export function UserProvider({ children }) {
         error: null,
         isLoading: false,
         flights: [],
+        flightsLoading: false,
       }));
     }
   }, []);
@@ -104,6 +113,7 @@ export function UserProvider({ children }) {
           error: null,
           isLoading: false,
           flights: [],
+          flightsLoading: false,
         }));
         return;
       }
@@ -138,6 +148,20 @@ export function UserProvider({ children }) {
     return () => clearTimeout(id);
   }, [state.user?.expiresAt, refreshPermissions]);
 
+  React.useEffect(() => {
+    const onFlightsUpdated = (event) => {
+      const nextFlights = Array.isArray(event.detail) ? event.detail : getFlights();
+      setState((prev) => ({
+        ...prev,
+        flights: nextFlights,
+        flightsLoading: false,
+      }));
+    };
+
+    window.addEventListener(FLIGHTS_UPDATED_EVENT, onFlightsUpdated);
+    return () => window.removeEventListener(FLIGHTS_UPDATED_EVENT, onFlightsUpdated);
+  }, []);
+
   // Check session on mount
   React.useEffect(() => {
     checkSession();
@@ -147,5 +171,3 @@ export function UserProvider({ children }) {
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }
-
-export const UserConsumer = UserContext.Consumer;

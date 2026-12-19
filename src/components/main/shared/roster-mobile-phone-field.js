@@ -51,22 +51,24 @@ export function RosterMobilePhoneField({
       disabled={disabled || isSaving}
       variant="outlined"
       sx={{ maxWidth, position: 'relative' }}
-      InputProps={{
-        disableInjectingGlobalStyles: true,
-        inputComponent: PhoneNumberInput,
-        inputProps: {
-          value: localValue,
-          onChange: (next) => {
-            userEditedRef.current = true;
-            setLocalValue(next);
+      slotProps={{
+        input: {
+          disableInjectingGlobalStyles: true,
+          inputComponent: PhoneNumberInput,
+          inputProps: {
+            value: localValue,
+            onChange: (next) => {
+              userEditedRef.current = true;
+              setLocalValue(next);
+            },
+            onBlur: () => {
+              void commitBlur();
+            },
+            disabled: disabled || isSaving,
+            inputProps,
           },
-          onBlur: () => {
-            void commitBlur();
-          },
-          disabled: disabled || isSaving,
-          inputProps,
+          endAdornment: isSaving ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null,
         },
-        endAdornment: isSaving ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null,
       }}
       // MUI TextField controlled shell; PhoneNumberInput owns the value.
       value={localValue}

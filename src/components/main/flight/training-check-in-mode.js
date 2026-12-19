@@ -37,6 +37,7 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { paths } from '@/paths';
 import { formatBusDisplay } from '@/lib/bus-display';
+import { personIconColor } from '@/lib/person-icon-color';
 import { formatPhoneNumber } from '@/lib/format-phone-number';
 import { formatRosterBirthDate } from '@/components/main/flight/roster-format';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
@@ -81,20 +82,22 @@ function veteranLinkSx(theme) {
 }
 
 function GuardianRoleIcon() {
+  const theme = useTheme();
   return (
     <Tooltip title="Guardian">
       <span style={{ display: 'flex', flexShrink: 0 }} aria-label="Guardian">
-        <UserIcon size={16} weight="regular" color="#ff9999" aria-hidden />
+        <UserIcon size={16} weight="regular" color={personIconColor(theme, 'guardian')} aria-hidden />
       </span>
     </Tooltip>
   );
 }
 
 function VeteranRoleIcon({ size = 18 }) {
+  const theme = useTheme();
   return (
     <Tooltip title="Veteran">
       <span style={{ display: 'flex', flexShrink: 0 }} aria-label="Veteran">
-        <MedalMilitaryIcon size={size} weight="fill" color="#b5ccf6" aria-hidden />
+        <MedalMilitaryIcon size={size} weight="fill" color={personIconColor(theme, 'veteran')} aria-hidden />
       </span>
     </Tooltip>
   );
@@ -771,20 +774,22 @@ export function TrainingCheckInMode({
       onChange={(e) => setSearch(e.target.value)}
       size="small"
       sx={{ ...TOUCH_FIELD_SX, flex: { md: '1 1 0' }, minWidth: { md: 200 }, width: { xs: '100%', md: 'auto' } }}
-      inputProps={{ 'aria-label': 'Search guardians' }}
-      InputProps={{
-        startAdornment: (
-          <InputAdornment position="start">
-            <MagnifyingGlassIcon size={18} />
-          </InputAdornment>
-        ),
-        endAdornment: search ? (
-          <InputAdornment position="end">
-            <IconButton aria-label="Clear search" onClick={() => setSearch('')} sx={TOUCH_ICON_BUTTON_SX}>
-              <XIcon size={16} />
-            </IconButton>
-          </InputAdornment>
-        ) : null,
+      slotProps={{
+        htmlInput: { 'aria-label': 'Search guardians' },
+        input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <MagnifyingGlassIcon size={18} />
+            </InputAdornment>
+          ),
+          endAdornment: search ? (
+            <InputAdornment position="end">
+              <IconButton aria-label="Clear search" onClick={() => setSearch('')} sx={TOUCH_ICON_BUTTON_SX}>
+                <XIcon size={16} />
+              </IconButton>
+            </InputAdornment>
+          ) : null,
+        },
       }}
     />
   );

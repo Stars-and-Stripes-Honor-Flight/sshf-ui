@@ -346,6 +346,8 @@ describe('Grid filters sheet', () => {
 
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show 3 pairs' })).toBeInTheDocument();
+    const paper = document.querySelector('.MuiDrawer-paper');
+    expect(paper).toHaveStyle({ maxHeight: '85vh' });
   });
 
   test('opens a dialog at md and up', () => {

@@ -43,9 +43,7 @@ export function FormTextField({
           style: { resize: 'vertical', ...(inputProps.style ?? {}) },
         }
       : inputProps;
-  const mergedInputPropsForField = InputProps
-    ? { ...resolvedInputProps, ...InputProps }
-    : resolvedInputProps;
+  const outlinedInputProps = InputProps ?? {};
   const sizeProps = size !== undefined ? { size } : {};
   const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
 
@@ -76,9 +74,10 @@ export function FormTextField({
                     name: field.name,
                     disabled,
                     placeholder,
-                    inputProps: mergedInputPropsForField,
+                    inputProps: resolvedInputProps,
                   }}
                   {...sizeProps}
+                  {...outlinedInputProps}
                   {...other}
                 />
               ) : (
@@ -90,9 +89,10 @@ export function FormTextField({
                   rows={rows}
                   className={className}
                   placeholder={placeholder}
-                  inputProps={mergedInputPropsForField}
+                  inputProps={resolvedInputProps}
                   sx={mergedSx}
                   {...sizeProps}
+                  {...outlinedInputProps}
                   {...other}
                 />
               )}

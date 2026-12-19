@@ -734,10 +734,12 @@ export function ContactInfoSection({
         disableRestoreFocus={skipRestoreFocusRef.current}
         maxWidth="sm"
         fullWidth
-        slotProps={{ transition: { timeout: 0 } }}
-        PaperProps={{
-          sx: {
-            borderRadius: 2,
+        slotProps={{
+          transition: { timeout: 0 },
+          paper: {
+            sx: {
+              borderRadius: 2,
+            },
           },
         }}
       >

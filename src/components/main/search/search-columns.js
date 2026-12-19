@@ -17,6 +17,8 @@ import { getSearchResultName } from '@/lib/search-match';
 import { paths } from '@/paths';
 import { SearchPairingStatus } from '@/components/main/shared/pairing-status-visual';
 import { getFlightStatusChipColor } from '@/lib/flight-status-chip';
+import { personIconColor } from '@/lib/person-icon-color';
+import { useTheme } from '@mui/material/styles';
 
 const cellSx = {
   px: 1,
@@ -137,6 +139,7 @@ export function SearchStatusChip({ status }) {
 }
 
 function RoleMark({ type }) {
+  const theme = useTheme();
   const isVeteran = type === 'Veteran';
   const label = isVeteran ? 'Veteran' : 'Guardian';
   return (
@@ -157,9 +160,9 @@ function RoleMark({ type }) {
         }}
       >
         {isVeteran ? (
-          <MedalMilitaryIcon size={20} color="#b5ccf6" weight="fill" aria-hidden />
+          <MedalMilitaryIcon size={20} color={personIconColor(theme, 'veteran')} weight="fill" aria-hidden />
         ) : (
-          <UserIcon size={18} color="#ff9999" weight="regular" aria-hidden />
+          <UserIcon size={18} color={personIconColor(theme, 'guardian')} weight="regular" aria-hidden />
         )}
       </Box>
     </Tooltip>

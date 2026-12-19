@@ -1,4 +1,5 @@
 import { isValidPhoneSearchTerm } from '@/lib/phone-search';
+import { patchValue } from '@/lib/api-patch';
 
 export const peopleApiMethods = {
   // Search for veterans and guardians
@@ -66,67 +67,32 @@ export const peopleApiMethods = {
     return await response.json();
   },
 
-  // Update a veteran's seat assignment
   async updateVeteranSeat(id, seat) {
-    const response = await this.request(`/veterans/${id}/seat`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: seat }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/seat`, seat);
   },
 
-  // Update a veteran's apparel shirt size
   async updateVeteranApparelShirtSize(id, size) {
-    const response = await this.request(`/veterans/${id}/apparel-shirt-size`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: size }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/apparel-shirt-size`, size);
   },
 
-  // Update a veteran's apparel jacket size
   async updateVeteranApparelJacketSize(id, size) {
-    const response = await this.request(`/veterans/${id}/apparel-jacket-size`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: size }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/apparel-jacket-size`, size);
   },
 
-  // Update a veteran's apparel notes
   async updateVeteranApparelNotes(id, notes) {
-    const response = await this.request(`/veterans/${id}/apparel-notes`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: notes }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/apparel-notes`, notes);
   },
 
-  // Update a veteran's mail-call received flag
   async updateVeteranMailCallReceived(id, value) {
-    const response = await this.request(`/veterans/${id}/mail-call-received`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/mail-call-received`, value);
   },
 
-  // Update a veteran's mail-call adopt flag
   async updateVeteranMailCallAdopt(id, value) {
-    const response = await this.request(`/veterans/${id}/mail-call-adopt`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/mail-call-adopt`, value);
   },
 
-  // Update a veteran's mail-call notes
   async updateVeteranMailCallNotes(id, notes) {
-    const response = await this.request(`/veterans/${id}/mail-call-notes`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: notes }),
-    });
-    return await response.json();
+    return patchValue(this, `/veterans/${id}/mail-call-notes`, notes);
   },
 
   // Get a guardian by ID
@@ -155,57 +121,27 @@ export const peopleApiMethods = {
     return await response.json();
   },
 
-  // Update a guardian's seat assignment
   async updateGuardianSeat(id, seat) {
-    const response = await this.request(`/guardians/${id}/seat`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: seat }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/seat`, seat);
   },
 
-  // Update a guardian's apparel shirt size
   async updateGuardianApparelShirtSize(id, size) {
-    const response = await this.request(`/guardians/${id}/apparel-shirt-size`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: size }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/apparel-shirt-size`, size);
   },
 
-  // Update a guardian's apparel jacket size
   async updateGuardianApparelJacketSize(id, size) {
-    const response = await this.request(`/guardians/${id}/apparel-jacket-size`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: size }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/apparel-jacket-size`, size);
   },
 
-  // Update a guardian's apparel notes
   async updateGuardianApparelNotes(id, notes) {
-    const response = await this.request(`/guardians/${id}/apparel-notes`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value: notes }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/apparel-notes`, notes);
   },
 
-  // Update a guardian's flight waiver flag
   async updateGuardianWaiver(id, value) {
-    const response = await this.request(`/guardians/${id}/waiver`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/waiver`, value);
   },
 
-  // Update a guardian's training see-doc flag
   async updateGuardianTrainingSeeDoc(id, value) {
-    const response = await this.request(`/guardians/${id}/training-see-doc`, {
-      method: 'PATCH',
-      body: JSON.stringify({ value }),
-    });
-    return await response.json();
+    return patchValue(this, `/guardians/${id}/training-see-doc`, value);
   },
 };

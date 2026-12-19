@@ -20,7 +20,8 @@ import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
-import { getFlightsSorted, refreshFlights } from '@/lib/flights';
+import { refreshFlights } from '@/lib/flights';
+import { useUser } from '@/hooks/use-user';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
 import { FLIGHTS_GRID_CONTROLS } from '@/components/main/flight/flights-list-controls';
@@ -44,16 +45,24 @@ const STATUS_OPTIONS = [
 
 const STATUS_LABELS = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, option.label]));
 
+function sortFlightsByDate(flights) {
+  return [...flights].sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
+}
+
 export function FlightsListView() {
   const searchInputRef = React.useRef(null);
+  const { flights: contextFlights, flightsLoading } = useUser();
   const { values, setValues } = useGridControls({
     schema: FLIGHTS_GRID_CONTROLS,
     pathname: '/search-flights',
   });
 
-  const [flights, setFlights] = React.useState([]);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
-  const [cacheReady, setCacheReady] = React.useState(false);
+  const flights = React.useMemo(
+    () => sortFlightsByDate(Array.isArray(contextFlights) ? contextFlights : []),
+    [contextFlights]
+  );
+  const cacheReady = !flightsLoading || flights.length > 0;
 
   const search = values.search || '';
   const yearFilter = values.year || 'all';
@@ -63,28 +72,6 @@ export function FlightsListView() {
   React.useEffect(() => {
     document.title = `Flights | ${config.site.name}`;
     focusOnDesktop(searchInputRef);
-  }, []);
-
-  React.useEffect(() => {
-    const syncFromCache = () => {
-      const cachedFlights = getFlightsSorted();
-      if (cachedFlights.length > 0) {
-        setFlights(cachedFlights);
-        setCacheReady(true);
-      }
-    };
-
-    syncFromCache();
-    const timer = setInterval(syncFromCache, 200);
-    const timeout = setTimeout(() => {
-      clearInterval(timer);
-      setCacheReady(true);
-    }, 5000);
-
-    return () => {
-      clearInterval(timer);
-      clearTimeout(timeout);
-    };
   }, []);
 
   const scopeCounts = React.useMemo(() => countFlightsByScope(flights), [flights]);
@@ -150,10 +137,7 @@ export function FlightsListView() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const updatedFlights = await refreshFlights();
-      const sorted = [...updatedFlights].sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
-      setFlights(sorted);
-      setCacheReady(true);
+      await refreshFlights();
     } finally {
       setIsRefreshing(false);
     }

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { FlightsListView } from '../flights-list-view';
+import { UserContext } from '@/contexts/auth/user-context';
 import { renderWithTheme, rerenderWithTheme } from '@/test/theme-render';
 
 const mockReplace = jest.fn();
@@ -33,7 +34,6 @@ function syncUrlParamsFromReplace(url) {
 }
 
 jest.mock('@/lib/flights', () => ({
-  getFlightsSorted: jest.fn(),
   refreshFlights: jest.fn(),
   formatFlightNameForDisplay: (flightName) => {
     if (!flightName) return '';
@@ -41,7 +41,7 @@ jest.mock('@/lib/flights', () => ({
   },
 }));
 
-const { getFlightsSorted, refreshFlights } = jest.requireMock('@/lib/flights');
+const { refreshFlights } = jest.requireMock('@/lib/flights');
 
 const LIST_FLIGHTS = [
   {
@@ -73,9 +73,26 @@ const LIST_FLIGHTS = [
   },
 ];
 
+function flightsListTree() {
+  return (
+    <UserContext.Provider
+      value={{
+        user: { id: 'user-1', permissions: [] },
+        error: null,
+        isLoading: false,
+        flightsLoading: false,
+        flights: LIST_FLIGHTS,
+        checkSession: async () => {},
+      }}
+    >
+      <FlightsListView />
+    </UserContext.Provider>
+  );
+}
+
 function renderFlightsList() {
-  const view = renderWithTheme(<FlightsListView />);
-  rerenderFlightsList = () => rerenderWithTheme(view, <FlightsListView />);
+  const view = renderWithTheme(flightsListTree());
+  rerenderFlightsList = () => rerenderWithTheme(view, flightsListTree());
   return view;
 }
 
@@ -90,7 +107,6 @@ beforeEach(() => {
     window.history.pushState({}, '', query ? `/search-flights?${query}` : '/search-flights');
   });
   window.history.pushState({}, '', '/search-flights');
-  getFlightsSorted.mockReturnValue(LIST_FLIGHTS);
   refreshFlights.mockResolvedValue(LIST_FLIGHTS);
 });
 

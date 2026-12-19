@@ -116,8 +116,10 @@ export function HistoryDialog({ open, onClose, history, title, recordType = 'Vet
       maxWidth="md"
       fullWidth
       fullScreen={fullScreen}
-      PaperProps={{
-        sx: { borderRadius: fullScreen ? 0 : 2 },
+      slotProps={{
+        paper: {
+          sx: { borderRadius: fullScreen ? 0 : 2 },
+        },
       }}
     >
       <DialogTitle

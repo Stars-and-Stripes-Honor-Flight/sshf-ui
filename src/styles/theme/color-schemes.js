@@ -14,6 +14,37 @@ import {
   tomatoOrange,
 } from './colors';
 
+const assignmentPalette = {
+  dark: {
+    busAssignment: {
+      noneFill: '#4a1c22',
+      noneText: '#ffcdd2',
+      noneBorder: '#ef9a9a',
+      assignedFill: '#1b3d24',
+      assignedText: '#a5d6a7',
+      assignedBorder: '#81c784',
+    },
+    person: {
+      veteran: '#b5ccf6',
+      guardian: '#ff9999',
+    },
+  },
+  light: {
+    busAssignment: {
+      noneFill: '#FCE4EC',
+      noneText: '#C2185B',
+      noneBorder: '#C2185B',
+      assignedFill: '#c8e6c9',
+      assignedText: '#1b5e20',
+      assignedBorder: '#4caf50',
+    },
+    person: {
+      veteran: '#4f73c9',
+      guardian: '#c45c5c',
+    },
+  },
+};
+
 const primarySchemes = {
   chateauGreen: {
     dark: {
@@ -216,6 +247,7 @@ export function colorSchemes(config) {
         OutlinedInput: { border: 'var(--mui-palette-neutral-700)' },
         TableCell: { border: 'var(--mui-palette-divider)' },
         Tooltip: { bg: 'rgba(10, 13, 20, 0.75)' },
+        ...assignmentPalette.dark,
       },
     },
     light: {
@@ -298,6 +330,7 @@ export function colorSchemes(config) {
         OutlinedInput: { border: 'var(--mui-palette-neutral-200)' },
         TableCell: { border: 'var(--mui-palette-divider)' },
         Tooltip: { bg: 'rgba(10, 13, 20, 0.75)' },
+        ...assignmentPalette.light,
       },
     },
   };
