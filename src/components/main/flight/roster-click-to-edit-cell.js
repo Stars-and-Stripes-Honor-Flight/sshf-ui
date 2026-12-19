@@ -110,6 +110,7 @@ function createRosterClickToEditStore() {
   let pendingKey = null;
   let focusKey = null;
   const focusListeners = new Set();
+  const scrollTargetListeners = new Set();
   const optimistic = Object.create(null);
   const baselines = Object.create(null);
   const pendingSaves = Object.create(null);
@@ -133,6 +134,13 @@ function createRosterClickToEditStore() {
 
   const emitFocus = () => {
     focusListeners.forEach((listener) => listener());
+  };
+
+  const notifyScrollTarget = (key) => {
+    if (!key) {
+      return;
+    }
+    scrollTargetListeners.forEach((listener) => listener(key));
   };
 
   const store = {
@@ -190,6 +198,30 @@ function createRosterClickToEditStore() {
       focusKey = null;
       emitFocus();
     },
+    subscribeScrollTarget(listener) {
+      scrollTargetListeners.add(listener);
+      return () => {
+        scrollTargetListeners.delete(listener);
+      };
+    },
+    resetViewState() {
+      activeCellKey = null;
+      activation = { source: 'pointer', openSelect: false };
+      pendingKey = null;
+      focusKey = null;
+      Object.keys(optimistic).forEach((key) => {
+        delete optimistic[key];
+      });
+      Object.keys(baselines).forEach((key) => {
+        delete baselines[key];
+      });
+      Object.keys(pendingSaves).forEach((key) => {
+        delete pendingSaves[key];
+      });
+      snapshots.clear();
+      emitAll();
+      emitFocus();
+    },
     setReadOnly(nextReadOnly) {
       if (readOnly === nextReadOnly) {
         return;
@@ -216,6 +248,7 @@ function createRosterClickToEditStore() {
       activeCellKey = key;
       emit([previous, key]);
       emitFocus();
+      notifyScrollTarget(key);
     },
     deactivate(options = {}) {
       const current = activeCellKey;
@@ -239,6 +272,9 @@ function createRosterClickToEditStore() {
       }
       emit([current]);
       emitFocus();
+      if (focusKey) {
+        notifyScrollTarget(focusKey);
+      }
     },
     moveToAdjacentCell(direction) {
       const current = activeCellKey;
@@ -296,22 +332,35 @@ function createRosterClickToEditStore() {
   return store;
 }
 
-export function RosterClickToEditProvider({ children, readOnly = false }) {
+export function RosterClickToEditProvider({ children, readOnly = false, activityPreset }) {
   const storeRef = React.useRef(null);
+  const providerInstanceRef = React.useRef(
+    typeof Symbol === 'function' ? Symbol('roster-click-to-edit-provider') : `provider-${Math.random()}`
+  );
   if (!storeRef.current) {
     storeRef.current = createRosterClickToEditStore();
     storeRef.current.setReadOnly(readOnly);
   }
   const store = storeRef.current;
+  const activityPresetRef = React.useRef(activityPreset);
 
   React.useEffect(() => {
     store.setReadOnly(readOnly);
   }, [readOnly, store]);
 
+  React.useEffect(() => {
+    if (activityPresetRef.current === activityPreset) {
+      return;
+    }
+    activityPresetRef.current = activityPreset;
+    store.resetViewState();
+  }, [activityPreset, store]);
+
   const value = React.useMemo(
     () => ({
       store,
       readOnly,
+      providerInstanceId: providerInstanceRef.current,
       notePending: store.notePending,
       activate: store.activate,
       deactivate: store.deactivate,
