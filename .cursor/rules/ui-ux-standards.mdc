@@ -32,7 +32,7 @@ Rationale, examples, mockups, and the per-screen checklist live in [`docs/UI_STA
 - No Guardian is a chip, not a separate toggle. Save the selection per flight and quietly reset it if that type is gone.
 - While a chip is active, show a strip like `Showing N … · Clear`. Do not style issue chips like removable filter chips.
 - Use `RosterFilterToggleButton` (`src/components/main/flight/roster-filter-toggle-button.js`) for boolean roster filters and inline status toggles (view-context filters, Mail Call Received/Adopted, Training Check-In toggles). No bare checkboxes or one-off pills.
-- Show Veteran and Guardian with the shared roster icons and tooltips (`MedalMilitary` `#b5ccf6`, `User` `#ff9999`, `aria-label`), not spelled-out `Guardian` chips or `Veteran:` prefixes (grid, Training queue/drawer, cards).
+- Show Veteran and Guardian with the shared roster icons and tooltips (`MedalMilitary` / `User` using `palette.person` tokens, `aria-label`), not spelled-out `Guardian` chips or `Veteran:` prefixes (grid, Training queue/drawer, cards).
 - Trim whitespace-only values; use muted **Unassigned** / `placeholder="Unassigned"` on caller fields. Short table placeholders (`04A`); Bus/Group columns `nowrap` and wide enough for `Alpha Green`, `923-3`.
 - Training Check-In: desktop split-pane without close `X`; mobile drawer keeps close `X`. Mobile Mail Call paired toggles use flex + wrap.
 

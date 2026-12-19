@@ -641,9 +641,11 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         onClose={() => setPairingDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: 2
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: 2
+            }
           }
         }}
       >

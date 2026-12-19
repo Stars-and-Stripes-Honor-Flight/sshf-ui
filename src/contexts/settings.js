@@ -32,5 +32,3 @@ export function SettingsProvider({ children, settings: initialSettings }) {
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
-
-export const SettingsConsumer = SettingsContext.Consumer;

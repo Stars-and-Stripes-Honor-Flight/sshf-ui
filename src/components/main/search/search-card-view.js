@@ -13,6 +13,8 @@ import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { gridLinkSx } from '@/components/core/grid/grid-accent';
 import { SearchMatchHighlight } from '@/components/main/search/search-match-highlight';
 import { DateTile } from '@/components/core/date-tile';
+import { personIconColor } from '@/lib/person-icon-color';
+import { useTheme } from '@mui/material/styles';
 import {
   SearchFlightChip,
   SearchStatusChip,
@@ -58,6 +60,7 @@ export function SearchSimilarDivider({ count }) {
 }
 
 export function SearchResultCard({ row }) {
+  const theme = useTheme();
   const isVeteran = row.type === 'Veteran';
   const name = searchPersonName(row);
   const highlighted = row.searchMatch === 'exact';
@@ -99,9 +102,9 @@ export function SearchResultCard({ row }) {
               }}
             >
               {isVeteran ? (
-                <MedalMilitaryIcon size={22} color="#b5ccf6" weight="fill" aria-hidden />
+                <MedalMilitaryIcon size={22} color={personIconColor(theme, 'veteran')} weight="fill" aria-hidden />
               ) : (
-                <UserIcon size={20} color="#ff9999" weight="regular" aria-hidden />
+                <UserIcon size={20} color={personIconColor(theme, 'guardian')} weight="regular" aria-hidden />
               )}
             </Box>
             <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>

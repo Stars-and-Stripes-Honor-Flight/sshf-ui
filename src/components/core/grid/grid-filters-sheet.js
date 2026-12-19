@@ -137,11 +137,13 @@ export function GridFiltersSheet({
         open={open}
         onClose={handleClose}
         ModalProps={{ keepMounted: true }}
-        PaperProps={{
-          sx: {
-            maxHeight: '85vh',
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
+        slotProps={{
+          paper: {
+            sx: {
+              maxHeight: '85vh',
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+            },
           },
         }}
       >

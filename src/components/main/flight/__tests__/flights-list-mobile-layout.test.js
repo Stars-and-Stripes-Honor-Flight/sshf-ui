@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { FlightsListView } from '../flights-list-view';
+import { UserContext } from '@/contexts/auth/user-context';
 import { emotionCss, renderWithTheme, rerenderWithTheme, responsiveToken } from '@/test/theme-render';
 
 const mockReplace = jest.fn();
@@ -73,8 +74,23 @@ function renderList() {
       completed: true,
     },
   ]);
-  const view = renderWithTheme(<FlightsListView />);
-  rerenderFlightsList = () => rerenderWithTheme(view, <FlightsListView />);
+  function tree() {
+    return (
+      <UserContext.Provider
+        value={{
+          user: { id: 'user-1', permissions: [] },
+          error: null,
+          isLoading: false,
+          flights: getFlightsSorted(),
+          checkSession: async () => {},
+        }}
+      >
+        <FlightsListView />
+      </UserContext.Provider>
+    );
+  }
+  const view = renderWithTheme(tree());
+  rerenderFlightsList = () => rerenderWithTheme(view, tree());
   return view;
 }
 

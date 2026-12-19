@@ -50,7 +50,6 @@ function RowMenu() {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
         slotProps={{ paper: { 'data-z-index': '1300' } }}
-        PaperProps={{ 'data-z-index': '1300' }}
       >
         <MenuItem>Open</MenuItem>
       </Menu>

@@ -3,13 +3,7 @@
 import * as React from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { config } from '@/config';
@@ -17,10 +11,9 @@ import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
-import { formatFlightNameForDisplay } from '@/lib/flights';
 import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
-import { ACTIVITY_PRESETS, loadSavedPreset } from '@/components/main/flight/column-configs';
+import { loadSavedPreset } from '@/components/main/flight/column-configs';
 import { FlightAssignmentsPanel } from '@/components/main/flight/flight-assignments-panel';
 import {
   FLIGHT_DETAILS_SECTIONS,
@@ -39,8 +32,9 @@ import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-heade
 import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
 import { runRosterWrites } from '@/components/main/flight/roster-writes';
 import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
-import { buildPersonUpdatePayload } from '@/components/main/flight/person-update';
-import { patchGuardianInFlightPairs } from '@/components/main/flight/training-check-in-helpers';
+import { buildBusMismatchFixes, busMismatchWrites } from '@/components/main/flight/bus-mismatch-fixes';
+import { useFlightDetailsData } from '@/components/main/flight/use-flight-details-data';
+import { useFlightRosterMutations } from '@/components/main/flight/use-flight-roster-mutations';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
@@ -62,13 +56,23 @@ function FlightDetailsPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const flightId = searchParams.get('id');
-  
-  const [flightData, setFlightData] = React.useState(null);
-  const [flightDocument, setFlightDocument] = React.useState(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState(null);
-  const [retryKey, setRetryKey] = React.useState(0);
-  const [backLinkText, setBackLinkText] = React.useState('Back to Flights');
+
+  const {
+    flightData,
+    setFlightData,
+    flightDocument,
+    setFlightDocument,
+    assignmentData,
+    setAssignmentData,
+    loading,
+    error,
+    retry,
+    refreshRoster,
+    refetchFlightData,
+  } = useFlightDetailsData(flightId);
+  const { handleUpdatePerson, handleGuardianTrainingCheckIn, handlePairingComplete } =
+    useFlightRosterMutations({ refreshRoster, setFlightData });
+
   const [stopsDirty, setStopsDirty] = React.useState(false);
   const [rosterSheetDirty, setRosterSheetDirty] = React.useState(false);
 
@@ -89,12 +93,10 @@ function FlightDetailsPage() {
     onNavigate: baseHandleGoBack,
     entityType: rosterSheetDirty ? 'roster entry' : 'flight',
   });
-  
+
   useAppHeaderHeight();
   const {
-    rosterUrlValues,
     setRosterUrlValues,
-    rosterControls,
     nameFilter,
     setNameFilter,
     setNameFilterInput,
@@ -127,7 +129,6 @@ function FlightDetailsPage() {
     handleResetRosterFilters,
     handleResetSecondaryRosterFilters,
   } = useFlightDetailsRosterControls();
-  const [assignmentData, setAssignmentData] = React.useState(null);
   const [showAddAssignmentDialog, setShowAddAssignmentDialog] = React.useState(false);
   const [assignmentCount, setAssignmentCount] = React.useState('1');
   const [addingAssignments, setAddingAssignments] = React.useState(false);
@@ -135,63 +136,16 @@ function FlightDetailsPage() {
   const [showCompleteFlightDialog, setShowCompleteFlightDialog] = React.useState(false);
   const [completingFlight, setCompletingFlight] = React.useState(false);
 
-  // Bus mismatch auto-fix states
   const [showBusMismatchDialog, setShowBusMismatchDialog] = React.useState(false);
   const [busMismatchFixes, setBusMismatchFixes] = React.useState([]);
   const [fixingBusMismatches, setFixingBusMismatches] = React.useState(false);
   const [detailsSection, setDetailsSection] = React.useState(FLIGHT_DETAILS_SECTIONS.ROSTER);
-  
-  // Redirect to search-flights if no ID is provided
+
   React.useEffect(() => {
     if (!flightId) {
       router.push(paths.main.search.flights);
     }
   }, [flightId, router]);
-
-  React.useEffect(() => {
-    let ignore = false;
-
-    const fetchFlightData = async () => {
-      try {
-        setLoading(true);
-        const [detailsData, assignmentData, flightRecord] = await Promise.all([
-          api.getFlightDetails(flightId),
-          api.getFlightAssignments(flightId),
-          api.getFlight(flightId),
-        ]);
-        if (ignore) {
-          return;
-        }
-        setError(null);
-        setFlightData(detailsData);
-        setAssignmentData(assignmentData);
-        setFlightDocument(flightRecord);
-      } catch (err) {
-        if (ignore) {
-          return;
-        }
-        console.error('Failed to fetch flight data:', err);
-        setError({
-          status: err.status,
-          message: err.status === 404
-            ? 'This flight is not in the system.'
-            : 'Something went wrong while loading this flight.',
-        });
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    if (flightId) {
-      fetchFlightData();
-    }
-
-    return () => {
-      ignore = true;
-    };
-  }, [flightId, retryKey]);
 
   const handleAddAssignments = async () => {
     const count = parseInt(assignmentCount, 10);
@@ -203,7 +157,6 @@ function FlightDetailsPage() {
     try {
       setAddingAssignments(true);
       await api.addVeteransToFlight(flightId, count);
-      // Refresh assignment and flight data
       const [detailsData, newAssignmentData] = await Promise.all([
         api.getFlightDetails(flightId),
         api.getFlightAssignments(flightId),
@@ -222,29 +175,7 @@ function FlightDetailsPage() {
   };
 
   const handlePreviewBusMismatchFixes = () => {
-    // Calculate all bus mismatch fixes
-    const fixes = (flightData?.pairs || [])
-      .filter(pair => pair.busMismatch)
-      .map(pair => {
-        const veteran = pair.people.find(p => p.type === 'Veteran');
-        const guardian = pair.people.find(p => p.type === 'Guardian');
-        
-        // Fix strategy: assign guardian's bus to veteran (or vice versa if veteran's bus is "None")
-        const newBus = veteran?.bus === 'None' ? guardian?.bus : veteran?.bus;
-        
-        return {
-          pairId: pair.pairId,
-          veteranId: veteran?.id,
-          guardianId: guardian?.id,
-          veteranName: veteran ? `${veteran.name_first} ${veteran.name_last}` : 'Unknown',
-          guardianName: guardian ? `${guardian.name_first} ${guardian.name_last}` : 'Unknown',
-          currentVeteranBus: veteran?.bus || 'N/A',
-          currentGuardianBus: guardian?.bus || 'N/A',
-          newBus: newBus || 'None',
-        };
-      });
-    
-    setBusMismatchFixes(fixes);
+    setBusMismatchFixes(buildBusMismatchFixes(flightData?.pairs || []));
     setShowBusMismatchDialog(true);
   };
 
@@ -253,26 +184,7 @@ function FlightDetailsPage() {
 
     try {
       setFixingBusMismatches(true);
-
-      const writes = [];
-      for (const fix of busMismatchFixes) {
-        if (fix.veteranId && fix.currentVeteranBus !== fix.newBus) {
-          writes.push({
-            personId: fix.veteranId,
-            personType: 'Veteran',
-            updates: { flight: { bus: fix.newBus } },
-          });
-        }
-        if (fix.guardianId && fix.currentGuardianBus !== fix.newBus) {
-          writes.push({
-            personId: fix.guardianId,
-            personType: 'Guardian',
-            updates: { flight: { bus: fix.newBus } },
-          });
-        }
-      }
-
-      await runRosterWrites(handleUpdatePerson, writes, { refresh: false });
+      await runRosterWrites(handleUpdatePerson, busMismatchWrites(busMismatchFixes), { refresh: false });
       await refreshRoster();
       setShowBusMismatchDialog(false);
       setBusMismatchFixes([]);
@@ -306,131 +218,6 @@ function FlightDetailsPage() {
     rosterStorageMigratedRef.current = true;
   }, [flightId, searchParams, setRosterUrlValues]);
 
-  const handleGuardianTrainingCheckIn = React.useCallback(
-    async (guardianId, updates, detailPatch) => {
-      try {
-        const fullPerson = await api.getGuardian(guardianId);
-        const payload = buildPersonUpdatePayload(fullPerson, updates, 'Guardian');
-        await api.updateGuardian(guardianId, payload);
-        setFlightData((previous) =>
-          previous
-            ? {
-                ...previous,
-                pairs: patchGuardianInFlightPairs(previous.pairs, guardianId, detailPatch),
-              }
-            : previous
-        );
-      } catch (error) {
-        console.error('Failed to check in guardian:', error);
-        toast.error('Failed to save check-in');
-        throw error;
-      }
-    },
-    []
-  );
-
-  const refreshRoster = React.useCallback(async () => {
-    const [detailsData, newAssignmentData] = await Promise.all([
-      api.getFlightDetails(flightId),
-      api.getFlightAssignments(flightId),
-    ]);
-    setFlightData(detailsData);
-    setAssignmentData(newAssignmentData);
-  }, [flightId]);
-
-  const handleUpdatePerson = React.useCallback(async (personId, personType, updates, options = {}) => {
-    try {
-      // Handle seat updates using dedicated endpoints
-      if (updates.flight?.seat !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranSeat(personId, updates.flight.seat);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianSeat(personId, updates.flight.seat);
-        }
-      } else if (updates.apparel_shirt_size !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelShirtSize(personId, updates.apparel_shirt_size);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelShirtSize(personId, updates.apparel_shirt_size);
-        }
-      } else if (updates.apparel_jacket_size !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelJacketSize(personId, updates.apparel_jacket_size);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelJacketSize(personId, updates.apparel_jacket_size);
-        }
-      } else if (updates.apparel_notes !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranApparelNotes(personId, updates.apparel_notes);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardianApparelNotes(personId, updates.apparel_notes);
-        }
-      } else if (updates.flight_waiver !== undefined) {
-        if (personType === 'Guardian') {
-          await api.updateGuardianWaiver(personId, updates.flight_waiver);
-        }
-      } else if (updates.flight_training_see_doc !== undefined) {
-        if (personType === 'Guardian') {
-          await api.updateGuardianTrainingSeeDoc(personId, updates.flight_training_see_doc);
-        }
-      } else if (updates.mail_call_received !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallReceived(personId, updates.mail_call_received);
-        }
-      } else if (updates.mail_call_adopt !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallAdopt(personId, updates.mail_call_adopt);
-        }
-      } else if (updates.mail_call_notes !== undefined) {
-        if (personType === 'Veteran') {
-          await api.updateVeteranMailCallNotes(personId, updates.mail_call_notes);
-        }
-      } else {
-        // Handle other updates (bus, call.assigned_to, etc.) by fetching full person and merging
-        let fullPerson;
-        if (personType === 'Veteran') {
-          fullPerson = await api.getVeteran(personId);
-        } else if (personType === 'Guardian') {
-          fullPerson = await api.getGuardian(personId);
-        }
-
-        const payload = buildPersonUpdatePayload(fullPerson, updates, personType);
-
-        if (personType === 'Veteran') {
-          await api.updateVeteran(personId, payload);
-        } else if (personType === 'Guardian') {
-          await api.updateGuardian(personId, payload);
-        }
-      }
-      if (options.refresh !== false) {
-        await refreshRoster();
-      }
-    } catch (error) {
-      console.error('Failed to update person:', error);
-      throw error;
-    }
-  }, [refreshRoster]);
-
-  const handlePairingComplete = React.useCallback(async () => {
-    try {
-      await refreshRoster();
-    } catch (error) {
-      console.error('Failed to refresh flight data:', error);
-      toast.error('Failed to refresh flight data');
-    }
-  }, [refreshRoster]);
-
-  const refetchFlightData = React.useCallback(async () => {
-    const [detailsData, newAssignmentData, flightRecord] = await Promise.all([
-      api.getFlightDetails(flightId),
-      api.getFlightAssignments(flightId),
-      api.getFlight(flightId),
-    ]);
-    setFlightData(detailsData);
-    setAssignmentData(newAssignmentData);
-    setFlightDocument(flightRecord);
-  }, [flightId]);
-
   const handleConfirmCompleteFlight = async () => {
     try {
       setCompletingFlight(true);
@@ -447,7 +234,6 @@ function FlightDetailsPage() {
     }
   };
 
-  // If no flightId, don't render anything (will redirect)
   if (!flightId) {
     return null;
   }
@@ -491,7 +277,6 @@ function FlightDetailsPage() {
           maxWidth: 'var(--Content-maxWidth)',
           m: 'var(--Content-margin)',
           p: 'var(--Content-padding)',
-          // Match roster sticky unit maxHeight bottom margin (16px); default --Content-paddingY is 64px on lg+.
           pb: { xs: 3, md: 2 },
           width: 'var(--Content-width)',
         }}
@@ -503,19 +288,19 @@ function FlightDetailsPage() {
               <CircularProgress />
             </Box>
           )}
-          
+
           {error && (
             <ErrorState
               title={error.status === 404 ? 'Flight not found' : "Couldn't load this flight"}
               message={error.message}
               actionLabel="Retry"
-              onAction={error.status === 403 || error.status === 404 ? undefined : () => setRetryKey((key) => key + 1)}
+              onAction={error.status === 403 || error.status === 404 ? undefined : retry}
               actionDisabled={loading}
               secondaryActionLabel="Back to Flights"
               onSecondaryAction={() => router.push(paths.main.search.flights)}
             />
           )}
-          
+
           {!loading && !error && flight && (
             <>
               <FlightStickyHeader

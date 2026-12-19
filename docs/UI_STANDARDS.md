@@ -163,7 +163,7 @@ Strip:    Showing 6 with no guardian · Clear
 ### Roster filters, role cues, and Training Check-In ([#350](https://github.com/Stars-and-Stripes-Honor-Flight/sshf-ui/issues/350))
 
 - Use **`RosterFilterToggleButton`** for view-context filters (for example **Guardians focus**, **Veterans focus**, **Missing mail only**) and for inline mail/training boolean cells.
-- Show **Veteran** and **Guardian** with the shared roster icons (not spelled-out `Guardian` chips or `Veteran:` text prefixes): Veteran — `MedalMilitary` fill `#b5ccf6`; Guardian — `User` regular `#ff9999`; each wrapped in a `Tooltip` with matching `aria-label` (same as `flight-details-grid.js` / Training Check-In queue and drawer).
+- Show **Veteran** and **Guardian** with the shared roster icons (not spelled-out `Guardian` chips or `Veteran:` text prefixes): Veteran — `MedalMilitary` fill from `palette.person.veteran`; Guardian — `User` regular from `palette.person.guardian`; each wrapped in a `Tooltip` with matching `aria-label` (same as `flight-details-grid.js` / Training Check-In queue and drawer).
 - **Training Check-In:** desktop uses a **split pane** (queue + form always visible); **omit close `X`** on desktop. Mobile uses a **drawer**; keep **close `X`** to dismiss back to the queue.
 - **Caller / assigned-to:** trim whitespace-only API values; show muted **`Unassigned`** on read-only cells and `placeholder="Unassigned"` on editable veteran fields. Never render an empty outlined chip or a blank unlabeled box.
 - **Compact table cells:** short placeholders (`04A`, not `e.g., 04A`); size **Bus** and **Group** columns with `whiteSpace: 'nowrap'` for real values (`Alpha Green`, `923-3`).

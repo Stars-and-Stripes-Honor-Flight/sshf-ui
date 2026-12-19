@@ -190,8 +190,8 @@ export function GoodToFlyStatus({ data, type = 'veteran', onScrollToSection }) {
                       </ListItemIcon>
                       <ListItemText
                         primary={item.text}
-                        primaryTypographyProps={{
-                          variant: 'body2'
+                        slotProps={{
+                          primary: { variant: 'body2' },
                         }}
                       />
                       {item.sectionId ? (

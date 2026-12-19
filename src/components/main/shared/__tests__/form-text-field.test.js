@@ -77,4 +77,27 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
     expect(inputRoot(phone)).not.toHaveClass('MuiInputBase-sizeSmall');
     expect(phone).toHaveAttribute('placeholder', '608-555-0100');
   });
+
+  test('keeps native inputProps on the input and InputProps on the outlined control', () => {
+    const { container } = render(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Created At',
+          inputProps: { 'aria-label': 'Created at value', maxLength: 40 },
+          InputProps: {
+            readOnly: true,
+            startAdornment: <span data-testid="notes-adornment">i</span>,
+          },
+        }}
+      />
+    );
+
+    const notes = field(container, 'notes');
+    expect(notes).toHaveAttribute('aria-label', 'Created at value');
+    expect(notes).toHaveAttribute('maxLength', '40');
+    expect(notes).toHaveAttribute('readOnly');
+    expect(notes).not.toHaveAttribute('startAdornment');
+    expect(screen.getByTestId('notes-adornment')).toBeInTheDocument();
+  });
 });
