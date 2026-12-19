@@ -1216,7 +1216,6 @@ function VirtualizedDesktopRosterPairs({
       isExpanded={expandedPairIds.has(pair.pairId)}
       onToggleExpanded={onTogglePairExpanded}
       ariaRowIndex={index + 2}
-      ariaRowCount={ariaRowCount}
     />
   );
 
@@ -1283,7 +1282,6 @@ export const PairRowStacked = React.memo(function PairRowStacked({
   isExpanded = false,
   onToggleExpanded,
   ariaRowIndex,
-  ariaRowCount,
 }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -1688,7 +1686,7 @@ export const PairRowStacked = React.memo(function PairRowStacked({
     <TableBody ref={bodyRef} data-index={bodyDataIndex} data-testid={`roster-pair-${pair.pairId}`}>
       {/* Veteran Row */}
       {showVeteranRow && (
-        <TableRow sx={pairRowSx} aria-label={veteranRowLabel} aria-rowindex={ariaRowIndex} aria-rowcount={ariaRowCount}>
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel} aria-rowindex={ariaRowIndex}>
           {renderLeadingCells(true)}
           <TableCell
             sx={{
