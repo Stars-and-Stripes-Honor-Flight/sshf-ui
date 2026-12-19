@@ -112,6 +112,27 @@ describe('RosterClickToEditCell', () => {
     );
   });
 
+  test('activates with Space without requiring a click', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness>
+        <RosterClickToEditCell
+          cellKey={rosterCellKey('vet-1', 'Veteran', 'seat')}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Ada Example"
+          displayValue="09E"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="09E" />
+        </RosterClickToEditCell>
+      </Harness>
+    );
+
+    screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }).focus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toBeInTheDocument();
+  });
+
   test('activates with Enter and Space without requiring a click', async () => {
     const user = userEvent.setup();
     render(

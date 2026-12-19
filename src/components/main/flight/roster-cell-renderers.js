@@ -772,6 +772,33 @@ function BusReadPill({ bus }) {
   );
 }
 
+function rawClickToEditValue(columnId, person) {
+  switch (columnId) {
+    case 'seat':
+      return person?.seat || '';
+    case 'bus':
+      return person?.bus || 'None';
+    case 'assigned_to':
+      return getAssignedTo(person) || '';
+    case 'shirt_size':
+      return normalizeApparelSizeValue(person?.apparel_shirt_size);
+    case 'jacket_size':
+      return normalizeApparelSizeValue(person?.apparel_jacket_size);
+    case 'notes':
+      return person?.apparel_notes || '';
+    case 'name_middle':
+      return person?.name_middle || '';
+    case 'phone_mbl':
+      return person?.phone_mbl || '';
+    case 'training_notes':
+      return person?.flight_training_notes || '';
+    case 'mail_call_notes':
+      return person?.mail_call_notes || '';
+    default:
+      return '';
+  }
+}
+
 function clickToEditSpec(columnId, person, personType) {
   if (!person) {
     return null;
@@ -877,21 +904,26 @@ function clickToEditSpec(columnId, person, personType) {
   }
 }
 
-function wrapClickToEditCell(columnId, person, personType, handlers, editor) {
+function wrapClickToEditCell(columnId, person, displayPerson, personType, handlers, editor) {
   if (!handlers?.clickToEdit || !editor) {
     return editor;
   }
-  const spec = clickToEditSpec(columnId, person, personType);
+  const spec = clickToEditSpec(columnId, displayPerson, personType);
   if (!spec) {
     return editor;
   }
   const ctx = handlers.clickToEditContext;
   const cellKey = rosterCellKey(person.id, personType, columnId);
   const readOnly = Boolean(handlers.readOnly || ctx?.readOnly);
+  const editorProps = clickToEditEditorProps(ctx, cellKey);
   const editorNode =
     ctx && !readOnly && React.isValidElement(editor)
       ? React.cloneElement(editor, {
-          ...clickToEditEditorProps(ctx, cellKey),
+          ...editorProps,
+          onOptimisticSave: (displayValue) => {
+            ctx.setOptimisticValue(cellKey, displayValue, rawClickToEditValue(columnId, person));
+            ctx.setPendingSave(cellKey, true);
+          },
           selectOnFocus: Boolean(spec.selectOnFocus),
           cursorAtEnd: spec.kind === 'multiline',
         })
@@ -927,7 +959,7 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
     localAssignedTo,
     hasCallMismatch
   );
-  return wrapClickToEditCell(columnId, displayPerson, personType, handlers, editor);
+  return wrapClickToEditCell(columnId, person, displayPerson, personType, handlers, editor);
 }
 
 function renderActivityCellEditor(columnId, person, pair, personType, handlers, localAssignedTo, hasCallMismatch) {
@@ -1006,6 +1038,13 @@ export function RosterActivityCell({
   hasCallMismatch,
 }) {
   const clickToEditContext = useRosterClickToEdit();
+  React.useEffect(() => {
+    if (!clickToEditContext || !person) {
+      return;
+    }
+    const cellKey = rosterCellKey(person.id, personType, columnId);
+    clickToEditContext.reconcileOptimisticValue?.(cellKey, rawClickToEditValue(columnId, person));
+  }, [clickToEditContext, columnId, person, personType]);
   return renderActivityCell(
     columnId,
     person,

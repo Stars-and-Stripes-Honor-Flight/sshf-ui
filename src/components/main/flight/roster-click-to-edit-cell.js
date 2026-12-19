@@ -26,18 +26,50 @@ export function useRosterClickToEdit() {
   return React.useContext(RosterClickToEditContext);
 }
 
-function findCellButton(cellKey) {
+function findCellRoot(cellKey) {
   if (typeof document === 'undefined' || !cellKey) {
     return null;
   }
-  return listCellButtons().find((button) => button.getAttribute('data-roster-cell') === cellKey) ?? null;
+  return listCellRoots().find((node) => node.getAttribute('data-roster-cell') === cellKey) ?? null;
 }
 
-function listCellButtons() {
+function listCellRoots() {
   if (typeof document === 'undefined') {
     return [];
   }
   return Array.from(document.querySelectorAll('[data-roster-cell]'));
+}
+
+function focusCell(cellKey) {
+  const root = findCellRoot(cellKey);
+  if (!(root instanceof HTMLElement)) {
+    return;
+  }
+  const target = root.matches('button, input, textarea, [role="combobox"]')
+    ? root
+    : root.querySelector('button, input, textarea, [role="combobox"]');
+  if (target instanceof HTMLElement) {
+    target.focus();
+  }
+}
+
+export function rosterCellKeyFromPoint(clientX, clientY, fallbackTarget) {
+  if (typeof document !== 'undefined' && typeof document.elementsFromPoint === 'function') {
+    try {
+      for (const node of document.elementsFromPoint(clientX, clientY) ?? []) {
+        const root = node instanceof Element ? node.closest('[data-roster-cell]') : null;
+        const key = root?.getAttribute('data-roster-cell');
+        if (key) {
+          return key;
+        }
+      }
+    } catch {
+      // jsdom and axe-core may stub elementsFromPoint without a working implementation.
+    }
+  }
+  const fallbackRoot =
+    fallbackTarget instanceof Element ? fallbackTarget.closest('[data-roster-cell]') : null;
+  return fallbackRoot?.getAttribute('data-roster-cell') ?? null;
 }
 
 export function RosterClickToEditProvider({ children, readOnly = false }) {
@@ -48,7 +80,10 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
   const pendingKeyRef = React.useRef(null);
   const activeKeyRef = React.useRef(null);
   const focusAfterExitRef = React.useRef(null);
+  const pendingSavesRef = React.useRef({});
+  const optimisticBaselineRef = React.useRef({});
   activeKeyRef.current = activeCellKey;
+  pendingSavesRef.current = pendingSaves;
 
   const notePending = React.useCallback((key) => {
     pendingKeyRef.current = key;
@@ -89,10 +124,10 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
   const moveToAdjacentCell = React.useCallback(
     (direction) => {
       const current = activeKeyRef.current;
-      const buttons = listCellButtons();
-      const index = buttons.findIndex((button) => button.getAttribute('data-roster-cell') === current);
-      const next = direction < 0 ? buttons[index - 1] : buttons[index + 1];
-      const nextKey = next?.getAttribute('data-roster-cell') ?? null;
+      const roots = listCellRoots();
+      const index = roots.findIndex((node) => node.getAttribute('data-roster-cell') === current);
+      const next = index < 0 ? null : direction < 0 ? roots[index - 1] : roots[index + 1];
+      const nextKey = next?.getAttribute('data-roster-cell') ?? current;
       deactivate({ restoreFocus: false, focusKey: nextKey });
     },
     [deactivate]
@@ -108,10 +143,7 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
     }
     focusAfterExitRef.current = null;
     const frame = window.requestAnimationFrame(() => {
-      const button = findCellButton(key);
-      if (button instanceof HTMLElement) {
-        button.focus();
-      }
+      focusCell(key);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [activeCellKey]);
@@ -121,7 +153,8 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
     pendingKeyRef.current = null;
   }, [readOnly]);
 
-  const setOptimisticValue = React.useCallback((key, value) => {
+  const setOptimisticValue = React.useCallback((key, value, baseline) => {
+    optimisticBaselineRef.current[key] = baseline;
     setOptimistic((previous) => ({ ...previous, [key]: value }));
   }, []);
 
@@ -133,6 +166,28 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
       const next = { ...previous };
       delete next[key];
       return next;
+    });
+  }, []);
+
+  const reconcileOptimisticValue = React.useCallback((key, propValue) => {
+    if (pendingSavesRef.current[key]) {
+      return;
+    }
+    setOptimistic((previous) => {
+      if (!(key in previous)) {
+        return previous;
+      }
+      const baseline = optimisticBaselineRef.current[key];
+      const propText = String(propValue ?? '');
+      const optimisticText = String(previous[key] ?? '');
+      const baselineText = String(baseline ?? '');
+      if (propText === optimisticText || propText !== baselineText) {
+        const next = { ...previous };
+        delete next[key];
+        delete optimisticBaselineRef.current[key];
+        return next;
+      }
+      return previous;
     });
   }, []);
 
@@ -164,6 +219,7 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
       moveToAdjacentCell,
       setOptimisticValue,
       clearOptimisticValue,
+      reconcileOptimisticValue,
       setPendingSave,
       completeEdit: (key, options) => {
         if (activeKeyRef.current !== key) {
@@ -184,6 +240,7 @@ export function RosterClickToEditProvider({ children, readOnly = false }) {
       moveToAdjacentCell,
       setOptimisticValue,
       clearOptimisticValue,
+      reconcileOptimisticValue,
       setPendingSave,
     ]
   );
@@ -224,13 +281,16 @@ export function RosterClickToEditCell({
   }
 
   if (isActive) {
-    return children;
+    return (
+      <Box data-roster-cell={cellKey} sx={{ width: '100%', minWidth: 0 }}>
+        {children}
+      </Box>
+    );
   }
 
   const hoverFill = theme.vars?.palette?.action?.hover ?? theme.palette.action.hover;
   const divider = theme.vars?.palette?.divider ?? theme.palette.divider;
-  const focusBorder =
-    theme.palette.mode === 'dark' ? '#93c5fd' : (theme.vars?.palette?.primary?.main ?? theme.palette.primary.main);
+  const focusBorder = theme.vars?.palette?.primary?.main ?? theme.palette.primary.main;
   const secondary = theme.vars?.palette?.text?.secondary ?? theme.palette.text.secondary;
   const primaryText = theme.vars?.palette?.text?.primary ?? theme.palette.text.primary;
 
@@ -277,6 +337,11 @@ export function RosterClickToEditCell({
           backgroundColor: hoverFill,
           border: `1px solid ${focusBorder}`,
         },
+        ...theme.applyStyles('dark', {
+          '&:focus-visible': {
+            border: '1px solid #93c5fd',
+          },
+        }),
         '& .roster-click-to-edit-icon': {
           opacity: kind === 'select' ? 0.7 : 0,
         },

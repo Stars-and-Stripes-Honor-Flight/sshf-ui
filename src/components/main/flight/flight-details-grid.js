@@ -49,7 +49,11 @@ import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
 import { RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
-import { RosterClickToEditProvider } from '@/components/main/flight/roster-click-to-edit-cell';
+import {
+  rosterCellKeyFromPoint,
+  RosterClickToEditProvider,
+  useRosterClickToEdit,
+} from '@/components/main/flight/roster-click-to-edit-cell';
 import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 import { pairedRosterWrites, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
@@ -533,7 +537,9 @@ const BusSelector = React.memo(function BusSelector({
   const [open, setOpen] = React.useState(Boolean(defaultOpen));
   const [menuMounted, setMenuMounted] = React.useState(Boolean(defaultOpen));
   const ignoreCloseRef = React.useRef(Boolean(defaultOpen));
+  const tabbingRef = React.useRef(false);
   const selectRef = React.useRef(null);
+  const clickToEditCtx = useRosterClickToEdit();
 
   React.useEffect(() => {
     if (!defaultOpen) {
@@ -545,6 +551,29 @@ const BusSelector = React.memo(function BusSelector({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [defaultOpen]);
+
+  React.useLayoutEffect(() => {
+    if (clickToEdit) {
+      selectRef.current?.focus();
+    }
+  }, [clickToEdit]);
+
+  React.useEffect(() => {
+    if (!open || !clickToEdit) {
+      return undefined;
+    }
+    const onPointerDown = (event) => {
+      if (!(event.target instanceof Element) || !event.target.classList.contains('MuiBackdrop-root')) {
+        return;
+      }
+      const key = rosterCellKeyFromPoint(event.clientX, event.clientY, event.target);
+      if (key) {
+        clickToEditCtx?.notePending(key);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [open, clickToEdit, clickToEditCtx]);
 
   const mountMenu = () => {
     setMenuMounted(true);
@@ -564,11 +593,17 @@ const BusSelector = React.memo(function BusSelector({
     try {
       await onChange(next, personId, personType);
       onOptimisticSettled?.(true);
-    } catch (error) {
+    } catch {
       onOptimisticSettled?.(false);
-      throw error;
     } finally {
       finishEdit(true);
+    }
+  };
+
+  const handleMenuPointerDown = (event) => {
+    const key = rosterCellKeyFromPoint(event.clientX, event.clientY, event.target);
+    if (key) {
+      clickToEditCtx?.notePending(key);
     }
   };
 
@@ -607,6 +642,11 @@ const BusSelector = React.memo(function BusSelector({
         if (ignoreCloseRef.current) {
           return;
         }
+        if (tabbingRef.current) {
+          tabbingRef.current = false;
+          setOpen(false);
+          return;
+        }
         finishEdit(true);
       }}
       onChange={(event) => {
@@ -623,14 +663,30 @@ const BusSelector = React.memo(function BusSelector({
         }
         if (event.key === 'Tab') {
           event.preventDefault();
+          tabbingRef.current = true;
           setOpen(false);
           onEditTab?.(event.shiftKey ? -1 : 1);
         }
       }}
       disabled={disabled}
       inputRef={selectRef}
-      autoFocus={clickToEdit}
       inputProps={{ 'aria-label': ariaLabel || `${personType} bus` }}
+      MenuProps={{
+        onKeyDown: (event) => {
+          if (!clickToEdit || event.key !== 'Tab') {
+            return;
+          }
+          event.preventDefault();
+          tabbingRef.current = true;
+          setOpen(false);
+          onEditTab?.(event.shiftKey ? -1 : 1);
+        },
+        slotProps: {
+          backdrop: {
+            onPointerDown: handleMenuPointerDown,
+          },
+        },
+      }}
       renderValue={(current) => (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', display: 'flex' }}>
           {isNone ? (
@@ -699,6 +755,9 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
   const [open, setOpen] = React.useState(Boolean(defaultOpen));
   const [menuMounted, setMenuMounted] = React.useState(Boolean(defaultOpen));
   const ignoreCloseRef = React.useRef(Boolean(defaultOpen));
+  const tabbingRef = React.useRef(false);
+  const selectRef = React.useRef(null);
+  const clickToEditCtx = useRosterClickToEdit();
 
   React.useEffect(() => {
     if (!defaultOpen) {
@@ -710,6 +769,29 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [defaultOpen]);
+
+  React.useLayoutEffect(() => {
+    if (clickToEdit) {
+      selectRef.current?.focus();
+    }
+  }, [clickToEdit]);
+
+  React.useEffect(() => {
+    if (!open || !clickToEdit) {
+      return undefined;
+    }
+    const onPointerDown = (event) => {
+      if (!(event.target instanceof Element) || !event.target.classList.contains('MuiBackdrop-root')) {
+        return;
+      }
+      const key = rosterCellKeyFromPoint(event.clientX, event.clientY, event.target);
+      if (key) {
+        clickToEditCtx?.notePending(key);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [open, clickToEdit, clickToEditCtx]);
 
   const finishEdit = () => {
     setOpen(false);
@@ -724,11 +806,17 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
     try {
       await onChange(next, personId, personType);
       onOptimisticSettled?.(true);
-    } catch (error) {
+    } catch {
       onOptimisticSettled?.(false);
-      throw error;
     } finally {
       finishEdit();
+    }
+  };
+
+  const handleMenuPointerDown = (event) => {
+    const key = rosterCellKeyFromPoint(event.clientX, event.clientY, event.target);
+    if (key) {
+      clickToEditCtx?.notePending(key);
     }
   };
 
@@ -758,6 +846,11 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
         if (ignoreCloseRef.current) {
           return;
         }
+        if (tabbingRef.current) {
+          tabbingRef.current = false;
+          setOpen(false);
+          return;
+        }
         finishEdit();
       }}
       onChange={(event) => {
@@ -774,13 +867,30 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
         }
         if (event.key === 'Tab') {
           event.preventDefault();
+          tabbingRef.current = true;
           setOpen(false);
           onEditTab?.(event.shiftKey ? -1 : 1);
         }
       }}
       disabled={disabled}
-      autoFocus={clickToEdit}
+      inputRef={selectRef}
       inputProps={{ 'aria-label': ariaLabel }}
+      MenuProps={{
+        onKeyDown: (event) => {
+          if (!clickToEdit || event.key !== 'Tab') {
+            return;
+          }
+          event.preventDefault();
+          tabbingRef.current = true;
+          setOpen(false);
+          onEditTab?.(event.shiftKey ? -1 : 1);
+        },
+        slotProps: {
+          backdrop: {
+            onPointerDown: handleMenuPointerDown,
+          },
+        },
+      }}
       sx={{ minWidth: 88, maxWidth: 112 }}
     >
       {menuItems}

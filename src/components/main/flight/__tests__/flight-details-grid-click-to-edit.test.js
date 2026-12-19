@@ -279,7 +279,7 @@ describe('FlightDetailsGrid click-to-edit desktop roster (#462)', () => {
       />
     );
 
-    const veteranRow = screen.getByRole('link', { name: 'Ada Example' }).closest('tr');
+    const veteranRow = screen.getByRole('row', { name: 'Ada Example' });
     expect(within(veteranRow).getByRole('checkbox', { name: 'Mail call received' })).toBeEnabled();
     expect(within(veteranRow).getByRole('checkbox', { name: 'Mail call adoption' })).toBeEnabled();
 
@@ -316,6 +316,98 @@ describe('FlightDetailsGrid click-to-edit desktop roster (#462)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Shirt size for Ada Example: L' }));
     expect(await screen.findByRole('option', { name: 'XL' })).toBeInTheDocument();
+  });
+
+  test('tabs from a middle editor to the next cell and shift-tabs to the previous cell', async () => {
+    const user = userEvent.setup();
+    renderGrid();
+
+    await user.click(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' }));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' })).toHaveFocus();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }));
+    await user.tab();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' })).toHaveFocus();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' }));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await user.tab({ shift: true });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' })).toHaveFocus();
+    });
+  });
+
+  test('tabs from the last veteran editor to the next editable cell', async () => {
+    const user = userEvent.setup();
+    renderGrid();
+
+    await user.click(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' }));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await user.tab();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Seat for Gus Example: 09F' })).toHaveFocus();
+    });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  test('activates a text cell in one click while a Select menu is open', async () => {
+    const user = userEvent.setup();
+    renderGrid();
+
+    await user.click(screen.getByRole('button', { name: 'Bus for Ada Example: Alpha Green' }));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+    const seatButton = screen.getByRole('button', { name: 'Seat for Ada Example: 09E', hidden: true });
+    document.elementsFromPoint = () => [seatButton];
+    await user.click(seatButton);
+
+    expect(screen.getByRole('textbox', { name: 'Veteran seat assignment' })).toHaveFocus();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  test('activates another Select in one click while a Select menu is open', async () => {
+    const user = userEvent.setup();
+    renderGrid({ activityPreset: ACTIVITY_PRESETS.APPAREL });
+
+    await user.click(screen.getByRole('button', { name: 'Shirt size for Ada Example: L' }));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+    const jacketButton = screen.getByRole('button', { name: 'Jacket size for Ada Example: M', hidden: true });
+    document.elementsFromPoint = () => [jacketButton];
+    await user.click(jacketButton);
+
+    expect(await screen.findByRole('combobox', { name: 'Jacket size', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  test('clears a successful optimistic seat after the roster prop updates', async () => {
+    const user = userEvent.setup();
+    const pair = buildPair();
+    const onUpdate = jest.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <FlightDetailsGrid pairs={[pair]} onUpdate={onUpdate} flightName="Test Flight" />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }));
+    const seat = screen.getByRole('textbox', { name: 'Veteran seat assignment' });
+    await user.clear(seat);
+    await user.type(seat, '18B');
+    await user.tab();
+
+    expect(await screen.findByRole('button', { name: 'Seat for Ada Example: 18B' })).toBeInTheDocument();
+
+    const updated = buildPair();
+    updated.people[0] = { ...updated.people[0], seat: '22C' };
+    rerender(<FlightDetailsGrid pairs={[updated]} onUpdate={onUpdate} flightName="Test Flight" />);
+
+    expect(await screen.findByRole('button', { name: 'Seat for Ada Example: 22C' })).toBeInTheDocument();
   });
 
   test('keeps read-only Ops cells as plain text', () => {

@@ -66,6 +66,15 @@ export function RosterMobilePhoneField({
       return;
     }
     onOptimisticSave?.(formatted);
+    if (tabDirection) {
+      if (onEditTab) {
+        onEditTab(tabDirection);
+      } else if (clickToEdit) {
+        onEditComplete?.();
+      }
+    } else if (clickToEdit) {
+      onEditComplete?.();
+    }
     setIsSaving(true);
     try {
       await onBlur(formatted);
@@ -75,11 +84,6 @@ export function RosterMobilePhoneField({
       throw error;
     } finally {
       setIsSaving(false);
-      if (tabDirection) {
-        onEditTab?.(tabDirection);
-      } else if (clickToEdit) {
-        onEditComplete?.();
-      }
     }
   };
 
