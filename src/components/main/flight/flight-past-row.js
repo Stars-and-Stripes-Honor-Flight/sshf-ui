@@ -14,6 +14,7 @@ import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { dayjs } from '@/lib/dayjs';
 import { formatFlightNameForDisplay } from '@/lib/flights';
 import { paths } from '@/paths';
+import { FlightSeatBar, hasFlightSeatCounts } from '@/components/main/flight/flight-seat-bar';
 
 export function FlightPastRow({ flight }) {
   const router = useRouter();
@@ -24,6 +25,7 @@ export function FlightPastRow({ flight }) {
   }
 
   const displayName = formatFlightNameForDisplay(flight.name);
+  const showSeatBar = hasFlightSeatCounts(flight);
   const tileBg =
     theme.palette.mode === 'dark'
       ? alpha(theme.palette.grey[600], 0.35)
@@ -32,6 +34,9 @@ export function FlightPastRow({ flight }) {
   const handleNavigate = () => {
     router.push(paths.main.flights.details(flight._id));
   };
+
+  const dateLine = dayjs(flight.flight_date).format('ddd, MMM D, YYYY');
+  const subtitle = showSeatBar ? dateLine : `${dateLine} · Capacity ${flight.capacity}`;
 
   return (
     <Box
@@ -45,8 +50,9 @@ export function FlightPastRow({ flight }) {
       tabIndex={0}
       sx={{
         display: 'flex',
-        alignItems: 'center',
-        gap: 2,
+        flexDirection: { xs: 'column', md: 'row' },
+        alignItems: { xs: 'stretch', md: 'center' },
+        gap: { xs: 1.5, md: 2 },
         px: { xs: 1.5, sm: 2 },
         py: 1.5,
         borderRadius: 1,
@@ -60,35 +66,58 @@ export function FlightPastRow({ flight }) {
         },
       }}
     >
-      <Box
-        sx={{
-          flexShrink: 0,
-          bgcolor: tileBg,
-          borderRadius: 1.5,
-          p: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <AirplaneIcon size={22} color={theme.palette.text.secondary} weight="fill" aria-hidden />
-      </Box>
-      <Stack spacing={0.25} sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }} noWrap title={displayName}>
-          {displayName}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" noWrap>
-          {dayjs(flight.flight_date).format('ddd, MMM D, YYYY')} · Capacity {flight.capacity}
-        </Typography>
+      <Stack direction="row" spacing={2} sx={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+        <Box
+          sx={{
+            flexShrink: 0,
+            bgcolor: tileBg,
+            borderRadius: 1.5,
+            p: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <AirplaneIcon size={22} color={theme.palette.text.secondary} weight="fill" aria-hidden />
+        </Box>
+        <Stack spacing={0.25} sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }} noWrap title={displayName}>
+            {displayName}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {subtitle}
+          </Typography>
+        </Stack>
       </Stack>
-      <Chip
-        label="Completed"
-        color="default"
-        size="small"
-        icon={<CheckCircle weight="fill" />}
-        sx={{ flexShrink: 0, display: { xs: 'none', sm: 'inline-flex' } }}
-      />
-      <CaretRightIcon size={18} color={theme.palette.text.secondary} aria-hidden />
+
+      {showSeatBar ? (
+        <Box
+          sx={{
+            width: { xs: '100%', md: 260 },
+            maxWidth: { md: 280 },
+            flexShrink: 0,
+            alignSelf: { md: 'center' },
+          }}
+        >
+          <FlightSeatBar
+            capacity={flight.capacity}
+            veterans={flight.veterans}
+            guardians={flight.guardians}
+            crew={flight.crew}
+          />
+        </Box>
+      ) : null}
+
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+        <Chip
+          label="Completed"
+          color="default"
+          size="small"
+          icon={<CheckCircle weight="fill" />}
+          sx={{ flexShrink: 0, display: { xs: 'none', sm: 'inline-flex' } }}
+        />
+        <CaretRightIcon size={18} color={theme.palette.text.secondary} aria-hidden />
+      </Stack>
     </Box>
   );
 }

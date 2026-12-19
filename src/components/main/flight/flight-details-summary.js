@@ -16,7 +16,7 @@ import {
   stormGrey,
 } from '@/styles/theme/colors';
 
-const STACKED_SEGMENT_COLORS = {
+export const STACKED_SEGMENT_COLORS = {
   veterans: honorFlightBlue[500],
   guardians: redOrange[500],
   crew: california[500],
