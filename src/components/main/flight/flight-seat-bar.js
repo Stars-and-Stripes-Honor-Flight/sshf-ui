@@ -33,7 +33,7 @@ function segmentWidthPercent(count, scale) {
   return (count / scale) * 100;
 }
 
-export function FlightSeatBar({ capacity, veterans, guardians, crew }) {
+export function FlightSeatBar({ flightName, capacity, veterans, guardians, crew }) {
   const cap = capacity ?? 0;
   const filled = veterans + guardians + crew;
   const open = Math.max(0, cap - filled);
@@ -73,6 +73,9 @@ export function FlightSeatBar({ capacity, veterans, guardians, crew }) {
             sx={(theme) => ({
               fontWeight: 600,
               color: openCountColor(toneFilled, cap, theme.palette.mode),
+              ...theme.applyStyles('dark', {
+                color: openCountColor(toneFilled, cap, 'dark'),
+              }),
             })}
           >
             {open} open
@@ -92,7 +95,11 @@ export function FlightSeatBar({ capacity, veterans, guardians, crew }) {
         aria-valuenow={ariaNow}
         aria-valuemin={0}
         aria-valuemax={ariaMax}
-        aria-label="Seat fill by veterans, guardians, and crew"
+        aria-label={
+          flightName
+            ? `${flightName} seat fill by veterans, guardians, and crew`
+            : 'Seat fill by veterans, guardians, and crew'
+        }
       >
         <Box sx={{ display: 'flex', height: '100%', width: '100%' }}>
           {SEGMENT_KEYS.map((segment) => (

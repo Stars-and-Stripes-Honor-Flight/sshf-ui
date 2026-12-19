@@ -50,8 +50,9 @@ export function FlightPastRow({ flight }) {
       tabIndex={0}
       sx={{
         display: 'flex',
-        flexDirection: { xs: 'column', md: 'row' },
-        alignItems: { xs: 'stretch', md: 'center' },
+        flexDirection: 'row',
+        flexWrap: { xs: 'wrap', md: 'nowrap' },
+        alignItems: 'center',
         gap: { xs: 1.5, md: 2 },
         px: { xs: 1.5, sm: 2 },
         py: 1.5,
@@ -93,13 +94,14 @@ export function FlightPastRow({ flight }) {
       {showSeatBar ? (
         <Box
           sx={{
+            order: { xs: 3, md: 2 },
             width: { xs: '100%', md: 260 },
             maxWidth: { md: 280 },
             flexShrink: 0,
-            alignSelf: { md: 'center' },
           }}
         >
           <FlightSeatBar
+            flightName={displayName}
             capacity={flight.capacity}
             veterans={flight.veterans}
             guardians={flight.guardians}
@@ -108,7 +110,11 @@ export function FlightPastRow({ flight }) {
         </Box>
       ) : null}
 
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: 'center', flexShrink: 0, order: { xs: 2, md: 3 } }}
+      >
         <Chip
           label="Completed"
           color="default"

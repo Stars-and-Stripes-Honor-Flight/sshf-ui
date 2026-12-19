@@ -133,6 +133,7 @@ export function FlightCard({ flight }) {
 
           {showSeatBar ? (
             <FlightSeatBar
+              flightName={displayName}
               capacity={flight.capacity}
               veterans={flight.veterans}
               guardians={flight.guardians}
