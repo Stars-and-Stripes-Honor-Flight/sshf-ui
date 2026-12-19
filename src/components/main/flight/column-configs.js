@@ -37,6 +37,7 @@ export const COLUMN_CONFIGS = {
     { id: 'assigned_to', label: 'Assigned to', width: 150 },
     { id: 'confirmed', label: 'Confirmed', width: 100, align: 'center' },
     { id: 'phone', label: 'Phone', width: 140 },
+    { id: 'group', label: 'Group', width: 96, minWidth: 92 },
     { id: 'fm_number', label: 'FM #', width: 80 },
   ],
   [ACTIVITY_PRESETS.MEDICAL]: [
