@@ -41,9 +41,15 @@ import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
 import {
   buildRosterUrlUpdatesFromSaved,
+  persistRosterUrlValuesToStorage,
   rosterSavedControlsDifferFromDefaults,
   rosterUrlHasControlParams,
 } from '@/components/main/flight/roster-grid-controls';
+import {
+  beginRosterControlsHydrate,
+  createInitialRosterPersistCoordinatorState,
+  evaluateRosterControlsPersist,
+} from '@/components/main/flight/roster-controls-persist-coordinator';
 import { CompleteFlightDialog } from '@/components/main/flight/complete-flight-dialog';
 import { useFlightDetailsRosterControls } from '@/components/main/flight/use-flight-details-roster-controls';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
@@ -96,6 +102,7 @@ function FlightDetailsPage() {
 
   useAppHeaderHeight();
   const {
+    rosterUrlValues,
     setRosterUrlValues,
     nameFilter,
     setNameFilter,
@@ -133,6 +140,7 @@ function FlightDetailsPage() {
   const [assignmentCount, setAssignmentCount] = React.useState('1');
   const [addingAssignments, setAddingAssignments] = React.useState(false);
   const rosterStorageMigratedRef = React.useRef(false);
+  const rosterPersistCoordinatorRef = React.useRef(createInitialRosterPersistCoordinatorState());
   const [showCompleteFlightDialog, setShowCompleteFlightDialog] = React.useState(false);
   const [completingFlight, setCompletingFlight] = React.useState(false);
 
@@ -202,21 +210,49 @@ function FlightDetailsPage() {
   }, []);
 
   React.useEffect(() => {
+    rosterStorageMigratedRef.current = false;
+    rosterPersistCoordinatorRef.current = createInitialRosterPersistCoordinatorState();
+  }, [flightId]);
+
+  React.useEffect(() => {
     if (!flightId || rosterStorageMigratedRef.current) {
       return;
     }
     if (rosterUrlHasControlParams(searchParams)) {
       rosterStorageMigratedRef.current = true;
+      rosterPersistCoordinatorRef.current = {
+        ...rosterPersistCoordinatorRef.current,
+        hydratedFlightId: flightId,
+        skipNextPersist: false,
+      };
       return;
     }
     const savedPreset = loadSavedPreset();
     if (!rosterSavedControlsDifferFromDefaults(flightId, savedPreset)) {
       rosterStorageMigratedRef.current = true;
+      rosterPersistCoordinatorRef.current = {
+        ...rosterPersistCoordinatorRef.current,
+        hydratedFlightId: flightId,
+        skipNextPersist: false,
+      };
       return;
     }
+    rosterPersistCoordinatorRef.current = beginRosterControlsHydrate(rosterPersistCoordinatorRef.current);
     setRosterUrlValues(buildRosterUrlUpdatesFromSaved(flightId, savedPreset));
     rosterStorageMigratedRef.current = true;
   }, [flightId, searchParams, setRosterUrlValues]);
+
+  React.useEffect(() => {
+    if (!flightId) {
+      return;
+    }
+    const evaluation = evaluateRosterControlsPersist(rosterPersistCoordinatorRef.current, flightId);
+    rosterPersistCoordinatorRef.current = evaluation.state;
+    if (!evaluation.shouldPersist) {
+      return;
+    }
+    persistRosterUrlValuesToStorage(flightId, rosterUrlValues);
+  }, [flightId, rosterUrlValues]);
 
   const handleConfirmCompleteFlight = async () => {
     try {

@@ -28,6 +28,7 @@ import {
 } from '@/components/main/flight/roster-helpers';
 import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 import { useRosterViewModel } from '@/hooks/use-roster-view-model';
+import { focusOnDesktop } from '@/lib/focus-on-desktop';
 
 const ROSTER_STICKY_Z_INDEX = 6;
 /** Viewport gap below the sticky roster unit: main `py: 1` (8px) + content `pb: 2` (16px) on md+. */
@@ -84,6 +85,7 @@ export function FlightRosterSection({
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [filtersAnchorEl, setFiltersAnchorEl] = React.useState(null);
   const filtersButtonRef = React.useRef(null);
+  const rosterSearchInputRef = React.useRef(null);
 
   const showPlaneFilter = flightHasBothPlanes(pairs);
   const effectivePlaneFilter = showPlaneFilter ? planeFilter : 'all';
@@ -185,6 +187,11 @@ export function FlightRosterSection({
     [setStatusFilter]
   );
 
+  const handleClearAll = React.useCallback(() => {
+    onResetRosterFilters();
+    focusOnDesktop(rosterSearchInputRef);
+  }, [onResetRosterFilters]);
+
   const chipClearHandlers = {
     onBusFilterClear: () => setBusFilter('all'),
     onCrewFilterClear: () => setCrewFilter('all'),
@@ -211,6 +218,7 @@ export function FlightRosterSection({
         nameFilter={nameFilter}
         onNameFilterChange={setNameFilter}
         onNameFilterInput={setNameFilterInput}
+        searchInputRef={rosterSearchInputRef}
         busFilter={busFilter}
         onBusFilterChange={setBusFilter}
         busOptions={allBuses}
@@ -250,7 +258,7 @@ export function FlightRosterSection({
         totalCount={pairs.length}
         hasActiveFilters={hasActiveFilters}
         nameFilter={nameFilter}
-        onClearAll={onResetRosterFilters}
+        onClearAll={handleClearAll}
         busFilter={busFilter}
         statusFilter={statusFilter}
         showPlaneFilter={showPlaneFilter}
@@ -281,6 +289,7 @@ export function FlightRosterSection({
     nameFilter,
     onNameFilterChange: setNameFilter,
     onNameFilterInput: setNameFilterInput,
+    searchInputRef: rosterSearchInputRef,
     busFilter,
     onBusFilterChange: setBusFilter,
     busOptions: allBuses,

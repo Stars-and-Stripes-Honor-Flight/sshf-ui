@@ -89,6 +89,7 @@ export function RosterToolbar({
   nameFilter,
   onNameFilterChange,
   onNameFilterInput,
+  searchInputRef,
   busFilter,
   onBusFilterChange,
   busOptions,
@@ -154,6 +155,7 @@ export function RosterToolbar({
       value={nameFilter}
       onInputChange={onNameFilterInput}
       onChange={onNameFilterChange}
+      inputRef={searchInputRef}
       sx={{
         height: 'auto',
         '& .MuiInputBase-root': {
