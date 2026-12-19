@@ -32,11 +32,21 @@ export const getFlightsSorted = () => {
  * Refresh flights in local storage
  * Fetches fresh data from API
  */
+export const FLIGHTS_UPDATED_EVENT = 'sshf:flights-updated';
+
+function notifyFlightsUpdated(flights) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  window.dispatchEvent(new CustomEvent(FLIGHTS_UPDATED_EVENT, { detail: flights }));
+}
+
 export const refreshFlights = async () => {
   try {
     const { api } = await import('@/lib/api');
     const flights = await api.listFlights();
     localStorage.setItem('flights-list', JSON.stringify(flights));
+    notifyFlightsUpdated(flights);
     return flights;
   } catch (error) {
     console.error('Failed to refresh flights:', error);

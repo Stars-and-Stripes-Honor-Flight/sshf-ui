@@ -928,16 +928,14 @@ export function TrainingCheckInMode({
             anchor="bottom"
             open={mobileDrawerOpen && Boolean(effectiveGuardianId)}
             onClose={() => setMobileDrawerOpen(false)}
-            slotProps={{
-              paper: {
-                sx: {
-                  borderTopLeftRadius: 16,
-                  borderTopRightRadius: 16,
-                  maxHeight: '85dvh',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'hidden',
-                },
+            PaperProps={{
+              sx: {
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                maxHeight: '85dvh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
               },
             }}
           >

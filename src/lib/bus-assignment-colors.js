@@ -20,13 +20,13 @@ const FALLBACK = {
 /**
  * Assigned-versus-none bus pill colors from the theme. These are not the
  * Red / White / Blue / Green / Gold names used for bus copy.
- * Falls back when a test renders with the default MUI theme.
+ * Prefer CSS variable tokens so class-based dark mode can switch colors.
  * @param {import('@mui/material/styles').Theme} theme
  * @param {boolean} isNone
  */
 export function busAssignmentColors(theme, isNone) {
   const mode = theme?.palette?.mode === 'dark' ? 'dark' : 'light';
-  const tokens = theme?.palette?.busAssignment ?? FALLBACK[mode];
+  const tokens = theme?.vars?.palette?.busAssignment ?? theme?.palette?.busAssignment ?? FALLBACK[mode];
   if (isNone) {
     return {
       fill: tokens.noneFill,

@@ -40,6 +40,7 @@ function flightsListTree() {
         user: { id: 'user-1', permissions: [] },
         error: null,
         isLoading: false,
+        flightsLoading: false,
         flights: getFlightsSorted(),
         checkSession: async () => {},
       }}

@@ -52,6 +52,17 @@ describe('MobileNav list structure', () => {
     expect(within(nav).getByRole('link', { name: 'Search Records' })).toHaveAttribute('href', '/search');
     expect(within(nav).getByRole('link', { name: 'Flights' })).toHaveAttribute('href', '/flights');
   });
+
+  test('keeps drawer paper styles on the mobile nav surface', () => {
+    render(<MobileNav items={[]} open onClose={() => {}} />);
+
+    const paper = document.querySelector('.MuiDrawer-paper');
+    expect(paper).toBeTruthy();
+    expect(paper).toHaveStyle({
+      backgroundColor: 'var(--MobileNav-background)',
+      width: 'var(--MobileNav-width)',
+    });
+  });
 });
 
 describe('MobileNav version line', () => {

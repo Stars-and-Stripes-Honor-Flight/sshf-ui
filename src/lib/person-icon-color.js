@@ -10,12 +10,16 @@ const FALLBACK = {
 };
 
 /**
- * Veteran / guardian role icon color from the theme, with a contrast-safe fallback
- * when a screen renders outside the app ThemeProvider.
+ * Veteran / guardian role icon color from the theme.
+ * Prefer CSS variable tokens so class-based dark mode can switch colors.
  * @param {import('@mui/material/styles').Theme | undefined} theme
  * @param {'veteran' | 'guardian'} role
  */
 export function personIconColor(theme, role) {
+  const fromVars = theme?.vars?.palette?.person?.[role];
+  if (fromVars) {
+    return fromVars;
+  }
   const fromTheme = theme?.palette?.person?.[role];
   if (fromTheme) {
     return fromTheme;

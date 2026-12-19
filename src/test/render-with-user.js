@@ -22,6 +22,7 @@ export function renderWithUser(ui, { permissions = fictionalUser.permissions, fl
     user: { ...fictionalUser, permissions },
     error: null,
     isLoading: false,
+    flightsLoading: false,
     flights,
     checkSession: async () => {},
   };

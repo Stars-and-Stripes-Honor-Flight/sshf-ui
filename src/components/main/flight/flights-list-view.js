@@ -51,19 +51,18 @@ function sortFlightsByDate(flights) {
 
 export function FlightsListView() {
   const searchInputRef = React.useRef(null);
-  const { flights: contextFlights, isLoading: sessionLoading } = useUser();
+  const { flights: contextFlights, flightsLoading } = useUser();
   const { values, setValues } = useGridControls({
     schema: FLIGHTS_GRID_CONTROLS,
     pathname: '/search-flights',
   });
 
-  const [refreshedFlights, setRefreshedFlights] = React.useState(null);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const flights = React.useMemo(
-    () => sortFlightsByDate(refreshedFlights ?? (Array.isArray(contextFlights) ? contextFlights : [])),
-    [contextFlights, refreshedFlights]
+    () => sortFlightsByDate(Array.isArray(contextFlights) ? contextFlights : []),
+    [contextFlights]
   );
-  const cacheReady = !sessionLoading || flights.length > 0;
+  const cacheReady = !flightsLoading || flights.length > 0;
 
   const search = values.search || '';
   const yearFilter = values.year || 'all';
@@ -138,8 +137,7 @@ export function FlightsListView() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const updatedFlights = await refreshFlights();
-      setRefreshedFlights(Array.isArray(updatedFlights) ? updatedFlights : []);
+      await refreshFlights();
     } finally {
       setIsRefreshing(false);
     }

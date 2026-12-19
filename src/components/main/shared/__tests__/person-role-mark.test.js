@@ -14,7 +14,7 @@ describe('PersonRoleMark', () => {
 
     const veteran = screen.getByRole('img', { name: 'Veteran' }).querySelector('svg');
     expect(veteran.getAttribute('color') || veteran.getAttribute('fill') || veteran.style.color).toContain(
-      theme.palette.person.veteran
+      'person-veteran'
     );
   });
 
@@ -22,7 +22,7 @@ describe('PersonRoleMark', () => {
     renderWithTheme(<PersonRoleMark personType="Guardian" />);
     const guardian = screen.getByRole('img', { name: 'Guardian' }).querySelector('svg');
     expect(guardian.getAttribute('color') || guardian.getAttribute('fill') || guardian.style.color).toContain(
-      theme.palette.person.guardian
+      'person-guardian'
     );
   });
 });

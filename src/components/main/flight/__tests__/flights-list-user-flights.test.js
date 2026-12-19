@@ -40,6 +40,7 @@ describe('FlightsListView flight source', () => {
           user: { id: 'user-1', permissions: [] },
           error: null,
           isLoading: false,
+          flightsLoading: false,
           flights: CONTEXT_FLIGHTS,
           checkSession: async () => {},
         }}
@@ -51,5 +52,25 @@ describe('FlightsListView flight source', () => {
     expect(screen.getByRole('heading', { name: /Context2099/ })).toBeInTheDocument();
     expect(intervalSpy.mock.calls.some((call) => call[1] === 200)).toBe(false);
     intervalSpy.mockRestore();
+  });
+
+  test('keeps the loading skeleton while UserProvider is still fetching a cold flight cache', () => {
+    renderWithTheme(
+      <UserContext.Provider
+        value={{
+          user: { id: 'user-1', permissions: [] },
+          error: null,
+          isLoading: false,
+          flightsLoading: true,
+          flights: [],
+          checkSession: async () => {},
+        }}
+      >
+        <FlightsListView />
+      </UserContext.Provider>
+    );
+
+    expect(screen.getByRole('progressbar', { name: 'Loading flights' })).toBeInTheDocument();
+    expect(screen.queryByText(/No flights found/i)).not.toBeInTheDocument();
   });
 });
