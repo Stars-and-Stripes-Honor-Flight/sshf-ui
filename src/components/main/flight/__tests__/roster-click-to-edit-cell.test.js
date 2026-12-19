@@ -197,3 +197,88 @@ describe('RosterClickToEditCell', () => {
     expect(siblingRenders.count).toBe(rendersAfterMount);
   });
 });
+
+describe('virtual roster tab traversal', () => {
+  function StoreCapture({ onStore }) {
+    const ctx = useRosterClickToEdit();
+    React.useEffect(() => {
+      if (ctx?.store) {
+        onStore(ctx.store);
+      }
+    }, [ctx?.store, onStore]);
+    return null;
+  }
+
+  test('moveToAdjacentCell scrolls when the next traversal cell is not mounted', () => {
+    const firstKey = rosterCellKey('vet-0', 'Veteran', 'seat');
+    const nextKey = rosterCellKey('vet-1', 'Veteran', 'seat');
+    const scrollTargets = [];
+    let store;
+
+    const { rerender } = render(
+      <Harness>
+        <StoreCapture
+          onStore={(nextStore) => {
+            store = nextStore;
+          }}
+        />
+        <RosterClickToEditCell
+          cellKey={firstKey}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Vet0 Example"
+          displayValue="1A"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="1A" />
+        </RosterClickToEditCell>
+      </Harness>
+    );
+
+    const unsubscribe = store.subscribeScrollTarget((cellKey) => {
+      scrollTargets.push(cellKey);
+    });
+    store.setTraversalCellKeys([firstKey, nextKey]);
+    store.activate(firstKey);
+    store.moveToAdjacentCell(1);
+
+    expect(scrollTargets.at(-1)).toBe(nextKey);
+    expect(store.getPendingTabNavigation()?.key).toBe(nextKey);
+    expect(store.getActiveCellKey()).toBeNull();
+    expect(store.getFocusKey()).toBe(nextKey);
+
+    rerender(
+      <Harness>
+        <StoreCapture
+          onStore={(nextStore) => {
+            store = nextStore;
+          }}
+        />
+        <RosterClickToEditCell
+          cellKey={firstKey}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Vet0 Example"
+          displayValue="1A"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="1A" />
+        </RosterClickToEditCell>
+        <RosterClickToEditCell
+          cellKey={nextKey}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Vet1 Example"
+          displayValue="2A"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="2A" />
+        </RosterClickToEditCell>
+      </Harness>
+    );
+
+    store.activate(firstKey);
+    store.moveToAdjacentCell(1);
+    expect(store.getFocusKey()).toBe(nextKey);
+    expect(store.getPendingTabNavigation()).toBeNull();
+
+    unsubscribe();
+  });
+});

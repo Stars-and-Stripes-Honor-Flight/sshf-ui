@@ -48,7 +48,7 @@ import { personIconColor } from '@/lib/person-icon-color';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
-import { RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
+import { buildRosterTraversalCellKeys, RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
 import {
   rosterCellKeyFromPoint,
   RosterClickToEditProvider,
@@ -63,7 +63,7 @@ import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-ed
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 
 const BUS_OPTIONS = [
   'None',
@@ -342,7 +342,8 @@ function EditableField({
     }
   }, [autoFocus, selectOnFocus, cursorAtEnd]);
 
-  const commit = async ({ tabDirection = 0 } = {}) => {
+  const commitRef = React.useRef(null);
+  commitRef.current = async ({ tabDirection = 0 } = {}) => {
     if (cancelledRef.current || committedRef.current) {
       return;
     }
@@ -372,12 +373,23 @@ function EditableField({
     }
   };
 
+  React.useEffect(() => {
+    if (!clickToEdit) {
+      return undefined;
+    }
+    return () => {
+      if (!cancelledRef.current && !committedRef.current) {
+        void commitRef.current?.();
+      }
+    };
+  }, [clickToEdit]);
+
   const handleBlur = async () => {
     if (cancelledRef.current) {
       return;
     }
     try {
-      await commit();
+      await commitRef.current?.();
     } catch {
       // Row handlers already toast; keep the editor from crashing the grid.
     }
@@ -397,7 +409,7 @@ function EditableField({
     if (event.key === 'Tab') {
       event.preventDefault();
       try {
-        await commit({ tabDirection: event.shiftKey ? -1 : 1 });
+        await commitRef.current?.({ tabDirection: event.shiftKey ? -1 : 1 });
       } catch {
         onEditTab?.(event.shiftKey ? -1 : 1);
       }
@@ -406,7 +418,7 @@ function EditableField({
     if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       try {
-        await commit();
+        await commitRef.current?.();
       } catch {
         onEditComplete?.();
       }
@@ -558,6 +570,22 @@ const BusSelector = React.memo(function BusSelector({
       selectRef.current?.focus();
     }
   }, [clickToEdit]);
+
+  React.useEffect(() => {
+    return clickToEditCtx?.store?.subscribeScroll?.(() => {
+      if (!open) {
+        return;
+      }
+      ignoreCloseRef.current = true;
+      setOpen(false);
+      if (clickToEdit) {
+        onEditComplete?.();
+      }
+      window.setTimeout(() => {
+        ignoreCloseRef.current = false;
+      }, 0);
+    });
+  }, [clickToEdit, clickToEditCtx, onEditComplete, open]);
 
   React.useEffect(() => {
     if (!open || !clickToEdit) {
@@ -792,6 +820,22 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
   }, [clickToEdit]);
 
   React.useEffect(() => {
+    return clickToEditCtx?.store?.subscribeScroll?.(() => {
+      if (!open) {
+        return;
+      }
+      ignoreCloseRef.current = true;
+      setOpen(false);
+      if (clickToEdit) {
+        onEditComplete?.();
+      }
+      window.setTimeout(() => {
+        ignoreCloseRef.current = false;
+      }, 0);
+    });
+  }, [clickToEdit, clickToEditCtx, onEditComplete, open]);
+
+  React.useEffect(() => {
     if (!open || !clickToEdit) {
       return undefined;
     }
@@ -1011,7 +1055,7 @@ function rosterPairIndexForCellKey(pairs, cellKey) {
   return pairs.findIndex((pair) => pair.people?.some((person) => person.id === personId));
 }
 
-function useRosterVirtualScrollToCell(pairs, virtualizer) {
+function useRosterVirtualScrollToCell(pairs, virtualizer, suppressNotifyRef) {
   const ctx = useRosterClickToEdit();
   const store = ctx?.store;
 
@@ -1022,10 +1066,70 @@ function useRosterVirtualScrollToCell(pairs, virtualizer) {
     return store.subscribeScrollTarget((cellKey) => {
       const pairIndex = rosterPairIndexForCellKey(pairs, cellKey);
       if (pairIndex >= 0) {
+        if (suppressNotifyRef) {
+          suppressNotifyRef.current = true;
+        }
         virtualizer.scrollToIndex(pairIndex, { align: 'auto' });
+        window.queueMicrotask(() => {
+          if (suppressNotifyRef) {
+            suppressNotifyRef.current = false;
+          }
+        });
       }
     });
-  }, [pairs, store, virtualizer]);
+  }, [pairs, store, virtualizer, suppressNotifyRef]);
+}
+
+function RosterScrollSelectCloser({ scrollContainerRef, suppressNotifyRef }) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+
+  React.useEffect(() => {
+    const element = scrollContainerRef.current;
+    if (!element || !store) {
+      return undefined;
+    }
+    const onScroll = () => {
+      if (suppressNotifyRef?.current) {
+        return;
+      }
+      store.notifyScroll();
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      element.removeEventListener('scroll', onScroll);
+    };
+  }, [scrollContainerRef, store]);
+
+  return null;
+}
+
+function usePinnedPairIndices(pairs, store) {
+  const activePairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeActive(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getActiveCellKey()),
+    () => -1
+  );
+  const focusPairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeFocus(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getFocusKey()),
+    () => -1
+  );
+  const pendingPairIndex = React.useSyncExternalStore(
+    React.useCallback((onStoreChange) => store?.subscribeActive(onStoreChange) ?? (() => {}), [store]),
+    () => rosterPairIndexForCellKey(pairs, store?.getPendingTabNavigation()?.key),
+    () => -1
+  );
+
+  return React.useMemo(() => {
+    const indices = new Set();
+    [activePairIndex, focusPairIndex, pendingPairIndex].forEach((index) => {
+      if (index >= 0) {
+        indices.add(index);
+      }
+    });
+    return indices;
+  }, [activePairIndex, focusPairIndex, pendingPairIndex]);
 }
 
 function VirtualizedDesktopRosterPairs({
@@ -1040,13 +1144,50 @@ function VirtualizedDesktopRosterPairs({
   readOnly,
   compactRoster,
   stickyEnabled,
+  expandedPairIds,
+  onTogglePairExpanded,
+  scrollPaddingStart,
+  ariaRowCount,
+  suppressScrollNotifyRef,
 }) {
+  const ctx = useRosterClickToEdit();
+  const store = ctx?.store;
+  const pinnedPairIndices = usePinnedPairIndices(pairs, store);
+
+  React.useLayoutEffect(() => {
+    if (!store) {
+      return undefined;
+    }
+    store.setTraversalCellKeys(
+      buildRosterTraversalCellKeys(pairs, {
+        activityPreset,
+        guardiansFocus,
+        veteransFocus,
+        readOnly,
+      })
+    );
+    return undefined;
+  }, [store, pairs, activityPreset, guardiansFocus, veteransFocus, readOnly]);
+
+  const rangeExtractor = React.useCallback(
+    (range) => {
+      const next = new Set(defaultRangeExtractor(range));
+      pinnedPairIndices.forEach((index) => {
+        next.add(index);
+      });
+      return [...next].sort((left, right) => left - right);
+    },
+    [pinnedPairIndices]
+  );
+
   const virtualizer = useVirtualizer({
     count: pairs.length,
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: () => ROSTER_PAIR_ESTIMATE_PX,
     overscan: ROSTER_VIRTUAL_OVERSCAN,
     observeElementRect: observeRosterScrollRect,
+    scrollPaddingStart,
+    rangeExtractor,
   });
 
   const measureElementRef = React.useRef(virtualizer.measureElement);
@@ -1055,7 +1196,7 @@ function VirtualizedDesktopRosterPairs({
     measureElementRef.current?.(node);
   }, []);
 
-  useRosterVirtualScrollToCell(pairs, virtualizer);
+  useRosterVirtualScrollToCell(pairs, virtualizer, suppressScrollNotifyRef);
 
   const renderPairRow = (pair, index, bodyRef) => (
     <PairRowStacked
@@ -1072,6 +1213,10 @@ function VirtualizedDesktopRosterPairs({
       stickyEnabled={stickyEnabled}
       bodyRef={bodyRef}
       bodyDataIndex={index}
+      isExpanded={expandedPairIds.has(pair.pairId)}
+      onToggleExpanded={onTogglePairExpanded}
+      ariaRowIndex={index + 2}
+      ariaRowCount={ariaRowCount}
     />
   );
 
@@ -1135,13 +1280,13 @@ export const PairRowStacked = React.memo(function PairRowStacked({
   stickyEnabled = false,
   bodyRef,
   bodyDataIndex,
+  isExpanded = false,
+  onToggleExpanded,
+  ariaRowIndex,
+  ariaRowCount,
 }) {
-  if (typeof globalThis.__rosterPairRowRender === 'function') {
-    globalThis.__rosterPairRowRender(pair.pairId);
-  }
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const [open, setOpen] = React.useState(false);
   const [localAssignedTo, setLocalAssignedTo] = React.useState(null);
   const veteran = pair.people.find((p) => p.type === 'Veteran');
   const guardian = pair.people.find((p) => p.type === 'Guardian');
@@ -1513,8 +1658,13 @@ export const PairRowStacked = React.memo(function PairRowStacked({
         }}
       >
         {isPrimary ? (
-          <IconButton aria-label="expand row" size="small" onClick={() => setOpen(!open)}>
-            {open ? <CaretUpIcon /> : <CaretDownIcon />}
+          <IconButton
+            aria-label="expand row"
+            aria-expanded={isExpanded}
+            size="small"
+            onClick={() => onToggleExpanded?.(pair.pairId)}
+          >
+            {isExpanded ? <CaretUpIcon /> : <CaretDownIcon />}
           </IconButton>
         ) : null}
       </TableCell>
@@ -1535,10 +1685,10 @@ export const PairRowStacked = React.memo(function PairRowStacked({
   );
 
   return (
-    <TableBody ref={bodyRef} data-index={bodyDataIndex}>
+    <TableBody ref={bodyRef} data-index={bodyDataIndex} data-testid={`roster-pair-${pair.pairId}`}>
       {/* Veteran Row */}
       {showVeteranRow && (
-        <TableRow sx={pairRowSx} aria-label={veteranRowLabel}>
+        <TableRow sx={pairRowSx} aria-label={veteranRowLabel} aria-rowindex={ariaRowIndex} aria-rowcount={ariaRowCount}>
           {renderLeadingCells(true)}
           <TableCell
             sx={{
@@ -1643,7 +1793,7 @@ export const PairRowStacked = React.memo(function PairRowStacked({
       {/* Expandable Details Row */}
       <TableRow>
         <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={3 + columns.length}>
-          {open && (
+          {isExpanded ? (
             <Box sx={{ margin: 2 }}>
               <Stack spacing={2}>
                 {veteran && (
@@ -1762,7 +1912,7 @@ export const PairRowStacked = React.memo(function PairRowStacked({
                 )}
               </Stack>
             </Box>
-          )}
+          ) : null}
         </TableCell>
       </TableRow>
     </TableBody>
@@ -1989,6 +2139,7 @@ export function FlightDetailsGrid({
   onRosterRefresh,
   onPairingComplete,
   flightName,
+  flightId,
   activityPreset = ACTIVITY_PRESETS.OPS,
   guardiansFocus = false,
   veteransFocus = false,
@@ -2015,7 +2166,43 @@ export function FlightDetailsGrid({
   const [editingPair, setEditingPair] = React.useState(null);
   const editReturnFocusRef = React.useRef(null);
   const scrollContainerRef = React.useRef(null);
+  const suppressScrollNotifyRef = React.useRef(false);
+  const tableHeadRef = React.useRef(null);
+  const [scrollPaddingStart, setScrollPaddingStart] = React.useState(0);
+  const [expandedPairIds, setExpandedPairIds] = React.useState(() => new Set());
   const rosterColumnSpan = 3 + columns.length;
+  const ariaRowCount = pairs.length + 1;
+
+  const onTogglePairExpanded = React.useCallback((pairId) => {
+    setExpandedPairIds((current) => {
+      const next = new Set(current);
+      if (next.has(pairId)) {
+        next.delete(pairId);
+      } else {
+        next.add(pairId);
+      }
+      return next;
+    });
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const head = tableHeadRef.current;
+    if (!head || isMobile) {
+      return undefined;
+    }
+    const measure = () => {
+      setScrollPaddingStart(head.getBoundingClientRect().height);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(head);
+    return () => {
+      observer.disconnect();
+    };
+  }, [isMobile, columns, compactRoster]);
 
   const handleOpenPairingDialog = React.useCallback((veteran) => {
     setSelectedVeteranForPairing(veteran);
@@ -2066,10 +2253,15 @@ export function FlightDetailsGrid({
             veteransFocus={veteransFocus}
           />
         ) : (
-          <RosterClickToEditProvider readOnly={readOnly} activityPreset={activityPreset}>
+          <RosterClickToEditProvider readOnly={readOnly} activityPreset={activityPreset} flightId={flightId}>
+          <RosterScrollSelectCloser
+            scrollContainerRef={scrollContainerRef}
+            suppressNotifyRef={suppressScrollNotifyRef}
+          />
           <Box
             ref={scrollContainerRef}
             data-scroll-container="true"
+            data-testid="roster-scroll-container"
             data-sticky="true"
             sx={{
               width: '100%',
@@ -2098,9 +2290,11 @@ export function FlightDetailsGrid({
             <Table
               stickyHeader
               size={compactRoster ? 'small' : 'medium'}
-              sx={compactRoster ? { tableLayout: 'fixed', width: '100%' } : undefined}
+              aria-rowcount={ariaRowCount}
+              sx={{ tableLayout: 'fixed', width: '100%' }}
             >
               <TableHead
+                ref={tableHeadRef}
                 data-header-surface="opaque"
                 data-header-background={headerBackground}
                 data-header-shadow="true"
@@ -2191,6 +2385,11 @@ export function FlightDetailsGrid({
                 readOnly={readOnly}
                 compactRoster={compactRoster}
                 stickyEnabled={stickyEnabled}
+                expandedPairIds={expandedPairIds}
+                onTogglePairExpanded={onTogglePairExpanded}
+                scrollPaddingStart={scrollPaddingStart}
+                ariaRowCount={ariaRowCount}
+                suppressScrollNotifyRef={suppressScrollNotifyRef}
               />
             </Table>
           </Box>
