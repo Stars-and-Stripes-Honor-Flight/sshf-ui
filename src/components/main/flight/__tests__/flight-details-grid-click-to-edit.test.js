@@ -410,6 +410,55 @@ describe('FlightDetailsGrid click-to-edit desktop roster (#462)', () => {
     expect(await screen.findByRole('button', { name: 'Seat for Ada Example: 22C' })).toBeInTheDocument();
   });
 
+  test('keeps a desktop EditableField open under React Strict Mode and commits on Enter', async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn().mockResolvedValue(undefined);
+    render(
+      <React.StrictMode>
+        <FlightDetailsGrid pairs={[buildPair()]} onUpdate={onUpdate} flightName="Test Flight" />
+      </React.StrictMode>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }));
+
+    const seat = screen.getByRole('textbox', { name: 'Veteran seat assignment' });
+    expect(seat).toHaveFocus();
+    expect(seat).toHaveValue('09E');
+
+    await user.clear(seat);
+    await user.type(seat, '11A');
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { flight: { seat: '11A' } });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Seat for Ada Example: 11A' })).toHaveFocus();
+    });
+  });
+
+  test('commits a Strict Mode EditableField on blur', async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn().mockResolvedValue(undefined);
+    render(
+      <React.StrictMode>
+        <FlightDetailsGrid pairs={[buildPair()]} onUpdate={onUpdate} flightName="Test Flight" />
+      </React.StrictMode>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' }));
+    const seat = screen.getByRole('textbox', { name: 'Veteran seat assignment' });
+    expect(seat).toHaveFocus();
+
+    await user.clear(seat);
+    await user.type(seat, '15D');
+    await user.tab();
+
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledWith('vet-1', 'Veteran', { flight: { seat: '15D' } });
+    });
+  });
+
   test('keeps read-only Ops cells as plain text', () => {
     renderGrid({ readOnly: true });
 
