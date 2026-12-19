@@ -57,13 +57,27 @@ describe('column-configs', () => {
       expect(opsColumns.map((column) => column.id)).not.toContain('medical_level');
     });
 
-    test('caller preset includes assigned_to, confirmed, phone, fm_number columns', () => {
+    test('caller preset includes assigned_to, confirmed, phone, group, fm_number columns', () => {
       const callerColumns = COLUMN_CONFIGS[ACTIVITY_PRESETS.CALLER];
-      expect(callerColumns).toHaveLength(4);
-      expect(callerColumns[0].id).toBe('assigned_to');
-      expect(callerColumns[1].id).toBe('confirmed');
-      expect(callerColumns[2].id).toBe('phone');
-      expect(callerColumns[3].id).toBe('fm_number');
+      const opsGroup = COLUMN_CONFIGS[ACTIVITY_PRESETS.OPS].find((column) => column.id === 'group');
+      const callerGroup = callerColumns.find((column) => column.id === 'group');
+
+      expect(callerColumns.map((column) => column.id)).toEqual([
+        'assigned_to',
+        'confirmed',
+        'phone',
+        'group',
+        'fm_number',
+      ]);
+      expect(callerColumns.map((column) => column.label)).toEqual([
+        'Assigned to',
+        'Confirmed',
+        'Phone',
+        'Group',
+        'FM #',
+      ]);
+      expect(callerGroup).toEqual(opsGroup);
+      expect(callerGroup).toEqual({ id: 'group', label: 'Group', width: 96, minWidth: 92 });
     });
 
     test('medical preset includes medical_level, medical_form, limitations columns', () => {
