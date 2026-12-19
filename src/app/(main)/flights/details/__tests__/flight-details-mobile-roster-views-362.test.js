@@ -539,16 +539,18 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     const roster = screen.getByRole('tabpanel', { name: 'Roster' });
     if (viewName === 'Ops') {
       const row = within(roster).getByRole('link', { name: 'Ada Example' }).closest('tr');
-      const seat = within(row).getByDisplayValue('1A');
+      await user.click(within(row).getByRole('button', { name: 'Seat for Ada Example: 1A' }));
+      const seat = within(row).getByRole('textbox', { name: 'Veteran seat assignment' });
       await user.clear(seat);
       await user.type(seat, next);
       await user.tab();
     } else if (viewName === 'Apparel') {
       const row = within(roster).getByRole('link', { name: 'Gus Example' }).closest('tr');
-      await user.click(within(row).getByRole('combobox', { name: 'Jacket size' }));
+      await user.click(within(row).getByRole('button', { name: 'Jacket size for Gus Example: L' }));
       await user.click(screen.getByRole('option', { name: 'M' }));
     } else {
       const row = within(roster).getByRole('link', { name: 'Ned District' }).closest('tr');
+      await user.click(within(row).getByRole('button', { name: /Mail call notes for Ned District/ }));
       const notes = within(row).getByRole('textbox', { name: 'Mail call notes' });
       await user.click(notes);
       await user.type(notes, next);
@@ -585,6 +587,7 @@ describe('mobile roster sheet follows the active view (#362)', () => {
     await renderRoster(1280);
     await chooseView(user, 'Caller');
     const row = within(screen.getByRole('tabpanel', { name: 'Roster' })).getByRole('link', { name: 'Ada Example' }).closest('tr');
+    await user.click(within(row).getByRole('button', { name: 'Assigned to for Ada Example: Pat Caller' }));
     const desktopAssigned = within(row).getByDisplayValue('Pat Caller');
     await user.clear(desktopAssigned);
     await user.type(desktopAssigned, 'Sam Caller');

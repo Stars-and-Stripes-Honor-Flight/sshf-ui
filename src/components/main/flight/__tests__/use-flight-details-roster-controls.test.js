@@ -1,0 +1,85 @@
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
+
+import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { useFlightDetailsRosterControls } from '@/components/main/flight/use-flight-details-roster-controls';
+
+const mockReplace = jest.fn((url) => {
+  const raw = String(url);
+  if (raw.startsWith('?')) {
+    window.history.pushState({}, '', raw);
+  } else {
+    window.history.pushState({}, '', raw);
+  }
+});
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  useSearchParams: () => ({
+    get: (key) => new URLSearchParams(window.location.search).get(key),
+    toString: () => new URLSearchParams(window.location.search).toString(),
+  }),
+}));
+
+function Probe() {
+  const {
+    activityPreset,
+    deferredActivityPreset,
+    setActivityPreset,
+    handleResetRosterFilters,
+    nameFilter,
+    setNameFilter,
+  } = useFlightDetailsRosterControls();
+  return (
+    <div>
+      <span>{`view:${activityPreset}`}</span>
+      <span>{`deferred:${deferredActivityPreset}`}</span>
+      <span>{`name:${nameFilter}`}</span>
+      <button type="button" onClick={() => setActivityPreset(ACTIVITY_PRESETS.APPAREL)}>
+        Apparel
+      </button>
+      <button type="button" onClick={() => setNameFilter('ada')}>
+        Filter Ada
+      </button>
+      <button type="button" onClick={handleResetRosterFilters}>
+        Clear all
+      </button>
+    </div>
+  );
+}
+
+describe('useFlightDetailsRosterControls view switches (#462)', () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+    window.history.pushState({}, '', '/flights/details?id=flight-1');
+  });
+
+  test('syncs a local activity preset to the URL and keeps Clear all from changing the view', async () => {
+    const user = userEvent.setup();
+    render(<Probe />);
+
+    expect(screen.getByText(`view:${ACTIVITY_PRESETS.OPS}`)).toBeInTheDocument();
+    expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.OPS}`)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Apparel' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(`view:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
+      expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
+    });
+    expect(mockReplace).toHaveBeenCalled();
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('apparel');
+
+    await user.click(screen.getByRole('button', { name: 'Filter Ada' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('name:')).toBeInTheDocument();
+    });
+    expect(screen.getByText(`view:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
+    expect(screen.getByText(`deferred:${ACTIVITY_PRESETS.APPAREL}`)).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('apparel');
+  });
+});

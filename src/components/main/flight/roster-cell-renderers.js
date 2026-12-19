@@ -19,11 +19,20 @@ import { XCircle as XCircleIcon } from '@phosphor-icons/react/dist/ssr/XCircle';
 
 import { formatLegacyPhoneDisplay } from '@/lib/format-phone-number';
 import { formatBusDisplay, getBusSwatch } from '@/lib/bus-display';
+import { busAssignmentColors } from '@/lib/bus-assignment-colors';
 import { RosterMobilePhoneField } from '@/components/main/shared/roster-mobile-phone-field';
+import { normalizeApparelSizeValue } from '@/constants/apparel-size-options';
 
 import { formatRosterBirthDate } from './roster-format';
 import { getAssignedTo, getPairStatusIssues, getVeteranGroup, normalizeMedExprnc } from './roster-helpers';
 import { ReadinessChipsCell } from './roster-readiness';
+import {
+  clickToEditEditorProps,
+  RosterClickToEditCell,
+  rosterCellKey,
+  rosterPersonName,
+  useRosterClickToEdit,
+} from './roster-click-to-edit-cell';
 
 const rosterWrapTextSx = {
   display: 'block',
@@ -699,10 +708,229 @@ export function renderMailCallNotesCell(person, personType, handlers) {
   );
 }
 
+function overlayOptimisticPerson(person, personType, columnId, ctx) {
+  if (!person || !ctx) {
+    return person;
+  }
+  const key = rosterCellKey(person.id, personType, columnId);
+  if (!(key in (ctx.optimistic ?? {}))) {
+    return person;
+  }
+  const next = ctx.optimistic[key];
+  switch (columnId) {
+    case 'seat':
+      return { ...person, seat: next };
+    case 'bus':
+      return { ...person, bus: next };
+    case 'assigned_to':
+      return { ...person, assigned_to: next, call: { ...(person.call || {}), assigned_to: next } };
+    case 'shirt_size':
+      return { ...person, apparel_shirt_size: next };
+    case 'jacket_size':
+      return { ...person, apparel_jacket_size: next };
+    case 'notes':
+      return { ...person, apparel_notes: next };
+    case 'name_middle':
+      return { ...person, name_middle: next };
+    case 'phone_mbl':
+      return { ...person, phone_mbl: next };
+    case 'training_notes':
+      return { ...person, flight_training_notes: next };
+    case 'mail_call_notes':
+      return { ...person, mail_call_notes: next };
+    default:
+      return person;
+  }
+}
+
+function BusReadPill({ bus }) {
+  const theme = useTheme();
+  const isNone = bus === 'None' || !bus;
+  const pill = busAssignmentColors(theme, isNone);
+  return (
+    <Stack
+      direction="row"
+      spacing={0.5}
+      sx={{
+        alignItems: 'center',
+        display: 'inline-flex',
+        maxWidth: '100%',
+        minWidth: 0,
+        px: 0.75,
+        py: 0.25,
+        borderRadius: '16px',
+        backgroundColor: pill.fill,
+        color: pill.text,
+        border: `1px solid ${pill.border}`,
+      }}
+    >
+      {isNone ? <XIcon size={14} weight="bold" /> : <BusIcon size={14} weight="fill" />}
+      <Typography variant="body2" component="span" sx={{ minWidth: 0, whiteSpace: 'nowrap', color: 'inherit' }}>
+        {isNone ? 'None' : formatBusDisplay(bus)}
+      </Typography>
+    </Stack>
+  );
+}
+
+function clickToEditSpec(columnId, person, personType) {
+  if (!person) {
+    return null;
+  }
+  const personName = rosterPersonName(person);
+  switch (columnId) {
+    case 'seat':
+      return {
+        kind: 'text',
+        fieldLabel: 'Seat',
+        personName,
+        displayValue: person.seat || '',
+        placeholder: '—',
+        selectOnFocus: true,
+      };
+    case 'bus':
+      if (personType !== 'Veteran') {
+        return null;
+      }
+      return {
+        kind: 'select',
+        fieldLabel: 'Bus',
+        personName,
+        displayValue: !person.bus || person.bus === 'None' ? 'None' : formatBusDisplay(person.bus),
+        displayNode: <BusReadPill bus={person.bus} />,
+        placeholder: 'None',
+      };
+    case 'assigned_to':
+      if (personType !== 'Veteran') {
+        return null;
+      }
+      return {
+        kind: 'text',
+        fieldLabel: 'Assigned to',
+        personName,
+        displayValue: getAssignedTo(person) || '',
+        placeholder: 'Unassigned',
+      };
+    case 'shirt_size':
+      return {
+        kind: 'select',
+        fieldLabel: 'Shirt size',
+        personName,
+        displayValue: normalizeApparelSizeValue(person.apparel_shirt_size),
+        placeholder: 'None',
+      };
+    case 'jacket_size':
+      return {
+        kind: 'select',
+        fieldLabel: 'Jacket size',
+        personName,
+        displayValue: normalizeApparelSizeValue(person.apparel_jacket_size),
+        placeholder: 'None',
+      };
+    case 'notes':
+      return {
+        kind: 'multiline',
+        fieldLabel: 'Apparel notes',
+        personName,
+        displayValue: person.apparel_notes || '',
+        placeholder: 'Add…',
+      };
+    case 'name_middle':
+      return {
+        kind: 'text',
+        fieldLabel: 'Middle name',
+        personName,
+        displayValue: person.name_middle || '',
+        placeholder: '—',
+      };
+    case 'phone_mbl':
+      return {
+        kind: 'text',
+        fieldLabel: 'Mobile phone',
+        personName,
+        displayValue: person.phone_mbl ? formatLegacyPhoneDisplay(person.phone_mbl) : '',
+        placeholder: '—',
+      };
+    case 'training_notes':
+      if (personType !== 'Guardian') {
+        return null;
+      }
+      return {
+        kind: 'multiline',
+        fieldLabel: 'Training notes',
+        personName,
+        displayValue: person.flight_training_notes || '',
+        placeholder: 'Add…',
+      };
+    case 'mail_call_notes':
+      if (personType !== 'Veteran') {
+        return null;
+      }
+      return {
+        kind: 'multiline',
+        fieldLabel: 'Mail call notes',
+        personName,
+        displayValue: person.mail_call_notes || '',
+        placeholder: 'Add…',
+      };
+    default:
+      return null;
+  }
+}
+
+function wrapClickToEditCell(columnId, person, personType, handlers, editor) {
+  if (!handlers?.clickToEdit || !editor) {
+    return editor;
+  }
+  const spec = clickToEditSpec(columnId, person, personType);
+  if (!spec) {
+    return editor;
+  }
+  const ctx = handlers.clickToEditContext;
+  const cellKey = rosterCellKey(person.id, personType, columnId);
+  const readOnly = Boolean(handlers.readOnly || ctx?.readOnly);
+  const editorNode =
+    ctx && !readOnly && React.isValidElement(editor)
+      ? React.cloneElement(editor, {
+          ...clickToEditEditorProps(ctx, cellKey),
+          selectOnFocus: Boolean(spec.selectOnFocus),
+          cursorAtEnd: spec.kind === 'multiline',
+        })
+      : editor;
+
+  return (
+    <RosterClickToEditCell
+      cellKey={cellKey}
+      kind={spec.kind}
+      fieldLabel={spec.fieldLabel}
+      personName={spec.personName}
+      displayValue={spec.displayValue}
+      displayNode={spec.displayNode}
+      placeholder={spec.placeholder}
+    >
+      {editorNode}
+    </RosterClickToEditCell>
+  );
+}
+
 /**
  * Main cell renderer that routes to specific renderers based on column ID
  */
 export function renderActivityCell(columnId, person, pair, personType, handlers, localAssignedTo, hasCallMismatch) {
+  const ctx = handlers?.clickToEditContext;
+  const displayPerson = overlayOptimisticPerson(person, personType, columnId, ctx);
+  const editor = renderActivityCellEditor(
+    columnId,
+    displayPerson,
+    pair,
+    personType,
+    handlers,
+    localAssignedTo,
+    hasCallMismatch
+  );
+  return wrapClickToEditCell(columnId, displayPerson, personType, handlers, editor);
+}
+
+function renderActivityCellEditor(columnId, person, pair, personType, handlers, localAssignedTo, hasCallMismatch) {
   switch (columnId) {
     case 'seat':
       return renderSeatCell(person, personType, handlers);
@@ -765,4 +993,30 @@ export function renderActivityCell(columnId, person, pair, personType, handlers,
     default:
       return null;
   }
+}
+
+/** Desktop roster cell that reads click-to-edit state from context. */
+export function RosterActivityCell({
+  columnId,
+  person,
+  pair,
+  personType,
+  handlers,
+  localAssignedTo,
+  hasCallMismatch,
+}) {
+  const clickToEditContext = useRosterClickToEdit();
+  return renderActivityCell(
+    columnId,
+    person,
+    pair,
+    personType,
+    {
+      ...handlers,
+      clickToEdit: Boolean(clickToEditContext),
+      clickToEditContext,
+    },
+    localAssignedTo,
+    hasCallMismatch
+  );
 }

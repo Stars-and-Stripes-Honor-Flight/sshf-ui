@@ -48,7 +48,8 @@ import { personIconColor } from '@/lib/person-icon-color';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { ACTIVITY_PRESETS, getColumnConfig } from '@/components/main/flight/column-configs';
-import { renderActivityCell } from '@/components/main/flight/roster-cell-renderers';
+import { RosterActivityCell } from '@/components/main/flight/roster-cell-renderers';
+import { RosterClickToEditProvider } from '@/components/main/flight/roster-click-to-edit-cell';
 import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 import { pairedRosterWrites, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
@@ -299,21 +300,110 @@ function EditableField({
   multiline = false,
   minRows,
   maxRows,
+  autoFocus = false,
+  selectOnFocus = false,
+  cursorAtEnd = false,
+  clickToEdit = false,
+  onEditCancel,
+  onEditComplete,
+  onEditTab,
+  onOptimisticSave,
+  onOptimisticSettled,
 }) {
   const [localValue, setLocalValue] = React.useState(value);
   const [isSaving, setIsSaving] = React.useState(false);
+  const inputRef = React.useRef(null);
+  const cancelledRef = React.useRef(false);
+  const committedRef = React.useRef(false);
 
   React.useEffect(() => {
     setLocalValue(value);
   }, [value]);
 
+  React.useLayoutEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
+    const node = inputRef.current;
+    if (!node) {
+      return;
+    }
+    node.focus();
+    if (selectOnFocus && typeof node.select === 'function') {
+      node.select();
+    } else if (cursorAtEnd && typeof node.setSelectionRange === 'function') {
+      const length = String(node.value ?? '').length;
+      node.setSelectionRange(length, length);
+    }
+  }, [autoFocus, selectOnFocus, cursorAtEnd]);
+
+  const commit = async ({ tabDirection = 0 } = {}) => {
+    if (cancelledRef.current || committedRef.current) {
+      return;
+    }
+    committedRef.current = true;
+    const nextValue = localValue;
+    const changed = nextValue !== value;
+    if (changed) {
+      onOptimisticSave?.(nextValue);
+    }
+    if (tabDirection) {
+      onEditTab?.(tabDirection);
+    } else if (clickToEdit) {
+      onEditComplete?.();
+    }
+    if (!changed) {
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await onBlur(nextValue);
+      onOptimisticSettled?.(true);
+    } catch (error) {
+      onOptimisticSettled?.(false);
+      throw error;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleBlur = async () => {
-    if (localValue !== value) {
-      setIsSaving(true);
+    if (cancelledRef.current) {
+      return;
+    }
+    try {
+      await commit();
+    } catch {
+      // Row handlers already toast; keep the editor from crashing the grid.
+    }
+  };
+
+  const handleKeyDown = async (event) => {
+    if (!clickToEdit) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancelledRef.current = true;
+      setLocalValue(value);
+      onEditCancel?.();
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
       try {
-        await onBlur(localValue);
-      } finally {
-        setIsSaving(false);
+        await commit({ tabDirection: event.shiftKey ? -1 : 1 });
+      } catch {
+        onEditTab?.(event.shiftKey ? -1 : 1);
+      }
+      return;
+    }
+    if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      try {
+        await commit();
+      } catch {
+        onEditComplete?.();
       }
     }
   };
@@ -325,9 +415,11 @@ function EditableField({
       value={localValue}
       onChange={(e) => setLocalValue(e.target.value)}
       onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
       disabled={disabled || isSaving}
       variant="outlined"
       multiline={multiline}
+      inputRef={inputRef}
       // `rows` fixes the height. MUI ignores minRows/maxRows when rows is set
       // and warns on every render; that warning walks the component stack.
       rows={multiline && minRows != null ? minRows : undefined}
@@ -426,13 +518,62 @@ const BusSelector = React.memo(function BusSelector({
   personType,
   disabled = false,
   ariaLabel,
+  defaultOpen = false,
+  clickToEdit = false,
+  onEditCancel,
+  onEditComplete,
+  onEditTab,
+  onOptimisticSave,
+  onOptimisticSettled,
 }) {
   const theme = useTheme();
   const isNone = value === 'None' || !value;
   const pill = busAssignmentColors(theme, isNone);
-  const menuItems = React.useMemo(
-    () =>
-      BUS_OPTIONS.map((bus) => (
+  const selected = value || 'None';
+  const [open, setOpen] = React.useState(Boolean(defaultOpen));
+  const [menuMounted, setMenuMounted] = React.useState(Boolean(defaultOpen));
+  const ignoreCloseRef = React.useRef(Boolean(defaultOpen));
+  const selectRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!defaultOpen) {
+      return undefined;
+    }
+    ignoreCloseRef.current = true;
+    const timer = window.setTimeout(() => {
+      ignoreCloseRef.current = false;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [defaultOpen]);
+
+  const mountMenu = () => {
+    setMenuMounted(true);
+    setOpen(true);
+  };
+
+  const finishEdit = (restore = true) => {
+    setOpen(false);
+    if (clickToEdit && restore) {
+      onEditComplete?.();
+    }
+  };
+
+  const handleChange = async (event) => {
+    const next = event.target.value;
+    onOptimisticSave?.(next);
+    try {
+      await onChange(next, personId, personType);
+      onOptimisticSettled?.(true);
+    } catch (error) {
+      onOptimisticSettled?.(false);
+      throw error;
+    } finally {
+      finishEdit(true);
+    }
+  };
+
+  const menuItems = menuMounted
+    ? BUS_OPTIONS.map((bus) => (
         <MenuItem key={bus} value={bus}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             {bus === 'None' ? (
@@ -448,19 +589,49 @@ const BusSelector = React.memo(function BusSelector({
             )}
           </Stack>
         </MenuItem>
-      )),
-    []
-  );
+      ))
+    : [
+        <MenuItem key={selected} value={selected} sx={{ display: 'none' }}>
+          {selected}
+        </MenuItem>,
+      ];
 
   return (
     <Select
       size="small"
       disableInjectingGlobalStyles
-      value={value || 'None'}
-      onChange={(e) => onChange(e.target.value, personId, personType)}
+      value={selected}
+      open={open}
+      onOpen={mountMenu}
+      onClose={() => {
+        if (ignoreCloseRef.current) {
+          return;
+        }
+        finishEdit(true);
+      }}
+      onChange={(event) => {
+        void handleChange(event);
+      }}
+      onKeyDown={(event) => {
+        if (!clickToEdit) {
+          return;
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setOpen(false);
+          onEditCancel?.();
+        }
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          setOpen(false);
+          onEditTab?.(event.shiftKey ? -1 : 1);
+        }
+      }}
       disabled={disabled}
+      inputRef={selectRef}
+      autoFocus={clickToEdit}
       inputProps={{ 'aria-label': ariaLabel || `${personType} bus` }}
-      renderValue={(selected) => (
+      renderValue={(current) => (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', display: 'flex' }}>
           {isNone ? (
             <>
@@ -470,7 +641,7 @@ const BusSelector = React.memo(function BusSelector({
           ) : (
             <>
               <BusIcon size={14} weight="fill" />
-              <span>{formatBusDisplay(selected)}</span>
+              <span>{formatBusDisplay(current)}</span>
             </>
           )}
         </Stack>
@@ -510,6 +681,13 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
   personType,
   disabled = false,
   ariaLabel,
+  defaultOpen = false,
+  clickToEdit = false,
+  onEditCancel,
+  onEditComplete,
+  onEditTab,
+  onOptimisticSave,
+  onOptimisticSettled,
 }) {
   const selected = normalizeApparelSizeValue(value);
   const menuOptions = React.useMemo(() => {
@@ -518,24 +696,90 @@ const ApparelSizeSelect = React.memo(function ApparelSizeSelect({
     }
     return [selected, ...options];
   }, [options, selected]);
+  const [open, setOpen] = React.useState(Boolean(defaultOpen));
+  const [menuMounted, setMenuMounted] = React.useState(Boolean(defaultOpen));
+  const ignoreCloseRef = React.useRef(Boolean(defaultOpen));
 
-  const menuItems = React.useMemo(
-    () =>
-      menuOptions.map((size) => (
+  React.useEffect(() => {
+    if (!defaultOpen) {
+      return undefined;
+    }
+    ignoreCloseRef.current = true;
+    const timer = window.setTimeout(() => {
+      ignoreCloseRef.current = false;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [defaultOpen]);
+
+  const finishEdit = () => {
+    setOpen(false);
+    if (clickToEdit) {
+      onEditComplete?.();
+    }
+  };
+
+  const handleChange = async (event) => {
+    const next = event.target.value;
+    onOptimisticSave?.(next);
+    try {
+      await onChange(next, personId, personType);
+      onOptimisticSettled?.(true);
+    } catch (error) {
+      onOptimisticSettled?.(false);
+      throw error;
+    } finally {
+      finishEdit();
+    }
+  };
+
+  const menuItems = menuMounted
+    ? menuOptions.map((size) => (
         <MenuItem key={size} value={size}>
           {size}
         </MenuItem>
-      )),
-    [menuOptions]
-  );
+      ))
+    : [
+        <MenuItem key={selected} value={selected} sx={{ display: 'none' }}>
+          {selected}
+        </MenuItem>,
+      ];
 
   return (
     <Select
       size="small"
       disableInjectingGlobalStyles
       value={selected}
-      onChange={(event) => onChange(event.target.value, personId, personType)}
+      open={open}
+      onOpen={() => {
+        setMenuMounted(true);
+        setOpen(true);
+      }}
+      onClose={() => {
+        if (ignoreCloseRef.current) {
+          return;
+        }
+        finishEdit();
+      }}
+      onChange={(event) => {
+        void handleChange(event);
+      }}
+      onKeyDown={(event) => {
+        if (!clickToEdit) {
+          return;
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setOpen(false);
+          onEditCancel?.();
+        }
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          setOpen(false);
+          onEditTab?.(event.shiftKey ? -1 : 1);
+        }
+      }}
       disabled={disabled}
+      autoFocus={clickToEdit}
       inputProps={{ 'aria-label': ariaLabel }}
       sx={{ minWidth: 88, maxWidth: 112 }}
     >
@@ -673,6 +917,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         // Clear local state on error
         setLocalAssignedTo(null);
         toast.error('Failed to update call assignment');
+        throw error;
       }
     }
   };
@@ -684,6 +929,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Seat updated');
       } catch (error) {
         toast.error('Failed to update seat');
+        throw error;
       }
     }
   };
@@ -694,8 +940,9 @@ const PairRowStacked = React.memo(function PairRowStacked({
       try {
         await runRosterWrites(onUpdate, writes);
         toast.success(writes.length > 1 ? 'Bus updated for both veteran and guardian' : 'Bus updated');
-      } catch {
+      } catch (error) {
         toast.error('Failed to update bus');
+        throw error;
       }
     }
   };
@@ -714,6 +961,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Middle name updated');
       } catch (error) {
         toast.error('Failed to update middle name');
+        throw error;
       }
     }
   };
@@ -725,6 +973,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Mobile phone updated');
       } catch (error) {
         toast.error('Failed to update mobile phone');
+        throw error;
       }
     }
   };
@@ -748,6 +997,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Training notes updated');
       } catch (error) {
         toast.error('Failed to update training notes');
+        throw error;
       }
     }
   };
@@ -759,6 +1009,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Apparel notes updated');
       } catch (error) {
         toast.error('Failed to update apparel notes');
+        throw error;
       }
     }
   };
@@ -772,6 +1023,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Apparel shirt size updated');
       } catch (error) {
         toast.error('Failed to update apparel shirt size');
+        throw error;
       }
     }
   };
@@ -785,6 +1037,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Apparel jacket size updated');
       } catch (error) {
         toast.error('Failed to update apparel jacket size');
+        throw error;
       }
     }
   };
@@ -844,6 +1097,7 @@ const PairRowStacked = React.memo(function PairRowStacked({
         toast.success('Mail call notes updated');
       } catch (error) {
         toast.error('Failed to update mail call notes');
+        throw error;
       }
     }
   };
@@ -937,7 +1191,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
-              {renderActivityCell(column.id, veteran, pair, 'Veteran', handlers, localAssignedTo, hasCallMismatch)}
+              <RosterActivityCell
+                columnId={column.id}
+                person={veteran}
+                pair={pair}
+                personType="Veteran"
+                handlers={handlers}
+                localAssignedTo={localAssignedTo}
+                hasCallMismatch={hasCallMismatch}
+              />
             </TableCell>
           ))}
         </TableRow>
@@ -967,7 +1229,15 @@ const PairRowStacked = React.memo(function PairRowStacked({
                 ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
               }}
             >
-              {renderActivityCell(column.id, guardian, pair, 'Guardian', handlers, localAssignedTo, hasCallMismatch)}
+              <RosterActivityCell
+                columnId={column.id}
+                person={guardian}
+                pair={pair}
+                personType="Guardian"
+                handlers={handlers}
+                localAssignedTo={localAssignedTo}
+                hasCallMismatch={hasCallMismatch}
+              />
             </TableCell>
           ))}
         </TableRow>
@@ -1425,6 +1695,7 @@ export function FlightDetailsGrid({
             veteransFocus={veteransFocus}
           />
         ) : (
+          <RosterClickToEditProvider readOnly={readOnly} key={activityPreset}>
           <Box
             data-scroll-container="true"
             data-sticky="true"
@@ -1555,6 +1826,7 @@ export function FlightDetailsGrid({
               </TableBody>
             </Table>
           </Box>
+          </RosterClickToEditProvider>
         )}
       </Box>
 

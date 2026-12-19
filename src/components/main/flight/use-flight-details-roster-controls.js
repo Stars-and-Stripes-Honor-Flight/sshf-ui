@@ -13,9 +13,17 @@ export function useFlightDetailsRosterControls() {
     pathname: '/flights/details',
   });
   const rosterControls = React.useMemo(() => buildRosterControlsFromUrl(rosterUrlValues), [rosterUrlValues]);
+  const urlActivityPreset = rosterControls.activityPreset;
+  const [activityPreset, setLocalActivityPreset] = React.useState(urlActivityPreset);
   const nameFilterFromUrl = rosterControls.nameFilter;
   const [nameFilterDraft, setNameFilterDraft] = React.useState(null);
   const nameFilter = nameFilterDraft ?? nameFilterFromUrl;
+
+  React.useEffect(() => {
+    React.startTransition(() => {
+      setLocalActivityPreset(urlActivityPreset);
+    });
+  }, [urlActivityPreset]);
 
   React.useEffect(() => {
     setNameFilterDraft((draft) => (draft === nameFilterFromUrl ? null : draft));
@@ -34,7 +42,6 @@ export function useFlightDetailsRosterControls() {
     mailCallVeteransFocus,
     issueTypeFilter,
     sortBy,
-    activityPreset,
   } = rosterControls;
 
   const setNameFilter = React.useCallback(
@@ -82,7 +89,15 @@ export function useFlightDetailsRosterControls() {
     [setRosterUrlValues]
   );
   const setSortBy = React.useCallback((sort) => setRosterUrlValues({ sort }), [setRosterUrlValues]);
-  const setActivityPreset = React.useCallback((view) => setRosterUrlValues({ view }), [setRosterUrlValues]);
+  const setActivityPreset = React.useCallback(
+    (view) => {
+      setRosterUrlValues({ view });
+      React.startTransition(() => {
+        setLocalActivityPreset(view);
+      });
+    },
+    [setRosterUrlValues]
+  );
 
   const handleResetRosterFilters = React.useCallback(() => {
     setNameFilterDraft(null);
@@ -133,7 +148,8 @@ export function useFlightDetailsRosterControls() {
     setIssueTypeFilter,
     sortBy,
     setSortBy,
-    activityPreset,
+    activityPreset: urlActivityPreset,
+    deferredActivityPreset: activityPreset,
     setActivityPreset,
     handleResetRosterFilters,
     handleResetSecondaryRosterFilters,

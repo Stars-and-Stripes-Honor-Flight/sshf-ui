@@ -69,6 +69,7 @@ export function FlightRosterSection({
   sortBy,
   setSortBy,
   activityPreset,
+  deferredActivityPreset = activityPreset,
   setActivityPreset,
   onResetRosterFilters,
   onResetSecondaryRosterFilters,
@@ -117,7 +118,8 @@ export function FlightRosterSection({
     }
   }, [detailsLoading, issueTypeFilter, validIssueIds, setIssueTypeFilter]);
 
-  const isTrainingCheckIn = activityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
+  const contentActivityPreset = deferredActivityPreset;
+  const isTrainingCheckIn = contentActivityPreset === ACTIVITY_PRESETS.TRAINING && isDesktopRoster;
   const {
     busOptions: allBuses,
     callers,
@@ -327,9 +329,9 @@ export function FlightRosterSection({
       onRosterRefresh={onRosterRefresh}
       onPairingComplete={onPairingComplete}
       flightName={flightName}
-      activityPreset={activityPreset}
-      guardiansFocus={activityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
-      veteransFocus={activityPreset === ACTIVITY_PRESETS.MAIL_CALL && mailCallVeteransFocus}
+      activityPreset={contentActivityPreset}
+      guardiansFocus={contentActivityPreset === ACTIVITY_PRESETS.TRAINING && trainingGuardiansFocus}
+      veteransFocus={contentActivityPreset === ACTIVITY_PRESETS.MAIL_CALL && mailCallVeteransFocus}
       readOnly={!canWriteRecords || isCompleted}
       onRosterSheetDirtyChange={onRosterSheetDirtyChange}
       desktopScrollInStickyUnit={isDesktopRoster}

@@ -18,29 +18,68 @@ export function RosterMobilePhoneField({
   placeholder = 'Mobile',
   maxWidth = 170,
   inputProps = {},
+  autoFocus = false,
+  clickToEdit = false,
+  onEditCancel,
+  onEditComplete,
+  onEditTab,
+  onOptimisticSave,
+  onOptimisticSettled,
 }) {
   const [localValue, setLocalValue] = React.useState(() => formatPhoneNumber(value ?? ''));
   const [isSaving, setIsSaving] = React.useState(false);
   const userEditedRef = React.useRef(false);
+  const cancelledRef = React.useRef(false);
+  const inputRef = React.useRef(null);
 
   React.useEffect(() => {
     setLocalValue(formatPhoneNumber(value ?? ''));
     userEditedRef.current = false;
   }, [value]);
 
-  const commitBlur = async () => {
+  React.useLayoutEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
+    inputRef.current?.focus();
+  }, [autoFocus]);
+
+  const commitBlur = async ({ tabDirection = 0 } = {}) => {
+    if (cancelledRef.current) {
+      return;
+    }
     if (!userEditedRef.current) {
+      if (tabDirection) {
+        onEditTab?.(tabDirection);
+      } else if (clickToEdit) {
+        onEditComplete?.();
+      }
       return;
     }
     const formatted = formatPhoneNumber(localValue);
     if (formatted === formatPhoneNumber(value ?? '')) {
+      if (tabDirection) {
+        onEditTab?.(tabDirection);
+      } else if (clickToEdit) {
+        onEditComplete?.();
+      }
       return;
     }
+    onOptimisticSave?.(formatted);
     setIsSaving(true);
     try {
       await onBlur(formatted);
+      onOptimisticSettled?.(true);
+    } catch (error) {
+      onOptimisticSettled?.(false);
+      throw error;
     } finally {
       setIsSaving(false);
+      if (tabDirection) {
+        onEditTab?.(tabDirection);
+      } else if (clickToEdit) {
+        onEditComplete?.();
+      }
     }
   };
 
@@ -51,6 +90,7 @@ export function RosterMobilePhoneField({
       disabled={disabled || isSaving}
       variant="outlined"
       sx={{ maxWidth, position: 'relative' }}
+      inputRef={inputRef}
       slotProps={{
         input: {
           disableInjectingGlobalStyles: true,
@@ -63,6 +103,24 @@ export function RosterMobilePhoneField({
             },
             onBlur: () => {
               void commitBlur();
+            },
+            onKeyDown: (event) => {
+              if (!clickToEdit) {
+                return;
+              }
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelledRef.current = true;
+                onEditCancel?.();
+              }
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void commitBlur();
+              }
+              if (event.key === 'Tab') {
+                event.preventDefault();
+                void commitBlur({ tabDirection: event.shiftKey ? -1 : 1 });
+              }
             },
             disabled: disabled || isSaving,
             inputProps,

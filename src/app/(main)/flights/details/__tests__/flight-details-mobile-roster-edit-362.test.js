@@ -748,7 +748,8 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(screen.queryByRole('button', { name: 'Edit Ada Example' })).not.toBeInTheDocument();
 
     const adaRow = within(roster).getByRole('link', { name: 'Ada Example' }).closest('tr');
-    const seat = within(adaRow).getByDisplayValue('1A');
+    await user.click(within(adaRow).getByRole('button', { name: 'Seat for Ada Example: 1A' }));
+    const seat = within(adaRow).getByRole('textbox', { name: 'Veteran seat assignment' });
     await user.clear(seat);
     await user.type(seat, '9Z');
     await user.tab();
