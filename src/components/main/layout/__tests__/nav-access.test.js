@@ -10,6 +10,7 @@ import { PERMISSIONS } from '@/lib/auth/permissions';
  * separate group; Reports is the one export destination.
  */
 const READ_HREFS = [
+  '/',
   '/search',
   '/search-flights',
   '/waitlist',
@@ -19,6 +20,7 @@ const READ_HREFS = [
 ];
 
 const FULL_HREFS = [
+  '/',
   '/search',
   '/search-flights',
   '/waitlist',
@@ -62,7 +64,7 @@ describe('getNavItemsForAccess', () => {
   test('returns no nav items when the user has no permissions', () => {
     const filtered = getNavItemsForAccess(layoutConfig.navItems, canOnly());
 
-    expect(linkHrefs(filtered)).toEqual([]);
+    expect(linkHrefs(filtered)).toEqual(['/']);
     expect(walk(filtered).some((node) => node.title === 'Settings' || node.key === 'settings')).toBe(false);
   });
 
@@ -95,7 +97,7 @@ describe('getNavItemsForAccess', () => {
       canOnly(PERMISSIONS.APPLICATIONS_REVIEW, PERMISSIONS.APPLICATIONS_ACCEPT)
     );
 
-    expect(linkHrefs(filtered)).toEqual(['/review/applications']);
+    expect(linkHrefs(filtered)).toEqual(['/', '/review/applications']);
     expect(linkHrefs(filtered)).not.toContain('/search');
     expect(walk(filtered).some((node) => node.title === 'Settings')).toBe(false);
   });
@@ -137,7 +139,16 @@ describe('getVisibleNavItems', () => {
       canOnly(PERMISSIONS.APPLICATIONS_REVIEW)
     );
 
-    expect(linkHrefs(items)).toEqual(['/review/applications']);
+    expect(linkHrefs(items)).toEqual(['/', '/review/applications']);
     expect(walk(items).some((node) => node.title === 'Ad-hoc Query')).toBe(false);
+  });
+
+  test('always includes Dashboard for any permission set including none', () => {
+    expect(linkHrefs(getNavItemsForAccess(layoutConfig.navItems, canOnly()))).toEqual(['/']);
+    expect(
+      linkHrefs(
+        getNavItemsForAccess(layoutConfig.navItems, canOnly(PERMISSIONS.APPLICATIONS_REVIEW))
+      )
+    ).toContain('/');
   });
 });
