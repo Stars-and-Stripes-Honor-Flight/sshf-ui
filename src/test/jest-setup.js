@@ -17,7 +17,6 @@ afterEach(() => {
     resetEmotionCaches();
     invalidateStyleRuleCache();
     invalidateComputedStyleIndex();
-    localStorage.clear();
   }
 });
 

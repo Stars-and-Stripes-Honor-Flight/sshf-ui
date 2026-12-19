@@ -8,19 +8,11 @@ import { createTheme } from '@/styles/theme/create-theme';
 const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
 
 export function renderWithTheme(ui) {
-  return render(
-    <ThemeProvider theme={theme} storageWindow={null}>
-      {ui}
-    </ThemeProvider>
-  );
+  return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
 }
 
 export function rerenderWithTheme(view, ui) {
-  view.rerender(
-    <ThemeProvider theme={theme} storageWindow={null}>
-      {ui}
-    </ThemeProvider>
-  );
+  view.rerender(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
 }
 
 /**
