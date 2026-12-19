@@ -22,6 +22,10 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
+import { toast } from '@/components/core/toaster';
+import { FlightLoadCapacityWarningDialog } from '@/components/main/flight/flight-load-capacity-warning-dialog';
+import { shouldWarnFlightLoadCapacity } from '@/lib/flight-load-capacity-warning';
+
 function personName(person) {
   if (!person) {
     return 'Unknown';
@@ -67,6 +71,58 @@ export function FlightAssignmentsPanel({
 }) {
   const mismatchRows = React.useMemo(() => buildMismatchRows(pairs), [pairs]);
   const hasBusMismatch = mismatchRows.length > 0;
+  const [showCapacityWarning, setShowCapacityWarning] = React.useState(false);
+  const [pendingVeteranCount, setPendingVeteranCount] = React.useState(null);
+
+  const remainingCapacity = assignmentData?.counts?.remaining ?? 0;
+
+  const parseVeteranCount = React.useCallback(() => {
+    const count = parseInt(assignmentCount, 10);
+    if (!count || count < 1 || count > 100) {
+      return null;
+    }
+    return count;
+  }, [assignmentCount]);
+
+  const handleRequestAddAssignments = React.useCallback(() => {
+    const count = parseVeteranCount();
+    if (count === null) {
+      toast.error('Please enter a valid number between 1 and 100');
+      return;
+    }
+
+    if (shouldWarnFlightLoadCapacity(count, remainingCapacity)) {
+      setPendingVeteranCount(count);
+      setShowCapacityWarning(true);
+      return;
+    }
+
+    onAddAssignments(count);
+  }, [onAddAssignments, parseVeteranCount, remainingCapacity]);
+
+  const handleCancelCapacityWarning = React.useCallback(() => {
+    if (addingAssignments) {
+      return;
+    }
+    setShowCapacityWarning(false);
+    setPendingVeteranCount(null);
+  }, [addingAssignments]);
+
+  const handleContinueCapacityWarning = React.useCallback(() => {
+    if (pendingVeteranCount == null) {
+      return;
+    }
+    onAddAssignments(pendingVeteranCount);
+    setShowCapacityWarning(false);
+    setPendingVeteranCount(null);
+  }, [onAddAssignments, pendingVeteranCount]);
+
+  React.useEffect(() => {
+    if (!showAddAssignmentDialog && !addingAssignments) {
+      setShowCapacityWarning(false);
+      setPendingVeteranCount(null);
+    }
+  }, [addingAssignments, showAddAssignmentDialog]);
 
   return (
     <Stack spacing={2}>
@@ -208,8 +264,12 @@ export function FlightAssignmentsPanel({
         </CardContent>
       </Card>
 
-      <Dialog open={showAddAssignmentDialog} onClose={() => !addingAssignments && onCloseAddAssignment()}>
-        <DialogTitle>Add Veterans from Waitlist</DialogTitle>
+      <Dialog
+        open={showAddAssignmentDialog}
+        onClose={() => !addingAssignments && onCloseAddAssignment()}
+        aria-labelledby="flight-add-waitlist-dialog-title"
+      >
+        <DialogTitle id="flight-add-waitlist-dialog-title">Add Veterans from Waitlist</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             Enter the number of veterans to add from the waitlist (1-100).
@@ -229,11 +289,20 @@ export function FlightAssignmentsPanel({
           <Button onClick={onCloseAddAssignment} disabled={addingAssignments}>
             Cancel
           </Button>
-          <Button onClick={onAddAssignments} variant="contained" disabled={addingAssignments}>
+          <Button onClick={handleRequestAddAssignments} variant="contained" disabled={addingAssignments}>
             {addingAssignments ? 'Adding...' : 'Add'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      <FlightLoadCapacityWarningDialog
+        open={showCapacityWarning}
+        veteranCount={pendingVeteranCount ?? 0}
+        remainingCapacity={remainingCapacity}
+        busy={addingAssignments}
+        onCancel={handleCancelCapacityWarning}
+        onContinue={handleContinueCapacityWarning}
+      />
 
       <Dialog
         open={showBusMismatchDialog}
