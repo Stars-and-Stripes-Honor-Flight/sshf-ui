@@ -156,8 +156,9 @@ function FlightDetailsPage() {
     }
   }, [flightId, router]);
 
-  const handleAddAssignments = async () => {
-    const count = parseInt(assignmentCount, 10);
+  const handleAddAssignments = async (veteranCount) => {
+    const count =
+      typeof veteranCount === 'number' ? veteranCount : parseInt(assignmentCount, 10);
     if (!count || count < 1 || count > 100) {
       toast.error('Please enter a valid number between 1 and 100');
       return;

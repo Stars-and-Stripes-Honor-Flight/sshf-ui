@@ -10,48 +10,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-
 import { paths } from '@/paths';
+import { flightCreateFormDefaultValues, flightCreateFormSchema } from '@/schemas/flight-create-form';
 import { logger } from '@/lib/default-logger';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
 import { refreshFlights } from '@/lib/flights';
 import { CreateFormActions } from '@/components/main/shared/create-form-actions';
 import { FormTextField } from '@/components/main/shared/form-text-field';
-
-const flightSchema = z.object({
-  name: z
-    .string()
-    .min(1, { message: 'Flight name is required' })
-    .max(255, { message: 'Flight name must be less than 255 characters' }),
-  flight_date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Flight date must be in YYYY-MM-DD format' }),
-  capacity: z.preprocess(
-    (value) => {
-      if (typeof value !== 'string') {
-        return value;
-      }
-
-      const trimmedValue = value.trim();
-      return trimmedValue === '' ? undefined : Number(trimmedValue);
-    },
-    z
-      .number({
-        error: (issue) => (issue.input === undefined ? 'Capacity is required' : 'Capacity must be a number'),
-      })
-      .int({ message: 'Capacity must be a whole number' })
-      .min(1, { message: 'Capacity must be at least 1' })
-      .max(1000, { message: 'Capacity cannot exceed 1000' })
-  ),
-});
-
-const defaultValues = {
-  name: '',
-  flight_date: new Date().toISOString().split('T')[0],
-  capacity: '',
-};
 
 export function FlightCreateForm() {
   const router = useRouter();
@@ -62,8 +28,8 @@ export function FlightCreateForm() {
     handleSubmit,
     formState: { errors, isDirty },
   } = useForm({
-    defaultValues,
-    resolver: zodResolver(flightSchema),
+    defaultValues: flightCreateFormDefaultValues,
+    resolver: zodResolver(flightCreateFormSchema),
     mode: 'onChange',
   });
 
