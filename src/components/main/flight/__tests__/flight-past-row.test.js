@@ -33,8 +33,10 @@ function seatCounts(flight) {
 
 function mountRow(flight, { dark = false } = {}) {
   if (dark) {
+    // Earlier ThemeProvider mounts persist mui-mode=light; ignore that store.
+    localStorage.clear();
     render(
-      <ThemeProvider theme={darkTheme} defaultMode="dark">
+      <ThemeProvider theme={darkTheme} defaultMode="dark" storageWindow={null}>
         <FlightPastRow flight={flight} />
       </ThemeProvider>
     );
