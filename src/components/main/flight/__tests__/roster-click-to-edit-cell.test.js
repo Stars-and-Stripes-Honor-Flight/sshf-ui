@@ -90,6 +90,28 @@ describe('RosterClickToEditCell', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  test('keeps a cell key with quotes or backslashes on the read-mode button', () => {
+    const cellKey = 'Veteran:vet"1\\x:seat';
+    render(
+      <Harness>
+        <RosterClickToEditCell
+          cellKey={cellKey}
+          kind="text"
+          fieldLabel="Seat"
+          personName="Ada Example"
+          displayValue="09E"
+        >
+          <input aria-label="Veteran seat assignment" defaultValue="09E" />
+        </RosterClickToEditCell>
+      </Harness>
+    );
+
+    expect(screen.getByRole('button', { name: 'Seat for Ada Example: 09E' })).toHaveAttribute(
+      'data-roster-cell',
+      cellKey
+    );
+  });
+
   test('activates with Enter and Space without requiring a click', async () => {
     const user = userEvent.setup();
     render(

@@ -26,18 +26,11 @@ export function useRosterClickToEdit() {
   return React.useContext(RosterClickToEditContext);
 }
 
-function cssEscape(value) {
-  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
-    return CSS.escape(value);
-  }
-  return String(value).replace(/"/g, '\\"');
-}
-
 function findCellButton(cellKey) {
   if (typeof document === 'undefined' || !cellKey) {
     return null;
   }
-  return document.querySelector(`[data-roster-cell="${cssEscape(cellKey)}"]`);
+  return listCellButtons().find((button) => button.getAttribute('data-roster-cell') === cellKey) ?? null;
 }
 
 function listCellButtons() {
