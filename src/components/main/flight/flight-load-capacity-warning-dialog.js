@@ -10,7 +10,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Typography from '@mui/material/Typography';
 import { Warning as WarningIcon } from '@phosphor-icons/react/dist/ssr/Warning';
 
-import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
 import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
 
 const WARNING_ICON_LIGHT = '#b45309';
@@ -26,24 +25,8 @@ function dialogPaperSx(theme) {
   };
 }
 
-function cancelButtonSx(theme) {
-  return {
-    ...GRID_TOUCH_TARGET_SX(theme),
-    color: theme.vars?.palette?.text?.primary ?? theme.palette.text.primary,
-    ...theme.applyStyles('dark', {
-      color: GRID_DARK_ACCENT,
-    }),
-  };
-}
-
-function continueButtonSx(theme) {
-  return {
-    ...GRID_TOUCH_TARGET_SX(theme),
-    ...theme.applyStyles('dark', {
-      bgcolor: GRID_DARK_ACCENT,
-      '&:hover': { bgcolor: GRID_DARK_ACCENT },
-    }),
-  };
+function touchTargetButtonSx(theme) {
+  return GRID_TOUCH_TARGET_SX(theme);
 }
 
 export function FlightLoadCapacityWarningDialog({
@@ -97,10 +80,10 @@ export function FlightLoadCapacityWarningDialog({
         </Alert>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap' }}>
-        <Button type="button" onClick={onCancel} disabled={busy} sx={cancelButtonSx}>
+        <Button type="button" onClick={onCancel} disabled={busy} sx={touchTargetButtonSx}>
           Cancel
         </Button>
-        <Button type="button" variant="contained" color="warning" onClick={onContinue} disabled={busy} sx={continueButtonSx}>
+        <Button type="button" variant="contained" color="warning" onClick={onContinue} disabled={busy} sx={touchTargetButtonSx}>
           {busy ? 'Adding…' : 'Continue anyway'}
         </Button>
       </DialogActions>
