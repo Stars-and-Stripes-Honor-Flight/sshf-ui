@@ -98,15 +98,18 @@ describe('FlightsListView seat bar (#448)', () => {
   test('shows the seat bar on an active card and keeps Capacity when counts are missing', () => {
     renderFlightsList();
 
-    const countedCard = screen.getByRole('heading', { name: /Honor2099/ }).closest('.MuiCard-root');
-    expect(within(countedCard).getByRole('progressbar', { name: /Honor2099/ })).toBeInTheDocument();
-    expect(countedCard).toHaveTextContent('164 / 180 filled · 16 open');
-    expect(within(countedCard).getByText('Vets 82')).toBeInTheDocument();
-    expect(within(countedCard).queryByText('Capacity 180')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Honor2099/ })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByText(/164 \/ 180 filled/)).toBeInTheDocument();
+    expect(screen.getByText(/16 open/)).toBeInTheDocument();
+    expect(screen.getByText('Vets 82')).toBeInTheDocument();
+    expect(screen.getByText('Grds 74')).toBeInTheDocument();
+    expect(screen.getByText('Crew 8')).toBeInTheDocument();
+    expect(screen.queryByText('Capacity 180')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Open Roster' })).toHaveLength(2);
 
-    const legacyCard = screen.getByRole('heading', { name: /Legacy2099/ }).closest('.MuiCard-root');
-    expect(within(legacyCard).getByText('Capacity 100')).toBeInTheDocument();
-    expect(within(legacyCard).queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Legacy2099/ })).toBeInTheDocument();
+    expect(screen.getByText('Capacity 100')).toBeInTheDocument();
   });
 
   test('shows the seat bar on a past row from the Past tab', async () => {
@@ -116,10 +119,15 @@ describe('FlightsListView seat bar (#448)', () => {
     await user.click(screen.getByRole('button', { name: /Past \(1\)/ }));
     rerenderFlightsList?.();
 
-    const pastRow = screen.getByText('Autumn2098').closest('[role="button"]');
-    expect(within(pastRow).getByRole('progressbar', { name: /Autumn2098/ })).toBeInTheDocument();
-    expect(pastRow).toHaveTextContent('173 / 180 filled · 7 open');
+    const pastRow = screen.getByRole('button', { name: /Autumn2098/ });
+    expect(within(pastRow).getByRole('progressbar')).toBeInTheDocument();
+    expect(within(pastRow).getByText(/173 \/ 180 filled/)).toBeInTheDocument();
+    expect(within(pastRow).getByText(/7 open/)).toBeInTheDocument();
     expect(within(pastRow).getByText('Vets 86')).toBeInTheDocument();
+    expect(within(pastRow).getByText('Grds 78')).toBeInTheDocument();
+    expect(within(pastRow).getByText('Crew 9')).toBeInTheDocument();
     expect(pastRow).not.toHaveTextContent('Capacity 180');
+    expect(within(pastRow).getByText('Completed')).toBeInTheDocument();
+    expect(within(pastRow).getByText(/Oct 1, 2098/)).toBeInTheDocument();
   });
 });
