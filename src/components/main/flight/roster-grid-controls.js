@@ -1,7 +1,8 @@
-import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESETS, savePreset } from '@/components/main/flight/column-configs';
 import {
   DEFAULT_ROSTER_CONTROLS,
   loadFlightRosterControls,
+  saveFlightRosterControls,
 } from '@/components/main/flight/flight-roster-controls-storage';
 
 function parseBoolean(raw, fallback) {
@@ -128,6 +129,30 @@ export const ROSTER_GRID_CONTROLS = {
 
 const ROSTER_URL_KEYS = Object.keys(ROSTER_GRID_CONTROLS);
 
+/** Query keys kept when clearing active roster filters (Clear all / reset). */
+export const ROSTER_URL_PRESERVE_ON_FILTER_RESET = new Set(['view', 'sort']);
+
+/**
+ * URL updates that clear every roster filter to defaults without changing view or sort.
+ * @returns {Record<string, unknown>}
+ */
+export function buildRosterFilterResetUrlUpdates() {
+  return {
+    status: DEFAULT_ROSTER_CONTROLS.statusFilter,
+    name: DEFAULT_ROSTER_CONTROLS.nameFilter,
+    bus: DEFAULT_ROSTER_CONTROLS.busFilter,
+    crew: DEFAULT_ROSTER_CONTROLS.crewFilter,
+    plane: DEFAULT_ROSTER_CONTROLS.planeFilter,
+    caller: DEFAULT_ROSTER_CONTROLS.assignedCallerFilter,
+    noGuardian: DEFAULT_ROSTER_CONTROLS.noGuardianOnly,
+    trainingTypes: DEFAULT_ROSTER_CONTROLS.trainingTypeFilter,
+    trainingFocus: DEFAULT_ROSTER_CONTROLS.trainingGuardiansFocus,
+    missingMail: DEFAULT_ROSTER_CONTROLS.missingMailOnly,
+    mailFocus: DEFAULT_ROSTER_CONTROLS.mailCallVeteransFocus,
+    issue: DEFAULT_ROSTER_CONTROLS.issueTypeFilter,
+  };
+}
+
 export function rosterUrlHasControlParams(searchParams) {
   return ROSTER_URL_KEYS.some((key) => searchParams.get(key) != null);
 }
@@ -157,6 +182,35 @@ export function buildRosterControlsFromUrl(values) {
     issueTypeFilter: values.issue ?? DEFAULT_ROSTER_CONTROLS.issueTypeFilter,
     activityPreset: values.view ?? ACTIVITY_PRESETS.OPS,
   };
+}
+
+/**
+ * Persist URL-backed roster controls for a flight (filters/sort in per-flight storage, view in preset key).
+ * @param {string | null | undefined} flightId
+ * @param {Record<string, unknown>} urlValues
+ */
+export function persistRosterUrlValuesToStorage(flightId, urlValues) {
+  if (!flightId) {
+    return;
+  }
+
+  const controls = buildRosterControlsFromUrl(urlValues);
+  saveFlightRosterControls(flightId, {
+    nameFilter: controls.nameFilter,
+    statusFilter: controls.statusFilter,
+    busFilter: controls.busFilter,
+    crewFilter: controls.crewFilter,
+    planeFilter: controls.planeFilter,
+    assignedCallerFilter: controls.assignedCallerFilter,
+    sortBy: controls.sortBy,
+    noGuardianOnly: controls.noGuardianOnly,
+    trainingTypeFilter: controls.trainingTypeFilter,
+    trainingGuardiansFocus: controls.trainingGuardiansFocus,
+    missingMailOnly: controls.missingMailOnly,
+    mailCallVeteransFocus: controls.mailCallVeteransFocus,
+    issueTypeFilter: controls.issueTypeFilter,
+  });
+  savePreset(controls.activityPreset);
 }
 
 export function buildRosterUrlUpdatesFromSaved(flightId, savedPreset) {
