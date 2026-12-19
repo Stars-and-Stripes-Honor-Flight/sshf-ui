@@ -8,7 +8,10 @@ import {
 
 export const ASK_AI_MAX_QUESTION_LENGTH = searchInterpretRequestQuestionMax;
 
-export const ASK_AI_EXAMPLES = ['WWII vets without a flight', 'Medical Team not trained'];
+export const ASK_AI_EXAMPLES = [
+  'Active Vietnam veterans with no flight assigned that are marines and are from Milwaukee county',
+  'Army veterans that flew in 2026 and had an activity of artillery',
+];
 
 /**
  * Project cached flights to `{ name, flight_date }` sorted newest-first and capped

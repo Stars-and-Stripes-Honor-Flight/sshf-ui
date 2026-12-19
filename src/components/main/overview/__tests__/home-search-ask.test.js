@@ -12,6 +12,7 @@ import {
 
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { ASK_AI_EXAMPLES } from '@/lib/home-search-interpret';
 import { getSavedSearches } from '@/lib/home-search-storage';
 import { HomeSearch } from '@/components/main/overview/home-search';
 import { toast } from '@/components/core/toaster';
@@ -224,12 +225,13 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      const example = screen.getByRole('button', { name: /WWII vets without a flight/i });
+      const examplePrompt = ASK_AI_EXAMPLES[0];
+      const example = screen.getByRole('button', { name: examplePrompt });
       await user.click(example);
 
       await waitFor(() => {
         expect(api.postInterpretSearch).toHaveBeenCalledWith({
-          question: 'WWII vets without a flight',
+          question: examplePrompt,
         });
       });
     });
