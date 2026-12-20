@@ -39,19 +39,19 @@ describe('VeteranCreateForm', () => {
   });
 
   async function fillValidForm(user, container) {
-    await user.type(container.querySelector('input[name="name.first"]'), 'John');
-    await user.type(container.querySelector('input[name="name.last"]'), 'Smith');
-    await user.type(container.querySelector('input[name="birth_date"]'), '1950-01-01');
+    fireEvent.change(container.querySelector('input[name="name.first"]'), { target: { value: 'John' } });
+    fireEvent.change(container.querySelector('input[name="name.last"]'), { target: { value: 'Smith' } });
+    fireEvent.change(container.querySelector('input[name="birth_date"]'), { target: { value: '1950-01-01' } });
 
     await selectMuiOption(user, container, 'service.branch', 'Army');
     await selectMuiOption(user, container, 'vet_type', 'Vietnam');
 
-    await user.type(container.querySelector('input[name="address.street"]'), '123 Main St');
-    await user.type(container.querySelector('input[name="address.city"]'), 'Madison');
-    await user.type(container.querySelector('input[name="address.county"]'), 'Dane');
-    await user.type(container.querySelector('input[name="address.state"]'), 'WI');
-    await user.type(container.querySelector('input[name="address.zip"]'), '53703');
-    await user.type(container.querySelector('input[name="address.phone_day"]'), '608-555-1234');
+    fireEvent.change(container.querySelector('input[name="address.street"]'), { target: { value: '123 Main St' } });
+    fireEvent.change(container.querySelector('input[name="address.city"]'), { target: { value: 'Madison' } });
+    fireEvent.change(container.querySelector('input[name="address.county"]'), { target: { value: 'Dane' } });
+    fireEvent.change(container.querySelector('input[name="address.state"]'), { target: { value: 'WI' } });
+    fireEvent.change(container.querySelector('input[name="address.zip"]'), { target: { value: '53703' } });
+    fireEvent.change(container.querySelector('input[name="address.phone_day"]'), { target: { value: '608-555-1234' } });
   }
 
   test('offers Cold War and Gulf War after Vietnam in the war era dropdown', async () => {
@@ -87,14 +87,13 @@ describe('VeteranCreateForm', () => {
     jest.useRealTimers();
   });
 
-  test('shows calculated age in the birth date label when a valid date is entered', async () => {
+  test('shows calculated age in the birth date label when a valid date is entered', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date(2026, 9, 23));
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
     const { container } = render(<VeteranCreateForm />);
     const birthInput = container.querySelector('input[name="birth_date"]');
-    await user.type(birthInput, '1950-01-01');
+    fireEvent.change(birthInput, { target: { value: '1950-01-01' } });
 
     expect(screen.getByText('Birth Date (Age: 76)')).toBeInTheDocument();
 
@@ -162,16 +161,16 @@ describe('VeteranCreateForm', () => {
     const user = userEvent.setup();
     const { container } = render(<VeteranCreateForm />);
 
-    await user.type(container.querySelector('input[name="name.first"]'), 'John');
-    await user.type(container.querySelector('input[name="name.last"]'), 'Smith');
+    fireEvent.change(container.querySelector('input[name="name.first"]'), { target: { value: 'John' } });
+    fireEvent.change(container.querySelector('input[name="name.last"]'), { target: { value: 'Smith' } });
     await selectMuiOption(user, container, 'service.branch', 'Army');
     await selectMuiOption(user, container, 'vet_type', 'Vietnam');
-    await user.type(container.querySelector('input[name="address.street"]'), '123 Main St');
-    await user.type(container.querySelector('input[name="address.city"]'), 'Madison');
-    await user.type(container.querySelector('input[name="address.county"]'), 'Dane');
-    await user.type(container.querySelector('input[name="address.state"]'), 'WI');
-    await user.type(container.querySelector('input[name="address.zip"]'), '53703');
-    await user.type(container.querySelector('input[name="address.phone_day"]'), '608-555-1234');
+    fireEvent.change(container.querySelector('input[name="address.street"]'), { target: { value: '123 Main St' } });
+    fireEvent.change(container.querySelector('input[name="address.city"]'), { target: { value: 'Madison' } });
+    fireEvent.change(container.querySelector('input[name="address.county"]'), { target: { value: 'Dane' } });
+    fireEvent.change(container.querySelector('input[name="address.state"]'), { target: { value: 'WI' } });
+    fireEvent.change(container.querySelector('input[name="address.zip"]'), { target: { value: '53703' } });
+    fireEvent.change(container.querySelector('input[name="address.phone_day"]'), { target: { value: '608-555-1234' } });
 
     await user.click(screen.getByRole('button', { name: /create veteran/i }));
 
@@ -188,16 +187,16 @@ describe('VeteranCreateForm', () => {
     const { container } = render(<VeteranCreateForm />);
 
     // Fill everything except first name
-    await user.type(container.querySelector('input[name="name.last"]'), 'Smith');
-    await user.type(container.querySelector('input[name="birth_date"]'), '1950-01-01');
+    fireEvent.change(container.querySelector('input[name="name.last"]'), { target: { value: 'Smith' } });
+    fireEvent.change(container.querySelector('input[name="birth_date"]'), { target: { value: '1950-01-01' } });
     await selectMuiOption(user, container, 'service.branch', 'Army');
     await selectMuiOption(user, container, 'vet_type', 'Vietnam');
-    await user.type(container.querySelector('input[name="address.street"]'), '123 Main St');
-    await user.type(container.querySelector('input[name="address.city"]'), 'Madison');
-    await user.type(container.querySelector('input[name="address.county"]'), 'Dane');
-    await user.type(container.querySelector('input[name="address.state"]'), 'WI');
-    await user.type(container.querySelector('input[name="address.zip"]'), '53703');
-    await user.type(container.querySelector('input[name="address.phone_day"]'), '608-555-1234');
+    fireEvent.change(container.querySelector('input[name="address.street"]'), { target: { value: '123 Main St' } });
+    fireEvent.change(container.querySelector('input[name="address.city"]'), { target: { value: 'Madison' } });
+    fireEvent.change(container.querySelector('input[name="address.county"]'), { target: { value: 'Dane' } });
+    fireEvent.change(container.querySelector('input[name="address.state"]'), { target: { value: 'WI' } });
+    fireEvent.change(container.querySelector('input[name="address.zip"]'), { target: { value: '53703' } });
+    fireEvent.change(container.querySelector('input[name="address.phone_day"]'), { target: { value: '608-555-1234' } });
 
     await user.click(screen.getByRole('button', { name: /create veteran/i }));
 

@@ -1,5 +1,5 @@
 import React, { Profiler } from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -88,8 +88,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-// Full-roster integration cases (post-#422 toolbar/filters) can exceed 15s under CI `--maxWorkers=2`.
-jest.setTimeout(60000);
+// Full-roster integration cases (post-#422 toolbar/filters) under CI `--maxWorkers=3`.
+jest.setTimeout(30000);
 
 function veteran(overrides) {
   return {
@@ -372,7 +372,7 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
     expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument();
   }
 
-  test('saves apparel shirt and jacket sizes through dedicated PATCH endpoints', async () => {
+  test('saves apparel shirt/jacket sizes and notes through dedicated PATCH endpoints', async () => {
     const user = userEvent.setup();
     await openApparelPreset(user);
 
@@ -388,29 +388,16 @@ describe('Flight details roster — apparel notes (issue #275)', () => {
       expect(api.updateVeteranApparelShirtSize).toHaveBeenCalledWith('vet-apparel', 'XL');
       expect(api.updateGuardianApparelJacketSize).toHaveBeenCalledWith('grd-apparel', '2XL');
     });
-    expect(api.getVeteran).not.toHaveBeenCalled();
-    expect(api.getGuardian).not.toHaveBeenCalled();
-    expect(api.updateVeteran).not.toHaveBeenCalled();
-    expect(api.updateGuardian).not.toHaveBeenCalled();
-  });
 
-  test('saves veteran and guardian apparel notes through dedicated PATCH endpoints', async () => {
-    const user = userEvent.setup();
-    await openApparelPreset(user);
-
-    const veteranRow = screen.getByRole('link', { name: 'Vic Veteran' }).closest('tr');
     await user.click(within(veteranRow).getByRole('button', { name: 'Apparel notes for Vic Veteran: Needs tall sizes' }));
     const veteranNotes = within(veteranRow).getByRole('textbox', { name: 'Apparel notes' });
     expect(veteranNotes.tagName).toBe('TEXTAREA');
-    await user.clear(veteranNotes);
-    await user.type(veteranNotes, 'Ordered 10/21');
+    fireEvent.change(veteranNotes, { target: { value: 'Ordered 10/21' } });
     await user.tab();
 
-    const guardianRow = screen.getByRole('link', { name: 'Gina Guardian' }).closest('tr');
     await user.click(within(guardianRow).getByRole('button', { name: 'Apparel notes for Gina Guardian: Exchange jacket' }));
     const guardianNotes = within(guardianRow).getByRole('textbox', { name: 'Apparel notes' });
-    await user.clear(guardianNotes);
-    await user.type(guardianNotes, 'Shipped 10/22');
+    fireEvent.change(guardianNotes, { target: { value: 'Shipped 10/22' } });
     await user.tab();
 
     await waitFor(() => {
@@ -641,7 +628,7 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     });
   });
 
-  test('shows Flight Group and Crew columns instead of Flt Grp / Med Exp', async () => {
+  test('shows Flight Group and Crew columns, expands Med Exp., and persists Med Exp. sort', async () => {
     const user = userEvent.setup();
     render(<FlightDetailsPageUnderTest Page={Page} />);
 
@@ -667,13 +654,6 @@ describe('Flight details roster — Med Exp. Ops column (issue #260)', () => {
     await user.click(within(annRow).getByRole('button', { name: 'expand row' }));
     expect(screen.getByText('Med Exp.')).toBeInTheDocument();
     expect(screen.getByText('Nurse')).toBeInTheDocument();
-  });
-
-  test('offers Med Exp. sort and persists the selection', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-
-    expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
 
     await user.click(sortCombobox());
     await user.click(await screen.findByRole('option', { name: 'Med Exp.' }));
@@ -744,7 +724,8 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
     });
   });
 
-  test('shows Med Lvl on veteran and guardian rows in the Ops layout', async () => {
+  test('shows Med Lvl in Ops, excludes it from sort, and keeps Medical layout unchanged', async () => {
+    const user = userEvent.setup();
     render(<FlightDetailsPageUnderTest Page={Page} />);
 
     expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
@@ -757,26 +738,13 @@ describe('Flight details roster — Med Lvl column (issue #264)', () => {
 
     const ginaRow = screen.getByRole('link', { name: 'Gina Alpha' }).closest('tr');
     expect(within(ginaRow).getByText('C')).toBeInTheDocument();
-  });
 
-  test('does not add a Med Lvl sort option', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-
-    expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     await user.click(sortCombobox());
-
     expect(screen.queryByRole('option', { name: 'Med Lvl' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Med Exp.' })).toBeInTheDocument();
-  });
+    await user.keyboard('{Escape}');
 
-  test('Medical layout still uses Med Notes / Med Experience', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-
-    expect(await screen.findByRole('link', { name: 'Ann Alpha' })).toBeInTheDocument();
     await chooseViewPreset(user, 'Medical');
-
     expect(screen.getByText('Med Notes / Med Experience')).toBeInTheDocument();
     expect(screen.queryByText('Med Lvl')).not.toBeInTheDocument();
   });
@@ -1076,9 +1044,10 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(rosterControlParam('view')).toBe('mailcall');
   });
 
-  test('saves received and adopt through the training PATCH methods, once each, and refreshes', async () => {
+  test('saves received, adopt, and mail call notes via PATCH with one toast each and refreshes', async () => {
     const user = userEvent.setup();
     await openMailCall(user);
+    toast.success.mockClear();
 
     const detailsBefore = api.getFlightDetails.mock.calls.length;
     const assignmentsBefore = api.getFlightAssignments.mock.calls.length;
@@ -1090,7 +1059,8 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
       expect(api.getFlightDetails).toHaveBeenCalledTimes(detailsBefore + 1);
       expect(api.getFlightAssignments).toHaveBeenCalledTimes(assignmentsBefore + 1);
     });
-    expect(toast.success.mock.calls.filter(([message]) => message === 'Mail call received updated')).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith('Mail call received updated');
 
     await user.click(within(zoeRow).getByRole('button', { name: 'Mail call adopt' }));
 
@@ -1100,6 +1070,20 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
       expect(api.getFlightAssignments).toHaveBeenCalledTimes(assignmentsBefore + 2);
     });
     expect(toast.success.mock.calls.filter(([message]) => message === 'Mail call adoption updated')).toHaveLength(1);
+
+    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' }));
+    const notes = within(zoeRow).getByRole('textbox', { name: 'Mail call notes' });
+    expect(notes.tagName).toBe('TEXTAREA');
+    expect(notes).toHaveAttribute('rows', '2');
+    fireEvent.change(notes, { target: { value: 'Left at desk' } });
+    await user.tab();
+
+    await waitFor(() => {
+      expect(api.updateVeteranMailCallNotes).toHaveBeenCalledWith('vet-zeta', 'Left at desk');
+      expect(api.getFlightDetails).toHaveBeenCalledTimes(detailsBefore + 3);
+      expect(api.getFlightAssignments).toHaveBeenCalledTimes(assignmentsBefore + 3);
+    });
+    expect(toast.success.mock.calls.filter(([message]) => message === 'Mail call notes updated')).toHaveLength(1);
     expect(api.getVeteran).not.toHaveBeenCalled();
     expect(api.updateVeteran).not.toHaveBeenCalled();
     expect(api.getGuardian).not.toHaveBeenCalled();
@@ -1137,46 +1121,56 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
   });
 
-  test('checking Mail Rcvd shows exactly one success toast', async () => {
+  test('shows Vet Missing Mail in Ops, includes it in Issues Only, and ranks it first under status sort', async () => {
     const user = userEvent.setup();
-    await openMailCall(user);
-    toast.success.mockClear();
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
+    expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call received' }));
+    const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
+    const umaRow = screen.getByRole('link', { name: 'Uma Solo' }).closest('tr');
 
-    await waitFor(() => {
-      expect(api.updateVeteranMailCallReceived).toHaveBeenCalledWith('vet-zeta', true);
-    });
-    expect(toast.success).toHaveBeenCalledTimes(1);
-    expect(toast.success).toHaveBeenCalledWith('Mail call received updated');
+    expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
+    expect(within(annRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
+    expect(within(umaRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
+    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
+
+    await user.click(sortCombobox());
+    await user.click(await screen.findByRole('option', { name: 'Status' }));
+    const roster = screen.getByRole('table');
+    const names = within(roster)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(names.indexOf('Zoe Zeta')).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf('Zoe Zeta')).toBeLessThan(names.indexOf('Ann Apple'));
+
+    await chooseIssuesOnly(user);
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gail Apple' })).not.toBeInTheDocument();
   });
 
-  test('saves mail call notes through PATCH /veterans/{id}/mail-call-notes and never the PUT fallback', async () => {
+  test('on a completed flight still shows Vet Missing Mail in Ops and disables Mail Call controls', async () => {
     const user = userEvent.setup();
-    await openMailCall(user);
+    api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
+    render(<FlightDetailsPageUnderTest Page={Page} />);
 
-    const detailsBefore = api.getFlightDetails.mock.calls.length;
-    const assignmentsBefore = api.getFlightAssignments.mock.calls.length;
+    expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    const opsZoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
+    const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
+    expect(within(opsZoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
+    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
+
+    await chooseColumns(user, 'Mail Call');
     const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    await user.click(within(zoeRow).getByRole('button', { name: 'Mail call notes for Zoe Zeta: Call Tuesday' }));
-    const notes = within(zoeRow).getByRole('textbox', { name: 'Mail call notes' });
-    expect(notes.tagName).toBe('TEXTAREA');
-    expect(notes).toHaveAttribute('rows', '2');
-    await user.clear(notes);
-    await user.type(notes, 'Left at desk');
-    await user.tab();
-
-    await waitFor(() => {
-      expect(api.updateVeteranMailCallNotes).toHaveBeenCalledWith('vet-zeta', 'Left at desk');
-      expect(api.getFlightDetails).toHaveBeenCalledTimes(detailsBefore + 1);
-      expect(api.getFlightAssignments).toHaveBeenCalledTimes(assignmentsBefore + 1);
-    });
-    expect(toast.success.mock.calls.filter(([message]) => message === 'Mail call notes updated')).toHaveLength(1);
-    expect(api.getVeteran).not.toHaveBeenCalled();
-    expect(api.updateVeteran).not.toHaveBeenCalled();
-    expect(api.getGuardian).not.toHaveBeenCalled();
-    expect(api.updateGuardian).not.toHaveBeenCalled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
+    expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
+    expect(within(zoeRow).getByText('Call Tuesday')).toBeInTheDocument();
+    expect(within(zoeRow).queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
   });
 
   test('disables mail call controls for a read-only user', async () => {
@@ -1192,76 +1186,7 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     expect(viewButton('Ops')).toBeEnabled();
   });
 
-  test('disables mail call controls on a completed flight', async () => {
-    const user = userEvent.setup();
-    api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
-    await openMailCall(user);
-
-    const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    expect(within(zoeRow).getByRole('button', { name: 'Mail call received' })).toBeDisabled();
-    expect(within(zoeRow).getByRole('button', { name: 'Mail call adopt' })).toBeDisabled();
-    expect(within(zoeRow).getByText('Call Tuesday')).toBeInTheDocument();
-    expect(within(zoeRow).queryByRole('textbox', { name: 'Mail call notes' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Print guardian list' })).toBeEnabled();
-  });
-
-  test('shows Vet Missing Mail on the veteran row only after the guardian is trained', async () => {
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-
-    expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
-    const umaRow = screen.getByRole('link', { name: 'Uma Solo' }).closest('tr');
-
-    expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
-    expect(within(annRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(umaRow).queryByText('Vet Missing Mail')).not.toBeInTheDocument();
-    expect(within(umaRow).getByText('Needs guardian')).toBeInTheDocument();
-  });
-
-  test('Issues Only includes a trained veteran who is missing mail', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-    expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-
-    await chooseIssuesOnly(user);
-
-    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Uma Solo' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ann Apple' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Gail Apple' })).not.toBeInTheDocument();
-  });
-
-  test('status sort lists a vet missing mail pair ahead of a ready pair', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-    expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
-
-    await user.click(sortCombobox());
-    await user.click(await screen.findByRole('option', { name: 'Status' }));
-
-    const roster = screen.getByRole('table');
-    const names = within(roster)
-      .getAllByRole('link')
-      .map((link) => link.textContent);
-    expect(names.indexOf('Zoe Zeta')).toBeGreaterThanOrEqual(0);
-    expect(names.indexOf('Zoe Zeta')).toBeLessThan(names.indexOf('Ann Apple'));
-  });
-
-  test('still shows Vet Missing Mail on a completed flight', async () => {
-    api.getFlight.mockResolvedValue(flightDocument({ completed: true }));
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-
-    expect(await screen.findByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    const zoeRow = screen.getByRole('link', { name: 'Zoe Zeta' }).closest('tr');
-    const annRow = screen.getByRole('link', { name: 'Ann Apple' }).closest('tr');
-    expect(within(zoeRow).getByText('Vet Missing Mail')).toBeInTheDocument();
-    expect(within(annRow).getByText('Ready')).toBeInTheDocument();
-    expect(screen.getByText('Completed')).toBeInTheDocument();
-  });
-
-  test('Missing mail only applies while the Mail Call layout is active and persists per flight', async () => {
+  test('Missing mail only and Veterans focus apply while Mail Call is active and persist per flight', async () => {
     const user = userEvent.setup();
     render(<FlightDetailsPageUnderTest Page={Page} />);
     expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
@@ -1269,6 +1194,19 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
 
     await chooseColumns(user, 'Mail Call');
     const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
+    const veteransFocus = within(mailContext).getByRole('button', { name: 'Veterans focus' });
+    expect(veteransFocus).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
+
+    await user.click(veteransFocus);
+    expect(veteransFocus).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(rosterControlParam('mailFocus')).toBe('0');
+    });
+
+    await user.click(veteransFocus);
     const toggle = within(mailContext).getByRole('button', { name: 'Missing mail only' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await user.click(toggle);
@@ -1301,27 +1239,6 @@ describe('Flight details roster — mail call layout (issue #284)', () => {
     await waitFor(() => {
       expect(rosterControlParam('missingMail')).toBeFalsy();
       expect(rosterControlParam('mailFocus') ?? '1').toBe('1');
-    });
-  });
-
-  test('Veterans focus defaults on for Mail Call, hides guardian rows, and persists when turned off', async () => {
-    const user = userEvent.setup();
-    render(<FlightDetailsPageUnderTest Page={Page} />);
-    expect(await screen.findByRole('link', { name: 'Ann Apple' })).toBeInTheDocument();
-
-    await chooseColumns(user, 'Mail Call');
-    const mailContext = screen.getByRole('region', { name: 'Mail Call view filters' });
-    const veteransFocus = within(mailContext).getByRole('button', { name: 'Veterans focus' });
-    expect(veteransFocus).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('link', { name: 'Zoe Zeta' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Gary Zeta' })).not.toBeInTheDocument();
-
-    await user.click(veteransFocus);
-    expect(veteransFocus).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('link', { name: 'Gary Zeta' })).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(rosterControlParam('mailFocus')).toBe('0');
     });
   });
 
