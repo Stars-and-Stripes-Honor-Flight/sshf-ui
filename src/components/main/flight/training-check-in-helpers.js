@@ -3,6 +3,112 @@
  */
 
 import { formatPhoneNumber } from '@/lib/format-phone-number';
+import { lastNameLetter } from '@/components/main/flight/guardian-list-range';
+
+export const TRAINING_LAST_NAME_RANGE_STORAGE_KEY = 'sshf.trainingCheckIn.lastNameRange';
+
+export const DEFAULT_TRAINING_LAST_NAME_RANGE = { from: 'A', to: 'Z' };
+
+function letterIndex(letter) {
+  return letter.charCodeAt(0);
+}
+
+function isValidRangeLetter(letter) {
+  return typeof letter === 'string' && /^[A-Z]$/.test(letter);
+}
+
+function normalizeLastNameRangeValue(value) {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  const from = typeof value.from === 'string' ? value.from.toUpperCase() : '';
+  const to = typeof value.to === 'string' ? value.to.toUpperCase() : '';
+  if (!isValidRangeLetter(from) || !isValidRangeLetter(to)) {
+    return null;
+  }
+  if (letterIndex(from) > letterIndex(to)) {
+    return null;
+  }
+  return { from, to };
+}
+
+export function loadTrainingLastNameRange() {
+  if (typeof localStorage === 'undefined') {
+    return { ...DEFAULT_TRAINING_LAST_NAME_RANGE };
+  }
+  try {
+    const raw = localStorage.getItem(TRAINING_LAST_NAME_RANGE_STORAGE_KEY);
+    if (!raw) {
+      return { ...DEFAULT_TRAINING_LAST_NAME_RANGE };
+    }
+    const parsed = normalizeLastNameRangeValue(JSON.parse(raw));
+    return parsed ?? { ...DEFAULT_TRAINING_LAST_NAME_RANGE };
+  } catch {
+    return { ...DEFAULT_TRAINING_LAST_NAME_RANGE };
+  }
+}
+
+export function saveTrainingLastNameRange({ from, to }) {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  const normalized = normalizeLastNameRangeValue({ from, to });
+  if (!normalized) {
+    return;
+  }
+  try {
+    localStorage.setItem(TRAINING_LAST_NAME_RANGE_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // ignore quota errors in tests
+  }
+}
+
+function isFullLastNameLetterRange(from, to) {
+  return from === 'A' && to === 'Z';
+}
+
+/**
+ * @param {object} guardian
+ * @param {string} from
+ * @param {string} to
+ */
+export function guardianMatchesLastNameLetterRange(guardian, from = 'A', to = 'Z') {
+  const fromLetter = (from ?? 'A').toUpperCase();
+  const toLetter = (to ?? 'Z').toUpperCase();
+  if (isFullLastNameLetterRange(fromLetter, toLetter)) {
+    return true;
+  }
+  const letter = lastNameLetter(guardian?.name_last);
+  if (!letter) {
+    return false;
+  }
+  const index = letterIndex(letter);
+  return letterIndex(fromLetter) <= index && index <= letterIndex(toLetter);
+}
+
+function compareTrainingQueueGuardians(left, right) {
+  const leftBlank = !(left.name_last ?? '').trim();
+  const rightBlank = !(right.name_last ?? '').trim();
+  if (leftBlank !== rightBlank) {
+    return leftBlank ? 1 : -1;
+  }
+
+  const byLast = (left.name_last ?? '').localeCompare(right.name_last ?? '', 'en', { sensitivity: 'base' });
+  if (byLast !== 0) {
+    return byLast;
+  }
+
+  const byFirst = (left.name_first ?? '').localeCompare(right.name_first ?? '', 'en', { sensitivity: 'base' });
+  if (byFirst !== 0) {
+    return byFirst;
+  }
+
+  return String(left.id ?? '').localeCompare(String(right.id ?? ''));
+}
+
+function sortTrainingQueueRows(rows) {
+  return [...rows].sort((left, right) => compareTrainingQueueGuardians(left.guardian, right.guardian));
+}
 
 export const TRAINING_QUICK_FILTERS = {
   NOT_TRAINED: 'not_trained',
@@ -156,24 +262,31 @@ export function guardianMatchesQuickFilter(guardian, filter, checkedInTodayIds) 
 
 /**
  * @param {Array} pairs
- * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string> }} options
+ * @param {{ search?: string, quickFilter?: TrainingQuickFilter | null, checkedInTodayIds?: Set<string>, from?: string, to?: string }} options
  */
 export function filterTrainingQueueRows(pairs, options = {}) {
   const {
     search = '',
     quickFilter = TRAINING_QUICK_FILTERS.NOT_TRAINED,
     checkedInTodayIds = new Set(),
+    from = DEFAULT_TRAINING_LAST_NAME_RANGE.from,
+    to = DEFAULT_TRAINING_LAST_NAME_RANGE.to,
   } = options;
-  return listTrainingGuardianRows(pairs)
+  const filtered = listTrainingGuardianRows(pairs)
+    .filter((row) => guardianMatchesLastNameLetterRange(row.guardian, from, to))
     .filter((row) => rowMatchesTrainingSearch(row, search))
     .filter((row) => guardianMatchesQuickFilter(row.guardian, quickFilter, checkedInTodayIds));
+  return sortTrainingQueueRows(filtered);
 }
 
 /**
  * @param {Array} pairs
  * @param {Set<string>} checkedInTodayIds
+ * @param {{ from?: string, to?: string }} [rangeOptions]
  */
-export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set()) {
+export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(), rangeOptions = {}) {
+  const from = rangeOptions.from ?? DEFAULT_TRAINING_LAST_NAME_RANGE.from;
+  const to = rangeOptions.to ?? DEFAULT_TRAINING_LAST_NAME_RANGE.to;
   const rows = listTrainingGuardianRows(pairs);
   const total = rows.length;
   let trained = 0;
@@ -190,16 +303,26 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
   for (const { guardian } of rows) {
     if (guardian.training_complete === true) {
       trained += 1;
-    } else {
-      counts[TRAINING_QUICK_FILTERS.NOT_TRAINED] += 1;
     }
     if (guardian.flight_waiver === true) {
       waivers += 1;
-    } else {
-      counts[TRAINING_QUICK_FILTERS.MISSING_WAIVER] += 1;
     }
     if (guardian.flight_training_see_doc === true) {
       seeDoc += 1;
+    }
+  }
+
+  for (const { guardian } of rows) {
+    if (!guardianMatchesLastNameLetterRange(guardian, from, to)) {
+      continue;
+    }
+    if (guardian.training_complete !== true) {
+      counts[TRAINING_QUICK_FILTERS.NOT_TRAINED] += 1;
+    }
+    if (guardian.flight_waiver !== true) {
+      counts[TRAINING_QUICK_FILTERS.MISSING_WAIVER] += 1;
+    }
+    if (guardian.flight_training_see_doc === true) {
       counts[TRAINING_QUICK_FILTERS.SEE_DOC] += 1;
     }
     if (isGuardianCheckedInToday(guardian, checkedInTodayIds)) {

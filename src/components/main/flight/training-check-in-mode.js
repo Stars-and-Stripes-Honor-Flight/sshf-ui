@@ -43,6 +43,7 @@ import { formatRosterBirthDate } from '@/components/main/flight/roster-format';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
+import { LETTERS } from '@/components/main/flight/guardian-list-range';
 import {
   TRAINING_QUICK_FILTERS,
   buildTrainingCheckInUpdatePayload,
@@ -51,7 +52,9 @@ import {
   guardianDisplayName,
   initialDrawerFormState,
   loadCheckedInTodayIds,
+  loadTrainingLastNameRange,
   saveCheckedInTodayIds,
+  saveTrainingLastNameRange,
   SESSION_FILTER_ALL,
   VALID_TRAINING_TYPES,
   buildSessionFilterOptions,
@@ -65,6 +68,65 @@ const FILTER_LABELS = {
   [TRAINING_QUICK_FILTERS.SEE_DOC]: 'See Medical',
   [TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]: 'Checked in today',
 };
+
+const TRAINING_LAST_NAME_RANGE_SELECT_SX = {
+  ...TOUCH_TARGET_SX,
+  minHeight: { xs: 44, md: 40 },
+  height: { xs: 44, md: 40 },
+  fontSize: '0.875rem',
+  lineHeight: 1.75,
+  borderRadius: 1,
+  border: 1,
+  borderColor: 'divider',
+  bgcolor: 'background.paper',
+  color: 'text.primary',
+  px: 1,
+  flexShrink: 0,
+  minWidth: { xs: 108, md: 116 },
+  cursor: 'pointer',
+  appearance: 'auto',
+  '&:focus-visible': {
+    outline: '2px solid',
+    outlineColor: 'primary.main',
+    outlineOffset: 2,
+  },
+};
+
+function TrainingLastNameRangeSelects({ from, to, onFromChange, onToChange }) {
+  const fromOptions = LETTERS.filter((letter) => letter <= to);
+  const toOptions = LETTERS.filter((letter) => letter >= from);
+
+  return (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexShrink: 0 }}>
+      <Box
+        component="select"
+        value={from}
+        onChange={onFromChange}
+        aria-label="Last name from"
+        sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}
+      >
+        {fromOptions.map((letter) => (
+          <option key={`from-${letter}`} value={letter}>
+            {`From ${letter}`}
+          </option>
+        ))}
+      </Box>
+      <Box
+        component="select"
+        value={to}
+        onChange={onToChange}
+        aria-label="Last name to"
+        sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}
+      >
+        {toOptions.map((letter) => (
+          <option key={`to-${letter}`} value={letter}>
+            {`To ${letter}`}
+          </option>
+        ))}
+      </Box>
+    </Stack>
+  );
+}
 
 const TOGGLE_GRID_SX = {
   display: 'grid',
@@ -556,6 +618,7 @@ export function TrainingCheckInMode({
 
   const [search, setSearch] = React.useState('');
   const [quickFilter, setQuickFilter] = React.useState(TRAINING_QUICK_FILTERS.NOT_TRAINED);
+  const [lastNameRange, setLastNameRange] = React.useState(() => loadTrainingLastNameRange());
   const [checkedInTodayIds, setCheckedInTodayIds] = React.useState(() => loadCheckedInTodayIds(flightId));
   const [selectedGuardianId, setSelectedGuardianId] = React.useState(null);
   const [formState, setFormState] = React.useState(null);
@@ -568,14 +631,37 @@ export function TrainingCheckInMode({
   }, [flightId]);
 
   const stats = React.useMemo(
-    () => computeTrainingProgressStats(pairs, checkedInTodayIds),
-    [pairs, checkedInTodayIds]
+    () =>
+      computeTrainingProgressStats(pairs, checkedInTodayIds, {
+        from: lastNameRange.from,
+        to: lastNameRange.to,
+      }),
+    [pairs, checkedInTodayIds, lastNameRange.from, lastNameRange.to]
   );
 
   const queueRows = React.useMemo(
-    () => filterTrainingQueueRows(pairs, { search, quickFilter, checkedInTodayIds }),
-    [pairs, search, quickFilter, checkedInTodayIds]
+    () =>
+      filterTrainingQueueRows(pairs, {
+        search,
+        quickFilter,
+        checkedInTodayIds,
+        from: lastNameRange.from,
+        to: lastNameRange.to,
+      }),
+    [pairs, search, quickFilter, checkedInTodayIds, lastNameRange.from, lastNameRange.to]
   );
+
+  const handleLastNameFromChange = React.useCallback((event) => {
+    const next = { from: event.target.value, to: lastNameRange.to };
+    setLastNameRange(next);
+    saveTrainingLastNameRange(next);
+  }, [lastNameRange.to]);
+
+  const handleLastNameToChange = React.useCallback((event) => {
+    const next = { from: lastNameRange.from, to: event.target.value };
+    setLastNameRange(next);
+    saveTrainingLastNameRange(next);
+  }, [lastNameRange.from]);
 
   const selectedRow = React.useMemo(() => {
     if (!selectedGuardianId) {
@@ -860,6 +946,12 @@ export function TrainingCheckInMode({
             sx={{ alignItems: { md: 'center' }, width: '100%', minWidth: 0 }}
           >
             {searchField}
+            <TrainingLastNameRangeSelects
+              from={lastNameRange.from}
+              to={lastNameRange.to}
+              onFromChange={handleLastNameFromChange}
+              onToChange={handleLastNameToChange}
+            />
             <Box role="group" aria-label="Training quick filters" sx={{ minWidth: 0, flexShrink: { md: 0 } }}>
               <TrainingFilterChips
                 chipCounts={stats.chipCounts}
