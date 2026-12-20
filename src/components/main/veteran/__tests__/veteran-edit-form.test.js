@@ -304,7 +304,7 @@ describe('VeteranEditForm - Update Functionality', () => {
     expect(within(callSection).getByRole('button', { name: /history/i })).toHaveTextContent(/history \(0\)/i);
 
     const [assignedInput] = within(callSection).getAllByRole('textbox');
-    await user.type(assignedInput, 'Casey');
+    fireEvent.change(assignedInput, { target: { value: 'Casey' } });
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => {
@@ -314,59 +314,49 @@ describe('VeteranEditForm - Update Functionality', () => {
     expect(within(callSection).getByRole('button', { name: /history/i })).toHaveTextContent(/history \(1\)/i);
   });
 
-  test('includes all required fields in API call', async () => {
+  test('renders initial fields, submits complete payload without metadata or history, and stays on page with success toast', async () => {
     const user = userEvent.setup();
     render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    // Find and click the save button
+
+    expect(document.querySelector('input[name="call.fm_number"]')).toHaveValue('12345');
+
     const saveButton = screen.getByRole('button', { name: /save changes/i });
     await user.click(saveButton);
-    
+
     await waitFor(() => {
       expect(mockUpdateVeteran).toHaveBeenCalledWith(
         'test-veteran-123',
         expect.objectContaining({
           _id: 'test-veteran-123',
           _rev: '1-abc123def456',
-          type: 'Veteran'
+          type: 'Veteran',
         })
       );
+      expect(toast.success).toHaveBeenCalledWith('Veteran updated successfully');
     });
-  });
 
-  test('excludes metadata from API call', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateVeteran.mock.calls[0];
-      const payload = callArgs[1];
-      expect(payload).not.toHaveProperty('metadata');
-    });
-  });
-
-  test('includes call.how_heard_about in API call with Unknown default', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-
-    await waitFor(() => {
-      const payload = mockUpdateVeteran.mock.calls[0][1];
-      expect(payload.call).toEqual(
-        expect.objectContaining({ how_heard_about: 'Unknown' })
-      );
-    });
-  });
-
-  test('renders FM # in guardian pairing section with initial value', () => {
-    render(<VeteranEditForm veteran={mockVeteran} />);
-
-    expect(document.querySelector('input[name="call.fm_number"]')).toHaveValue('12345');
+    const payload = mockUpdateVeteran.mock.calls[0][1];
+    expect(payload).not.toHaveProperty('metadata');
+    expect(payload.call).toEqual(expect.objectContaining({ how_heard_about: 'Unknown' }));
+    expect(payload.flight).not.toHaveProperty('history');
+    expect(payload.guardian).not.toHaveProperty('history');
+    expect(payload.call).not.toHaveProperty('history');
+    expect(payload._rev).toBe('1-abc123def456');
+    expect(payload.type).toBe('Veteran');
+    expect(payload).toHaveProperty('_id');
+    expect(payload).toHaveProperty('_rev');
+    expect(payload).toHaveProperty('type');
+    expect(payload).toHaveProperty('name');
+    expect(payload).toHaveProperty('address');
+    expect(payload).toHaveProperty('service');
+    expect(payload).toHaveProperty('flight');
+    expect(payload).toHaveProperty('medical');
+    expect(payload.flight.status_note).toBe('Original status note');
+    expect(payload.name.first).toBe('John');
+    expect(payload.service.branch).toBe('Army');
+    expect(payload.vet_type).toBe('Vietnam');
+    expect(payload.flight.status).toBe('Active');
+    expect(mockHandleGoBack).not.toHaveBeenCalled();
   });
 
   test('includes call.fm_number in save payload when FM # is edited', async () => {
@@ -374,8 +364,7 @@ describe('VeteranEditForm - Update Functionality', () => {
     render(<VeteranEditForm veteran={mockVeteran} />);
 
     const fmInput = document.querySelector('input[name="call.fm_number"]');
-    await user.clear(fmInput);
-    await user.type(fmInput, '16');
+    fireEvent.change(fmInput, { target: { value: '16' } });
 
     const saveButton = screen.getByRole('button', { name: /save changes/i });
     await user.click(saveButton);
@@ -383,76 +372,6 @@ describe('VeteranEditForm - Update Functionality', () => {
     await waitFor(() => {
       const payload = mockUpdateVeteran.mock.calls[0][1];
       expect(payload.call).toEqual(expect.objectContaining({ fm_number: '16' }));
-    });
-  });
-
-  test('excludes history arrays from API call', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateVeteran.mock.calls[0];
-      const payload = callArgs[1];
-      
-      // Verify history arrays are not present
-      expect(payload.flight).not.toHaveProperty('history');
-      expect(payload.guardian).not.toHaveProperty('history');
-      expect(payload.call).not.toHaveProperty('history');
-    });
-  });
-
-  test('preserves _rev and sets type field correctly', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateVeteran.mock.calls[0];
-      const payload = callArgs[1];
-      
-      expect(payload._rev).toBe('1-abc123def456');
-      expect(payload.type).toBe('Veteran');
-    });
-  });
-
-  test('handles single field update correctly', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    // Just submit the form without field interaction to test payload structure
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateVeteran.mock.calls[0];
-      const payload = callArgs[1];
-      
-      // Verify the payload structure is correct
-      expect(payload.flight.status_note).toBe('Original status note');
-      
-      // Verify other fields remain unchanged
-      expect(payload.name.first).toBe('John');
-      expect(payload.service.branch).toBe('Army');
-      expect(payload.vet_type).toBe('Vietnam');
-    });
-  });
-
-  test('shows success message and stays on page after successful update', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith('Veteran updated successfully');
-      // After save, we stay on the page (no navigation)
-      expect(mockHandleGoBack).not.toHaveBeenCalled();
     });
   });
 
@@ -491,44 +410,24 @@ describe('VeteranEditForm - Update Functionality', () => {
     );
   });
 
-  test('updates _rev state when veteran prop changes', () => {
+  test('updates _rev state when veteran prop changes', async () => {
+    const user = userEvent.setup();
     const { rerender } = render(<VeteranEditForm veteran={mockVeteran} />);
-    
+
     const updatedVeteran = {
       ...mockVeteran,
-      _rev: '3-newrevision123'
+      _rev: '3-newrevision123',
     };
-    
+
     rerender(<VeteranEditForm veteran={updatedVeteran} />);
-    
-    // The component should now use the new _rev value
-    // This is tested indirectly through the API call
-  });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
 
-  test('form submission includes all form fields with correct structure', async () => {
-    const user = userEvent.setup();
-    render(<VeteranEditForm veteran={mockVeteran} />);
-    
-    // Submit the form to test payload structure
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
     await waitFor(() => {
-      expect(mockUpdateVeteran).toHaveBeenCalled();
+      expect(mockUpdateVeteran).toHaveBeenCalledWith(
+        'test-veteran-123',
+        expect.objectContaining({ _rev: '3-newrevision123' })
+      );
     });
-    const payload = mockUpdateVeteran.mock.calls[0][1];
-
-    expect(payload).toHaveProperty('_id');
-    expect(payload).toHaveProperty('_rev');
-    expect(payload).toHaveProperty('type');
-    expect(payload).toHaveProperty('name');
-    expect(payload).toHaveProperty('address');
-    expect(payload).toHaveProperty('service');
-    expect(payload).toHaveProperty('flight');
-    expect(payload).toHaveProperty('medical');
-    expect(payload.name.first).toBe('John');
-    expect(payload.service.branch).toBe('Army');
-    expect(payload.flight.status).toBe('Active');
   });
 });
 
@@ -692,7 +591,7 @@ describe('VeteranEditForm - Flown/Deceased lock', () => {
     });
   });
 
-  test('disables Save for Flown/Deceased veterans when there are no pending changes', () => {
+  test('locks controls, dims labels, and disables copy buttons for Deceased veterans without pending changes', () => {
     const deceasedVeteran = {
       ...baseVeteran,
       flight: { ...baseVeteran.flight, status: 'Deceased' },
@@ -703,9 +602,27 @@ describe('VeteranEditForm - Flown/Deceased lock', () => {
     expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
     const flightSection = document.getElementById('flight-section');
     expect(within(flightSection).getAllByRole('combobox')[0]).toBeEnabled();
+
+    const mailCallLabel = screen
+      .getByRole('checkbox', { name: /mail call received/i })
+      .closest('.MuiFormControlLabel-root');
+    expect(mailCallLabel).toHaveClass('Mui-disabled');
+
+    const caneLabel = screen.getByRole('checkbox', { name: /cane/i }).closest('.MuiFormControlLabel-root');
+    expect(caneLabel).toHaveClass('Mui-disabled');
+
+    expect(
+      screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy veteran address to alternate contact' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+    ).toBeDisabled();
   });
 
-  test('disables all checkboxes including Mail Call when form is locked', () => {
+  test('disables all checkboxes including Mail Call, FM #, and copy buttons when Flown', () => {
     const flownVeteran = {
       ...baseVeteran,
       flight: { ...baseVeteran.flight, status: 'Flown' },
@@ -718,31 +635,32 @@ describe('VeteranEditForm - Flown/Deceased lock', () => {
     expect(screen.getByRole('checkbox', { name: /mail call received/i })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: /mail call adoption/i })).toBeDisabled();
     expect(document.querySelector('input[name="call.fm_number"]')).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy veteran address to alternate contact' })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+    ).toBeDisabled();
   });
 
-  test('dims checkbox labels when form is locked', () => {
-    const deceasedVeteran = {
-      ...baseVeteran,
-      flight: { ...baseVeteran.flight, status: 'Deceased' },
-    };
-
-    render(<VeteranEditForm veteran={deceasedVeteran} />);
-
-    const mailCallLabel = screen
-      .getByRole('checkbox', { name: /mail call received/i })
-      .closest('.MuiFormControlLabel-root');
-    expect(mailCallLabel).toHaveClass('Mui-disabled');
-
-    const caneLabel = screen.getByRole('checkbox', { name: /cane/i }).closest('.MuiFormControlLabel-root');
-    expect(caneLabel).toHaveClass('Mui-disabled');
-  });
-
-  test('disables editing when the user lacks records:write', () => {
+  test('disables editing and hides copy buttons when the user lacks records:write', () => {
     mockCan.mockImplementation((permission) => permission !== 'records:write');
     render(<VeteranEditForm veteran={baseVeteran} />);
 
     expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: /cane/i })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Copy veteran address to emergency contact' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copy veteran address to alternate contact' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copy emergency contact address to alternate contact' })
+    ).not.toBeInTheDocument();
   });
 
   test('normalizes blank apparel sizes to None on load without marking the form dirty', async () => {
@@ -947,8 +865,7 @@ describe('VeteranEditForm - Contact Address Copy (#351)', () => {
     render(<VeteranEditForm veteran={veteran} onNavigationReady={onNavigationReady} />);
 
     const vetStreet = document.querySelector('input[name="address.street"]');
-    await user.clear(vetStreet);
-    await user.type(vetStreet, '456 Elm St');
+    fireEvent.change(vetStreet, { target: { value: '456 Elm St' } });
 
     await user.click(
       screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
@@ -1080,37 +997,4 @@ describe('VeteranEditForm - Contact Address Copy (#351)', () => {
     expect(payload.service).toEqual(veteran.service);
     expect(payload.address).toEqual(veteran.address);
   });
-
-  test('hides all copy buttons when user lacks records:write permission', () => {
-    mockCan.mockImplementation((permission) => permission !== 'records:write');
-    render(<VeteranEditForm veteran={createCopyTestVeteran()} />);
-
-    expect(
-      screen.queryByRole('button', { name: 'Copy veteran address to emergency contact' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Copy veteran address to alternate contact' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Copy emergency contact address to alternate contact' })
-    ).not.toBeInTheDocument();
-  });
-
-  test.each(['Flown', 'Deceased'])(
-    'renders copy buttons disabled when veteran status is %s',
-    (status) => {
-      const veteran = createCopyTestVeteran({ flight: { status } });
-      render(<VeteranEditForm veteran={veteran} />);
-
-      expect(
-        screen.getByRole('button', { name: 'Copy veteran address to emergency contact' })
-      ).toBeDisabled();
-      expect(
-        screen.getByRole('button', { name: 'Copy veteran address to alternate contact' })
-      ).toBeDisabled();
-      expect(
-        screen.getByRole('button', { name: 'Copy emergency contact address to alternate contact' })
-      ).toBeDisabled();
-    }
-  );
 });

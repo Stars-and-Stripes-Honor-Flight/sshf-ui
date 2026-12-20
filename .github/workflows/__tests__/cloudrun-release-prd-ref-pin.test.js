@@ -21,7 +21,7 @@
  * cloudrun-source.yml does not take a version ref. It is not covered here.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,10 @@ const PUBLIC_CLIENT_ID = 'placeholder-client-id';
 const PUBLIC_ENVIRONMENT = 'Production';
 
 const tempDirs = [];
+const originTemplates = new Map();
+let cachedSeedOrigin = null;
+let cachedStubBin = null;
+let parsedWorkflow = null;
 
 function indentOf(line) {
   return line.match(/^[ ]*/)[0].length;
@@ -308,11 +312,29 @@ function makeTemp(prefix) {
   return dir;
 }
 
-function buildOrigin(tagKind) {
-  const root = makeTemp('sshf-release-origin-');
-  const remote = path.join(root, 'remote.git');
+function getParsedWorkflow() {
+  if (!parsedWorkflow) {
+    parsedWorkflow = parseWorkflow(readFileSync(workflowPath, 'utf8'));
+  }
+  return parsedWorkflow;
+}
+
+function getStubBin() {
+  if (!cachedStubBin) {
+    const bin = makeTemp('sshf-release-stub-bin-');
+    // Stub gcloud so Ubuntu CI runners (where Cloud SDK is preinstalled) do not
+    // boot Python gcloud on every scenario; the real workflow bash step still runs.
+    writeFileSync(path.join(bin, 'gcloud'), '#!/bin/sh\nexit 1\n');
+    chmodSync(path.join(bin, 'gcloud'), 0o755);
+    cachedStubBin = bin;
+  }
+  return cachedStubBin;
+}
+
+function getSeedOrigin() {
+  if (cachedSeedOrigin) return cachedSeedOrigin;
+  const root = makeTemp('sshf-release-seed-');
   const work = path.join(root, 'seed');
-  git(root, ['init', '--bare', '-q', remote]);
   git(root, ['init', '-q', '-b', 'main', work]);
   const commit = (file, message, scriptLabel) => {
     writeFileSync(path.join(work, 'tree.txt'), file);
@@ -324,17 +346,46 @@ function buildOrigin(tagKind) {
   };
   commit('base', 'base', 'base');
   const benign = commit('benign', 'benign', 'benign');
-  if (tagKind === 'annotated') git(work, ['tag', '-a', VERSION, '-m', 'release', benign]);
-  if (tagKind === 'lightweight') git(work, ['tag', VERSION, benign]);
   const mainTip = commit('main-tip', 'main tip', 'main-tip');
   git(work, ['checkout', '-q', '-b', 'attacker', benign]);
   const malicious = commit('malicious', 'malicious', 'malicious');
   git(work, ['checkout', '-q', 'main']);
-  git(work, ['remote', 'add', 'origin', remote]);
-  git(work, ['push', '-q', 'origin', 'main', 'attacker']);
-  if (tagKind !== 'branch') git(work, ['push', '-q', 'origin', `refs/tags/${VERSION}`]);
-  if (tagKind === 'branch') git(work, ['push', '-q', 'origin', `${malicious}:refs/heads/${VERSION}`]);
-  return { remote, benign, mainTip, malicious };
+  cachedSeedOrigin = { work, benign, mainTip, malicious };
+  return cachedSeedOrigin;
+}
+
+function getOriginTemplate(tagKind) {
+  if (originTemplates.has(tagKind)) {
+    return originTemplates.get(tagKind);
+  }
+  const seed = getSeedOrigin();
+  const root = makeTemp('sshf-release-origin-');
+  const remote = path.join(root, 'remote.git');
+  git(root, ['init', '--bare', '-q', remote]);
+  git(seed.work, ['push', '-q', remote, 'main', 'attacker']);
+  if (tagKind === 'annotated') {
+    git(seed.work, ['tag', '-f', '-a', VERSION, '-m', 'release', seed.benign]);
+    git(seed.work, ['push', '-q', remote, `refs/tags/${VERSION}`]);
+  } else if (tagKind === 'lightweight') {
+    git(seed.work, ['tag', '-f', VERSION, seed.benign]);
+    git(seed.work, ['push', '-q', remote, `refs/tags/${VERSION}`]);
+  } else if (tagKind === 'branch') {
+    git(seed.work, ['push', '-q', remote, `${seed.malicious}:refs/heads/${VERSION}`]);
+  }
+  const template = { remote, benign: seed.benign, mainTip: seed.mainTip, malicious: seed.malicious };
+  originTemplates.set(tagKind, template);
+  return template;
+}
+
+function buildOrigin(tagKind, mutable = false) {
+  const template = getOriginTemplate(tagKind);
+  if (!mutable) {
+    return template;
+  }
+  const root = makeTemp('sshf-release-origin-copy-');
+  const remote = path.join(root, 'remote.git');
+  cpSync(template.remote, remote, { recursive: true });
+  return { ...template, remote };
 }
 
 function refSpecFor(ref, commit) {
@@ -546,10 +597,11 @@ function orderJobs(jobs) {
 }
 
 function runScenario(eventName, options) {
-  const origin = buildOrigin(options.tagKind);
+  const origin = buildOrigin(options.tagKind, Boolean(options.moveTag));
   const marker = path.join(makeTemp('sshf-release-marker-'), 'marker.txt');
   writeFileSync(marker, '');
-  const workflow = parseWorkflow(readFileSync(workflowPath, 'utf8'));
+  const workflow = getParsedWorkflow();
+  const stubBin = getStubBin();
   const failed = new Set();
   const jobOutputs = {};
   let deployedSha = null;
@@ -599,10 +651,11 @@ function runScenario(eventName, options) {
             env.ACTIONS_ID_TOKEN_REQUEST_URL = 'https://example.invalid/token';
             env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'placeholder-token';
           }
+          env.PATH = `${stubBin}:${process.env.PATH}`;
           if (race) {
             const bin = path.join(work, 'race-bin');
             installRaceWrapper(bin, origin.remote, origin.malicious);
-            env.PATH = `${bin}:${process.env.PATH}`;
+            env.PATH = `${bin}:${env.PATH}`;
           }
           const scriptPath = path.join(work, 'step.sh');
           writeFileSync(scriptPath, script);
@@ -650,6 +703,10 @@ const posixTest = process.platform === 'win32' ? test.skip : test;
 
 describe('production release ref pin', () => {
   afterAll(() => {
+    originTemplates.clear();
+    cachedSeedOrigin = null;
+    cachedStubBin = null;
+    parsedWorkflow = null;
     while (tempDirs.length > 0) rmSync(tempDirs.pop(), { recursive: true, force: true });
   });
 

@@ -236,58 +236,57 @@ describe('GuardianEditForm - Update Functionality', () => {
     mockSearchVeterans.mockResolvedValue([]);
   });
 
-  test('includes all required fields in API call', async () => {
+  test('renders initial fields with empty crew defaults, submits complete payload without metadata or history, and stays on page with success toast', async () => {
     const user = userEvent.setup();
     render(<GuardianEditForm guardian={mockGuardian} />);
-    
+
+    expect(document.querySelector('input[name="call.fm_number"]')).toHaveValue('12345');
+    expect(document.querySelector('[name="crew.crew_position"]')).toHaveValue('');
+    expect(document.querySelector('input[name="crew.comms_username"]')).toHaveValue('');
+
     const saveButton = screen.getByRole('button', { name: /save changes/i });
     await user.click(saveButton);
-    
+
     await waitFor(() => {
       expect(mockUpdateGuardian).toHaveBeenCalledWith(
         'test-guardian-123',
         expect.objectContaining({
           _id: 'test-guardian-123',
           _rev: '1-abc123def456',
-          type: 'Guardian'
+          type: 'Guardian',
         })
       );
+      expect(toast.success).toHaveBeenCalledWith('Guardian updated successfully');
     });
-  });
 
-  test('excludes metadata from API call', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateGuardian.mock.calls[0];
-      const payload = callArgs[1];
-      expect(payload.metadata).toBeUndefined();
+    const payload = mockUpdateGuardian.mock.calls[0][1];
+    expect(payload.metadata).toBeUndefined();
+    expect(payload.call).toEqual(expect.objectContaining({ how_heard_about: 'Unknown' }));
+    expect(payload.crew).toEqual({
+      crew_position: '',
+      comms_username: '',
     });
-  });
-
-  test('includes call.how_heard_about in API call with Unknown default', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-
-    await waitFor(() => {
-      const payload = mockUpdateGuardian.mock.calls[0][1];
-      expect(payload.call).toEqual(
-        expect.objectContaining({ how_heard_about: 'Unknown' })
-      );
-    });
-  });
-
-  test('renders FM # in veteran pairing section with initial value', () => {
-    render(<GuardianEditForm guardian={mockGuardian} />);
-
-    expect(document.querySelector('input[name="call.fm_number"]')).toHaveValue('12345');
+    expect(payload.flight.history).toBeUndefined();
+    expect(payload.veteran.history).toBeUndefined();
+    expect(payload.call.history).toBeUndefined();
+    expect(payload._rev).toBe('1-abc123def456');
+    expect(payload.type).toBe('Guardian');
+    expect(payload.name).toBeDefined();
+    expect(payload.address).toBeDefined();
+    expect(payload.medical).toBeDefined();
+    expect(payload.flight).toBeDefined();
+    expect(payload.call).toBeDefined();
+    expect(payload.emerg_contact).toBeDefined();
+    expect(payload.veteran).toBeDefined();
+    expect(payload.shirt).toBeDefined();
+    expect(payload.apparel).toBeDefined();
+    expect(payload.accommodations).toBeDefined();
+    expect(payload.name.first).toBe('Jane');
+    expect(payload.name.last).toBe('Smith');
+    expect(payload.address.city).toBe('Springfield');
+    expect(payload.flight.status).toBe('Active');
+    expect(payload.medical.level).toBe('A');
+    expect(mockHandleGoBack).not.toHaveBeenCalled();
   });
 
   test('includes call.fm_number in save payload when FM # is edited', async () => {
@@ -295,8 +294,7 @@ describe('GuardianEditForm - Update Functionality', () => {
     render(<GuardianEditForm guardian={mockGuardian} />);
 
     const fmInput = document.querySelector('input[name="call.fm_number"]');
-    await user.clear(fmInput);
-    await user.type(fmInput, '16');
+    fireEvent.change(fmInput, { target: { value: '16' } });
 
     const saveButton = screen.getByRole('button', { name: /save changes/i });
     await user.click(saveButton);
@@ -338,73 +336,20 @@ describe('GuardianEditForm - Update Functionality', () => {
     jest.useRealTimers();
   });
 
-  test('excludes history arrays from API call', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateGuardian.mock.calls[0];
-      const payload = callArgs[1];
-      expect(payload.flight.history).toBeUndefined();
-      expect(payload.veteran.history).toBeUndefined();
-      expect(payload.call.history).toBeUndefined();
-    });
-  });
-
-  test('preserves _rev and sets type field correctly', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateGuardian.mock.calls[0];
-      const payload = callArgs[1];
-      expect(payload._rev).toBe('1-abc123def456');
-      expect(payload.type).toBe('Guardian');
-    });
-  });
-
   test('handles single field update correctly', async () => {
     const user = userEvent.setup();
     render(<GuardianEditForm guardian={mockGuardian} />);
-    
-    // Wait for form to be fully initialized
-    await waitFor(() => {
-      expect(screen.getByDisplayValue('Jane')).toBeInTheDocument();
-    }, { timeout: 10000 });
-    
-    // Change the first name field (easier to find)
-    const firstNameField = screen.getByDisplayValue('Jane');
-    await user.clear(firstNameField);
-    await user.type(firstNameField, 'Jane Updated');
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateGuardian.mock.calls[0];
-      const payload = callArgs[1];
-      expect(payload.name.first).toBe('Jane Updated');
-      expect(payload.name.last).toBe('Smith'); // Other fields should be preserved
-    }, { timeout: 10000 });
-  }, 15000); // Increase test timeout to 15 seconds
 
-  test('shows success message and stays on page after successful update', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-    
+    const firstNameField = await screen.findByDisplayValue('Jane');
+    fireEvent.change(firstNameField, { target: { value: 'Jane Updated' } });
+
     const saveButton = screen.getByRole('button', { name: /save changes/i });
     await user.click(saveButton);
-    
+
     await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith('Guardian updated successfully');
-      // After save, we stay on the page (no navigation)
-      expect(mockHandleGoBack).not.toHaveBeenCalled();
+      const payload = mockUpdateGuardian.mock.calls[0][1];
+      expect(payload.name.first).toBe('Jane Updated');
+      expect(payload.name.last).toBe('Smith');
     });
   });
 
@@ -440,38 +385,6 @@ describe('GuardianEditForm - Update Functionality', () => {
     
     // Component should still render (we can't easily test internal state without exposing it)
     expect(screen.getByDisplayValue('Jane')).toBeInTheDocument();
-  });
-
-  test('form submission includes all form fields with correct structure', async () => {
-    const user = userEvent.setup();
-    render(<GuardianEditForm guardian={mockGuardian} />);
-    
-    const saveButton = screen.getByRole('button', { name: /save changes/i });
-    await user.click(saveButton);
-    
-    await waitFor(() => {
-      const callArgs = mockUpdateGuardian.mock.calls[0];
-      const payload = callArgs[1];
-      
-      // Verify all major sections are present
-      expect(payload.name).toBeDefined();
-      expect(payload.address).toBeDefined();
-      expect(payload.medical).toBeDefined();
-      expect(payload.flight).toBeDefined();
-      expect(payload.call).toBeDefined();
-      expect(payload.emerg_contact).toBeDefined();
-      expect(payload.veteran).toBeDefined();
-      expect(payload.shirt).toBeDefined();
-      expect(payload.apparel).toBeDefined();
-      expect(payload.accommodations).toBeDefined();
-      
-      // Verify specific field values
-      expect(payload.name.first).toBe('Jane');
-      expect(payload.name.last).toBe('Smith');
-      expect(payload.address.city).toBe('Springfield');
-      expect(payload.flight.status).toBe('Active');
-      expect(payload.medical.level).toBe('A');
-    });
   });
 
   const commsUsernameRequired = 'Comms username is required when a crew position is set';
@@ -510,19 +423,16 @@ describe('GuardianEditForm - Update Functionality', () => {
     });
   });
 
-  test.each(['', '   '])(
-    'shows a comms username error and does not call the API when the position is set and the username is %j',
-    async (username) => {
-      const user = userEvent.setup();
-      render(<GuardianEditForm guardian={mockGuardian} />);
+  test('shows a comms username error and does not call the API when the position is set and the username is empty or whitespace', async () => {
+    const user = userEvent.setup();
+    render(<GuardianEditForm guardian={mockGuardian} />);
 
-      await chooseCrewPosition(user, 'Bus Captain');
-      const usernameInput = document.querySelector('input[name="crew.comms_username"]');
-      expect(usernameInput).toBeInTheDocument();
-      if (username) {
-        await user.type(usernameInput, username);
-      }
+    await chooseCrewPosition(user, 'Bus Captain');
+    const usernameInput = document.querySelector('input[name="crew.comms_username"]');
+    expect(usernameInput).toBeInTheDocument();
 
+    for (const username of ['', '   ']) {
+      fireEvent.change(usernameInput, { target: { value: username } });
       await user.click(screen.getByRole('button', { name: /save changes/i }));
 
       await waitFor(() => {
@@ -531,7 +441,7 @@ describe('GuardianEditForm - Update Functionality', () => {
       expect(usernameInput.closest('.MuiFormControl-root')).toHaveTextContent(commsUsernameRequired);
       expect(mockUpdateGuardian).not.toHaveBeenCalled();
     }
-  );
+  });
 
   test('allows a comms username when no crew position is selected', async () => {
     const user = userEvent.setup();
@@ -539,7 +449,7 @@ describe('GuardianEditForm - Update Functionality', () => {
 
     const username = document.querySelector('input[name="crew.comms_username"]');
     expect(username).toBeInTheDocument();
-    await user.type(username, 'radio.user');
+    fireEvent.change(username, { target: { value: 'radio.user' } });
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => {
@@ -550,26 +460,6 @@ describe('GuardianEditForm - Update Functionality', () => {
       comms_username: 'radio.user',
     });
     expect(screen.queryByText(commsUsernameRequired)).not.toBeInTheDocument();
-  });
-
-  test('loads an old guardian with no crew as empty crew values and sends them on save', async () => {
-    const user = userEvent.setup();
-    const guardianWithoutCrew = { ...mockGuardian };
-    delete guardianWithoutCrew.crew;
-    render(<GuardianEditForm guardian={guardianWithoutCrew} />);
-
-    expect(document.querySelector('[name="crew.crew_position"]')).toHaveValue('');
-    expect(document.querySelector('input[name="crew.comms_username"]')).toHaveValue('');
-
-    await user.click(screen.getByRole('button', { name: /save changes/i }));
-
-    await waitFor(() => {
-      expect(mockUpdateGuardian).toHaveBeenCalled();
-    });
-    expect(mockUpdateGuardian.mock.calls[0][1].crew).toEqual({
-      crew_position: '',
-      comms_username: '',
-    });
   });
 });
 
@@ -726,12 +616,13 @@ describe('GuardianEditForm - Flown/Deceased lock', () => {
     expect(screen.getByRole('checkbox', { name: /waiver received/i })).toBeDisabled();
   });
 
-  test('disables editing when the user lacks records:write', () => {
+  test('disables editing and hides Copy to New Guardian when the user lacks records:write', () => {
     mockCan.mockImplementation((permission) => permission !== 'records:write');
     render(<GuardianEditForm guardian={baseGuardian} />);
 
     expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: /can push wheelchair/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /copy to new guardian/i })).not.toBeInTheDocument();
   });
 });
 
@@ -868,13 +759,6 @@ describe('GuardianEditForm - Copy to New Guardian', () => {
     api.createGuardian = mockCreateGuardian;
   });
 
-  test('hides Copy to New Guardian without records:write', () => {
-    mockCan.mockImplementation((permission) => permission !== 'records:write');
-    render(<GuardianEditForm guardian={copyGuardian} />);
-
-    expect(screen.queryByRole('button', { name: /copy to new guardian/i })).not.toBeInTheDocument();
-  });
-
   test('disables Copy to New Guardian while the form has unsaved changes', async () => {
     const user = userEvent.setup();
     render(<GuardianEditForm guardian={copyGuardian} />);
@@ -883,8 +767,7 @@ describe('GuardianEditForm - Copy to New Guardian', () => {
     expect(copyButton).toBeEnabled();
 
     const firstName = screen.getByDisplayValue('Jane');
-    await user.clear(firstName);
-    await user.type(firstName, 'Janet');
+    fireEvent.change(firstName, { target: { value: 'Janet' } });
 
     expect(copyButton).toBeDisabled();
     await user.hover(copyButton.parentElement);
@@ -943,8 +826,7 @@ describe('GuardianEditForm - Copy to New Guardian', () => {
     render(<GuardianEditForm guardian={copyGuardian} />);
 
     const firstName = screen.getByDisplayValue('Jane');
-    await user.clear(firstName);
-    await user.type(firstName, 'Janet');
+    fireEvent.change(firstName, { target: { value: 'Janet' } });
     expect(screen.getByRole('button', { name: /copy to new guardian/i })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: /save changes/i }));

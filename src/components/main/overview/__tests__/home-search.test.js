@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -60,6 +60,10 @@ jest.mock('@/hooks/use-permissions', () => ({
 
 function searchBox() {
   return within(screen.getByRole('search')).getByRole('textbox');
+}
+
+function fillInput(input, value) {
+  fireEvent.change(input, { target: { value } });
 }
 
 function chipByLabel(label) {
@@ -218,7 +222,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith{Enter}');
+    fillInput(searchBox(), 'smith');
+    await user.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith({
@@ -233,7 +238,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'bus:Alpha4 ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'bus:Alpha4 ');
 
     expect(await screen.findByText('Bus: Alpha Green')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
@@ -279,13 +285,14 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'city:Sampleville ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'city:Sampleville ');
 
     expect(screen.queryByText('City: Sampleville')).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('city:Sampleville ');
 
-    await user.clear(searchBox());
-    await user.type(searchBox(), 'city:Sampleville{Enter}');
+    fillInput(searchBox(), 'city:Sampleville');
+    await user.keyboard('{Enter}');
 
     expect(chipByLabel('City: Sampleville')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
@@ -302,10 +309,11 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'flight:Nov-2026');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'flight:Nov-2026');
     expect(screen.queryByText('Flight ID: Nov-2026')).not.toBeInTheDocument();
 
-    await user.type(searchBox(), '{Enter}');
+    await user.keyboard('{Enter}');
     expect(chipByLabel('Flight ID: Nov-2026')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
     await waitFor(() => {
@@ -316,8 +324,8 @@ describe('Home search', () => {
       });
     });
 
-    await user.clear(searchBox());
-    await user.type(searchBox(), 'address.city:Sampleville{Enter}');
+    fillInput(searchBox(), 'address.city:Sampleville');
+    await user.keyboard('{Enter}');
 
     expect(chipByLabel('City: Sampleville')).toBeInTheDocument();
     await waitFor(() => {
@@ -336,7 +344,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'city:Sample City status:Active ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'city:Sample City status:Active ');
 
     expect(chipByLabel('City: Sample City')).toBeInTheDocument();
     expect(chipByLabel('Status: Active')).toBeInTheDocument();
@@ -371,7 +380,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'bus: Alpha red ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'bus: Alpha red ');
 
     expect(await screen.findByText('Bus: Alpha Red')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
@@ -390,12 +400,13 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'Bus:ALPHA4 ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'Bus:ALPHA4 ');
 
     expect(await screen.findByText('Bus: Alpha Green')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
 
-    await user.type(searchBox(), 'status: active ');
+    fillInput(searchBox(), 'status: active ');
     expect(chipByLabel('Status: Active')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -415,7 +426,9 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'CITY: Grafton{Enter}');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'CITY: Grafton');
+    await user.keyboard('{Enter}');
 
     expect(chipByLabel('City: Grafton')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
@@ -432,12 +445,13 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'bus:Purple ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'bus:Purple ');
 
     expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('bus:Purple ');
 
-    await user.type(searchBox(), '{Enter}');
+    await user.keyboard('{Enter}');
 
     expect(screen.queryByText(/Bus:/)).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('bus:Purple ');
@@ -454,7 +468,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith status:Active ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'smith status:Active ');
     expect(chipByLabel('Status: Active')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('smith');
 
@@ -478,7 +493,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith bus:Alpha Green ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'smith bus:Alpha Green ');
     expect(chipByLabel('Bus: Alpha Green')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -535,13 +551,13 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'one two three four five');
+    fillInput(searchBox(), 'one two three four five');
 
     expect(searchBox()).toHaveValue('one two three four five');
     expect(screen.getByText(/4 words/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
 
-    await user.type(searchBox(), '{Enter}');
+    await user.keyboard('{Enter}');
     expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });
 
@@ -626,7 +642,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'vet ');
     await openAddFilter(user);
 
     expect(await screen.findByRole('option', { name: 'Veteran type' })).toBeInTheDocument();
@@ -673,8 +690,8 @@ describe('Home search', () => {
 
     const minimum = within(dialog).getByLabelText('Minimum');
     const maximum = within(dialog).getByLabelText('Maximum');
-    await user.type(minimum, '1');
-    await user.type(maximum, '4');
+    fillInput(minimum, '1');
+    fillInput(maximum, '4');
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     const chip = chipByLabel(/Books ordered/);
@@ -720,8 +737,7 @@ describe('Home search', () => {
   test('groups result links, shows the returned bus label, and hides paging on the last page', async () => {
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     const veterans = await screen.findByRole('heading', { name: 'Veterans' });
@@ -745,8 +761,7 @@ describe('Home search', () => {
   test('shows each result row flight id and flight status next to the name and bus', async () => {
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     const veteran = await screen.findByRole('link', { name: /Alex Example/ });
@@ -770,8 +785,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [row], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     const veteran = await screen.findByRole('link', { name: /Alex Example/ });
@@ -783,8 +797,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
@@ -803,8 +816,7 @@ describe('Home search', () => {
     );
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
@@ -819,8 +831,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockRejectedValue(new Error(backend));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     const alert = await screen.findByRole('alert');
@@ -834,7 +845,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith{Enter}');
+    fillInput(searchBox(), 'smith');
+    await user.keyboard('{Enter}');
     const veteran = await screen.findByRole('link', { name: /Alex Example/ });
     const guardian = screen.getByRole('link', { name: /Blair Example/ });
 
@@ -857,7 +869,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet smith status:Active ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'vet smith status:Active ');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByText('Status: Active')).toBeInTheDocument();
@@ -888,7 +901,8 @@ describe('Home search', () => {
     const view = render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet smith status:Active ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'vet smith status:Active ');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -925,6 +939,19 @@ describe('Home search', () => {
     return raw ? JSON.parse(raw) : null;
   }
 
+  function seedSmithLastSearch() {
+    const saved = {
+      text: 'smith',
+      types: ['Veteran', 'Guardian'],
+      conditions: [],
+      request: { types: ['Veteran', 'Guardian'], text: 'smith', limit: 25 },
+      trail: [undefined],
+      index: 0,
+    };
+    writeLastHomeSearch(saved);
+    return saved;
+  }
+
   test('a cached page for the same search renders with no search request', async () => {
     const alex = structuredResultsFixture().rows[0];
     const blair = structuredResultsFixture().rows[1];
@@ -934,7 +961,8 @@ describe('Home search', () => {
     const view = render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet smith status:Active ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'vet smith status:Active ');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -966,24 +994,17 @@ describe('Home search', () => {
   test('a different cache key restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
     const blair = structuredResultsFixture().rows[1];
-    api.postStructuredSearch
-      .mockResolvedValueOnce(structuredResultsFixture({ rows: [alex], bookmark: null }))
-      .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: null }));
-    const view = render(<HomeSearch />);
-
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(readLastHomeSearch()?.request?.text).toBe('smith');
-    });
-    const stored = storedResultsPage();
-    stored.key = 'a-different-query';
-    sessionStorage.setItem(RESULTS_CACHE_KEY, JSON.stringify(stored));
-    view.unmount();
-
-    api.postStructuredSearch.mockClear();
+    seedSmithLastSearch();
+    sessionStorage.setItem(
+      RESULTS_CACHE_KEY,
+      JSON.stringify({
+        key: 'a-different-query',
+        rows: [alex],
+        trail: [undefined],
+        index: 0,
+        responseBookmark: null,
+      })
+    );
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [blair], bookmark: null }));
     render(<HomeSearch />);
 
@@ -997,20 +1018,7 @@ describe('Home search', () => {
 
   test('a missing results cache restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
-    api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
-    const view = render(<HomeSearch />);
-
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(storedResultsPage()?.key).toBe(serializeHomeSearch(readLastHomeSearch()));
-    });
-    sessionStorage.removeItem(RESULTS_CACHE_KEY);
-    view.unmount();
-
-    api.postStructuredSearch.mockClear();
+    seedSmithLastSearch();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
@@ -1023,20 +1031,8 @@ describe('Home search', () => {
 
   test('corrupt results cache restores the controls and does not search', async () => {
     const alex = structuredResultsFixture().rows[0];
-    api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
-    const view = render(<HomeSearch />);
-
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(readLastHomeSearch()?.text).toBe('smith');
-    });
+    seedSmithLastSearch();
     sessionStorage.setItem(RESULTS_CACHE_KEY, '{not-json');
-    view.unmount();
-
-    api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
@@ -1055,8 +1051,7 @@ describe('Home search', () => {
       .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
@@ -1064,8 +1059,7 @@ describe('Home search', () => {
     });
     const firstKey = storedResultsPage().key;
 
-    await user.clear(searchBox());
-    await user.type(searchBox(), 'jones');
+    fillInput(searchBox(), 'jones');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
     await waitFor(() => {
@@ -1086,8 +1080,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
     await waitFor(() => {
@@ -1102,26 +1095,7 @@ describe('Home search', () => {
 
   test('a sessionStorage read failure still shows a search the user starts', async () => {
     const alex = structuredResultsFixture().rows[0];
-    const originalGetItem = Storage.prototype.getItem;
-    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(function getItem(key) {
-      if (key === RESULTS_CACHE_KEY) {
-        throw new Error('sessionStorage unavailable');
-      }
-      return originalGetItem.call(this, key);
-    });
-    api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
-    const view = render(<HomeSearch />);
-
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(readLastHomeSearch()?.text).toBe('smith');
-    });
-    view.unmount();
-    getItem.mockRestore();
-
+    seedSmithLastSearch();
     sessionStorage.setItem(RESULTS_CACHE_KEY, '{');
     const originalGet = Storage.prototype.getItem;
     const failingGet = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(function getItem(key) {
@@ -1130,7 +1104,6 @@ describe('Home search', () => {
       }
       return originalGet.call(this, key);
     });
-    api.postStructuredSearch.mockClear();
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
@@ -1139,6 +1112,10 @@ describe('Home search', () => {
     });
     expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
     expect(api.postStructuredSearch).not.toHaveBeenCalled();
+
+    fillInput(searchBox(), 'smith');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     failingGet.mockRestore();
   });
 
@@ -1154,8 +1131,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
@@ -1175,8 +1151,7 @@ describe('Home search', () => {
       .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: 'bookmark-page-3' }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
@@ -1207,8 +1182,7 @@ describe('Home search', () => {
       .mockResolvedValueOnce(structuredResultsFixture({ rows: [alex], bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('link', { name: /Alex Example/ });
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -1218,8 +1192,7 @@ describe('Home search', () => {
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
 
-    await user.clear(searchBox());
-    await user.type(searchBox(), 'blair');
+    fillInput(searchBox(), 'blair');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     await screen.findByRole('link', { name: /Alex Example/ });
@@ -1236,8 +1209,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(structuredResultsFixture({ selector, bookmark: null }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('link', { name: /Alex Example/ });
     await user.click(screen.getByRole('button', { name: 'Show query' }));
@@ -1252,7 +1224,8 @@ describe('Home search', () => {
 
     expect(screen.getByRole('search')).toBeInTheDocument();
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith{Enter}');
+    fillInput(searchBox(), 'smith');
+    await user.keyboard('{Enter}');
     await screen.findByRole('link', { name: /Alex Example/ });
 
     expect(screen.queryByRole('button', { name: 'Show query' })).not.toBeInTheDocument();
@@ -1264,8 +1237,7 @@ describe('Home search', () => {
     api.postStructuredSearch.mockResolvedValue(results);
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('link', { name: /Alex Example/ });
     await user.click(screen.getByRole('button', { name: 'Save Search' }));
@@ -1275,10 +1247,9 @@ describe('Home search', () => {
     expect(saveButton).toBeDisabled();
 
     const name = within(dialog).getByRole('textbox', { name: 'Name' });
-    await user.type(name, '   ');
+    fillInput(name, '   ');
     expect(saveButton).toBeDisabled();
-    await user.clear(name);
-    await user.type(name, 'Sample search');
+    fillInput(name, 'Sample search');
     expect(saveButton).toBeEnabled();
     await user.click(saveButton);
 
@@ -1472,8 +1443,7 @@ describe('Home search', () => {
   test('typing does not store the last search or replace the URL', async () => {
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
 
     expect(searchBox()).toHaveValue('smith');
     expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
@@ -1486,7 +1456,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith{Enter}');
+    fillInput(searchBox(), 'smith');
+    await user.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(readLastHomeSearch()).toMatchObject({ text: 'smith', index: 0 });
@@ -1516,15 +1487,14 @@ describe('Home search', () => {
   test('editing the box after a search does not replace the stored last search', async () => {
     const view = render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
     await waitFor(() => {
       expect(readLastHomeSearch()?.text).toBe('smith');
     });
 
-    await user.type(searchBox(), ' extra');
+    fillInput(searchBox(), 'smith extra');
 
     expect(searchBox()).toHaveValue('smith extra');
     expect(readLastHomeSearch()?.text).toBe('smith');
@@ -1573,8 +1543,7 @@ describe('Home search', () => {
     ]);
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('link', { name: /Alex Example/ });
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
@@ -1599,7 +1568,7 @@ describe('Home search', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save Search' }));
     const saveDialog = screen.getByRole('dialog', { name: 'Save Search' });
-    await user.type(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Green bus');
+    fillInput(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Green bus');
     await user.click(within(saveDialog).getByRole('button', { name: 'Save' }));
 
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
@@ -1632,30 +1601,27 @@ describe('Home search', () => {
     expect(addButton()).toBeDisabled();
 
     const valueInput = within(dialog).getByLabelText('Value');
-    await user.type(valueInput, 'abc');
+    fillInput(valueInput, 'abc');
     expect(addButton()).toBeDisabled();
-    await user.clear(valueInput);
-    await user.type(valueInput, '2');
+    fillInput(valueInput, '2');
     expect(addButton()).toBeEnabled();
 
     await pickOption(user, 'Operator', 'between');
     expect(addButton()).toBeDisabled();
-    await user.type(within(dialog).getByLabelText('Minimum'), '1');
+    fillInput(within(dialog).getByLabelText('Minimum'), '1');
     expect(addButton()).toBeDisabled();
-    await user.type(within(dialog).getByLabelText('Maximum'), 'nope');
+    fillInput(within(dialog).getByLabelText('Maximum'), 'nope');
     expect(addButton()).toBeDisabled();
-    await user.clear(within(dialog).getByLabelText('Maximum'));
-    await user.type(within(dialog).getByLabelText('Maximum'), '4');
+    fillInput(within(dialog).getByLabelText('Maximum'), '4');
     expect(addButton()).toBeEnabled();
 
     await pickOption(user, 'Field', 'Application date');
     await pickOption(user, 'Operator', 'equals');
     expect(addButton()).toBeDisabled();
     const dateInput = within(dialog).getByLabelText('Value');
-    await user.type(dateInput, '11/02/2026');
+    fillInput(dateInput, '11/02/2026');
     expect(addButton()).toBeDisabled();
-    await user.clear(dateInput);
-    await user.type(dateInput, '2026-11-02');
+    fillInput(dateInput, '2026-11-02');
     expect(addButton()).toBeEnabled();
 
     await pickOption(user, 'Field', 'Bus');
@@ -1691,7 +1657,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'vet ');
+    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(1));
+    fillInput(searchBox(), 'vet ');
     const dialog = await openAddFilter(user);
     await pickOption(user, 'Field', 'Status');
     await pickOption(user, 'Operator', 'is');
@@ -1852,7 +1819,7 @@ describe('Home search', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
 
     const alert = await screen.findByRole('alert');
@@ -1894,8 +1861,7 @@ describe('Home search', () => {
     );
     const view = render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('button', { name: 'Show query' })).toBeInTheDocument();
 
@@ -1915,8 +1881,7 @@ describe('Home search', () => {
     );
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
@@ -1941,8 +1906,7 @@ describe('Home search', () => {
       .mockRejectedValueOnce(new Error('temporary error'));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
 
@@ -1961,13 +1925,11 @@ describe('Home search', () => {
       .mockResolvedValueOnce(structuredResultsFixture({ rows: [blair], bookmark: null, selector }));
     render(<HomeSearch />);
 
-    await user.click(searchBox());
-    await user.type(searchBox(), 'smith');
+    fillInput(searchBox(), 'smith');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
 
-    await user.clear(searchBox());
-    await user.type(searchBox(), 'one two three four five');
+    fillInput(searchBox(), 'one two three four five');
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByRole('link', { name: /Blair Example/ })).toBeInTheDocument();
 
@@ -1975,7 +1937,7 @@ describe('Home search', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save Search' }));
     const saveDialog = screen.getByRole('dialog', { name: 'Save Search' });
-    await user.type(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Executed smith');
+    fillInput(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Executed smith');
     await user.click(within(saveDialog).getByRole('button', { name: 'Save' }));
 
     const saved = getSavedSearches().find((item) => item.name === 'Executed smith');
@@ -1988,7 +1950,8 @@ describe('Home search', () => {
     render(<HomeSearch />);
 
     await user.click(searchBox());
-    await user.type(searchBox(), 'smith{Enter}');
+    fillInput(searchBox(), 'smith');
+    await user.keyboard('{Enter}');
     const veteran = await screen.findByRole('link', { name: /Alex Example/ });
 
     veteran.focus();
@@ -2018,7 +1981,7 @@ describe('Home search', () => {
     const fieldSearch = await within(await screen.findByRole('listbox')).findByRole('textbox', {
       name: 'Search fields',
     });
-    await user.type(fieldSearch, 'zzzz-no-match');
+    fillInput(fieldSearch, 'zzzz-no-match');
     expect(screen.getByText('No matching fields')).toBeInTheDocument();
   });
 });

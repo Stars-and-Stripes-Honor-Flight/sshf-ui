@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -154,10 +154,10 @@ describe('HomeSearch Ask AI (#309)', () => {
       await screen.findByRole('group', { name: /search mode/i });
 
       await user.click(searchBox());
-      await user.type(searchBox(), 'veterans from Sample City');
+      fireEvent.change(searchBox(), { target: { value: 'veterans from Sample City' } });
       expect(screen.queryByRole('button', { name: /try ask ai with this question/i })).not.toBeInTheDocument();
 
-      await user.type(searchBox(), ' without a flight');
+      fireEvent.change(searchBox(), { target: { value: 'veterans from Sample City without a flight' } });
       const nudge = await screen.findByRole('button', { name: /try ask ai with this question/i });
       await user.click(nudge);
 
@@ -174,7 +174,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       await screen.findByRole('group', { name: /search mode/i });
 
       await user.click(searchBox());
-      await user.type(searchBox(), 'vet status:Active from Sample City now');
+      fireEvent.change(searchBox(), { target: { value: 'vet status:Active from Sample City now' } });
       expect(screen.queryByRole('button', { name: /try ask ai with this question/i })).not.toBeInTheDocument();
 
       view.unmount();
@@ -183,7 +183,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalledTimes(2));
 
       await user.click(searchBox());
-      await user.type(searchBox(), 'veterans from Sample City without a flight');
+      fireEvent.change(searchBox(), { target: { value: 'veterans from Sample City without a flight' } });
       expect(screen.queryByRole('button', { name: /try ask ai with this question/i })).not.toBeInTheDocument();
     });
   });
@@ -207,7 +207,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'veterans from Sample City on the latest flight');
+      fireEvent.change(searchBox(), { target: { value: 'veterans from Sample City on the latest flight' } });
       await user.click(askSubmitButton());
 
       await waitFor(() => expect(api.postInterpretSearch).toHaveBeenCalledTimes(1));
@@ -260,7 +260,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'smith veterans on Alpha Green bus needing a jacket');
+      fireEvent.change(searchBox(), { target: { value: 'smith veterans on Alpha Green bus needing a jacket' } });
       await user.click(askSubmitButton());
 
       expect(
@@ -316,7 +316,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'veterans from Sample City on F23');
+      fireEvent.change(searchBox(), { target: { value: 'veterans from Sample City on F23' } });
       await user.click(askSubmitButton());
 
       const editBtn = await screen.findByRole('button', { name: /edit question/i });
@@ -339,7 +339,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'tall veterans from Sample City');
+      fireEvent.change(searchBox(), { target: { value: 'tall veterans from Sample City' } });
       await user.click(askSubmitButton());
 
       expect(await screen.findByText(/No height field exists in catalog/)).toBeInTheDocument();
@@ -373,7 +373,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'find 123-45-6789');
+      fireEvent.change(searchBox(), { target: { value: 'find 123-45-6789' } });
       await user.click(askSubmitButton());
 
       const alert = await screen.findByRole('alert');
@@ -390,7 +390,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'bad question');
+      fireEvent.change(searchBox(), { target: { value: 'bad question' } });
       await user.click(askSubmitButton());
 
       const alert = await screen.findByRole('alert');
@@ -408,7 +408,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'veterans with shoe size 10');
+      fireEvent.change(searchBox(), { target: { value: 'veterans with shoe size 10' } });
       await user.click(askSubmitButton());
 
       const alert = await screen.findByRole('alert');
@@ -432,7 +432,7 @@ describe('HomeSearch Ask AI (#309)', () => {
       render(<HomeSearch />);
       await switchToAskMode(user);
 
-      await user.type(searchBox(), 'veterans on F23');
+      fireEvent.change(searchBox(), { target: { value: 'veterans on F23' } });
       await user.click(askSubmitButton());
 
       const alert = await screen.findByRole('alert');
@@ -453,14 +453,16 @@ describe('HomeSearch Ask AI (#309)', () => {
       await switchToAskMode(user);
 
       const question = 'veterans from Sample City on F23 who still need a jacket';
-      await user.type(searchBox(), question);
+      fireEvent.change(searchBox(), { target: { value: question } });
       await user.click(askSubmitButton());
 
       expect(await screen.findByRole('link', { name: /Alex Example/ })).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Save Search' }));
       const saveDialog = screen.getByRole('dialog', { name: 'Save Search' });
-      await user.type(within(saveDialog).getByRole('textbox', { name: 'Name' }), 'Sample City Jackets');
+      fireEvent.change(within(saveDialog).getByRole('textbox', { name: 'Name' }), {
+        target: { value: 'Sample City Jackets' },
+      });
       await user.click(within(saveDialog).getByRole('button', { name: 'Save' }));
 
       const saved = getSavedSearches().find((item) => item.name === 'Sample City Jackets');

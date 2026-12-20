@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { ThemeProvider } from '@mui/material/styles';
@@ -212,8 +212,19 @@ describe('Guardian edit section jump links (#327)', () => {
     }
   });
 
-  test('shows a sticky named section nav under the name header, with 44px links', async () => {
-    renderForm();
+  test('shows sticky section nav, respects reduced motion, scrolls to each section, and keeps sticky Save/Cancel bar', async () => {
+    const user = userEvent.setup();
+    const push = jest.fn();
+    const goBack = jest.fn();
+    const onNavigationReady = jest.fn();
+    useRouter.mockReturnValue({ push, back: jest.fn() });
+    useNavigationBack.mockReturnValue(goBack);
+    renderForm({ onNavigationReady });
+
+    // Clean Save changes region is available before editing.
+    const bar = screen.getByRole('region', { name: 'Save changes' });
+    expect(within(bar).getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    expect(within(bar).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
     act(() => {
       Object.defineProperty(window, 'scrollY', { configurable: true, value: 240 });
@@ -241,21 +252,37 @@ describe('Guardian edit section jump links (#327)', () => {
       expect(link).toHaveAttribute('href', `#${id}`);
       expect(responsiveToken(link, 'minHeight')).toMatchObject({ xs: '44px', md: '40px' });
     }
-  });
 
-  test('scrolls to each section when its jump link is clicked', async () => {
-    const user = userEvent.setup();
-    const push = jest.fn();
-    const onNavigationReady = jest.fn();
-    useRouter.mockReturnValue({ push, back: jest.fn() });
-    renderForm({ onNavigationReady });
+    // Smooth scrolling when reduced motion is off.
+    scrolled.length = 0;
+    await user.click(within(nav).getByRole('link', { name: 'Essential' }));
+    expect(scrolled).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          el: document.getElementById('essential-section'),
+          options: expect.objectContaining({ behavior: 'smooth' }),
+        }),
+      ])
+    );
 
+    // Auto scrolling when reduced motion is requested (read live from matchMedia).
+    installMatchMedia({ width: 390, reducedMotion: true });
+    scrolled.length = 0;
+    await user.click(within(nav).getByRole('link', { name: 'Medical' }));
+    expect(scrolled).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          el: document.getElementById('medical-section'),
+          options: expect.objectContaining({ behavior: 'auto' }),
+        }),
+      ])
+    );
+
+    // Dirty edit, jump through every section, and confirm sticky Save/Cancel bar + Cancel action.
     const street = screen.getAllByRole('textbox', {
       name: (_accessibleName, el) => el.getAttribute('name') === 'address.street',
     })[0];
-    await user.type(street, ' Apt 2');
-
-    const nav = screen.getByRole('navigation', { name: 'Form sections' });
+    fireEvent.change(street, { target: { value: `${fictionalGuardian.address.street} Apt 2` } });
 
     for (const [label, id] of SECTIONS) {
       scrolled.length = 0;
@@ -270,90 +297,47 @@ describe('Guardian edit section jump links (#327)', () => {
 
     expect(push).not.toHaveBeenCalled();
     expect(onNavigationReady).toHaveBeenLastCalledWith({ isDirty: true });
+    expect(getComputedStyle(bar).position).toMatch(/^(fixed|sticky)$/);
+
+    expect(within(bar).getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+    await user.click(within(bar).getByRole('button', { name: 'Cancel' }));
+    expect(goBack).toHaveBeenCalled();
   });
 
-  test('uses smooth scrolling when reduced motion is off', async () => {
-    installMatchMedia({ width: 390, reducedMotion: false });
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole('link', { name: 'Essential' }));
-
-    expect(scrolled).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          el: document.getElementById('essential-section'),
-          options: expect.objectContaining({ behavior: 'smooth' }),
-        }),
-      ])
-    );
-  });
-
-  test('uses auto scrolling when reduced motion is requested', async () => {
-    installMatchMedia({ width: 390, reducedMotion: true });
-    const user = userEvent.setup();
-    renderForm();
-
-    await user.click(screen.getByRole('link', { name: 'Medical' }));
-
-    expect(scrolled).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          el: document.getElementById('medical-section'),
-          options: expect.objectContaining({ behavior: 'auto' }),
-        }),
-      ])
-    );
-  });
-
-  test('scrolls to and focuses the first invalid field on save, without saving', async () => {
+  test('scrolls to and focuses the first invalid text field on save (first name, zip, city) without saving', async () => {
     const user = userEvent.setup();
     renderForm();
 
     const firstName = screen.getByRole('textbox', {
       name: (_accessibleName, el) => el.getAttribute('name') === 'name.first',
     });
-    await user.clear(firstName);
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-
-    expect(firstName).toHaveFocus();
-    expect(scrolled.some(({ el }) => el === firstName || el.contains(firstName))).toBe(true);
-    expect(api.updateGuardian).not.toHaveBeenCalled();
-  });
-
-  test('scrolls to and focuses an invalid ZIP code without saving', async () => {
-    const user = userEvent.setup();
-    renderForm({
-      guardian: {
-        ...fictionalGuardian,
-        address: { ...fictionalGuardian.address, zip: '123' },
-      },
-    });
-
     const zip = screen.getByRole('textbox', {
       name: (_accessibleName, el) => el.getAttribute('name') === 'address.zip',
     });
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-
-    expect(zip).toHaveFocus();
-    expect(scrolled.some(({ el }) => el === zip || el.contains(zip))).toBe(true);
-    expect(api.updateGuardian).not.toHaveBeenCalled();
-  });
-
-  test('blocks saving and focuses a missing required address field', async () => {
-    const user = userEvent.setup();
-    renderForm({
-      guardian: {
-        ...fictionalGuardian,
-        address: { ...fictionalGuardian.address, city: '' },
-      },
-    });
-
     const city = screen.getByRole('textbox', {
       name: (_accessibleName, el) => el.getAttribute('name') === 'address.city',
     });
-    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    const save = screen.getByRole('button', { name: 'Save Changes' });
 
+    fireEvent.change(firstName, { target: { value: '' } });
+    scrolled.length = 0;
+    await user.click(save);
+    expect(firstName).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === firstName || el.contains(firstName))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+
+    fireEvent.change(firstName, { target: { value: fictionalGuardian.name.first } });
+    fireEvent.change(zip, { target: { value: '123' } });
+    scrolled.length = 0;
+    await user.click(save);
+    expect(zip).toHaveFocus();
+    expect(scrolled.some(({ el }) => el === zip || el.contains(zip))).toBe(true);
+    expect(api.updateGuardian).not.toHaveBeenCalled();
+
+    fireEvent.change(zip, { target: { value: fictionalGuardian.address.zip } });
+    fireEvent.change(city, { target: { value: '' } });
+    scrolled.length = 0;
+    await user.click(save);
     expect(city).toHaveFocus();
     expect(scrolled.some(({ el }) => el === city || el.contains(city))).toBe(true);
     expect(api.updateGuardian).not.toHaveBeenCalled();
@@ -392,36 +376,6 @@ describe('Guardian edit section jump links (#327)', () => {
     expect(status).toHaveFocus();
     expect(scrolled.some(({ el }) => el === status || el.contains(status))).toBe(true);
     expect(api.updateGuardian).not.toHaveBeenCalled();
-  });
-
-  test('keeps Save and Cancel in a sticky bar after an edit, and Cancel still goes back', async () => {
-    const user = userEvent.setup();
-    const goBack = jest.fn();
-    useNavigationBack.mockReturnValue(goBack);
-    const onNavigationReady = jest.fn();
-    renderForm({ onNavigationReady });
-
-    const street = screen.getAllByRole('textbox', {
-      name: (_accessibleName, el) => el.getAttribute('name') === 'address.street',
-    })[0];
-    await user.type(street, ' Apt 4');
-
-    expect(onNavigationReady).toHaveBeenCalledWith({ isDirty: true });
-
-    const bar = screen.getByRole('region', { name: 'Save changes' });
-    expect(getComputedStyle(bar).position).toMatch(/^(fixed|sticky)$/);
-
-    const save = within(bar).getByRole('button', { name: 'Save Changes' });
-    expect(save).toBeEnabled();
-    await user.click(within(bar).getByRole('button', { name: 'Cancel' }));
-    expect(goBack).toHaveBeenCalled();
-  });
-
-  test('keeps the Save changes region available while the form is clean', () => {
-    renderForm();
-    expect(screen.getByRole('region', { name: 'Save changes' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
   test('keeps the Save changes region available when the guardian is read-only', () => {

@@ -229,59 +229,25 @@ describe('Flight Details mobile roster editing (#362)', () => {
     primeApi();
   });
 
-  test('discards unsaved roster edits from Close and Discard Changes', async () => {
-    const user = userEvent.setup();
-    resetRosterTestIsolation();
-    await renderRoster(390);
-    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
-    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
-    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
-    });
-    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
-  });
-
-  test('shows unsaved roster changes when the drawer scrim is tapped', async () => {
-    const user = userEvent.setup();
-    resetRosterTestIsolation();
-    await renderRoster(390);
-    const sheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
-    const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
-    await tapDrawerScrim(user);
-    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
-    await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
-    });
-  });
-
-  test('includes the open sheet in the page unsaved-changes guard', async () => {
+  test('discards unsaved edits from Close and scrim, and includes the open sheet in the page unsaved-changes guard', async () => {
     const user = userEvent.setup();
     resetRosterTestIsolation();
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ada Example');
     const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    fireEvent.change(seat, { target: { value: '9Z' } });
 
+    // Page unsaved-changes guard sees the open dirty sheet.
     const leaving = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
-
     expect(screen.queryByRole('link', { name: 'Ada Example' })).not.toBeInTheDocument();
 
+    // Tapping scrim warns and Discard Changes closes the sheet and clears beforeunload.
     await tapDrawerScrim(user);
-    const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
-    expect(within(dialog).getByText(/this roster entry/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard Changes' }));
+    const scrimDialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    expect(within(scrimDialog).getByText(/this roster entry/i)).toBeInTheDocument();
+    await user.click(within(scrimDialog).getByRole('button', { name: 'Discard Changes' }));
     await waitFor(() => {
       expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     });
@@ -290,6 +256,19 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const left = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(left);
     expect(left.defaultPrevented).toBe(false);
+
+    // Close also prompts and Discard Changes closes without saving.
+    const reopened = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ada Example');
+    fireEvent.change(within(reopened).getByRole('textbox', { name: 'Veteran Seat' }), {
+      target: { value: '9Z' },
+    });
+    await user.click(within(reopened).getByRole('button', { name: 'Close' }));
+    const closeDialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    await user.click(within(closeDialog).getByRole('button', { name: 'Discard Changes' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+    expect(api.updateVeteranSeat).not.toHaveBeenCalled();
   });
 
   test('shows read-only cards, bus colors, and readiness text at 899px', async () => {
@@ -318,25 +297,34 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(mismatch).getByRole('link', { name: 'Dana District' })).toHaveAttribute('data-tap-target', '44');
   });
 
-  test('does not open the sheet when the card body is tapped', async () => {
-    const user = userEvent.setup();
+  test('keeps mobile card tap behavior, 44px Edit buttons, Add Guardian from card, and Fix Bus Mismatches on Assignments tab', async () => {
+    const user = userEvent.setup({ delay: null });
     const roster = await renderRoster(390);
     const ada = rosterCard(roster, 'Ada Example');
 
+    // Tapping card body does not open the sheet.
     await user.click(within(ada).getByText('Ready'));
     await user.click(within(ada).getByText('Alpha Green'));
-
     expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
-  });
 
-  test('offers a 44px Edit button named for the veteran when the user can write', async () => {
-    const roster = await renderRoster(390);
-    const ada = rosterCard(roster, 'Ada Example');
+    // 44px Edit buttons exist for paired and unpaired veterans.
     const edit = within(ada).getByRole('button', { name: 'Edit Ada Example' });
     expect(hasFortyFourMinHeight(edit)).toBe(true);
-
     expect(within(rosterCard(roster, 'Uma Unpaired')).getByRole('button', { name: 'Edit Uma Unpaired' })).toBeInTheDocument();
+
+    // Fix Bus Mismatches stays on Assignments & Bus Check tab.
+    expect(within(roster).queryByRole('button', { name: 'Fix Bus Mismatches' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
+    const assignments = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
+    expect(within(assignments).getByRole('button', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
+
+    // Add Guardian opens from the unpaired card, not the sheet.
+    await user.click(screen.getByRole('tab', { name: 'Roster' }));
+    const uma = rosterCard(screen.getByRole('tabpanel', { name: 'Roster' }), 'Uma Unpaired');
+    await user.click(within(uma).getByRole('button', { name: 'Add Guardian' }));
+    expect(await screen.findByRole('dialog', { name: 'Add Guardian for Uma Unpaired' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
   });
 
   test('hides Edit and Add Guardian without records:write', async () => {
@@ -355,14 +343,15 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(within(roster).queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
   });
 
-  test('opens a bottom-anchored modal sheet that traps focus and closes on Escape', async () => {
-    const user = userEvent.setup();
+  test('renders bottom-anchored Ops sheet with focus trap, footer, bus options, display-only fields, dirty Save gating, unpaired omission, and mismatch alert', async () => {
+    const user = userEvent.setup({ delay: null });
     const roster = await renderRoster(390);
     const sheet = await openSheet(user, roster, 'Ada Example');
+    const view = within(sheet);
 
+    // Bottom-anchored modal sheet & focus trap.
     expect(sheet).toHaveAttribute('aria-modal', 'true');
     expect(subtreeHasRule(sheet, /top:\s*auto[\s\S]{0,120}bottom:\s*0|bottom:\s*0[\s\S]{0,120}top:\s*auto/)).toBe(true);
-
     await user.tab();
     expect(sheet.contains(document.activeElement)).toBe(true);
     for (let step = 0; step < 8; step += 1) {
@@ -370,24 +359,104 @@ describe('Flight Details mobile roster editing (#362)', () => {
       expect(sheet.contains(document.activeElement)).toBe(true);
     }
 
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
-  });
-
-  test('edits veteran bus and seat, and shows the guardian bus as read-only text', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const view = within(sheet);
+    // Ops fields: veteran bus/seat editable, guardian bus read-only.
     const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
-
     expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Green');
     expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toHaveValue('1A');
     expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
     expect(within(guardianSection).getByText('Alpha Green')).toBeInTheDocument();
     expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
     expect(view.getByRole('textbox', { name: 'Guardian Seat' })).toHaveValue('1B');
+
+    // Status, readiness, and other roster facts remain display-only.
+    for (const name of [
+      'Status',
+      'Readiness',
+      'Flight Group',
+      'Crew',
+      'Med Level',
+      'Confirmed',
+      'Medical form',
+      'Limitations',
+      'No Fly',
+    ]) {
+      expect(view.queryByRole('textbox', { name })).not.toBeInTheDocument();
+      expect(view.queryByRole('combobox', { name })).not.toBeInTheDocument();
+      expect(view.queryByRole('checkbox', { name })).not.toBeInTheDocument();
+    }
+    expect(view.queryByRole('button', { name: /expand/i })).not.toBeInTheDocument();
+
+    // Sticky full-width 44px footer with safe-area padding.
+    const cancel = view.getByRole('button', { name: 'Cancel' });
+    const save = view.getByRole('button', { name: 'Save' });
+    const close = view.getByRole('button', { name: 'Close' });
+    expect(cancel).toHaveClass('MuiButton-fullWidth');
+    expect(save).toHaveClass('MuiButton-fullWidth');
+    expect(classCss(cancel)).toMatch(/--Button-minHeight:\s*44px/);
+    expect(classCss(save)).toMatch(/--Button-minHeight:\s*44px/);
+    expect(cancel).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
+    expect(save).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
+    expect(declares(cancel, 'safe-area-inset-bottom')).toBe(true);
+    expect(declares(cancel, 'sticky')).toBe(true);
+
+    // Save disabled until field differs from opening values.
+    expect(save).toBeDisabled();
+    expect(cancel).toBeEnabled();
+    expect(close).toBeEnabled();
+    const seat = view.getByRole('textbox', { name: 'Veteran Seat' });
+    fireEvent.change(seat, { target: { value: '9Z' } });
+    expect(save).toBeEnabled();
+    fireEvent.change(seat, { target: { value: '1A' } });
+    expect(save).toBeDisabled();
+    expect(cancel).toBeEnabled();
+
+    // Bus options show color labels and store Alpha1…Bravo5.
+    await user.click(view.getByRole('combobox', { name: 'Veteran Bus' }));
+    for (const [label, value] of BUS_CHOICES) {
+      const option = screen.getByRole('option', { name: label });
+      expect(option).toHaveAttribute('data-value', value);
+    }
+    expect(screen.getAllByRole('option')).toHaveLength(BUS_CHOICES.length);
+    await user.keyboard('{Escape}');
+
+    // Clean Escape closes the sheet without unsaved-changes dialog.
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('dialog', { name: 'Unsaved Changes' })).not.toBeInTheDocument();
+
+    // Unpaired veteran omits guardian fields.
+    const umaSheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Uma Unpaired');
+    const umaView = within(umaSheet);
+    expect(umaView.getByRole('combobox', { name: 'Veteran Bus' })).toBeInTheDocument();
+    expect(umaView.getByRole('textbox', { name: 'Veteran Seat' })).toBeInTheDocument();
+    expect(umaView.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(umaView.queryByRole('textbox', { name: 'Guardian Seat' })).not.toBeInTheDocument();
+    expect(umaView.queryByRole('checkbox', { name: 'See medical' })).not.toBeInTheDocument();
+    expect(umaView.queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
+    expect(umaView.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+    await user.click(umaView.getByRole('button', { name: 'Close' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
+    });
+
+    // Mismatched guardian bus alert allows syncing to veteran's bus.
+    const nedSheet = await openSheet(user, screen.getByRole('tabpanel', { name: 'Roster' }), 'Ned District');
+    const nedView = within(nedSheet);
+    const nedGuardianSection = nedView.getByText(/guardian · dana district/i).closest('section');
+    expect(nedView.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
+    expect(nedView.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
+    expect(within(nedGuardianSection).getByText('Alpha White')).toBeInTheDocument();
+    expect(within(nedGuardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
+    const alert = nedView.getByRole('alert');
+    expect(alert).toHaveTextContent('Bus mismatch');
+    expect(alert).toHaveTextContent('Veteran is on Alpha Red. Guardian is on Alpha White.');
+    const useVeteranBus = within(alert).getByRole('button', { name: "Use veteran's bus" });
+    expect(useVeteranBus).toBeInTheDocument();
+    await user.click(useVeteranBus);
+    expect(nedView.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(within(nedGuardianSection).getByText('Alpha Red')).toBeInTheDocument();
   });
 
   test('shows training queue status chips and waiver toggles in the mobile check-in drawer', async () => {
@@ -404,124 +473,6 @@ describe('Flight Details mobile roster editing (#362)', () => {
     expect(view.getByRole('button', { name: 'See Medical' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('leaves guardian fields out when the veteran has no guardian', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Uma Unpaired');
-    const view = within(sheet);
-
-    expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toBeInTheDocument();
-    expect(view.getByRole('textbox', { name: 'Veteran Seat' })).toBeInTheDocument();
-    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
-    expect(view.queryByRole('textbox', { name: 'Guardian Seat' })).not.toBeInTheDocument();
-    expect(view.queryByRole('checkbox', { name: 'See medical' })).not.toBeInTheDocument();
-    expect(view.queryByRole('checkbox', { name: 'Waiver' })).not.toBeInTheDocument();
-    expect(view.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
-  });
-
-  test('lists None and ten buses by color name while storing Alpha1…Bravo5', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-
-    await user.click(within(sheet).getByRole('combobox', { name: 'Veteran Bus' }));
-    for (const [label, value] of BUS_CHOICES) {
-      const option = screen.getByRole('option', { name: label });
-      expect(option).toHaveAttribute('data-value', value);
-    }
-    expect(screen.getAllByRole('option')).toHaveLength(BUS_CHOICES.length);
-  });
-
-  test('writes the guardian bus when the veteran bus changes, without a guardian bus editor', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const view = within(sheet);
-    const guardianSection = view.getByText(/guardian · gus example/i).closest('section');
-
-    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
-    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
-
-    await user.click(view.getByRole('combobox', { name: 'Veteran Bus' }));
-    await user.click(screen.getByRole('option', { name: 'Alpha Red' }));
-    expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
-
-    await user.click(view.getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      expect(api.updateVeteran).toHaveBeenCalledWith(
-        'vet-ada',
-        expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
-      );
-    });
-    expect(api.updateGuardian).toHaveBeenCalledWith(
-      'grd-gus',
-      expect.objectContaining({ flight: expect.objectContaining({ bus: 'Alpha1' }) })
-    );
-  });
-
-  test('shows a mismatched guardian bus as read-only text', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ned District');
-    const view = within(sheet);
-    const guardianSection = view.getByText(/guardian · dana district/i).closest('section');
-
-    expect(view.getByRole('combobox', { name: 'Veteran Bus' })).toHaveTextContent('Alpha Red');
-    expect(view.queryByRole('combobox', { name: 'Guardian Bus' })).not.toBeInTheDocument();
-    expect(within(guardianSection).getByText('Alpha White')).toBeInTheDocument();
-    expect(within(guardianSection).getByText(/follows the veteran/i)).toBeInTheDocument();
-    const alert = view.getByRole('alert');
-    expect(alert).toHaveTextContent('Bus mismatch');
-    expect(alert).toHaveTextContent('Veteran is on Alpha Red. Guardian is on Alpha White.');
-    const useVeteranBus = within(alert).getByRole('button', { name: "Use veteran's bus" });
-    expect(useVeteranBus).toBeInTheDocument();
-    await user.click(useVeteranBus);
-    expect(view.getByRole('button', { name: 'Save' })).toBeEnabled();
-    expect(within(guardianSection).getByText('Alpha Red')).toBeInTheDocument();
-  });
-
-  test('keeps Cancel and Save in a sticky full-width footer with safe-area padding', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const cancel = within(sheet).getByRole('button', { name: 'Cancel' });
-    const save = within(sheet).getByRole('button', { name: 'Save' });
-
-    expect(cancel).toHaveClass('MuiButton-fullWidth');
-    expect(save).toHaveClass('MuiButton-fullWidth');
-    expect(classCss(cancel)).toMatch(/--Button-minHeight:\s*44px/);
-    expect(classCss(save)).toMatch(/--Button-minHeight:\s*44px/);
-    expect(cancel).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
-    expect(save).not.toHaveAttribute('style', expect.stringMatching(/min-height|minHeight/));
-    expect(declares(cancel, 'safe-area-inset-bottom')).toBe(true);
-    expect(declares(cancel, 'sticky')).toBe(true);
-  });
-
-  test('disables Save until a field differs from the values the sheet opened with', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const view = within(sheet);
-    const save = view.getByRole('button', { name: 'Save' });
-    const cancel = view.getByRole('button', { name: 'Cancel' });
-    const close = view.getByRole('button', { name: 'Close' });
-
-    expect(save).toBeDisabled();
-    expect(cancel).toBeEnabled();
-    expect(close).toBeEnabled();
-
-    const seat = view.getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
-    expect(save).toBeEnabled();
-
-    await user.clear(seat);
-    await user.type(seat, '1A');
-    expect(save).toBeDisabled();
-    expect(cancel).toBeEnabled();
-  });
-
   test('saves only changed fields, updates the card, and toasts Saved', async () => {
     const user = userEvent.setup();
     const roster = await renderRoster(390);
@@ -531,8 +482,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     await user.click(view.getByRole('combobox', { name: 'Veteran Bus' }));
     await user.click(screen.getByRole('option', { name: 'Alpha Red' }));
     const seat = view.getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    fireEvent.change(seat, { target: { value: '9Z' } });
 
     api.updateVeteranSeat.mockImplementation(async (id, nextSeat) => {
       const person = mockRoster.details.pairs
@@ -589,8 +539,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const link = within(rosterCard(roster, 'Ada Example')).getByRole('link', { name: 'Ada Example' });
     const sheet = await openSheet(user, roster, 'Ada Example');
     const seat = within(sheet).getByRole('textbox', { name: 'Veteran Seat' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    fireEvent.change(seat, { target: { value: '9Z' } });
     await user.click(within(sheet).getByRole('button', { name: 'Cancel' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
@@ -621,51 +570,6 @@ describe('Flight Details mobile roster editing (#362)', () => {
     fireEvent.click(within(roster).getByRole('link', { name: 'Ada Example' }));
     const dialog = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(within(dialog).getByText(/this flight/i)).toBeInTheDocument();
-  });
-
-  test('opens Add Guardian from the card, not from the sheet', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const uma = rosterCard(roster, 'Uma Unpaired');
-    await user.click(within(uma).getByRole('button', { name: 'Add Guardian' }));
-
-    expect(await screen.findByRole('dialog', { name: 'Add Guardian for Uma Unpaired' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: EDIT_PAIR_HEADING })).not.toBeInTheDocument();
-  });
-
-  test('leaves Fix Bus Mismatches on the Assignments & Bus Check tab', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-
-    expect(within(roster).queryByRole('button', { name: 'Fix Bus Mismatches' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Assignments & Bus Check' }));
-    const assignments = screen.getByRole('tabpanel', { name: 'Assignments & Bus Check' });
-    expect(within(assignments).getByRole('button', { name: 'Fix Bus Mismatches' })).toBeInTheDocument();
-  });
-
-  test('keeps status, readiness, and the other roster facts display-only in the sheet', async () => {
-    const user = userEvent.setup();
-    const roster = await renderRoster(390);
-    const sheet = await openSheet(user, roster, 'Ada Example');
-    const view = within(sheet);
-    const displayOnly = [
-      'Status',
-      'Readiness',
-      'Flight Group',
-      'Crew',
-      'Med Level',
-      'Confirmed',
-      'Medical form',
-      'Limitations',
-      'No Fly',
-    ];
-
-    for (const name of displayOnly) {
-      expect(view.queryByRole('textbox', { name })).not.toBeInTheDocument();
-      expect(view.queryByRole('combobox', { name })).not.toBeInTheDocument();
-      expect(view.queryByRole('checkbox', { name })).not.toBeInTheDocument();
-    }
-    expect(view.queryByRole('button', { name: /expand/i })).not.toBeInTheDocument();
   });
 
   async function openMobileTrainingDrawer(user, guardianName = 'Gus Example') {
@@ -732,8 +636,7 @@ describe('Flight Details mobile roster editing (#362)', () => {
     const adaRow = within(roster).getByRole('link', { name: 'Ada Example' }).closest('tr');
     await user.click(within(adaRow).getByRole('button', { name: 'Seat for Ada Example: 1A' }));
     const seat = within(adaRow).getByRole('textbox', { name: 'Veteran seat assignment' });
-    await user.clear(seat);
-    await user.type(seat, '9Z');
+    fireEvent.change(seat, { target: { value: '9Z' } });
     await user.tab();
 
     await waitFor(() => {

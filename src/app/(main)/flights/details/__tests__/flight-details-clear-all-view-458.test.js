@@ -3,7 +3,7 @@
  * People here are fictional.
  */
 import React from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -320,10 +320,9 @@ function expectClearAllKeptViewAndSort({ view, sort }) {
   expect(params.get('mailFocus')).toBeNull();
 }
 
-async function searchRoster(user, text) {
+async function searchRoster(text) {
   const search = within(rosterToolbar()).getByRole('textbox', { name: 'Search roster' });
-  await user.clear(search);
-  await user.type(search, text);
+  fireEvent.change(search, { target: { value: text } });
   await waitFor(() => {
     expect(rosterControlParam('name')).toBe(text);
   });
@@ -340,23 +339,83 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     resetRosterTestIsolation(FLIGHT_ID);
   });
 
-  test('desktop Clear all in Mail Call keeps View and sort while clearing search', async () => {
-    const user = userEvent.setup();
+  test('desktop Clear all preserves View and sort across Ops, Caller, and Mail Call (including empty state and view defaults)', async () => {
+    const user = userEvent.setup({ delay: null });
     await renderRoster(1280);
 
-    await chooseViewPreset(user, 'Mail Call');
+    // Ops: clears search + bus, keeps Ops selected, and omits view from the URL.
+    expect(viewButton('Ops')).toHaveAttribute('aria-pressed', 'true');
     await setDesktopSort(user, 'Seat');
+    await searchRoster('Ada');
+    await user.click(within(rosterToolbar()).getByRole('combobox', { name: 'Bus' }));
+    await user.click(await screen.findByRole('option', { name: 'Alpha Green' }));
     await waitFor(() => {
-      expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
       expect(rosterControlParam('sort')).toBe('seat');
+      expect(rosterControlParam('bus')).toBe('Alpha4');
     });
-
-    const search = await searchRoster(user, 'Ada');
     expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
 
     mockReplace.mockClear();
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(rosterControlParam('name')).toBeNull();
+      expect(rosterControlParam('bus')).toBeNull();
+    });
+    expect(viewButton('Ops')).toHaveAttribute('aria-pressed', 'true');
+    expect(sortCombobox()).toHaveTextContent('Seat');
+    expect(rosterControlParam('view')).toBeNull();
+    expect(rosterControlParam('sort')).toBe('seat');
+    expect(within(rosterToolbar()).getByRole('textbox', { name: 'Search roster' })).toHaveValue('');
+    expect(await screen.findByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
+    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.OPS, sort: 'seat' });
 
+    // Selecting non-default views with no active filters keeps Clear all hidden.
+    await chooseViewPreset(user, 'Caller');
+    await waitFor(() => {
+      expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.CALLER);
+    });
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+
+    // Caller: clears bus + search and keeps Caller + sort.
+    await searchRoster('Ada');
+    await user.click(within(rosterToolbar()).getByRole('combobox', { name: 'Bus' }));
+    await user.click(await screen.findByRole('option', { name: 'Alpha Green' }));
+    await waitFor(() => {
+      expect(rosterControlParam('bus')).toBe('Alpha4');
+    });
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(rosterControlParam('name')).toBeNull();
+      expect(rosterControlParam('bus')).toBeNull();
+    });
+    expect(viewButton('Caller')).toHaveAttribute('aria-pressed', 'true');
+    expect(sortCombobox()).toHaveTextContent('Seat');
+    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.CALLER);
+    expect(rosterControlParam('sort')).toBe('seat');
+    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.CALLER, sort: 'seat' });
+
+    // Mail Call with no filters keeps Clear all hidden; toggling a filter then clearing keeps Mail Call + sort.
+    await chooseViewPreset(user, 'Mail Call');
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    await toggleNoGuardian(user);
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(rosterControlParam('noGuardian')).toBeNull();
+    });
+    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
+    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
+    expect(rosterControlParam('sort')).toBe('seat');
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
+
+    // Mail Call: clears search and keeps Mail Call + sort.
+    const search = await searchRoster('Ada');
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
     await waitFor(() => {
       expect(search).toHaveValue('');
       expect(rosterControlParam('name')).toBeNull();
@@ -366,6 +425,60 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
     expect(rosterControlParam('sort')).toBe('seat');
     expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
+    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
+
+    // Mail Call: empty-state Clear all restores matching rows and keeps View and sort.
+    await searchRoster('Nobody Matches');
+    expect(await screen.findByText('No results found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(rosterControlParam('name')).toBeNull();
+    });
+    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
+    expect(sortCombobox()).toHaveTextContent('Seat');
+    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
+    expect(rosterControlParam('sort')).toBe('seat');
+    expect(screen.queryByText('No results found')).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
+    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
+
+    // Mail Call: restores Missing mail and Veterans focus defaults and keeps Mail Call selected.
+    await toggleMissingMailOnly(user);
+    const mailContext = mailCallViewContext();
+    await user.click(within(mailContext).getByRole('button', { name: 'Veterans focus' }));
+    await waitFor(() => {
+      expect(rosterControlParam('missingMail')).toBe('1');
+      expect(rosterControlParam('mailFocus')).toBe('0');
+    });
+    expect(within(mailCallViewContext()).getByRole('button', { name: 'Missing mail only' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(within(mailCallViewContext()).getByRole('button', { name: 'Veterans focus' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    mockReplace.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(rosterControlParam('missingMail')).toBeNull();
+      expect(rosterControlParam('mailFocus')).toBeNull();
+    });
+    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
+    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
+    expect(rosterControlParam('sort')).toBe('seat');
+    expect(within(mailCallViewContext()).getByRole('button', { name: 'Missing mail only' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    expect(within(mailCallViewContext()).getByRole('button', { name: 'Veterans focus' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
   });
 
@@ -409,148 +522,13 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
   });
 
-  test('Mail Call Clear all restores Missing mail and Veterans focus defaults and keeps Mail Call selected', async () => {
-    const user = userEvent.setup();
-    await renderRoster(1280);
-
-    await chooseViewPreset(user, 'Mail Call');
-    await setDesktopSort(user, 'Seat');
-    await toggleMissingMailOnly(user);
-    const mailContext = mailCallViewContext();
-    await user.click(within(mailContext).getByRole('button', { name: 'Veterans focus' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('missingMail')).toBe('1');
-      expect(rosterControlParam('mailFocus')).toBe('0');
-    });
-    expect(within(mailCallViewContext()).getByRole('button', { name: 'Missing mail only' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expect(within(mailCallViewContext()).getByRole('button', { name: 'Veterans focus' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('missingMail')).toBeNull();
-      expect(rosterControlParam('mailFocus')).toBeNull();
-    });
-    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
-    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
-    expect(rosterControlParam('sort')).toBe('seat');
-    expect(within(mailCallViewContext()).getByRole('button', { name: 'Missing mail only' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
-    expect(within(mailCallViewContext()).getByRole('button', { name: 'Veterans focus' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
-  });
-
-  test('selecting a non-default View with no active filters keeps Clear all hidden, then Clear all after a filter keeps that View', async () => {
-    const user = userEvent.setup();
-    await renderRoster(1280);
-
-    await chooseViewPreset(user, 'Caller');
-    await waitFor(() => {
-      expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.CALLER);
-    });
-    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-
-    await chooseViewPreset(user, 'Mail Call');
-    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-
-    await setDesktopSort(user, 'Seat');
-    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-
-    await toggleNoGuardian(user);
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('noGuardian')).toBeNull();
-    });
-    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
-    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
-    expect(rosterControlParam('sort')).toBe('seat');
-    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
-  });
-
-  test('empty-state Clear all in Mail Call restores matching rows and keeps View and sort', async () => {
-    const user = userEvent.setup();
-    await renderRoster(1280);
-
-    await chooseViewPreset(user, 'Mail Call');
-    await setDesktopSort(user, 'Seat');
-    await searchRoster(user, 'Nobody Matches');
-
-    expect(await screen.findByText('No results found')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('name')).toBeNull();
-    });
-    expect(viewButton('Mail Call')).toHaveAttribute('aria-pressed', 'true');
-    expect(sortCombobox()).toHaveTextContent('Seat');
-    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
-    expect(rosterControlParam('sort')).toBe('seat');
-    expect(screen.queryByText('No results found')).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Mail Call view filters' })).toBeInTheDocument();
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
-  });
-
-  test('desktop Clear all on Ops clears filters, keeps Ops selected, and omits view from the URL', async () => {
-    const user = userEvent.setup();
-    await renderRoster(1280);
-
-    expect(viewButton('Ops')).toHaveAttribute('aria-pressed', 'true');
-    await setDesktopSort(user, 'Seat');
-    await searchRoster(user, 'Ada');
-    await user.click(within(rosterToolbar()).getByRole('combobox', { name: 'Bus' }));
-    await user.click(await screen.findByRole('option', { name: 'Alpha Green' }));
-    await waitFor(() => {
-      expect(rosterControlParam('sort')).toBe('seat');
-      expect(rosterControlParam('bus')).toBe('Alpha4');
-    });
-    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('name')).toBeNull();
-      expect(rosterControlParam('bus')).toBeNull();
-    });
-    expect(viewButton('Ops')).toHaveAttribute('aria-pressed', 'true');
-    expect(sortCombobox()).toHaveTextContent('Seat');
-    expect(rosterControlParam('view')).toBeNull();
-    expect(rosterControlParam('sort')).toBe('seat');
-    expect(within(rosterToolbar()).getByRole('textbox', { name: 'Search roster' })).toHaveValue('');
-    expect(await screen.findByRole('link', { name: 'Bea Bravo' })).toBeInTheDocument();
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.OPS, sort: 'seat' });
-  });
-
   test('reloading the flight after Clear all restores the preserved View and keeps filters cleared', async () => {
     const user = userEvent.setup();
     await renderRoster(1280);
 
     await chooseViewPreset(user, 'Mail Call');
     await setDesktopSort(user, 'Seat');
-    await searchRoster(user, 'Ada');
+    await searchRoster('Ada');
     await toggleNoGuardian(user);
     await waitFor(() => {
       expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.MAIL_CALL);
@@ -581,8 +559,8 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expect(await screen.findByRole('link', { name: 'Ada Example' })).toBeInTheDocument();
   });
 
-  test('mobile 390px Clear all in Mail Call keeps View and sort while clearing filters', async () => {
-    const user = userEvent.setup();
+  test('mobile 390px Clear all in Mail Call keeps View and sort, and Training uses check-in mode without roster filters', async () => {
+    const user = userEvent.setup({ delay: null });
     await renderRoster(390);
 
     await chooseMobileView(user, 'Mail Call');
@@ -612,11 +590,6 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expect(within(filters).getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Seat');
     await closeMobileFilters(user);
     expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.MAIL_CALL, sort: 'seat' });
-  });
-
-  test('mobile Training uses check-in mode without roster Filters or Training view filter bar', async () => {
-    const user = userEvent.setup();
-    await renderRoster(390);
 
     await chooseMobileView(user, 'Training');
     await waitFor(() => {
@@ -628,33 +601,5 @@ describe('Flight Details Clear all preserves View and sort (#458)', () => {
     expect(within(rosterToolbar()).queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Training view filters' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
-  });
-
-  test('desktop Clear all in Caller view keeps Caller selected after clearing bus and search', async () => {
-    const user = userEvent.setup();
-    await renderRoster(1280);
-
-    await chooseViewPreset(user, 'Caller');
-    await setDesktopSort(user, 'Seat');
-    await searchRoster(user, 'Ada');
-    await user.click(within(rosterToolbar()).getByRole('combobox', { name: 'Bus' }));
-    await user.click(await screen.findByRole('option', { name: 'Alpha Green' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('bus')).toBe('Alpha4');
-    });
-
-    mockReplace.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Clear all' }));
-
-    await waitFor(() => {
-      expect(rosterControlParam('name')).toBeNull();
-      expect(rosterControlParam('bus')).toBeNull();
-    });
-    expect(viewButton('Caller')).toHaveAttribute('aria-pressed', 'true');
-    expect(sortCombobox()).toHaveTextContent('Seat');
-    expect(rosterControlParam('view')).toBe(ACTIVITY_PRESETS.CALLER);
-    expect(rosterControlParam('sort')).toBe('seat');
-    expectClearAllKeptViewAndSort({ view: ACTIVITY_PRESETS.CALLER, sort: 'seat' });
   });
 });

@@ -4,9 +4,10 @@
  * Spec for `.github/workflows/run-tests.yml` (Issue #452, Part 2).
  *
  * Verifies the `test` job runs across both `ubuntu-latest` and `windows-latest`
- * (`fail-fast: false`), keeps Lint/Typecheck/Production build Ubuntu-only,
- * runs `npm test -- ... --coverage` on every matrix OS with consistent env,
- * and scopes the Jest transform cache per runner OS.
+ * (`fail-fast: false`), triggers on `push` to `main` to warm `.jest-cache`,
+ * keeps Lint/Typecheck/Production build Ubuntu-only, runs `npm test` with
+ * `--coverage` on Ubuntu only and without `--coverage` on Windows (consistent
+ * env on both), and scopes the Jest transform cache per runner OS.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -182,6 +183,7 @@ export function parseRunTestsWorkflow(rawText) {
   const testJob = doc.jobs?.test ?? {};
 
   return {
+    pushBranches: doc.on?.push?.branches ?? [],
     pullRequestBranches: doc.on?.pull_request?.branches ?? [],
     jobs: {
       test: {
@@ -204,6 +206,7 @@ describe('Run Tests workflow (.github/workflows/run-tests.yml)', () => {
   const { test: testJob } = workflow.jobs;
 
   test('runs the test job on a ubuntu-latest and windows-latest matrix with fail-fast disabled', () => {
+    expect(workflow.pushBranches).toContain('main');
     expect(workflow.pullRequestBranches).toContain('main');
     expect(testJob.runsOn).toBe('${{ matrix.os }}');
     expect(testJob.failFast).toBe(false);
@@ -218,12 +221,26 @@ describe('Run Tests workflow (.github/workflows/run-tests.yml)', () => {
     }
   });
 
-  test('runs tests with coverage on every matrix OS with consistent NODE_ENV and TZ', () => {
+  test('runs tests with coverage on Ubuntu only with consistent NODE_ENV and TZ', () => {
     const step = findStep(testJob.steps, 'Run tests with coverage');
     expect(step).toBeDefined();
-    expect(step.if).toBeUndefined();
+    expect(step.if).toMatch(/^matrix\.os\s*==\s*['"]ubuntu-latest['"]$/);
     expect(step.run).toMatch(/\bnpm test\b/);
     expect(step.run).toContain('--coverage');
+    expect(step.env).toEqual(
+      expect.objectContaining({
+        NODE_ENV: 'test',
+        TZ: 'America/Chicago',
+      })
+    );
+  });
+
+  test('runs tests without coverage on Windows with consistent NODE_ENV and TZ', () => {
+    const step = findStep(testJob.steps, 'Run tests');
+    expect(step).toBeDefined();
+    expect(step.if).toMatch(/^matrix\.os\s*==\s*['"]windows-latest['"]$/);
+    expect(step.run).toMatch(/\bnpm test\b/);
+    expect(step.run).not.toContain('--coverage');
     expect(step.env).toEqual(
       expect.objectContaining({
         NODE_ENV: 'test',

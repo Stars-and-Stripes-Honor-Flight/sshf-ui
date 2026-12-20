@@ -88,8 +88,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
-// Full-roster integration cases (post-#422 toolbar/filters) can exceed 15s under CI `--maxWorkers=2`.
-jest.setTimeout(60000);
+// Full-roster integration cases (post-#422 toolbar/filters) under CI `--maxWorkers=3`.
+jest.setTimeout(30000);
 
 function veteran(overrides) {
   return {
