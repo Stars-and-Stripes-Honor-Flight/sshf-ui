@@ -310,9 +310,7 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
     if (guardian.flight_training_see_doc === true) {
       seeDoc += 1;
     }
-  }
 
-  for (const { guardian } of rows) {
     if (!guardianMatchesLastNameLetterRange(guardian, from, to)) {
       continue;
     }

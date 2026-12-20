@@ -321,6 +321,40 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     expect(toSelect()).toHaveValue('K');
   });
 
+  test('does not hijack ArrowDown or Enter when a last-name range select is focused', async () => {
+    const user = userEvent.setup();
+    const { onBatchCheckIn } = renderMode();
+    const from = fromSelect();
+    const queue = within(screen.getByRole('listbox', { name: 'Training check-in queue' }));
+    const selectedLabel = () => queue.getByRole('option', { selected: true }).textContent;
+
+    expect(selectedLabel()).toMatch(/Ann Adams/);
+    await user.click(from);
+    expect(from).toHaveFocus();
+
+    const dispatchKey = (key) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      from.dispatchEvent(event);
+      return event;
+    };
+
+    const arrowDown = dispatchKey('ArrowDown');
+    expect(arrowDown.defaultPrevented).toBe(false);
+    expect(selectedLabel()).toMatch(/Ann Adams/);
+
+    const enter = dispatchKey('Enter');
+    expect(enter.defaultPrevented).toBe(false);
+    expect(onBatchCheckIn).not.toHaveBeenCalled();
+
+    const to = toSelect();
+    await user.click(to);
+    const arrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
+    to.dispatchEvent(arrowUp);
+    expect(arrowUp.defaultPrevented).toBe(false);
+    expect(selectedLabel()).toMatch(/Ann Adams/);
+    expect(onBatchCheckIn).not.toHaveBeenCalled();
+  });
+
   test('falls back to From A and To Z when stored range JSON is invalid or inverted', () => {
     localStorage.setItem(TRAINING_LAST_NAME_RANGE_STORAGE_KEY, '{not json');
     const { unmount } = renderMode();

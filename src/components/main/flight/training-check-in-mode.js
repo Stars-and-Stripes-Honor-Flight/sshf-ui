@@ -69,6 +69,53 @@ const FILTER_LABELS = {
   [TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]: 'Checked in today',
 };
 
+const TRAINING_QUEUE_LISTBOX_ARIA_LABEL = 'Training check-in queue';
+
+/**
+ * When focus is on another control (select, inputs, drawer buttons, MUI menus), defer to native
+ * behavior instead of global queue shortcuts. Queue row buttons remain eligible for Arrow/Enter.
+ * @param {KeyboardEvent} event
+ */
+function shouldDeferTrainingQueueKeyShortcuts(event) {
+  const target = event.target;
+  if (!target || typeof target.closest !== 'function') {
+    return false;
+  }
+
+  const tag = target.tagName?.toLowerCase();
+  if (tag === 'select' || tag === 'textarea' || tag === 'a') {
+    return true;
+  }
+
+  if (target.isContentEditable || target.closest('[contenteditable="true"]')) {
+    return true;
+  }
+
+  if (tag === 'input') {
+    return true;
+  }
+
+  if (tag === 'button') {
+    return !target.closest(`[role="listbox"][aria-label="${TRAINING_QUEUE_LISTBOX_ARIA_LABEL}"]`);
+  }
+
+  if (target.closest(`[role="listbox"][aria-label="${TRAINING_QUEUE_LISTBOX_ARIA_LABEL}"]`)) {
+    return false;
+  }
+
+  if (target.closest('[role="combobox"]')) {
+    return true;
+  }
+  if (target.closest('[role="menu"]') || target.closest('[role="menuitem"]')) {
+    return true;
+  }
+  if (target.closest('[role="listbox"]')) {
+    return true;
+  }
+
+  return false;
+}
+
 const TRAINING_LAST_NAME_RANGE_SELECT_SX = {
   ...TOUCH_TARGET_SX,
   minHeight: { xs: 44, md: 40 },
@@ -239,7 +286,7 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
     <Box
       component="ul"
       role="listbox"
-      aria-label="Training check-in queue"
+      aria-label={TRAINING_QUEUE_LISTBOX_ARIA_LABEL}
       sx={{ listStyle: 'none', m: 0, p: 0 }}
     >
       {rows.length === 0 ? (
@@ -767,10 +814,11 @@ export function TrainingCheckInMode({
         return;
       }
 
-      const tag = event.target?.tagName?.toLowerCase();
-      const inTextarea = tag === 'textarea';
+      if (shouldDeferTrainingQueueKeyShortcuts(event)) {
+        return;
+      }
 
-      if (event.key === 'Enter' && effectiveGuardianId && formState && !inTextarea && !saving && !readOnly) {
+      if (event.key === 'Enter' && effectiveGuardianId && formState && !saving && !readOnly) {
         event.preventDefault();
         void handleCheckIn();
         return;
