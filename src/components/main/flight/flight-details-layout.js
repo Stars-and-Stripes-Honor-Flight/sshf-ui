@@ -69,12 +69,27 @@ function TabLabel({ text, pill, pillTone }) {
 }
 
 function TabPanel({ id, labelledBy, active, children }) {
+  const panelRef = React.useRef(null);
+
+  React.useLayoutEffect(() => {
+    const node = panelRef.current;
+    if (!node) {
+      return;
+    }
+    if (!active) {
+      node.setAttribute('inert', '');
+    } else {
+      node.removeAttribute('inert');
+    }
+  }, [active]);
+
   return (
     <Box
+      ref={panelRef}
       id={id}
       role="tabpanel"
       aria-labelledby={labelledBy}
-      {...(!active ? { inert: '' } : {})}
+      inert={!active}
     >
       <Box hidden={!active}>{children}</Box>
     </Box>

@@ -70,6 +70,14 @@ export function FlightDetailsHeader({
   );
   const [mobileAnchor, setMobileAnchor] = React.useState(null);
   const [exportAnchor, setExportAnchor] = React.useState(null);
+  const mobilePrintHostRef = React.useRef(null);
+
+  React.useLayoutEffect(() => {
+    if (!isMobile) {
+      return;
+    }
+    mobilePrintHostRef.current?.setAttribute('inert', '');
+  }, [isMobile]);
 
   const displayName = formatFlightNameForDisplay(flightName);
 
@@ -247,7 +255,8 @@ export function FlightDetailsHeader({
 
       {isMobile ? (
         <Box
-          inert=""
+          ref={mobilePrintHostRef}
+          inert
           sx={{
             position: 'absolute',
             width: '1px',
