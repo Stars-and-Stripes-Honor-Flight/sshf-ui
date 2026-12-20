@@ -234,7 +234,8 @@ describe('TrainingCheckInMode', () => {
     await waitFor(() => expect(onBatchCheckIn).toHaveBeenCalledTimes(2));
     expect(onBatchCheckIn.mock.calls[1][1].flight.paid).toBe(false);
     await waitFor(() => {
-      expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Amy Alpha');
+      const queue = within(screen.getByRole('listbox', { name: 'Training check-in queue' }));
+      expect(queue.getByRole('option', { selected: true })).toHaveTextContent('Amy Alpha');
     });
   });
 
