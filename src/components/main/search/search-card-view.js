@@ -114,8 +114,6 @@ export function SearchResultCard({ row }) {
                   sx={(theme) => ({
                     ...gridLinkSx(theme),
                     fontSize: '1rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
                     overflowWrap: 'normal',
                     wordBreak: 'normal',
                     whiteSpace: 'normal',
