@@ -6,6 +6,7 @@ import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { peopleApiMethods } from '@/lib/api-people';
 import { flightsApiMethods } from '@/lib/api-flights';
 import { operationsApiMethods } from '@/lib/api-operations';
+import { clearFlights } from '@/lib/flights';
 
 class ApiClient {
   constructor() {
@@ -22,7 +23,7 @@ class ApiClient {
       // Clear user and flights data
       if (typeof window !== 'undefined') {
         localStorage.removeItem('user-data');
-        localStorage.removeItem('flights-list');
+        clearFlights();
         // Redirect to login page
         window.location.href = paths.auth.domain.signIn;
       }

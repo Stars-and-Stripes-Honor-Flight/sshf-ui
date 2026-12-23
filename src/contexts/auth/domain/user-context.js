@@ -8,13 +8,13 @@ import { authClient } from '@/lib/auth/domain/client';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import { onPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { logger } from '@/lib/default-logger';
-import { FLIGHTS_UPDATED_EVENT, getFlights } from '@/lib/flights';
+import { clearFlights, FLIGHTS_UPDATED_EVENT, getFlights, setFlightsCache } from '@/lib/flights';
 
 export const UserContext = React.createContext(undefined);
 
 function clearCachedSession() {
   localStorage.removeItem('user-data');
-  localStorage.removeItem('flights-list');
+  clearFlights();
 }
 
 export function UserProvider({ children }) {
@@ -53,9 +53,8 @@ export function UserProvider({ children }) {
         return;
       }
 
-      const existingFlights = localStorage.getItem('flights-list');
       const canReadRecords = Boolean(data.id) && hasPermission(data.permissions, PERMISSIONS.RECORDS_READ);
-      const shouldFetchFlights = !existingFlights && canReadRecords;
+      const shouldFetchFlights = canReadRecords;
 
       setState((prev) => ({
         ...prev,
@@ -66,12 +65,11 @@ export function UserProvider({ children }) {
         flightsLoading: shouldFetchFlights,
       }));
 
-      // Load flights into local storage only after authentication is confirmed and user data exists
+      // Load fresh flights into memory only after authentication is confirmed and user data exists
       try {
         if (shouldFetchFlights) {
           const flights = await api.listFlights();
-          const nextFlights = Array.isArray(flights) ? flights : [];
-          localStorage.setItem('flights-list', JSON.stringify(nextFlights));
+          const nextFlights = setFlightsCache(flights);
           setState((prev) => ({
             ...prev,
             flights: nextFlights,
@@ -81,7 +79,7 @@ export function UserProvider({ children }) {
       } catch (err) {
         logger.error('Failed to load flights:', err);
         reportApiError(err, "Couldn't load the flight list.");
-        localStorage.removeItem('flights-list');
+        clearFlights();
         setState((prev) => ({
           ...prev,
           flights: [],
@@ -151,11 +149,16 @@ export function UserProvider({ children }) {
   React.useEffect(() => {
     const onFlightsUpdated = (event) => {
       const nextFlights = Array.isArray(event.detail) ? event.detail : getFlights();
-      setState((prev) => ({
-        ...prev,
-        flights: nextFlights,
-        flightsLoading: false,
-      }));
+      setState((prev) => {
+        if (prev.flights === nextFlights && !prev.flightsLoading) {
+          return prev;
+        }
+        return {
+          ...prev,
+          flights: nextFlights,
+          flightsLoading: false,
+        };
+      });
     };
 
     window.addEventListener(FLIGHTS_UPDATED_EVENT, onFlightsUpdated);

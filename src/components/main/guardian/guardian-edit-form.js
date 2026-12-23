@@ -22,7 +22,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useUser } from '@/hooks/use-user';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
-import { getFlights, formatFlightNameForDisplay } from '@/lib/flights';
+import { FLIGHTS_UPDATED_EVENT, getFlights, formatFlightNameForDisplay } from '@/lib/flights';
 import { HistoryDialog } from '@/components/core/history-dialog';
 import { GoodToFlyStatus } from '@/components/main/shared/good-to-fly-status';
 import { StickyHeader } from '@/components/main/shared/sticky-header';
@@ -111,21 +111,26 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
     };
   }, []);
   
-  // Load and build flight options
+  // Load and build flight options, and update reactively when flights finish loading
   React.useEffect(() => {
-    const flights = getFlights();
-    
-    // Build flight options - include all flights but mark completed ones as disabled
-    const options = [
+    const buildFlightOptions = (flights) => [
       { label: 'No Flight', value: '', disabled: false },
-      ...flights.map(flight => ({
+      ...flights.map((flight) => ({
         label: formatFlightNameForDisplay(flight.name),
         value: flight.name, // Save flight name (e.g., 'SSHF-Test01') as it comes from API
-        disabled: flight.completed || false // Disable if flight is completed
-      }))
+        disabled: flight.completed || false, // Disable if flight is completed
+      })),
     ];
-    
-    setFlightOptions(options);
+
+    setFlightOptions(buildFlightOptions(getFlights()));
+
+    const handleFlightsUpdated = (event) => {
+      const nextFlights = Array.isArray(event.detail) ? event.detail : getFlights();
+      setFlightOptions(buildFlightOptions(nextFlights));
+    };
+
+    window.addEventListener(FLIGHTS_UPDATED_EVENT, handleFlightsUpdated);
+    return () => window.removeEventListener(FLIGHTS_UPDATED_EVENT, handleFlightsUpdated);
   }, []);
   
   // Helper function to open history dialog

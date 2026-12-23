@@ -743,6 +743,36 @@ describe('Reports page (#341)', () => {
     expect(screen.queryByText(/internal detail 9f3c/)).not.toBeInTheDocument();
     expectFixedStatusLog(errorSpy, 502, 'internal detail 9f3c');
   });
+
+  test('populates the flight dropdown reactively when flights finish loading in UserContext after mount', async () => {
+    const Page = require('../page').default;
+    const permissions = [PERMISSIONS.EXPORTS_READ, PERMISSIONS.RECORDS_READ];
+    getFlightsSorted.mockReturnValue([]);
+    const user = setupUser();
+
+    const { rerender } = render(
+      <ThemeProvider>
+        <UserContext.Provider value={{ user: { permissions }, flights: [], flightsLoading: true }}>
+          <Page />
+        </UserContext.Provider>
+      </ThemeProvider>
+    );
+
+    await chooseReport(user, 'Tour Lead');
+    expect(screen.getByRole('combobox', { name: 'Flight' })).not.toHaveTextContent(/May 2027/);
+
+    rerender(
+      <ThemeProvider>
+        <UserContext.Provider value={{ user: { permissions }, flights, flightsLoading: false }}>
+          <Page />
+        </UserContext.Provider>
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Flight' })).toHaveTextContent(/May 2027/);
+    });
+  });
 });
 
 function safeStringify(value) {

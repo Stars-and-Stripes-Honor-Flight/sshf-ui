@@ -69,11 +69,15 @@ const narrowViewportExportButtonSx = {
   },
 };
 
+function sortFlightsNewestFirst(list) {
+  return [...list].sort((a, b) => new Date(b.flight_date) - new Date(a.flight_date));
+}
+
 function ReportsPage() {
   const theme = useTheme();
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { defaultMatches: true });
   const searchParams = useSearchParams();
-  const { user } = useUser();
+  const { user, flights: contextFlights, flightsLoading: contextFlightsLoading } = useUser();
 
   const selectFieldSx = React.useMemo(
     () => ({
@@ -121,24 +125,32 @@ function ReportsPage() {
     return ALL_REPORT_IDS.includes(fromUrl) ? fromUrl : '';
   }, [searchParams]);
 
-  const [flights, setFlights] = React.useState([]);
+  const hasContextFlights = Array.isArray(contextFlights);
+  const [fallbackFlights, setFallbackFlights] = React.useState([]);
   const [selectedReportId, setSelectedReportId] = React.useState(initialReportId);
   const [reportTouched, setReportTouched] = React.useState(false);
   const [selectedFlightId, setSelectedFlightId] = React.useState('');
   const [rosterFilter, setRosterFilter] = React.useState('All');
-  const [isLoadingFlights, setIsLoadingFlights] = React.useState(true);
+  const [isLoadingFallbackFlights, setIsLoadingFallbackFlights] = React.useState(true);
   const [activeExport, setActiveExport] = React.useState(null);
   const [loadError, setLoadError] = React.useState('');
   const [runError, setRunError] = React.useState('');
   const [infoMessage, setInfoMessage] = React.useState('');
+
+  const flights = React.useMemo(
+    () => (hasContextFlights ? sortFlightsNewestFirst(contextFlights) : fallbackFlights),
+    [hasContextFlights, contextFlights, fallbackFlights]
+  );
+  const isLoadingFlights = hasContextFlights
+    ? Boolean(contextFlightsLoading) && flights.length === 0
+    : isLoadingFallbackFlights;
 
   const selectedFlightName = flightNameForId(flights, selectedFlightId);
   const hasFlightSelected = Boolean(selectedFlightId);
   const selectedReport = findReportDefinition(selectedReportId);
   const description = selectedReportId ? REPORT_DESCRIPTIONS[selectedReportId] : '';
   const reportParamsReady =
-    Boolean(selectedReportId) &&
-    (!isLoadingFlights || (reportTouched && flights.length > 0));
+    Boolean(selectedReportId) && (!isLoadingFlights || reportTouched);
   const showsRosterInclude = selectedReportId === 'flight-roster';
   const showsPdfExport = selectedReportId === 'flight-packet' && hasFlightSelected;
   const showsCsvExport = Boolean(selectedReport?.formats.includes('csv') && hasFlightSelected);
@@ -160,19 +172,19 @@ function ReportsPage() {
   }, [flights, flightsLoaded, hasFlightSelected]);
 
   React.useLayoutEffect(() => {
-    if (!canViewExports) {
+    if (!canViewExports || hasContextFlights) {
       return;
     }
 
     let active = true;
-    setIsLoadingFlights(true);
+    setIsLoadingFallbackFlights(true);
     setLoadError('');
 
     try {
       const result = getFlightsSorted();
       if (Array.isArray(result)) {
-        setFlights(result);
-        setIsLoadingFlights(false);
+        setFallbackFlights(result);
+        setIsLoadingFallbackFlights(false);
         return;
       }
 
@@ -181,7 +193,7 @@ function ReportsPage() {
           if (!active) {
             return;
           }
-          setFlights(flightList ?? []);
+          setFallbackFlights(flightList ?? []);
         })
         .catch((err) => {
           if (!active) {
@@ -192,19 +204,19 @@ function ReportsPage() {
         })
         .finally(() => {
           if (active) {
-            setIsLoadingFlights(false);
+            setIsLoadingFallbackFlights(false);
           }
         });
     } catch (err) {
       setLoadError('Failed to load flights');
       console.error(err);
-      setIsLoadingFlights(false);
+      setIsLoadingFallbackFlights(false);
     }
 
     return () => {
       active = false;
     };
-  }, [canViewExports]);
+  }, [canViewExports, hasContextFlights]);
 
   React.useEffect(() => {
     if (!selectedReportId) {

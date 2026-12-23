@@ -20,7 +20,7 @@ import { GridShell } from '@/components/core/grid/grid-shell';
 import { GridSkeleton } from '@/components/core/grid/grid-skeleton';
 import { GridToolbar } from '@/components/core/grid/grid-toolbar';
 import { focusOnDesktop } from '@/lib/focus-on-desktop';
-import { refreshFlights } from '@/lib/flights';
+import { refreshFlights, refreshFlightsIfStale } from '@/lib/flights';
 import { useUser } from '@/hooks/use-user';
 import { FlightCard } from '@/components/main/flight/flight-card';
 import { FlightPastRow } from '@/components/main/flight/flight-past-row';
@@ -73,6 +73,13 @@ export function FlightsListView() {
     document.title = `Flights | ${config.site.name}`;
     focusOnDesktop(searchInputRef);
   }, []);
+
+  React.useEffect(() => {
+    if (flightsLoading) {
+      return;
+    }
+    void refreshFlightsIfStale();
+  }, [flightsLoading]);
 
   const scopeCounts = React.useMemo(() => countFlightsByScope(flights), [flights]);
   const yearOptions = React.useMemo(() => {

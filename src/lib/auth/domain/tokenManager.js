@@ -2,6 +2,7 @@
 
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
 import { SAME_ORIGIN_AUTH_HEADERS } from '@/lib/auth/same-origin-request';
+import { clearFlights } from '@/lib/flights';
 import { clearLastHomeSearch } from '@/lib/home-search-last-search';
 import { clearHomeSearchResults } from '@/lib/home-search-results-cache';
 
@@ -118,6 +119,7 @@ class TokenManager {
     sessionStorage.removeItem(this.refreshTokenKey);
     clearLastHomeSearch();
     clearHomeSearchResults();
+    clearFlights();
     this.stopPeriodicRefresh();
   }
 

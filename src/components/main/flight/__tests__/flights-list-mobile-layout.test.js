@@ -35,6 +35,7 @@ function syncUrlParamsFromReplace(url) {
 jest.mock('@/lib/flights', () => ({
   getFlightsSorted: jest.fn(),
   refreshFlights: jest.fn(),
+  refreshFlightsIfStale: jest.fn(),
   formatFlightNameForDisplay: (flightName) => {
     if (!flightName) return '';
     return String(flightName).replace(/^SSHF-/i, '');

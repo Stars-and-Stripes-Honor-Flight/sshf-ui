@@ -6,6 +6,7 @@ import '@testing-library/jest-dom';
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth/domain/client';
+import { clearFlights, getFlights, refreshFlights, setFlightsCache } from '@/lib/flights';
 import { UserProvider } from '@/contexts/auth/user-context';
 import { useUser } from '@/hooks/use-user';
 import { AuthGuard } from '@/components/auth/auth-guard';
@@ -82,6 +83,7 @@ describe('UserProvider checkSession', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
+    clearFlights({ notify: false });
   });
 
   test('does not render protected content from cached user-data before getUser settles', async () => {
@@ -141,6 +143,7 @@ describe('UserProvider checkSession', () => {
       })
     );
     localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1' }]));
+    setFlightsCache([{ id: 'flight-in-mem' }], { notify: false });
     authClient.getUser.mockResolvedValue({ error: 'Unable to load user' });
 
     renderProtectedPage();
@@ -151,6 +154,7 @@ describe('UserProvider checkSession', () => {
 
     expect(localStorage.getItem('user-data')).toBeNull();
     expect(localStorage.getItem('flights-list')).toBeNull();
+    expect(getFlights()).toEqual([]);
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
     expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
   });
@@ -185,8 +189,9 @@ describe('UserProvider checkSession', () => {
     expect(screen.getByTestId('flight-count')).toHaveTextContent('0');
   });
 
-  test('publishes cached flights on the context without fetching again', async () => {
-    localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1', name: 'SSHF-May2026' }]));
+  test('fetches fresh flights on session bootstrap even when legacy flights-list exists in localStorage, and scrubs it', async () => {
+    localStorage.setItem('flights-list', JSON.stringify([{ id: 'stale-legacy', name: 'SSHF-Old2020' }]));
+    api.listFlights.mockResolvedValue([{ id: 'flight-fresh', name: 'SSHF-May2026' }]);
     authClient.getUser.mockResolvedValue({ data: READ_USER });
 
     renderProtectedPage();
@@ -194,7 +199,9 @@ describe('UserProvider checkSession', () => {
     await waitFor(() => {
       expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
     });
-    expect(api.listFlights).not.toHaveBeenCalled();
+    expect(api.listFlights).toHaveBeenCalledTimes(1);
+    expect(getFlights()).toEqual([{ id: 'flight-fresh', name: 'SSHF-May2026' }]);
+    expect(localStorage.getItem('flights-list')).toBeNull();
   });
 
   test('keeps the same context value while the session is unchanged', async () => {
@@ -239,9 +246,8 @@ describe('UserProvider checkSession', () => {
       expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
     });
     expect(api.listFlights).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(localStorage.getItem('flights-list'))).toEqual([
-      { id: 'flight-2', name: 'SSHF-Fall2026' },
-    ]);
+    expect(getFlights()).toEqual([{ id: 'flight-2', name: 'SSHF-Fall2026' }]);
+    expect(localStorage.getItem('flights-list')).toBeNull();
   });
 
   test('keeps flightsLoading true until a cold-cache flight fetch finishes', async () => {
@@ -270,7 +276,7 @@ describe('UserProvider checkSession', () => {
   });
 
   test('updates context flights when refreshFlights writes a new cache', async () => {
-    localStorage.setItem('flights-list', JSON.stringify([{ id: 'flight-1', name: 'SSHF-May2026' }]));
+    api.listFlights.mockResolvedValue([{ id: 'flight-1', name: 'SSHF-May2026' }]);
     authClient.getUser.mockResolvedValue({ data: READ_USER });
 
     renderProtectedPage();
@@ -279,7 +285,6 @@ describe('UserProvider checkSession', () => {
       expect(screen.getByTestId('flight-count')).toHaveTextContent('1');
     });
 
-    const { refreshFlights } = require('@/lib/flights');
     api.listFlights.mockResolvedValue([
       { id: 'flight-1', name: 'SSHF-May2026' },
       { id: 'flight-3', name: 'SSHF-New2026' },
@@ -290,5 +295,6 @@ describe('UserProvider checkSession', () => {
     await waitFor(() => {
       expect(screen.getByTestId('flight-count')).toHaveTextContent('2');
     });
+    expect(localStorage.getItem('flights-list')).toBeNull();
   });
 });
