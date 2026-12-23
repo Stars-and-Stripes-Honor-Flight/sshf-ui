@@ -17,8 +17,11 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/lib/flights', () => ({
   getFlightsSorted: jest.fn(() => []),
   refreshFlights: jest.fn(),
+  refreshFlightsIfStale: jest.fn(),
   formatFlightNameForDisplay: (flightName) => String(flightName || '').replace(/^SSHF-/i, ''),
 }));
+
+const { refreshFlightsIfStale } = jest.requireMock('@/lib/flights');
 
 const CONTEXT_FLIGHTS = [
   {
@@ -31,6 +34,10 @@ const CONTEXT_FLIGHTS = [
 ];
 
 describe('FlightsListView flight source', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('reads the signed-in flight list from UserProvider and does not poll localStorage', () => {
     const intervalSpy = jest.spyOn(window, 'setInterval');
 
@@ -72,5 +79,45 @@ describe('FlightsListView flight source', () => {
 
     expect(screen.getByRole('progressbar', { name: 'Loading flights' })).toBeInTheDocument();
     expect(screen.queryByText(/No flights found/i)).not.toBeInTheDocument();
+  });
+
+  test('triggers stale-while-revalidate refresh on mount without showing a loading skeleton when flights are already in context', () => {
+    renderWithTheme(
+      <UserContext.Provider
+        value={{
+          user: { id: 'user-1', permissions: [] },
+          error: null,
+          isLoading: false,
+          flightsLoading: false,
+          flights: CONTEXT_FLIGHTS,
+          checkSession: async () => {},
+        }}
+      >
+        <FlightsListView />
+      </UserContext.Provider>
+    );
+
+    expect(refreshFlightsIfStale).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: /Context2099/ })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Loading flights' })).not.toBeInTheDocument();
+  });
+
+  test('does not trigger refreshFlightsIfStale while UserProvider is still loading a cold flight list', () => {
+    renderWithTheme(
+      <UserContext.Provider
+        value={{
+          user: { id: 'user-1', permissions: [] },
+          error: null,
+          isLoading: false,
+          flightsLoading: true,
+          flights: [],
+          checkSession: async () => {},
+        }}
+      >
+        <FlightsListView />
+      </UserContext.Provider>
+    );
+
+    expect(refreshFlightsIfStale).not.toHaveBeenCalled();
   });
 });

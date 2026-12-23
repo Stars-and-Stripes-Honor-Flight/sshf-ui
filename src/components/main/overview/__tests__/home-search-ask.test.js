@@ -11,6 +11,7 @@ import {
 } from '@/test/home-search-fixtures';
 
 import { api } from '@/lib/api';
+import { clearFlights, setFlightsCache } from '@/lib/flights';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import { ASK_AI_EXAMPLES } from '@/lib/home-search-interpret';
 import { getSavedSearches } from '@/lib/home-search-storage';
@@ -99,6 +100,7 @@ describe('HomeSearch Ask AI (#309)', () => {
     user = userEvent.setup();
     localStorage.clear();
     sessionStorage.clear();
+    clearFlights({ notify: false });
     mockPush.mockClear();
     mockReplace.mockClear();
     mockCan.mockReset();
@@ -202,7 +204,8 @@ describe('HomeSearch Ask AI (#309)', () => {
           veterans: 100,
         };
       });
-      localStorage.setItem('flights-list', JSON.stringify(cachedFlights));
+      setFlightsCache(cachedFlights, { notify: false });
+      expect(localStorage.getItem('flights-list')).toBeNull();
 
       render(<HomeSearch />);
       await switchToAskMode(user);
