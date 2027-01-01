@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { findViewAll } from '@/test/find-view-all';
-import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
   WINGMAN_QUESTION,
   wingmanCatalog,
@@ -136,8 +136,35 @@ describe('Wingman View all in Search handoff to Home', () => {
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith(expectedHomeSearchBody());
     });
-    expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
+    const home = await screen.findByRole('region', { name: /record search/i });
+    expect(await within(home).findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
     expect(within(screen.getByRole('search')).getByRole('textbox')).toBeInTheDocument();
+  });
+
+  test('keeps the Wingman question and answer after View all on desktop', async () => {
+    render(renderWingman());
+    await askAndViewAll(user);
+
+    const panel = screen.getByRole('complementary', { name: 'Wingman assistant' });
+    expect(within(panel).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
+    expect(within(panel).getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
+  });
+
+  test('keeps the Wingman question and answer after reopening the drawer on mobile', async () => {
+    restoreViewport();
+    restoreViewport = mockViewport(MOBILE_VIEWPORT_WIDTH);
+
+    render(renderWingman());
+    await askAndViewAll(user);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Wingman' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
+    expect(within(dialog).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
   });
 
   test('saving from Wingman re-runs Home search when Home is already mounted beside the drawer', async () => {

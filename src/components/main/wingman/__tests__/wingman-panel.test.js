@@ -237,7 +237,7 @@ describe('Wingman panel', () => {
       await pending.promise;
     });
 
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
     await waitFor(() => expect(api.postStructuredSearch).toHaveBeenCalled());
     expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
   });
@@ -365,7 +365,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(await screen.findByText(/Pat Invented/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Pat Invented/)).length).toBeGreaterThan(0);
     const hrefs = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
@@ -391,7 +391,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(await screen.findByText('No matching records')).toBeInTheDocument();
+    expect((await screen.findAllByText('No matching records')).length).toBeGreaterThan(0);
     expect(recordCardHrefs()).toEqual([]);
     expect(screen.queryByRole('link', { name: /Fake Person|Pat Invented/i })).not.toBeInTheDocument();
     expect(
@@ -498,7 +498,7 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
 
     await user.click(newChatButton());
 
@@ -514,7 +514,7 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user, WINGMAN_QUESTION);
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
 
     await askQuestion(user, WINGMAN_FOLLOW_UP_QUESTION);
     await waitFor(() => expect(api.postInterpretSearch).toHaveBeenCalledTimes(2));
@@ -528,7 +528,7 @@ describe('Wingman panel', () => {
     const view = renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
 
     mockPathname = '/waitlist';
     view.rerender(
@@ -540,7 +540,7 @@ describe('Wingman panel', () => {
 
     expect(screen.getByRole('complementary', { name: 'Wingman assistant' })).toBeInTheDocument();
     expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-    expect(screen.getByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect(screen.getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
   });
 
   test('clears records and cards when removeLocalCredentials ends the session', async () => {
@@ -561,14 +561,14 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
 
     endSession();
 
     await waitFor(() => {
       expect(screen.queryByText(WINGMAN_QUESTION)).not.toBeInTheDocument();
     });
-    expect(screen.queryByText(wingmanInterpretResult().explanation)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(wingmanInterpretResult().explanation)).toHaveLength(0);
   });
 
   test('clears cards when the session ends while a search is in flight', async () => {
@@ -587,7 +587,7 @@ describe('Wingman panel', () => {
     });
 
     expect(screen.queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(wingmanInterpretResult().explanation)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(wingmanInterpretResult().explanation)).toHaveLength(0);
   });
 
   test('disables Send for empty or whitespace input, while a request runs, and respects the max length', async () => {
@@ -615,7 +615,7 @@ describe('Wingman panel', () => {
       pending.resolve(wingmanInterpretResult());
       await pending.promise;
     });
-    await screen.findByText(wingmanInterpretResult().explanation);
+    await screen.findAllByText(wingmanInterpretResult().explanation);
   });
 
   test('keeps Send disabled while structured search is pending', async () => {
@@ -626,7 +626,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
     fireEvent.change(questionInput(), { target: { value: 'another question' } });
     expect(sendButton()).toBeDisabled();
 
@@ -670,7 +670,7 @@ describe('Wingman panel', () => {
       pending.resolve(wingmanInterpretResult());
       await pending.promise;
     });
-    await screen.findByText(wingmanInterpretResult().explanation);
+    await screen.findAllByText(wingmanInterpretResult().explanation);
   });
 
   test('shows No matching records and Edit question restores the last question', async () => {
@@ -680,7 +680,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(await screen.findByText('No matching records')).toBeInTheDocument();
+    expect((await screen.findAllByText('No matching records')).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Edit question' }));
     expect(questionInput()).toHaveValue(WINGMAN_QUESTION);
   });

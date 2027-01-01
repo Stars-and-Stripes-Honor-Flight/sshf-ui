@@ -187,14 +187,44 @@ describe('Wingman drawer accessibility', () => {
       });
       await user.click(screen.getByRole('button', { name: 'Send' }));
 
-      expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-      const liveDuringAsk = liveRegions();
-      expect(liveDuringAsk.length).toBeGreaterThan(0);
-      expect(liveDuringAsk.every((node) => !node.textContent.includes(WINGMAN_QUESTION))).toBe(true);
+      const conversation = screen.getByRole('complementary', { name: 'Wingman assistant' });
+      expect(within(conversation).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
+      const announcer = screen.getByRole('status');
+      expect(announcer).toHaveAttribute('aria-live', 'polite');
+      expect(announcer).not.toHaveTextContent(WINGMAN_QUESTION);
 
-      expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
-      const liveAfter = liveRegions();
-      expect(liveAfter.some((node) => node.textContent.includes(wingmanInterpretResult().explanation))).toBe(true);
+      const explanation = wingmanInterpretResult().explanation;
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent(explanation);
+      });
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(within(conversation).getAllByText(explanation).length).toBeGreaterThan(0);
+
+      const visibleExplanation = within(conversation)
+        .getAllByText(explanation)
+        .find((node) => node !== announcer && !announcer.contains(node));
+      expect(visibleExplanation).toBeTruthy();
+      expect(visibleExplanation).not.toHaveAttribute('aria-live');
+      expect(visibleExplanation).not.toHaveAttribute('role', 'status');
+    });
+
+    test('announces No matching records for an empty result and keeps the visible copy out of the live region', async () => {
+      api.postStructuredSearch.mockResolvedValueOnce(wingmanStructuredResults({ rows: [] }));
+
+      renderAssistant();
+      await user.click(await screen.findByRole('button', { name: 'Wingman' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+        target: { value: WINGMAN_QUESTION },
+      });
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+
+      const conversation = await screen.findByRole('complementary', { name: 'Wingman assistant' });
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('No matching records');
+      });
+      expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(within(conversation).getAllByText('No matching records').length).toBeGreaterThan(0);
     });
 
     test('renders interpret errors as an alert and does not put them in the polite live region', async () => {
