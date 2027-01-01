@@ -9,6 +9,7 @@ import { structuredSearchPayload } from '@/lib/home-search-parse';
 import { notifyHomeSearchHandoff, writeLastHomeSearch } from '@/lib/home-search-last-search';
 import { subscribeSessionEnd } from '@/lib/session-end';
 import { tokenManager } from '@/lib/auth/domain/tokenManager';
+import { WINGMAN_EMPTY_ANNOUNCER } from '@/lib/wingman-copy';
 
 const WingmanConversationContext = React.createContext(null);
 
@@ -110,7 +111,7 @@ export function WingmanConversationProvider({ children }) {
       Array.isArray(search.rows) &&
       search.rows.length === 0
     ) {
-      message = 'No matching records';
+      message = WINGMAN_EMPTY_ANNOUNCER;
     } else if (search.explanation) {
       message = search.explanation;
     }

@@ -1,0 +1,44 @@
+export function wingmanAssistantCardSx(theme) {
+  return {
+    flex: 1,
+    minWidth: 0,
+    borderColor: 'divider',
+    ...theme.applyStyles('dark', {
+      borderColor: 'rgba(255, 255, 255, 0.12)',
+      bgcolor: 'rgba(255, 255, 255, 0.04)',
+    }),
+  };
+}
+
+export function wingmanOutlinedChipSx(theme) {
+  return {
+    height: 'auto',
+    py: 0.75,
+    '& .MuiChip-label': { whiteSpace: 'normal' },
+    ...theme.applyStyles('dark', {
+      color: 'rgba(255, 255, 255, 0.87)',
+      borderColor: 'rgba(255, 255, 255, 0.38)',
+    }),
+  };
+}
+
+export function wingmanZeroResultsActionsSx(theme) {
+  return {
+    width: '100%',
+    textAlign: 'center',
+    ...theme.applyStyles('dark', {
+      '& .MuiButton-root': {
+        color: 'rgba(255, 255, 255, 0.87)',
+      },
+    }),
+  };
+}
+
+export function wingmanViewAllButtonSx(theme) {
+  return {
+    alignSelf: 'flex-start',
+    ...theme.applyStyles('dark', {
+      color: 'rgba(255, 255, 255, 0.92)',
+    }),
+  };
+}

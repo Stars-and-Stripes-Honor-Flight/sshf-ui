@@ -16,20 +16,32 @@ import { useTheme } from '@mui/material/styles';
 import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
+import { WingmanGreeting } from '@/components/main/wingman/wingman-greeting';
 import { WingmanGroupedResults } from '@/components/main/wingman/wingman-grouped-results';
 import {
   assistantFromSearch,
   useWingmanConversation,
 } from '@/components/main/wingman/wingman-conversation';
-import { ASK_AI_EXAMPLES, ASK_AI_MAX_QUESTION_LENGTH } from '@/lib/home-search-interpret';
+import {
+  wingmanAssistantCardSx,
+  wingmanOutlinedChipSx,
+  wingmanViewAllButtonSx,
+  wingmanZeroResultsActionsSx,
+} from '@/components/main/wingman/wingman-panel-styles';
+import { ASK_AI_MAX_QUESTION_LENGTH } from '@/lib/home-search-interpret';
+import {
+  WINGMAN_CHIP_SECTION,
+  WINGMAN_CLEAR_CONVERSATION,
+  WINGMAN_DISCLAIMER,
+  WINGMAN_EMPTY_VISIBLE,
+  WINGMAN_EXAMPLES,
+  WINGMAN_PLACEHOLDER,
+} from '@/lib/wingman-copy';
 import { paths } from '@/paths';
 import { useWingman } from '@/components/main/wingman/wingman-context';
 
 const WINGMAN_EAGLE_64 = '/assets/wingman-eagle-64.png';
 const WINGMAN_EAGLE_128 = '/assets/wingman-eagle-128.png';
-
-export const WINGMAN_DISCLAIMER =
-  "Wingman searches records but can't change them. Check details before acting.";
 
 function focusWingmanTrigger(buttonRef) {
   const trigger = buttonRef?.current;
@@ -76,25 +88,16 @@ function AssistantAnswerCard({ children, compact = false }) {
         height={compact ? 28 : 32}
         sx={{ flexShrink: 0, mt: 0.25, borderRadius: '50%' }}
       />
-      <Card
-        variant="outlined"
-        sx={(theme) => ({
-          flex: 1,
-          minWidth: 0,
-          borderColor: 'divider',
-          ...theme.applyStyles('dark', {
-            borderColor: 'rgba(255, 255, 255, 0.12)',
-            bgcolor: 'rgba(255, 255, 255, 0.04)',
-          }),
-        })}
-      >
+      <Card variant="outlined" sx={(theme) => wingmanAssistantCardSx(theme)}>
         <CardContent sx={{ py: 1.5, px: 1.75, '&:last-child': { pb: 1.5 } }}>{children}</CardContent>
       </Card>
     </Stack>
   );
 }
 
-function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
+function WingmanPanelHeader({ controlHeight, onClearConversation, onClose }) {
+  const theme = useTheme();
+
   return (
     <>
       <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between" sx={{ flexShrink: 0 }}>
@@ -109,9 +112,17 @@ function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
             sx={{ flexShrink: 0 }}
           />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-              Wingman
-            </Typography>
+            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                Wingman
+              </Typography>
+              <Chip
+                label="Beta"
+                size="small"
+                variant="outlined"
+                sx={wingmanOutlinedChipSx(theme)}
+              />
+            </Stack>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
               SSHF AI Assistant
             </Typography>
@@ -119,8 +130,9 @@ function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
         </Stack>
         <Stack direction="row" spacing={0.5} alignItems="center">
           <IconButton
-            aria-label="New chat Wingman"
-            onClick={onNewChat}
+            aria-label={WINGMAN_CLEAR_CONVERSATION}
+            title={WINGMAN_CLEAR_CONVERSATION}
+            onClick={onClearConversation}
             sx={{ minHeight: controlHeight, minWidth: controlHeight }}
           >
             <PlusIcon size={20} />
@@ -135,12 +147,12 @@ function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
   );
 }
 
-function ExampleChips({ onSelect, busy, canArchive, onArchive }) {
+function ExampleChips({ examples, onSelect, busy, canArchive, onArchive }) {
   const theme = useTheme();
 
   return (
     <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 0.5 }}>
-      {ASK_AI_EXAMPLES.map((example) => (
+      {examples.map((example) => (
         <Chip
           key={example}
           label={example}
@@ -153,15 +165,7 @@ function ExampleChips({ onSelect, busy, canArchive, onArchive }) {
             }
             onSelect(example);
           }}
-          sx={{
-            height: 'auto',
-            py: 0.75,
-            '& .MuiChip-label': { whiteSpace: 'normal' },
-            ...theme.applyStyles('dark', {
-              color: 'rgba(255, 255, 255, 0.87)',
-              borderColor: 'rgba(255, 255, 255, 0.38)',
-            }),
-          }}
+          sx={wingmanOutlinedChipSx(theme)}
         />
       ))}
     </Stack>
@@ -280,19 +284,9 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
       block.rows.length === 0 &&
       !block.pendingConfirm &&
       !suppressEmptyWhileBusy ? (
-        <Box
-          sx={{
-            width: '100%',
-            textAlign: 'center',
-            ...theme.applyStyles('dark', {
-              '& .MuiButton-root': {
-                color: 'rgba(255, 255, 255, 0.87)',
-              },
-            }),
-          }}
-        >
+        <Box sx={wingmanZeroResultsActionsSx(theme)}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            No matching records
+            {WINGMAN_EMPTY_VISIBLE}
           </Typography>
           <Button
             size="small"
@@ -317,12 +311,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
               variant="text"
               size="small"
               onClick={(event) => handleViewAll(event, turnHandoff, turnBookmark, turnResultCount)}
-              sx={{
-                alignSelf: 'flex-start',
-                ...theme.applyStyles('dark', {
-                  color: 'rgba(255, 255, 255, 0.92)',
-                }),
-              }}
+              sx={wingmanViewAllButtonSx(theme)}
             >
               {viewAllLabel(turnBookmark, turnResultCount)}
               <Box component="span" aria-hidden sx={{ ml: 0.25 }}>
@@ -335,10 +324,14 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
     </Stack>
   );
 
-  const showWelcome = completedTurns.length === 0 && !search.askedQuestion;
+  const hasTurns = completedTurns.length > 0 || Boolean(search.askedQuestion);
+  const showWelcomeChips = !hasTurns;
+  const showAnswerChips =
+    hasTurns && !busy && (completedTurns.length > 0 || Boolean(search.askedQuestion));
+  const chipHideQuestion = search.askedQuestion || completedTurns.at(-1)?.question || '';
+  const visibleExamples = WINGMAN_EXAMPLES.filter((example) => example !== chipHideQuestion);
+
   const activeTurn = search.askedQuestion ? assistantFromSearch(search) : null;
-  const showExampleChips =
-    showWelcome || completedTurns.length > 0 || (search.askedQuestion && !busy);
 
   const runExample = (example) => {
     if (search.askedQuestion && !busy) {
@@ -349,16 +342,15 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
 
   return (
     <Stack spacing={2} sx={{ height: '100%', minHeight: 0 }}>
-      <WingmanPanelHeader controlHeight={controlHeight} onNewChat={handleNewChat} onClose={onResultNavigate ?? handleClose} />
+      <WingmanPanelHeader
+        controlHeight={controlHeight}
+        onClearConversation={handleNewChat}
+        onClose={onResultNavigate ?? handleClose}
+      />
 
       <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', px: 0.5 }}>
-        {showWelcome ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Welcome — how can Wingman help you find records today?
-          </Typography>
-        ) : null}
-
         <Stack spacing={2.5} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          <WingmanGreeting compact={compact} inputRef={inputRef} />
           {completedTurns.map((entry, index) => (
             <Box component="li" key={entry.id ?? `done-${index}`}>
               <UserQuestionBubble>{entry.question}</UserQuestionBubble>
@@ -397,14 +389,25 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           ) : null}
         </Stack>
 
-        {showExampleChips ? (
+        {showWelcomeChips ? (
           <Box sx={{ mt: 2 }}>
-            {completedTurns.length > 0 || search.askedQuestion ? (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                Ask next
-              </Typography>
-            ) : null}
             <ExampleChips
+              examples={WINGMAN_EXAMPLES}
+              busy={busy}
+              canArchive={false}
+              onArchive={() => {}}
+              onSelect={runExample}
+            />
+          </Box>
+        ) : null}
+
+        {showAnswerChips ? (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+              {WINGMAN_CHIP_SECTION}
+            </Typography>
+            <ExampleChips
+              examples={visibleExamples}
               busy={busy}
               canArchive={Boolean(search.askedQuestion && !busy)}
               onArchive={archiveActiveTurn}
@@ -429,11 +432,11 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           minRows={1}
           maxRows={4}
           inputRef={inputRef}
+          placeholder={WINGMAN_PLACEHOLDER}
           inputProps={{
             'aria-label': 'Ask Wingman a question',
             maxLength: ASK_AI_MAX_QUESTION_LENGTH,
           }}
-          placeholder="Ask a question about veterans and guardians"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
