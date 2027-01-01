@@ -191,6 +191,7 @@ describe('FormTextField grid wrapper and label action (#324)', () => {
 
     expect(action.closest('label')).toBeNull();
     expect(label.parentElement).toContainElement(action);
+    expect(responsiveToken(label.parentElement, 'minHeight').xs).toBe('80px');
     expect(responsiveToken(actionWrapper, 'minHeight').xs).toBe('44px');
 
     await user.click(screen.getByText('Guardian Preference Notes'));
