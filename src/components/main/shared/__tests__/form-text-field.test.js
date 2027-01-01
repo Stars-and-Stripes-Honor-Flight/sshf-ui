@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
+
 import { FormTextField } from '../form-text-field';
 import { field, inputRoot } from './grid-size';
 
@@ -172,7 +174,7 @@ describe('FormTextField grid wrapper and label action (#324)', () => {
 
   test('places an optional label action on the same row as the label', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithTheme(
       <Harness
         fieldProps={{
           name: 'notes',
@@ -185,7 +187,11 @@ describe('FormTextField grid wrapper and label action (#324)', () => {
 
     const label = screen.getByText('Guardian Preference Notes').closest('label');
     const action = screen.getByRole('button', { name: 'Search for Guardian' });
+    const actionWrapper = action.parentElement;
+
+    expect(action.closest('label')).toBeNull();
     expect(label.parentElement).toContainElement(action);
+    expect(responsiveToken(actionWrapper, 'minHeight').xs).toBe('44px');
 
     await user.click(screen.getByText('Guardian Preference Notes'));
     expect(screen.getByLabelText('Guardian Preference Notes')).toHaveFocus();
