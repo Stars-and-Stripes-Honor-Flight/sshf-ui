@@ -14,10 +14,7 @@ test.describe('Mobile roster drawer smoke', () => {
     const roster = page.getByRole('list', { name: 'Roster' });
     await expect(roster).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('article', { name: 'Pat Paired' })).toBeVisible();
-    // Temporary: remove when the dark-mode contrast theme fix lands (Refs #466)
-    await expectAccessible(page, {
-      contrastExclude: ['ul[aria-label="Roster"] .MuiAvatar-root[aria-hidden="true"]'],
-    });
+    await expectAccessible(page);
 
     const editPat = page.getByRole('button', { name: 'Edit Pat Paired' });
     await expect(editPat).toBeVisible();

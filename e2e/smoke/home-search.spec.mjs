@@ -44,13 +44,8 @@ test.describe('Home search smoke in dark mode', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Alex Example' })).toBeVisible();
 
-    // Temporary: remove when the dark-mode contrast theme fix lands (Refs #466)
     await expectAccessible(page, {
       include: ['section[aria-label="Record search"]'],
-      contrastExclude: [
-        'section[aria-label="Record search"] a.MuiLink-root',
-        'section[aria-label="Record search"] .MuiButton-outlinedPrimary',
-      ],
     });
   });
 });
