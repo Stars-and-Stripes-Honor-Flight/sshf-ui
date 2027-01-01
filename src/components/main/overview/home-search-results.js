@@ -30,7 +30,7 @@ function ResultDetail({ children }) {
   );
 }
 
-function ResultRow({ row }) {
+export function HomeSearchResultRow({ row }) {
   return (
     <Link
       component={RouterLink}
@@ -134,7 +134,7 @@ export function HomeSearchResults({
           </Typography>
           <Stack spacing={0}>
             {veteranRows.map((row) => (
-              <ResultRow key={row.id} row={row} />
+              <HomeSearchResultRow key={row.id} row={row} />
             ))}
           </Stack>
         </Box>
@@ -147,7 +147,7 @@ export function HomeSearchResults({
           </Typography>
           <Stack spacing={0}>
             {guardianRows.map((row) => (
-              <ResultRow key={row.id} row={row} />
+              <HomeSearchResultRow key={row.id} row={row} />
             ))}
           </Stack>
         </Box>

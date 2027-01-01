@@ -5,6 +5,8 @@
  */
 
 export const HOME_SEARCH_LAST_KEY = 'sshf-home-search-last';
+export const HOME_SEARCH_HANDOFF_EVENT = 'sshf:home-search-handoff';
+export const HOME_SEARCH_HANDOFF_PENDING_KEY = 'sshf-home-search-handoff-pending';
 
 const trySession = (operation) => {
   if (typeof window === 'undefined') {
@@ -136,4 +138,42 @@ export function clearLastHomeSearch() {
     storage.removeItem(HOME_SEARCH_LAST_KEY);
     return true;
   });
+}
+
+export function notifyHomeSearchHandoff() {
+  trySession((storage) => {
+    storage.setItem(HOME_SEARCH_HANDOFF_PENDING_KEY, '1');
+    return true;
+  });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(HOME_SEARCH_HANDOFF_EVENT));
+  }
+}
+
+/** Persist a Wingman handoff and notify same-tab Home listeners (storage events skip same tab). */
+export function writeLastHomeSearchHandoff(state) {
+  writeLastHomeSearch(state);
+  notifyHomeSearchHandoff();
+}
+
+export function consumeHomeSearchHandoffPending() {
+  const pending = trySession((storage) => storage.getItem(HOME_SEARCH_HANDOFF_PENDING_KEY));
+  if (pending) {
+    trySession((storage) => {
+      storage.removeItem(HOME_SEARCH_HANDOFF_PENDING_KEY);
+      return true;
+    });
+    return true;
+  }
+  return false;
+}
+
+export function subscribeHomeSearchHandoff(listener) {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  window.addEventListener(HOME_SEARCH_HANDOFF_EVENT, listener);
+  return () => {
+    window.removeEventListener(HOME_SEARCH_HANDOFF_EVENT, listener);
+  };
 }

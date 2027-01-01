@@ -1,6 +1,7 @@
 'use client';
 
 import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
+import { notifySessionEnd } from '@/lib/session-end';
 import { SAME_ORIGIN_AUTH_HEADERS } from '@/lib/auth/same-origin-request';
 import { clearFlights } from '@/lib/flights';
 import { clearLastHomeSearch } from '@/lib/home-search-last-search';
@@ -121,6 +122,7 @@ class TokenManager {
     clearHomeSearchResults();
     clearFlights();
     this.stopPeriodicRefresh();
+    notifySessionEnd();
   }
 
   async revokeRefreshSession() {

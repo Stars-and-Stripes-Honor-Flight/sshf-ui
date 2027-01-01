@@ -16,6 +16,8 @@ import { useUser } from '@/hooks/use-user';
 import { getEnvironmentBanner } from '@/lib/environment';
 import { EnvironmentWarningBanner } from '@/components/main/shared/environment-warning-banner';
 
+import { WingmanButton } from '@/components/main/wingman/wingman-button';
+
 import { MobileNav } from '../mobile-nav';
 import { UserPopover } from '../user-popover/user-popover';
 
@@ -79,7 +81,8 @@ export function MainNav({ items }) {
               <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                 <EnvironmentWarningBanner label={environmentBanner?.label} layout="inline" />
               </Box>
-              <Box sx={{ flexShrink: 0 }}>
+              <Box sx={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                <WingmanButton />
                 <UserButton user={user} />
               </Box>
             </Stack>
@@ -107,6 +110,7 @@ export function MainNav({ items }) {
                   orientation="vertical"
                   sx={{ borderColor: 'var(--MainNav-divider)', display: { xs: 'none', lg: 'block' } }}
                 />
+                <WingmanButton />
                 <UserButton user={user} />
               </Stack>
             </>
