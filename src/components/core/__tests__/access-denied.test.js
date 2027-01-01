@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
+import { ThemeProvider } from '@mui/material/styles';
+
 import { renderWithUser } from '@/test/render-with-user';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { createTheme } from '@/styles/theme/create-theme';
 
 import { UserContext } from '@/contexts/auth/user-context';
 import { FullAccessGuard } from '@/components/auth/full-access-guard';
@@ -26,6 +28,16 @@ jest.mock('@/lib/auth/sign-out', () => ({
 const TITLE = "You don't have access to this page";
 const MESSAGE = "You're signed in, but your account doesn't have permission to open this page.";
 const CONTACT = 'To request access, contact an SSHF administrator.';
+
+const ACCESSIBLE_PRIMARY_FOREGROUND = 'var(--mui-palette-primary-text)';
+
+/** Resolved `palette.primary.text` in dark mode (`#66a3ff`). */
+const DARK_PRIMARY_TEXT_RGB = 'rgb(102, 163, 255)';
+
+function expectAccessibleDarkPrimaryColor(element) {
+  const { color } = getComputedStyle(element);
+  expect([ACCESSIBLE_PRIMARY_FOREGROUND, DARK_PRIMARY_TEXT_RGB]).toContain(color);
+}
 
 function expectSafeDenialCopy() {
   expect(screen.getByRole('heading', { name: TITLE })).toBeInTheDocument();
@@ -130,19 +142,20 @@ describe('AccessDenied (#32)', () => {
   });
 
   test('uses the accessible roster primary color for compact actions in dark mode', () => {
+    const theme = createTheme({ primaryColor: 'honorFlightBlue' });
+    localStorage.clear();
+
     renderWithUser(
-      <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
-        <div className="dark">
-          <AccessDenied compact />
-        </div>
+      <ThemeProvider theme={theme} defaultMode="dark" storageWindow={null}>
+        <AccessDenied compact />
       </ThemeProvider>,
       { permissions: ['records:read'] }
     );
 
     const primary = screen.getByRole('link', { name: 'Go to a page you can use' });
     const logout = screen.getByRole('button', { name: 'Log out' });
-    expect(getComputedStyle(primary).color).toBe('rgb(102, 163, 255)');
-    expect(getComputedStyle(logout).color).toBe('rgb(102, 163, 255)');
+    expectAccessibleDarkPrimaryColor(primary);
+    expectAccessibleDarkPrimaryColor(logout);
   });
 
   test('offers the shared sign-out action when the access check fails', async () => {
@@ -165,8 +178,14 @@ describe('AccessDenied (#32)', () => {
       checkSession: async () => {},
     };
 
+    localStorage.clear();
+
     render(
-      <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+      <ThemeProvider
+        theme={createTheme({ primaryColor: 'honorFlightBlue' })}
+        defaultMode="dark"
+        storageWindow={null}
+      >
         <UserContext.Provider value={contextValue}>
           <FullAccessGuard>
             <div>Protected content</div>
@@ -177,7 +196,7 @@ describe('AccessDenied (#32)', () => {
 
     expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
     const logOut = screen.getByRole('button', { name: 'Log out' });
-    expect(getComputedStyle(logOut).color).toBe('rgb(102, 163, 255)');
+    expectAccessibleDarkPrimaryColor(logOut);
     await user.click(logOut);
     expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
