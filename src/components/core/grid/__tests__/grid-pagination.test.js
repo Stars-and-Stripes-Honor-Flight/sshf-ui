@@ -58,7 +58,7 @@ describe('GridPagination', () => {
 
     await user.click(within(listbox).getByRole('option', { name: '25' }));
     expect(onRowsPerPageChange).toHaveBeenCalledTimes(1);
-    expect(onRowsPerPageChange.mock.calls[0][0].target.value).toBe('25');
+    expect(String(onRowsPerPageChange.mock.calls[0][0].target.value)).toBe('25');
   });
 
   test('keeps previous and next page controls and the displayed range', async () => {

@@ -12,6 +12,7 @@ import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Info as InfoIcon } from '@phosphor-icons/react/dist/ssr/Info';
 import { Lightning as LightningIcon } from '@phosphor-icons/react/dist/ssr/Lightning';
@@ -60,6 +61,8 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [activating, setActivating] = React.useState(false);
   const titleId = React.useId();
+  const activateHelpId = React.useId();
+  const activateDisabled = !futureStatus || activating;
 
   const closeDialog = () => {
     if (activating) {
@@ -166,19 +169,33 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
             Waitlist tab you are viewing.
           </Alert>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap' }}>
+        <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <Button type="button" onClick={closeDialog} disabled={activating} sx={cancelButtonSx}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="contained"
-            onClick={handleConfirmActivate}
-            disabled={!futureStatus || activating}
-            sx={GRID_TOUCH_TARGET_SX}
-          >
-            {activating ? 'Activating…' : 'Activate'}
-          </Button>
+          <Stack spacing={0.75} sx={{ alignItems: 'flex-end' }}>
+            <Button
+              type="button"
+              variant="contained"
+              onClick={handleConfirmActivate}
+              disabled={activateDisabled}
+              aria-describedby={!futureStatus ? activateHelpId : undefined}
+              sx={GRID_TOUCH_TARGET_SX}
+            >
+              {activating ? 'Activating…' : 'Activate'}
+            </Button>
+            {!futureStatus ? (
+              <Typography
+                id={activateHelpId}
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: 'flex', alignItems: 'center', gap: 0.5, textAlign: 'right' }}
+              >
+                <InfoIcon size={14} aria-hidden />
+                Select a Future status to enable Activate.
+              </Typography>
+            ) : null}
+          </Stack>
         </DialogActions>
       </Dialog>
     </>

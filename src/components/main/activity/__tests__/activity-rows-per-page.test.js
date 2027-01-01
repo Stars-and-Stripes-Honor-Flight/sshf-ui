@@ -8,7 +8,33 @@ import { getRecentActivityParamsLimitMax } from '@/schemas/generated/getRecentAc
 import { renderWithUser } from '@/test/render-with-user';
 
 import { api } from '@/lib/api';
+import { UserContext } from '@/contexts/auth/user-context';
 import { ActivityList } from '@/components/main/activity/activity-list';
+
+const activityUser = {
+  user: {
+    id: 'user-casey-quinn',
+    email: 'casey.quinn@example.com',
+    firstName: 'Casey',
+    lastName: 'Quinn',
+    name: 'Casey Quinn',
+    hasAccess: true,
+    permissions: [],
+  },
+  error: null,
+  isLoading: false,
+  flightsLoading: false,
+  flights: [],
+  checkSession: async () => {},
+};
+
+function activityTree() {
+  return (
+    <UserContext.Provider value={activityUser}>
+      <ActivityList />
+    </UserContext.Provider>
+  );
+}
 
 const mockReplace = jest.fn();
 const mockSearchParamsGet = jest.fn();
@@ -100,7 +126,7 @@ describe('Activity rows per page (#332)', () => {
     ).toEqual(['25', '50', '100']);
   });
 
-  test.each([25, 50, 100])(
+  test.each([50, 100])(
     'changing rows per page to %s refetches from the first page without exceeding the API maximum',
     async (size) => {
       mockActivityQuery({ type: 'modified', page: '1' });
@@ -116,7 +142,7 @@ describe('Activity rows per page (#332)', () => {
       expect(mockReplace).toHaveBeenCalledWith('?type=modified&page=0', { scroll: false });
 
       mockActivityQuery({ type: 'modified', page: '0' });
-      rerender(<ActivityList />);
+      rerender(activityTree());
 
       await waitFor(() => {
         expect(api.getRecentActivity).toHaveBeenCalled();
@@ -127,4 +153,39 @@ describe('Activity rows per page (#332)', () => {
       expect(request.limit).toBeLessThanOrEqual(getRecentActivityParamsLimitMax);
     }
   );
+
+  test('changing rows per page to 25 after another size refetches from the first page', async () => {
+    mockActivityQuery({ type: 'modified', page: '1' });
+    const user = userEvent.setup();
+    const { rerender } = renderWithUser(<ActivityList />);
+
+    expect(await screen.findByRole('link', { name: 'Riley Quinn' })).toBeInTheDocument();
+    await chooseRowsPerPage(user, 50);
+    mockActivityQuery({ type: 'modified', page: '0' });
+    rerender(activityTree());
+    await waitFor(() => {
+      expect(api.getRecentActivity).toHaveBeenCalled();
+    });
+
+    mockActivityQuery({ type: 'modified', page: '1' });
+    rerender(activityTree());
+    expect(await screen.findByRole('link', { name: 'Riley Quinn' })).toBeInTheDocument();
+    mockReplace.mockClear();
+    api.getRecentActivity.mockClear();
+
+    await chooseRowsPerPage(user, 25);
+
+    expect(mockReplace).toHaveBeenCalledWith('?type=modified&page=0', { scroll: false });
+
+    mockActivityQuery({ type: 'modified', page: '0' });
+    rerender(activityTree());
+
+    await waitFor(() => {
+      expect(api.getRecentActivity).toHaveBeenCalled();
+    });
+    const request = api.getRecentActivity.mock.calls.at(-1)[0];
+    expect(request.offset).toBe(0);
+    expect(request.limit).toBeGreaterThanOrEqual(25);
+    expect(request.limit).toBeLessThanOrEqual(getRecentActivityParamsLimitMax);
+  });
 });

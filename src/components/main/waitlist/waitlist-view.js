@@ -3,14 +3,13 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import TablePagination from '@mui/material/TablePagination';
 
 import { api } from '@/lib/api';
 import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
-import { GridSegmentedToggle } from '@/components/core/grid';
+import { GRID_PAGE_SIZE_OPTIONS, GridPagination, GridSegmentedToggle } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
@@ -35,14 +34,6 @@ import {
 } from '@/components/main/waitlist/waitlist-controls';
 import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
-import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
-
-const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
-  actions: {
-    previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-    nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-  },
-};
 
 function displayedRange(page, rowsPerPage, count) {
   if (count === 0) {
@@ -79,30 +70,6 @@ function buildFilterEmptyMessage({ waitlistType, q, vet_type, group, status }) {
   return `No ${noun} match ${parts.join(', ')} and ${tail}.`;
 }
 
-function WaitlistTablePagination(tablePaginationProps) {
-  return (
-    <Box
-      sx={{
-        p: 0,
-        '& .MuiTablePagination-toolbar': {
-          minHeight: { xs: 44, md: 40 },
-          height: { xs: 44, md: 40 },
-        },
-        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select': {
-          fontSize: '0.875rem',
-        },
-      }}
-    >
-      <TablePagination
-        component="div"
-        ActionsComponent={WaitlistPaginationActions}
-        slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS}
-        {...tablePaginationProps}
-      />
-    </Box>
-  );
-}
-
 export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
@@ -119,10 +86,11 @@ export function WaitlistView({ onReloadReady }) {
   const [totalRows, setTotalRows] = React.useState(0);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [groupOptions, setGroupOptions] = React.useState([{ value: '', label: 'All groups' }]);
+  const [rowsPerPage, setRowsPerPage] = React.useState(WAITLIST_PAGE_SIZE);
 
   const waitlistType = values.type === 'guardians' ? 'guardians' : 'veterans';
   const currentPage = values.page;
-  const offset = currentPage * WAITLIST_PAGE_SIZE;
+  const offset = currentPage * rowsPerPage;
   const lastname = values.q?.trim() || '';
   const vetType = waitlistType === 'veterans' ? values.vet_type || '' : '';
   const group = waitlistType === 'veterans' ? values.group || '' : '';
@@ -143,8 +111,13 @@ export function WaitlistView({ onReloadReady }) {
     setValues({ page: newPage });
   };
 
-  const handleRowsPerPageChange = () => {
-    // Fixed page size for now
+  const handleRowsPerPageChange = (event) => {
+    const nextSize = Number.parseInt(event.target.value, 10);
+    if (!GRID_PAGE_SIZE_OPTIONS.includes(nextSize)) {
+      return;
+    }
+    setRowsPerPage(nextSize);
+    setValues({ page: 0 });
   };
 
   const handleClearFilters = React.useCallback(() => {
@@ -156,7 +129,7 @@ export function WaitlistView({ onReloadReady }) {
     const request = {
       type: waitlistType,
       offset,
-      limit: WAITLIST_PAGE_SIZE,
+      limit: rowsPerPage,
     };
     if (lastname) {
       request.lastname = lastname;
@@ -171,7 +144,7 @@ export function WaitlistView({ onReloadReady }) {
       request.status = status;
     }
     return request;
-  }, [waitlistType, offset, lastname, vetType, group, status]);
+  }, [waitlistType, offset, rowsPerPage, lastname, vetType, group, status]);
 
   const loadWaitlist = React.useCallback(async () => {
     const requestSeq = ++waitlistRequestSeqRef.current;
@@ -190,12 +163,12 @@ export function WaitlistView({ onReloadReady }) {
       if (!Array.isArray(response) && response.total_rows != null) {
         setTotalRows(response.total_rows);
       } else if (Array.isArray(response)) {
-        const hasMoreGuess = pageEntries.length >= WAITLIST_PAGE_SIZE;
-        setTotalRows(hasMoreGuess ? offset + WAITLIST_PAGE_SIZE + 1 : offset + pageEntries.length);
+        const hasMoreGuess = pageEntries.length >= rowsPerPage;
+        setTotalRows(hasMoreGuess ? offset + rowsPerPage + 1 : offset + pageEntries.length);
       } else {
         const hasMore = Boolean(response.has_more);
         if (hasMore) {
-          setTotalRows(offset + WAITLIST_PAGE_SIZE + 1);
+          setTotalRows(offset + rowsPerPage + 1);
         } else {
           setTotalRows(offset + pageEntries.length);
         }
@@ -215,7 +188,7 @@ export function WaitlistView({ onReloadReady }) {
         setIsLoading(false);
       }
     }
-  }, [waitlistRequest, offset]);
+  }, [waitlistRequest, offset, rowsPerPage]);
 
   React.useEffect(() => {
     loadWaitlist();
@@ -266,7 +239,7 @@ export function WaitlistView({ onReloadReady }) {
   });
 
   const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
-  const { from, to } = displayedRange(currentPage, WAITLIST_PAGE_SIZE, totalRows);
+  const { from, to } = displayedRange(currentPage, rowsPerPage, totalRows);
   const countLabel = totalRows === 0 ? `Showing 0 of 0 ${noun}` : `Showing ${from}–${to} of ${totalRows} ${noun}`;
 
   const chips = React.useMemo(() => {
@@ -352,8 +325,8 @@ export function WaitlistView({ onReloadReady }) {
     onPageChange: handlePageChange,
     onRowsPerPageChange: handleRowsPerPageChange,
     page: currentPage,
-    rowsPerPage: WAITLIST_PAGE_SIZE,
-    rowsPerPageOptions: [WAITLIST_PAGE_SIZE],
+    rowsPerPage,
+    rowsPerPageOptions: GRID_PAGE_SIZE_OPTIONS,
     labelDisplayedRows: ({ from: pageFrom, to: pageTo }) => `${pageFrom}\u2013${pageTo}`,
   };
 
@@ -415,7 +388,7 @@ export function WaitlistView({ onReloadReady }) {
               spacing={1}
               sx={{ alignItems: { md: 'center' }, justifyContent: 'flex-end' }}
             >
-              <WaitlistTablePagination {...tablePaginationProps} />
+              <GridPagination {...tablePaginationProps} />
             </Stack>
           ) : null}
         </GridChrome>
@@ -471,7 +444,7 @@ export function WaitlistView({ onReloadReady }) {
           />
         )}
 
-        {showPagination ? <WaitlistTablePagination {...tablePaginationProps} /> : null}
+        {showPagination ? <GridPagination {...tablePaginationProps} /> : null}
       </Stack>
     </GridShell>
   );
