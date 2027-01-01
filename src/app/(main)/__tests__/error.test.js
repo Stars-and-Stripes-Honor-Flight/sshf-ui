@@ -21,6 +21,9 @@ describe('(main) route error boundary (#469)', () => {
 
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Search' })).toHaveAttribute('href', '/search');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalled();
@@ -32,8 +35,5 @@ describe('(main) route error boundary (#469)', () => {
       return value;
     });
     expect(logged).not.toContain('search crashed');
-    expect(screen.queryByRole('main')).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toHaveFocus();
   });
 });
