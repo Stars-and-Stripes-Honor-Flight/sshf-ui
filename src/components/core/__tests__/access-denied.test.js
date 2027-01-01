@@ -166,15 +166,19 @@ describe('AccessDenied (#32)', () => {
     };
 
     render(
-      <UserContext.Provider value={contextValue}>
-        <FullAccessGuard>
-          <div>Protected content</div>
-        </FullAccessGuard>
-      </UserContext.Provider>
+      <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+        <UserContext.Provider value={contextValue}>
+          <FullAccessGuard>
+            <div>Protected content</div>
+          </FullAccessGuard>
+        </UserContext.Provider>
+      </ThemeProvider>
     );
 
     expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    const logOut = screen.getByRole('button', { name: 'Log out' });
+    expect(getComputedStyle(logOut).color).toBe('rgb(102, 163, 255)');
+    await user.click(logOut);
     expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 });
