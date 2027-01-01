@@ -331,6 +331,8 @@ describe('Training check-in last-name sort and range helpers (#280)', () => {
       expect(narrowed.waivers).toBe(all.waivers);
       expect(narrowed.seeDoc).toBe(all.seeDoc);
       expect(narrowed.percent).toBe(all.percent);
+      expect(narrowed.checkedInToday).toBe(1);
+      expect(all.checkedInToday).toBe(1);
       expect(narrowed.chipCounts[TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]).toBe(1);
     });
   });

@@ -137,6 +137,24 @@ function toSelect() {
   return screen.getByRole('combobox', { name: 'Last name to' });
 }
 
+function selectLabel(combobox) {
+  return combobox.textContent.replace(/\u200b/g, '').trim();
+}
+
+async function chooseLetter(user, combobox, optionName) {
+  await user.click(combobox);
+  await user.click(await screen.findByRole('option', { name: optionName }));
+}
+
+async function openSelectOptionNames(user, combobox) {
+  await user.click(combobox);
+  const option = await screen.findByRole('option', { name: /^(From|To) [A-Z]$/ });
+  const listbox = option.closest('[role="listbox"]');
+  return within(listbox)
+    .getAllByRole('option')
+    .map((entry) => entry.textContent);
+}
+
 describe('TrainingCheckInMode last-name sort and range (#280)', () => {
   const originalMatchMedia = window.matchMedia;
 
@@ -171,42 +189,37 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     expect(screen.queryByText('Mary Moss')).not.toBeInTheDocument();
   });
 
-  test('renders compact From and To selects with accessible names and self-explanatory option text', () => {
+  test('renders compact MUI From and To selects with accessible names and self-explanatory option text', async () => {
+    const user = userEvent.setup();
     renderMode();
 
     const from = fromSelect();
     const to = toSelect();
 
-    expect(from.tagName).toBe('SELECT');
-    expect(to.tagName).toBe('SELECT');
-    expect(from).toHaveValue('A');
-    expect(to).toHaveValue('Z');
-    expect(from).toHaveDisplayValue('From A');
-    expect(to).toHaveDisplayValue('To Z');
+    expect(from.tagName).not.toBe('SELECT');
+    expect(to.tagName).not.toBe('SELECT');
+    expect(from).toHaveClass('MuiSelect-select');
+    expect(to).toHaveClass('MuiSelect-select');
+    expect(selectLabel(from)).toBe('From A');
+    expect(selectLabel(to)).toBe('To Z');
     expect(screen.queryByText('Last name from')).not.toBeInTheDocument();
     expect(screen.queryByText('Last name to')).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'From A' })).not.toBeInTheDocument();
 
-    expect(
-      within(from)
-        .getAllByRole('option')
-        .map((option) => option.textContent)
-    ).toEqual(LETTERS.map((letter) => `From ${letter}`));
-    expect(
-      within(to)
-        .getAllByRole('option')
-        .map((option) => option.textContent)
-    ).toEqual(LETTERS.map((letter) => `To ${letter}`));
-    expect(within(from).getByRole('option', { name: 'From A' })).toHaveValue('A');
-    expect(within(to).getByRole('option', { name: 'To Z' })).toHaveValue('Z');
+    expect(await openSelectOptionNames(user, from)).toEqual(LETTERS.map((letter) => `From ${letter}`));
+    await user.keyboard('{Escape}');
+    expect(await openSelectOptionNames(user, to)).toEqual(LETTERS.map((letter) => `To ${letter}`));
   });
 
-  test('places From and To dropdowns in the filter row with search and quick-filter chips', () => {
+  test('places From and To dropdowns on the Last name line, separate from search and quick-filter chips', () => {
     renderMode();
 
+    const lastNameLine = screen.getByRole('group', { name: 'Last name' });
     expect(screen.getByRole('textbox', { name: 'Search guardians' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Training quick filters' })).toBeInTheDocument();
-    expect(fromSelect()).toBeInTheDocument();
-    expect(toSelect()).toBeInTheDocument();
+    expect(lastNameLine).toContainElement(fromSelect());
+    expect(lastNameLine).toContainElement(toSelect());
+    expect(lastNameLine).not.toContainElement(screen.getByRole('textbox', { name: 'Search guardians' }));
   });
 
   test('renders From and To dropdowns on a mobile viewport', () => {
@@ -224,8 +237,9 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
 
     expect(fromSelect()).toBeInTheDocument();
     expect(toSelect()).toBeInTheDocument();
-    expect(fromSelect()).toHaveDisplayValue('From A');
-    expect(toSelect()).toHaveDisplayValue('To Z');
+    expect(selectLabel(fromSelect())).toBe('From A');
+    expect(selectLabel(toSelect())).toBe('To Z');
+    expect(screen.getByRole('group', { name: 'Last name' })).toBeInTheDocument();
   });
 
   test('narrowing the letter range filters the queue and updates chip counts while progress stays flight-wide', async () => {
@@ -235,8 +249,8 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     expect(screen.getByText(/1 of 6 trained/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Not trained (5)' })).toBeInTheDocument();
 
-    await user.selectOptions(fromSelect(), 'B');
-    await user.selectOptions(toSelect(), 'B');
+    await chooseLetter(user, fromSelect(), 'From B');
+    await chooseLetter(user, toSelect(), 'To B');
 
     const names = queueNames();
     expect(names).toHaveLength(1);
@@ -254,8 +268,8 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     const user = userEvent.setup();
     renderMode();
 
-    await user.selectOptions(fromSelect(), 'A');
-    await user.selectOptions(toSelect(), 'B');
+    await chooseLetter(user, fromSelect(), 'From A');
+    await chooseLetter(user, toSelect(), 'To B');
     await user.type(screen.getByRole('textbox', { name: 'Search guardians' }), 'blair');
 
     const names = queueNames();
@@ -268,21 +282,18 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     const user = userEvent.setup();
     renderMode();
 
-    await user.selectOptions(fromSelect(), 'M');
-    expect(
-      within(toSelect())
-        .getAllByRole('option')
-        .map((option) => option.value)
-    ).toEqual(LETTERS.filter((letter) => letter >= 'M'));
-    expect(within(toSelect()).queryByRole('option', { name: 'To A' })).not.toBeInTheDocument();
+    await chooseLetter(user, fromSelect(), 'From M');
+    expect(await openSelectOptionNames(user, toSelect())).toEqual(
+      LETTERS.filter((letter) => letter >= 'M').map((letter) => `To ${letter}`)
+    );
+    expect(screen.queryByRole('option', { name: 'To A' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
 
-    await user.selectOptions(toSelect(), 'T');
-    expect(
-      within(fromSelect())
-        .getAllByRole('option')
-        .map((option) => option.value)
-    ).toEqual(LETTERS.filter((letter) => letter <= 'T'));
-    expect(within(fromSelect()).queryByRole('option', { name: 'From Z' })).not.toBeInTheDocument();
+    await chooseLetter(user, toSelect(), 'To T');
+    expect(await openSelectOptionNames(user, fromSelect())).toEqual(
+      LETTERS.filter((letter) => letter <= 'T').map((letter) => `From ${letter}`)
+    );
+    expect(screen.queryByRole('option', { name: 'From Z' })).not.toBeInTheDocument();
   });
 
   test('keeps From and To dropdowns enabled on a read-only flight', () => {
@@ -297,28 +308,26 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     const user = userEvent.setup();
     const { unmount } = renderMode();
 
-    await user.selectOptions(fromSelect(), 'C');
-    await user.selectOptions(toSelect(), 'M');
+    await chooseLetter(user, fromSelect(), 'From C');
+    await chooseLetter(user, toSelect(), 'To M');
     unmount();
 
     renderMode();
-    expect(fromSelect()).toHaveValue('C');
-    expect(toSelect()).toHaveValue('M');
-    expect(fromSelect()).toHaveDisplayValue('From C');
-    expect(toSelect()).toHaveDisplayValue('To M');
+    expect(selectLabel(fromSelect())).toBe('From C');
+    expect(selectLabel(toSelect())).toBe('To M');
   });
 
   test('reuses the same global range when opening a different flight', async () => {
     const user = userEvent.setup();
     const { unmount } = renderMode({ flightId: 'flight-1' });
 
-    await user.selectOptions(fromSelect(), 'D');
-    await user.selectOptions(toSelect(), 'K');
+    await chooseLetter(user, fromSelect(), 'From D');
+    await chooseLetter(user, toSelect(), 'To K');
     unmount();
 
     renderMode({ flightId: 'flight-2' });
-    expect(fromSelect()).toHaveValue('D');
-    expect(toSelect()).toHaveValue('K');
+    expect(selectLabel(fromSelect())).toBe('From D');
+    expect(selectLabel(toSelect())).toBe('To K');
   });
 
   test('does not hijack ArrowDown or Enter when a last-name range select is focused', async () => {
@@ -329,7 +338,7 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     const selectedLabel = () => queue.getByRole('option', { selected: true }).textContent;
 
     expect(selectedLabel()).toMatch(/Ann Adams/);
-    await user.click(from);
+    from.focus();
     expect(from).toHaveFocus();
 
     const dispatchKey = (key) => {
@@ -347,7 +356,7 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     expect(onBatchCheckIn).not.toHaveBeenCalled();
 
     const to = toSelect();
-    await user.click(to);
+    to.focus();
     const arrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
     to.dispatchEvent(arrowUp);
     expect(arrowUp.defaultPrevented).toBe(false);
@@ -358,13 +367,13 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
   test('falls back to From A and To Z when stored range JSON is invalid or inverted', () => {
     localStorage.setItem(TRAINING_LAST_NAME_RANGE_STORAGE_KEY, '{not json');
     const { unmount } = renderMode();
-    expect(fromSelect()).toHaveValue('A');
-    expect(toSelect()).toHaveValue('Z');
+    expect(selectLabel(fromSelect())).toBe('From A');
+    expect(selectLabel(toSelect())).toBe('To Z');
     unmount();
 
     localStorage.setItem(TRAINING_LAST_NAME_RANGE_STORAGE_KEY, JSON.stringify({ from: 'T', to: 'B' }));
     renderMode();
-    expect(fromSelect()).toHaveValue('A');
-    expect(toSelect()).toHaveValue('Z');
+    expect(selectLabel(fromSelect())).toBe('From A');
+    expect(selectLabel(toSelect())).toBe('To Z');
   });
 });

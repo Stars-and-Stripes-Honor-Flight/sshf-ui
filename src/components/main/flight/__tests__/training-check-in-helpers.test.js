@@ -74,6 +74,13 @@ describe('training-check-in-helpers', () => {
     expect(stats.percent).toBe(33);
     expect(stats.chipCounts[TRAINING_QUICK_FILTERS.NOT_TRAINED]).toBe(2);
     expect(stats.chipCounts[TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]).toBe(1);
+    expect(stats.checkedInToday).toBe(1);
+  });
+
+  test('counts checked-in-today progress flight-wide even when the letter range is narrowed (#219)', () => {
+    const stats = computeTrainingProgressStats(pairs, new Set(['g2']), { from: 'A', to: 'A' });
+    expect(stats.checkedInToday).toBe(1);
+    expect(stats.chipCounts[TRAINING_QUICK_FILTERS.CHECKED_IN_TODAY]).toBe(0);
   });
 
   test('session choice does not filter the guardian queue or progress totals (#350)', () => {
