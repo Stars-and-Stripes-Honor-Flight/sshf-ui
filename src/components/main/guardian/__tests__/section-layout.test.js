@@ -99,8 +99,8 @@ describe('Guardian essential section layout (#338)', () => {
 
     for (const id of ['medical-section', 'flight-section']) {
       const css = generatedCssFor(container.querySelector(`#${id}`));
-      expect(css).toMatch(/scroll-margin-top:\s*136px/);
-      expect(css).toMatch(/scroll-margin-top:\s*132px/);
+      expect(css).toMatch(/scroll-margin-top:\s*calc\(136px\s*\+\s*var\(--StickyHeaderBar-height,\s*0px\)\)/);
+      expect(css).toMatch(/scroll-margin-top:\s*calc\(132px\s*\+\s*var\(--StickyHeaderBar-height,\s*0px\)\)/);
     }
   });
 
