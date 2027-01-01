@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.2.0
+ * OpenAPI spec version: 2.3.1
  */
 import * as zod from 'zod';
 
@@ -208,6 +208,24 @@ export const GetExportsTourleadQueryParams = zod.object({
 })
 
 export const GetExportsTourleadResponse = zod.unknown()
+
+
+/**
+ * Streams a ZIP containing JSON snapshots, flattened CSV tables, history and
+ * pairing child CSVs, manifest.json, and README.txt. Requires exports:admin
+ * (FULL role). Rate-limited per user. Only one export may run at a time per
+ * process. Optional request body may include a trimmed reason (max 500 chars).
+ * @summary Export the full logistics database as a ZIP archive
+ */
+export const postExportsFullBodyReasonMax = 500;
+
+
+
+export const PostExportsFullBody = zod.object({
+  "reason": zod.string().max(postExportsFullBodyReasonMax).optional()
+})
+
+export const PostExportsFullResponse = zod.unknown()
 
 
 /**
@@ -862,8 +880,9 @@ export const PostSearchStructuredResponse = StructuredSearchResults
  * Searches for veterans and guardians based on provided criteria.
  * Name searches use a case-insensitive last-name prefix on type-aware
  * CouchDB views with exact totals and offset paging. Phone searches
- * query scoped phone indexes, merge matches in the API, and page
- * in memory. If status is not All, any flight filter is ignored.
+ * query scoped phone indexes (up to 1000 rows per view read), merge
+ * matches in the API, and page in memory. If status is not All, any
+ * flight filter is ignored.
  * @summary Search for veterans and guardians
  */
 export const getSearchQueryLimitDefault = 25;
