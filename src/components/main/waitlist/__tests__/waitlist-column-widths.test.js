@@ -1,0 +1,97 @@
+import React from 'react';
+import { screen } from '@testing-library/react';
+
+import '@testing-library/jest-dom';
+
+import { emotionCss, renderWithTheme } from '@/test/theme-render';
+
+import { DataTable } from '@/components/core/data-table';
+import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
+
+const entry = {
+  id: 'vet-quinn',
+  name: 'Casey Quinn',
+  age: 78,
+  city: 'Oak Park',
+  appdate: '2024-03-01',
+  birth_date: '1946-01-02',
+  prefs: 'Prefers an aisle seat.',
+  status: 'Active',
+  vet_type: 'Vietnam',
+  group: '100-1',
+  pairings: [{ id: 'grd-morgan', name: 'Riley Morgan' }],
+};
+
+function installDesktop() {
+  window.matchMedia = jest.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  }));
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+}
+
+function cssText(element) {
+  return emotionCss(element)
+    .map((rule) => rule.text)
+    .join('\n');
+}
+
+function minWidthPx(column) {
+  const raw = column?.cellSx?.minWidth;
+  if (typeof raw === 'number') {
+    return raw;
+  }
+  if (typeof raw === 'string' && raw.endsWith('px')) {
+    return Number.parseFloat(raw);
+  }
+  return 0;
+}
+
+function expectNormalWordWrap(element) {
+  const css = cssText(element);
+  expect(css).not.toMatch(/word-break:\s*break-all/);
+  expect(css).not.toMatch(/overflow-wrap:\s*anywhere/);
+}
+
+describe('Waitlist desktop column widths (#332)', () => {
+  beforeEach(() => {
+    installDesktop();
+  });
+
+  test('gives Conflict and Notes wide enough min-widths for normal words', () => {
+    const columns = waitlistTableColumns('veterans');
+    const conflict = columns.find((column) => column.name === 'Conflict');
+    const notes = columns.find((column) => column.name === 'Notes');
+
+    expect(minWidthPx(conflict)).toBeGreaterThanOrEqual(120);
+    expect(minWidthPx(notes)).toBeGreaterThanOrEqual(240);
+  });
+
+  test('does not break normal Conflict or Notes words mid-word', () => {
+    renderWithTheme(
+      <DataTable
+        columns={waitlistTableColumns('veterans')}
+        hover
+        rows={[{ id: 'row-1', entry, position: 1 }]}
+        stickyTop
+        sx={{ width: '100%', tableLayout: 'fixed' }}
+      />
+    );
+
+    const conflictHeader = screen.getByRole('columnheader', { name: 'Conflict' });
+    const notesHeader = screen.getByRole('columnheader', { name: 'Notes' });
+    expect(cssText(conflictHeader)).toMatch(/min-width:\s*120px|min-width:\s*1[2-9]\dpx|min-width:\s*[2-9]\d{2,}px/);
+    expect(cssText(notesHeader)).toMatch(/min-width:\s*240px|min-width:\s*2[4-9]\dpx|min-width:\s*[3-9]\d{2,}px/);
+
+    const vietnam = screen.getByText('Vietnam');
+    const notes = screen.getByText('Prefers an aisle seat.');
+    expectNormalWordWrap(vietnam);
+    expectNormalWordWrap(vietnam.closest('.MuiChip-label') ?? vietnam);
+    expectNormalWordWrap(notes);
+  });
+});
