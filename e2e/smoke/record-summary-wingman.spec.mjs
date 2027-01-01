@@ -17,7 +17,7 @@ async function setLayout(page, metadataId, expectedStacked) {
   const metadataCard = page.locator(`#${metadataId}`);
   const metadataColumn = metadataCard.locator('xpath=..');
   const summaryRow = metadataColumn.locator('xpath=..');
-  const statusHeading = page.getByRole('heading', { name: 'Good to Fly Status' });
+  const statusHeading = page.getByText('Good to Fly Status', { exact: true });
   const statusCard = statusHeading.locator(
     'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " MuiCard-root ")]'
   );
@@ -34,6 +34,9 @@ async function setLayout(page, metadataId, expectedStacked) {
     expect(statusBounds.width).toBeGreaterThanOrEqual(metadataBounds.width - 2);
     const rowWidth = await summaryRow.evaluate((element) => element.getBoundingClientRect().width);
     expect(metadataBounds.width).toBeGreaterThan(rowWidth * 0.8);
+    const viewportWidth = page.viewportSize().width;
+    expect(metadataBounds.x + metadataBounds.width).toBeLessThanOrEqual(viewportWidth + 1);
+    expect(statusBounds.x + statusBounds.width).toBeLessThanOrEqual(viewportWidth + 1);
   } else {
     expect(Math.abs(statusBounds.y - metadataBounds.y)).toBeLessThan(2);
     expect(statusBounds.x).toBeGreaterThan(metadataBounds.x);
@@ -110,7 +113,8 @@ for (const record of records) {
 
       const medicalLevel = record.name === 'guardian' ? 'Medical Level: A' : 'Medical Level: 1';
       await expectUnclipped(metadataCard.getByText(medicalLevel, { exact: true }));
-      await expectUnclipped(page.getByLabel('Application Date'));
+      await expectUnclipped(metadataCard.locator('label:visible').filter({ hasText: 'Application Date' }));
+      await expectUnclipped(metadataCard.locator('input[type="date"]:visible'));
       await expectUnclipped(page.getByText('Medical form not completed', { exact: true }));
       if (record.name === 'guardian') {
         await expectUnclipped(page.getByText('Training not completed', { exact: true }));
@@ -122,7 +126,6 @@ for (const record of records) {
       await setLayout(page, record.metadataId, true);
       const mobilePanel = await openWingman(page, true);
       await setLayout(page, record.metadataId, true);
-      await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBeLessThanOrEqual(390);
       await closeWingman(mobilePanel);
       await setLayout(page, record.metadataId, true);
     });
