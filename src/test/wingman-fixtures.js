@@ -28,10 +28,10 @@ export const WINGMAN_EXAMPLES = [
   'Active Navy veterans from Waukesha County with no flight assigned',
 ];
 
-export const WINGMAN_INTRO_TITLE = "I'm Wingman.";
+export const WINGMAN_INTRO_TITLE = "Hi, I'm Wingman, your Honor Flight AI assistant.";
 
 export const WINGMAN_INTRO_BODY =
-  'I help find veterans and guardians by details like status, branch, era, county, or flight. Put every detail in one question.';
+  'I can help find veterans and guardians by details like status, branch, era, county, or flight. Put every detail in one question.';
 
 export const WINGMAN_WELCOME_EXAMPLES = WINGMAN_EXAMPLES.slice(0, 2);
 

@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 import { findViewAll } from '@/test/find-view-all';
 import { findVisibleText } from '@/test/find-visible-text';
 import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
-import { expectNoBannedWingmanCopy } from '@/test/wingman-visible-copy';
+import { expectNoBannedWingmanCopy, follows } from '@/test/wingman-visible-copy';
 import {
   conditionLeakValues,
   deferred,
@@ -212,6 +212,7 @@ describe('Wingman panel', () => {
     ).toHaveLength(2);
     for (const chip of chips) {
       expect(bubble.contains(chip)).toBe(false);
+      expect(follows(chip, questionInput())).toBe(true);
     }
     for (const example of WINGMAN_EXAMPLES.filter((label) => !WINGMAN_WELCOME_EXAMPLES.includes(label))) {
       expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
@@ -233,7 +234,9 @@ describe('Wingman panel', () => {
       )
     ).toHaveLength(2);
     for (const example of afterChip) {
-      expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
+      const chip = screen.getByRole('button', { name: example });
+      expect(chip).toBeInTheDocument();
+      expect(follows(chip, questionInput())).toBe(true);
     }
   });
 
@@ -257,6 +260,7 @@ describe('Wingman panel', () => {
       const chip = screen.getByRole('button', { name: example });
       expect(chip).toBeInTheDocument();
       expect(bubble.contains(chip)).toBe(false);
+      expect(follows(chip, questionInput())).toBe(true);
     }
     for (const example of WINGMAN_EXAMPLES.filter((label) => !expectedChips.includes(label))) {
       expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
@@ -752,7 +756,9 @@ describe('Wingman panel', () => {
       )
     ).toHaveLength(2);
     for (const example of expectedChips) {
-      expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
+      const chip = screen.getByRole('button', { name: example });
+      expect(chip).toBeInTheDocument();
+      expect(follows(chip, questionInput())).toBe(true);
     }
     await user.click(screen.getByRole('button', { name: 'Edit question' }));
     expect(questionInput()).toHaveValue(WINGMAN_QUESTION);

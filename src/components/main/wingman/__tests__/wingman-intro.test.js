@@ -99,6 +99,7 @@ function expectWelcomeChipsUnderGreeting() {
     const chip = screen.getByRole('button', { name: example });
     expect(bubble.contains(chip)).toBe(false);
     expect(follows(bubble, chip)).toBe(true);
+    expect(follows(chip, screen.getByRole('textbox', { name: 'Ask Wingman a question' }))).toBe(true);
   }
   for (const example of WINGMAN_EXAMPLES.filter((label) => !WINGMAN_WELCOME_EXAMPLES.includes(label))) {
     expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
@@ -149,6 +150,8 @@ describe('Wingman greeting bubble', () => {
     expect(within(bubble).queryByRole('separator')).not.toBeInTheDocument();
     expect(within(bubble).queryByText(WINGMAN_WELCOME)).not.toBeInTheDocument();
     expect(screen.queryByText('Wingman is new')).not.toBeInTheDocument();
+    expect(screen.queryByText("I'm Wingman.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/I help find veterans/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Tell Wingman who you're looking for/)).not.toBeInTheDocument();
     const describedBy = (gotIt.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
     expect(describedBy.length).toBeGreaterThan(0);
@@ -230,6 +233,7 @@ describe('Wingman greeting bubble', () => {
       expect(bubble.contains(chip)).toBe(false);
       expect(firstTurn.contains(chip)).toBe(false);
       expect(latestTurn.contains(chip) || follows(latestTurn, chip) || follows(list, chip)).toBe(true);
+      expect(follows(chip, screen.getByRole('textbox', { name: 'Ask Wingman a question' }))).toBe(true);
     }
     for (const example of WINGMAN_EXAMPLES.filter((label) => !expectedChips.includes(label))) {
       expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
