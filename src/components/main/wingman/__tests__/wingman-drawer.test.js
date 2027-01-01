@@ -307,6 +307,11 @@ describe('Wingman drawer accessibility', () => {
         await user.tab();
         expectFocusInside(dialog);
       }
+
+      const controls = interactiveControls(dialog).filter((control) => !control.disabled);
+      controls[0].focus();
+      await user.tab({ shift: true });
+      expect(controls[controls.length - 1]).toHaveFocus();
     });
 
     test('opens the mobile sheet without focusing the input and shows the welcome chips', async () => {

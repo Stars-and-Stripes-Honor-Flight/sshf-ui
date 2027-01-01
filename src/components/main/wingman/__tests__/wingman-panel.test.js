@@ -862,6 +862,10 @@ describe('Wingman panel', () => {
     test('hides the welcome chips while the mobile input is focused', async () => {
       renderAssistant();
       await openAssistant(user);
+      for (const example of WINGMAN_WELCOME_EXAMPLES) {
+        expect(screen.getByRole('button', { name: example })).toBeVisible();
+      }
+
       await user.click(questionInput());
 
       expect(questionInput()).toHaveFocus();
@@ -874,6 +878,11 @@ describe('Wingman panel', () => {
       await askQuestion(user);
       await findVisibleText(wingmanInterpretResult().explanation);
 
+      expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
+      for (const example of wingmanChipsAfterQuestion(WINGMAN_QUESTION)) {
+        expect(screen.getByRole('button', { name: example })).toBeVisible();
+      }
+
       await user.click(questionInput());
       expect(questionInput()).toHaveFocus();
       expectChipsHidden(wingmanChipsAfterQuestion(WINGMAN_QUESTION), { sectionLabel: true });
@@ -882,7 +891,9 @@ describe('Wingman panel', () => {
     test('blurs the mobile input after Send and shows the answer chips', async () => {
       renderAssistant();
       const dialog = await openAssistant(user);
-      fireEvent.change(questionInput(), { target: { value: WINGMAN_QUESTION } });
+      await user.click(questionInput());
+      await user.type(questionInput(), WINGMAN_QUESTION);
+      expect(questionInput()).toHaveFocus();
       await user.click(sendButton());
       await findVisibleText(wingmanInterpretResult().explanation);
 
