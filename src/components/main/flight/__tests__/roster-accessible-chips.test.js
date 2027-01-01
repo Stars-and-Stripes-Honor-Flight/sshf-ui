@@ -2,15 +2,15 @@
 
 import { createTheme } from '@mui/material/styles';
 
-import { createTheme as buildTheme } from '@/styles/theme/create-theme';
-import { contrastRatio, meetsWcagAa } from '@/lib/color-contrast';
+import { compositeHex, contrastRatio, meetsWcagAa } from '@/lib/color-contrast';
 import {
   ROSTER_CHIP_CONTRAST_CONTRACT,
   rosterOutlinedSemanticChipSx,
   rosterTabCountPillSx,
   rosterTrainingQueueNameColor,
 } from '@/components/main/flight/roster-accessible-chips';
-import { california, honorFlightBlue, kepple, shakespeare, stormGrey } from '@/styles/theme/colors';
+import { california, honorFlightBlue, kepple, redOrange, shakespeare, stormGrey } from '@/styles/theme/colors';
+import { createTheme as buildTheme } from '@/styles/theme/create-theme';
 
 function assertAa(label, foreground, background) {
   const ratio = contrastRatio(foreground, background);
@@ -54,6 +54,20 @@ describe('roster accessible chip contrast contract', () => {
     expect(rosterOutlinedSemanticChipSx(light, 'warning').color).toBe(california[700]);
     expect(rosterOutlinedSemanticChipSx(light, 'info').color).toBe(shakespeare[700]);
     expect(rosterOutlinedSemanticChipSx(light, 'success').color).toBe(kepple[700]);
+  });
+
+  test('outlined error chip uses a darker light-mode red that clears 4.5:1 on white and the tinted fill', () => {
+    const lightTheme = buildTheme({ primaryColor: 'honorFlightBlue' });
+    const color = rosterOutlinedSemanticChipSx(lightTheme, 'error').color;
+    const chipFill = compositeHex(lightTheme.palette.error.main, '#ffffff', 0.1);
+    const tintedRow = compositeHex(lightTheme.palette.error.main, '#ffffff', 0.06);
+
+    expect(color).toBe(redOrange[700]);
+    expect(contrastRatio(redOrange[500], '#ffffff')).toBeLessThan(4.5);
+    expect(contrastRatio(redOrange[600], chipFill)).toBeLessThan(4.5);
+    assertAa('light missing-person chip on white', color, '#ffffff');
+    assertAa('light missing-person chip on fill', color, chipFill);
+    assertAa('light missing-person chip on tinted row', color, tintedRow);
   });
 
   test('tab count pill uses primary text in light mode', () => {

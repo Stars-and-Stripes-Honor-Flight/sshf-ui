@@ -2126,6 +2126,25 @@ describe('FlightDetailsGrid missing paired guardian (#376)', () => {
     expect(within(card).queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
   });
 
+  test('mobile: read-only roster hides Add Guardian for an unpaired veteran', () => {
+    mockViewport(390);
+    renderRoster([unpairedVeteranPair()], { readOnly: true });
+
+    const card = screen.getByRole('article', { name: 'Rowan Mockridge' });
+    expect(within(card).getByText('No guardian assigned')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+  });
+
+  test('mobile: clicking Add Guardian opens the pairing dialog', async () => {
+    const user = userEvent.setup();
+    mockViewport(390);
+    renderRoster([unpairedVeteranPair()]);
+
+    const card = screen.getByRole('article', { name: 'Rowan Mockridge' });
+    await user.click(within(card).getByRole('button', { name: 'Add Guardian' }));
+    expect(await screen.findByRole('dialog', { name: 'Add Guardian for Rowan Mockridge' })).toBeInTheDocument();
+  });
+
   test('does not offer Add Guardian when missingPairedPerson is set on an unpaired veteran', () => {
     mockViewport(1280);
     renderRoster([missingGuardianPair(), unpairedVeteranPair()]);
