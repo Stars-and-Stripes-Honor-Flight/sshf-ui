@@ -371,6 +371,7 @@ function NavItem({
     row = (
       <Box
         {...{
+          'aria-expanded': open,
           onClick: () => {
             setOpen(!open);
           },

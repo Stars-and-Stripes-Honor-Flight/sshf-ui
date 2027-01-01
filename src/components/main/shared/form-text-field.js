@@ -33,7 +33,11 @@ export function FormTextField({
   sx,
   ...other
 }) {
-  const gridSizeProps = normalizeGridProps(gridProps);
+  const reactId = React.useId();
+  const inputId = `${reactId}-input`;
+  const labelId = `${reactId}-label`;
+  const skipGrid = gridProps === false;
+  const gridSizeProps = skipGrid ? null : normalizeGridProps(gridProps);
   const multilineSx = multiline ? { '& textarea': { resize: 'vertical' } } : undefined;
   const mergedSx = multilineSx ? (sx ? [multilineSx, sx] : multilineSx) : sx;
   const resolvedInputProps =
@@ -47,60 +51,68 @@ export function FormTextField({
   const sizeProps = size !== undefined ? { size } : {};
   const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
 
-  return (
-    <Grid {...gridSizeProps}>
-      <Controller
-        control={control}
-        name={name}
-        rules={resolvedRules}
-        render={({ field }) => {
-          const { ref, ...fieldProps } = field;
-          return (
-            <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
-              <InputLabel required={required}>{label}</InputLabel>
-              {phone ? (
-                <OutlinedInput
-                  value={field.value ?? ''}
-                  onChange={() => {}}
-                  inputRef={ref}
-                  className={className}
-                  placeholder={placeholder}
-                  inputComponent={PhoneNumberInput}
-                  sx={mergedSx}
-                  inputProps={{
-                    value: field.value ?? '',
-                    onChange: field.onChange,
-                    onBlur: field.onBlur,
-                    name: field.name,
-                    disabled,
-                    placeholder,
-                    inputProps: resolvedInputProps,
-                  }}
-                  {...sizeProps}
-                  {...outlinedInputProps}
-                  {...other}
-                />
-              ) : (
-                <OutlinedInput
-                  {...fieldProps}
-                  inputRef={ref}
-                  type={type}
-                  multiline={multiline}
-                  rows={rows}
-                  className={className}
-                  placeholder={placeholder}
-                  inputProps={resolvedInputProps}
-                  sx={mergedSx}
-                  {...sizeProps}
-                  {...outlinedInputProps}
-                  {...other}
-                />
-              )}
-              {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-            </FormControl>
-          );
-        }}
-      />
-    </Grid>
+  const field = (
+    <Controller
+      control={control}
+      name={name}
+      rules={resolvedRules}
+      render={({ field: controllerField }) => {
+        const { ref, ...fieldProps } = controllerField;
+        return (
+          <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
+            <InputLabel htmlFor={inputId} id={labelId} required={required} sx={{ pointerEvents: 'auto' }}>
+              {label}
+            </InputLabel>
+            {phone ? (
+              <OutlinedInput
+                value={controllerField.value ?? ''}
+                onChange={() => {}}
+                inputRef={ref}
+                className={className}
+                placeholder={placeholder}
+                inputComponent={PhoneNumberInput}
+                sx={mergedSx}
+                inputProps={{
+                  value: controllerField.value ?? '',
+                  onChange: controllerField.onChange,
+                  onBlur: controllerField.onBlur,
+                  name: controllerField.name,
+                  disabled,
+                  placeholder,
+                  inputProps: resolvedInputProps,
+                }}
+                {...sizeProps}
+                {...outlinedInputProps}
+                {...other}
+                id={inputId}
+              />
+            ) : (
+              <OutlinedInput
+                {...fieldProps}
+                inputRef={ref}
+                type={type}
+                multiline={multiline}
+                rows={rows}
+                className={className}
+                placeholder={placeholder}
+                inputProps={resolvedInputProps}
+                sx={mergedSx}
+                {...sizeProps}
+                {...outlinedInputProps}
+                {...other}
+                id={inputId}
+              />
+            )}
+            {error ? <FormHelperText>{error.message}</FormHelperText> : null}
+          </FormControl>
+        );
+      }}
+    />
   );
+
+  if (skipGrid) {
+    return field;
+  }
+
+  return <Grid {...gridSizeProps}>{field}</Grid>;
 }

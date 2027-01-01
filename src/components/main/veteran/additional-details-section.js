@@ -1,23 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import { Controller } from 'react-hook-form';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { TShirt } from '@phosphor-icons/react/dist/ssr/TShirt';
 import { House } from '@phosphor-icons/react/dist/ssr/House';
 import { Camera } from '@phosphor-icons/react/dist/ssr/Camera';
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock';
-import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
+import { FormSelectField } from '@/components/main/shared/form-select-field';
 import { FormTextField } from '@/components/main/shared/form-text-field';
 import {
   APPAREL_JACKET_SIZE_VALUES,
@@ -26,146 +20,110 @@ import {
   getApparelShirtSizeLabel,
 } from '@/constants/apparel-size-options';
 
+const jacketSizeOptions = APPAREL_JACKET_SIZE_VALUES.map((size) => ({
+  value: size,
+  label: getApparelJacketSizeLabel(size),
+}));
+
+const shirtSizeOptions = APPAREL_SHIRT_SIZE_FORM_ORDER.map((size) => ({
+  value: size,
+  label: getApparelShirtSizeLabel(size),
+}));
+
 export function AdditionalDetailsSection({ control, errors, disabled = false }) {
   return (
     <Stack spacing={3}>
-      <Typography 
-        variant="h5" 
-        sx={{ 
+      <Typography
+        variant="h5"
+        sx={{
           fontWeight: 'bold',
           color: 'primary.main',
           px: 2,
-          pt: 2 
+          pt: 2,
         }}
       >
         Additional Details
       </Typography>
 
       {/* Apparel Information Card */}
-      <Card
-        id="apparel-section"
-        elevation={2}
-        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
-      >
+      <Card id="apparel-section" elevation={2} sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}>
         <CardContent>
-          <FormSectionHeader 
-            icon={TShirt} 
-            title="Apparel Information" 
-          />
+          <FormSectionHeader icon={TShirt} title="Apparel Information" />
           <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.item"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.item)} fullWidth disabled={disabled}>
-                    <InputLabel>Apparel Item</InputLabel>
-                    <Select {...field}>
-                      <Option value="">None</Option>
-                      <Option value="Jacket">Jacket</Option>
-                      <Option value="Polo">Polo</Option>
-                      <Option value="Both">Both</Option>
-                    </Select>
-                    {errors.apparel?.item && <FormHelperText>{errors.apparel.item.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.jacket_size"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.jacket_size)} fullWidth disabled={disabled}>
-                    <InputLabel>Jacket Size</InputLabel>
-                    <Select {...field}>
-                      {APPAREL_JACKET_SIZE_VALUES.map((size) => (
-                        <Option key={size} value={size}>
-                          {getApparelJacketSizeLabel(size)}
-                        </Option>
-                      ))}
-                    </Select>
-                    {errors.apparel?.jacket_size && <FormHelperText>{errors.apparel.jacket_size.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.shirt_size"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.shirt_size)} fullWidth disabled={disabled}>
-                    <InputLabel>Apparel Shirt Size</InputLabel>
-                    <Select {...field}>
-                      {APPAREL_SHIRT_SIZE_FORM_ORDER.map((size) => (
-                        <Option key={size} value={size}>
-                          {getApparelShirtSizeLabel(size)}
-                        </Option>
-                      ))}
-                    </Select>
-                    {errors.apparel?.shirt_size && <FormHelperText>{errors.apparel.shirt_size.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.date"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.date)} fullWidth disabled={disabled}>
-                    <InputLabel>Date Sent</InputLabel>
-                    <OutlinedInput {...field} type="date" />
-                    {errors.apparel?.date && <FormHelperText>{errors.apparel.date.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.delivery"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.delivery)} fullWidth disabled={disabled}>
-                    <InputLabel>Delivery Method</InputLabel>
-                    <Select {...field}>
-                      <Option value="">None</Option>
-                      <Option value="Mailed">Mailed</Option>
-                      <Option value="Training">Training</Option>
-                      <Option value="Home">Home</Option>
-                    </Select>
-                    {errors.apparel?.delivery && <FormHelperText>{errors.apparel.delivery.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Controller
-                control={control}
-                name="apparel.by"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.by)} fullWidth disabled={disabled}>
-                    <InputLabel>Sent By</InputLabel>
-                    <OutlinedInput {...field} inputProps={{ maxLength: 30 }} />
-                    {errors.apparel?.by && <FormHelperText>{errors.apparel.by.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="apparel.notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.apparel?.notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Apparel Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.apparel?.notes && <FormHelperText>{errors.apparel.notes.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormSelectField
+              control={control}
+              name="apparel.item"
+              label="Apparel Item"
+              error={errors.apparel?.item}
+              disabled={disabled}
+              options={[
+                { value: '', label: 'None' },
+                { value: 'Jacket', label: 'Jacket' },
+                { value: 'Polo', label: 'Polo' },
+                { value: 'Both', label: 'Both' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="apparel.jacket_size"
+              label="Jacket Size"
+              error={errors.apparel?.jacket_size}
+              disabled={disabled}
+              options={jacketSizeOptions}
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="apparel.shirt_size"
+              label="Apparel Shirt Size"
+              error={errors.apparel?.shirt_size}
+              disabled={disabled}
+              options={shirtSizeOptions}
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormTextField
+              control={control}
+              name="apparel.date"
+              label="Date Sent"
+              error={errors.apparel?.date}
+              disabled={disabled}
+              type="date"
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="apparel.delivery"
+              label="Delivery Method"
+              error={errors.apparel?.delivery}
+              disabled={disabled}
+              options={[
+                { value: '', label: 'None' },
+                { value: 'Mailed', label: 'Mailed' },
+                { value: 'Training', label: 'Training' },
+                { value: 'Home', label: 'Home' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormTextField
+              control={control}
+              name="apparel.by"
+              label="Sent By"
+              error={errors.apparel?.by}
+              disabled={disabled}
+              inputProps={{ maxLength: 30 }}
+              gridProps={{ size: { xs: 12, md: 4 } }}
+            />
+            <FormTextField
+              control={control}
+              name="apparel.notes"
+              label="Apparel Notes"
+              error={errors.apparel?.notes}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
@@ -173,24 +131,16 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
       {/* Homecoming Card */}
       <Card elevation={2}>
         <CardContent>
-          <FormSectionHeader 
-            icon={House} 
-            title="Homecoming Information" 
-          />
+          <FormSectionHeader icon={House} title="Homecoming Information" />
           <Grid container spacing={3}>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="homecoming.destination"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.homecoming?.destination)} fullWidth disabled={disabled}>
-                    <InputLabel>Homecoming Destination</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.homecoming?.destination && <FormHelperText>{errors.homecoming.destination.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="homecoming.destination"
+              label="Homecoming Destination"
+              error={errors.homecoming?.destination}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
@@ -198,43 +148,32 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
       {/* Media Permissions Card */}
       <Card elevation={2}>
         <CardContent>
-          <FormSectionHeader 
-            icon={Camera} 
-            title="Media Permissions" 
-          />
+          <FormSectionHeader icon={Camera} title="Media Permissions" />
           <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="media_newspaper_ok"
-                render={({ field }) => (
-                  <FormControl fullWidth disabled={disabled}>
-                    <InputLabel>Newspaper Permission</InputLabel>
-                    <Select {...field}>
-                      <Option value="Unknown">Unknown</Option>
-                      <Option value="Yes">Yes</Option>
-                      <Option value="No">No</Option>
-                    </Select>
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="media_interview_ok"
-                render={({ field }) => (
-                  <FormControl fullWidth disabled={disabled}>
-                    <InputLabel>Interview Permission</InputLabel>
-                    <Select {...field}>
-                      <Option value="Unknown">Unknown</Option>
-                      <Option value="Yes">Yes</Option>
-                      <Option value="No">No</Option>
-                    </Select>
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormSelectField
+              control={control}
+              name="media_newspaper_ok"
+              label="Newspaper Permission"
+              disabled={disabled}
+              options={[
+                { value: 'Unknown', label: 'Unknown' },
+                { value: 'Yes', label: 'Yes' },
+                { value: 'No', label: 'No' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="media_interview_ok"
+              label="Interview Permission"
+              disabled={disabled}
+              options={[
+                { value: 'Unknown', label: 'Unknown' },
+                { value: 'Yes', label: 'Yes' },
+                { value: 'No', label: 'No' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
@@ -242,10 +181,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
       {/* Metadata Card */}
       <Card elevation={2}>
         <CardContent>
-          <FormSectionHeader 
-            icon={Clock} 
-            title="Record Information" 
-          />
+          <FormSectionHeader icon={Clock} title="Record Information" />
           <Grid container spacing={3}>
             <FormTextField
               control={control}
@@ -289,4 +225,3 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
     </Stack>
   );
 }
-

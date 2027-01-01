@@ -11,9 +11,6 @@ import Divider from '@mui/material/Divider';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -24,7 +21,6 @@ import { FirstAid } from '@phosphor-icons/react/dist/ssr/FirstAid';
 import { Headset } from '@phosphor-icons/react/dist/ssr/Headset';
 import { Medal } from '@phosphor-icons/react/dist/ssr/Medal';
 import { alpha } from '@mui/material/styles';
-import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
 import { HistoryButton } from '@/components/main/shared/history-button';
 import { PersonalInformationCard } from '@/components/main/shared/personal-information-card';
@@ -508,19 +504,15 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
             />
           </Stack>
           <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="call.assigned_to"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.call?.assigned_to)} fullWidth disabled={disabled}>
-                    <InputLabel>Call Assigned To</InputLabel>
-                    <OutlinedInput {...field} inputProps={{ maxLength: 30 }} />
-                    {errors.call?.assigned_to ? <FormHelperText>{errors.call.assigned_to.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="call.assigned_to"
+              label="Call Assigned To"
+              error={errors.call?.assigned_to}
+              disabled={disabled}
+              inputProps={{ maxLength: 30 }}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <FormSelectField
               control={control}
               name="call.how_heard_about"
@@ -530,45 +522,34 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
               disabled={disabled}
               gridProps={{ size: { xs: 12, md: 6 } }}
             />
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="call.notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.call?.notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Call Center Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} />
-                    {errors.call?.notes ? <FormHelperText>{errors.call.notes.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.confirmed_date"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.confirmed_date)} fullWidth disabled={disabled}>
-                    <InputLabel>Confirmed Date</InputLabel>
-                    <OutlinedInput {...field} type="date" />
-                    {errors.flight?.confirmed_date ? <FormHelperText>{errors.flight.confirmed_date.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.confirmed_by"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.confirmed_by)} fullWidth disabled={disabled}>
-                    <InputLabel>Confirmed By</InputLabel>
-                    <OutlinedInput {...field} inputProps={{ maxLength: 30 }} />
-                    {errors.flight?.confirmed_by ? <FormHelperText>{errors.flight.confirmed_by.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="call.notes"
+              label="Call Center Notes"
+              error={errors.call?.notes}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
+            <FormTextField
+              control={control}
+              name="flight.confirmed_date"
+              label="Confirmed Date"
+              error={errors.flight?.confirmed_date}
+              disabled={disabled}
+              type="date"
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="flight.confirmed_by"
+              label="Confirmed By"
+              error={errors.flight?.confirmed_by}
+              disabled={disabled}
+              inputProps={{ maxLength: 30 }}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <Grid size={{ xs: 12, md: 6 }}>
               <FormCheckboxField
                 control={control}

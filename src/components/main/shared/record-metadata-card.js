@@ -3,14 +3,10 @@
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Controller } from 'react-hook-form';
 
+import { FormTextField } from '@/components/main/shared/form-text-field';
 import { MedicalLevelChip, StatusChip } from '@/components/main/shared/status-chip';
 
 const cardSx = {
@@ -82,16 +78,14 @@ export function RecordMetadataCard({
 
 export function RecordAppDateField({ control, error, disabled = false }) {
   return (
-    <Controller
+    <FormTextField
       control={control}
       name="app_date"
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
-          <InputLabel>Application Date</InputLabel>
-          <OutlinedInput {...field} type="date" />
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label="Application Date"
+      error={error}
+      disabled={disabled}
+      type="date"
+      gridProps={false}
     />
   );
 }
