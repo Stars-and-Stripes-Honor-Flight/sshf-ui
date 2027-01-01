@@ -52,6 +52,31 @@ describe('countFlightSummaryMetrics', () => {
       unpaired: 0,
     });
   });
+
+  test('does not count a missing paired guardian as unpaired, and still counts a veteran with no guardian', () => {
+    const pairs = [
+      {
+        pairId: 'missing-paired',
+        busMismatch: false,
+        missingPairedPerson: true,
+        people: [{ type: 'Veteran', name_first: 'Sage', name_last: 'Testerly' }],
+      },
+      {
+        pairId: 'unpaired',
+        busMismatch: false,
+        missingPairedPerson: false,
+        people: [{ type: 'Veteran', name_first: 'Uma', name_last: 'Unpaired' }],
+      },
+    ];
+
+    expect(countFlightSummaryMetrics(pairs)).toEqual({
+      veterans: 2,
+      guardians: 0,
+      crew: 0,
+      busMismatches: 0,
+      unpaired: 1,
+    });
+  });
 });
 
 describe('openCountColor', () => {

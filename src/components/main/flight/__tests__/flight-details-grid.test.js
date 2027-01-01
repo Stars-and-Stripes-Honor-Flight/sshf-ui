@@ -2067,6 +2067,7 @@ describe('FlightDetailsGrid missing paired guardian (#376)', () => {
     expect(screen.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Move guardian/i })).not.toBeInTheDocument();
     expect(screen.queryByText('No guardian assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('Needs guardian')).not.toBeInTheDocument();
   });
 
   test('desktop: veteran with no guardian still shows No guardian assigned and Add Guardian', () => {
@@ -2076,6 +2077,7 @@ describe('FlightDetailsGrid missing paired guardian (#376)', () => {
     expect(screen.getByRole('link', { name: 'Rowan Mockridge' })).toBeInTheDocument();
     expect(screen.getByText('No guardian assigned')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Guardian' })).toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
     expect(screen.queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
   });
 
@@ -2109,6 +2111,7 @@ describe('FlightDetailsGrid missing paired guardian (#376)', () => {
     expect(within(card).queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Move guardian/i })).not.toBeInTheDocument();
     expect(within(card).queryByText('No guardian assigned')).not.toBeInTheDocument();
+    expect(within(card).queryByText('Needs guardian')).not.toBeInTheDocument();
   });
 
   test('mobile: veteran with no guardian still shows No guardian assigned and Add Guardian', () => {
@@ -2119,6 +2122,7 @@ describe('FlightDetailsGrid missing paired guardian (#376)', () => {
     expect(within(card).getByText('No guardian assigned')).toBeInTheDocument();
     const addGuardian = within(card).getByRole('button', { name: 'Add Guardian' });
     expect(addGuardian).toBeInTheDocument();
+    expect(within(card).getByText('Needs guardian')).toBeInTheDocument();
     expect(within(card).queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
   });
 
