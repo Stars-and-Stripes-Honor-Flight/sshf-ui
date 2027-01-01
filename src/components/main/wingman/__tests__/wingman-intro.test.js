@@ -98,6 +98,7 @@ function expectWelcomeChipsUnderGreeting() {
   for (const example of WINGMAN_WELCOME_EXAMPLES) {
     const chip = screen.getByRole('button', { name: example });
     expect(bubble.contains(chip)).toBe(false);
+    expect(conversationList().contains(chip)).toBe(false);
     expect(follows(bubble, chip)).toBe(true);
     expect(follows(chip, screen.getByRole('textbox', { name: 'Ask Wingman a question' }))).toBe(true);
   }
@@ -233,11 +234,31 @@ describe('Wingman greeting bubble', () => {
       expect(bubble.contains(chip)).toBe(false);
       expect(firstTurn.contains(chip)).toBe(false);
       expect(latestTurn.contains(chip) || follows(latestTurn, chip) || follows(list, chip)).toBe(true);
+      expect(conversationList().contains(chip)).toBe(false);
       expect(follows(chip, screen.getByRole('textbox', { name: 'Ask Wingman a question' }))).toBe(true);
     }
     for (const example of WINGMAN_EXAMPLES.filter((label) => !expectedChips.includes(label))) {
       expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
     }
+  });
+
+  test('clicking a second example chip keeps two turns and shows the first question once', async () => {
+    renderAssistant();
+    await openAssistant(user);
+
+    api.postInterpretSearch
+      .mockResolvedValueOnce(wingmanInterpretResult({ explanation: 'First chip search explanation.' }))
+      .mockResolvedValueOnce(wingmanInterpretResult({ explanation: 'Second chip search explanation.' }));
+
+    await user.click(screen.getByRole('button', { name: WINGMAN_EXAMPLES[0] }));
+    await findVisibleText('First chip search explanation.');
+
+    expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: WINGMAN_EXAMPLES[1] }));
+    await findVisibleText('Second chip search explanation.');
+
+    expect(turnItems()).toHaveLength(2);
+    expect(within(conversationList()).getAllByText(WINGMAN_EXAMPLES[0])).toHaveLength(1);
   });
 
   test('Got it removes only the intro, stores the flag, focuses the input, and stays dismissed after remount', async () => {
