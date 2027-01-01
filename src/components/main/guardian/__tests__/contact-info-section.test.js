@@ -90,6 +90,8 @@ describe('ContactInfoSection', () => {
 
     expect(container.querySelector('input[name="emerg_contact.name"]')).toBeInTheDocument();
     expect(container.querySelector('input[name="emerg_contact.relation"]')).toBeInTheDocument();
+    expect(screen.getByLabelText('Emergency Contact Name')).toHaveAttribute('name', 'emerg_contact.name');
+    expect(screen.getByLabelText('Phone')).toHaveAttribute('name', 'emerg_contact.address.phone');
   });
 
   test('gives the emergency-contact jump target responsive scroll margins', () => {

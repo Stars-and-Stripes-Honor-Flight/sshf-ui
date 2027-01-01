@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
@@ -99,5 +100,57 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
     expect(notes).toHaveAttribute('readOnly');
     expect(notes).not.toHaveAttribute('startAdornment');
     expect(screen.getByTestId('notes-adornment')).toBeInTheDocument();
+  });
+});
+
+describe('FormTextField label association (#324)', () => {
+  test('clicking the text field label focuses the input', async () => {
+    const user = userEvent.setup();
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes' }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    await user.click(screen.getByText('Medical Notes'));
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('name', 'notes');
+  });
+
+  test('clicking the phone field label focuses the phone input', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        fieldProps={{
+          name: 'phone',
+          label: 'Day Phone',
+          phone: true,
+        }}
+      />
+    );
+
+    const input = screen.getByLabelText('Day Phone');
+    await user.click(screen.getByText('Day Phone'));
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('name', 'phone');
+  });
+
+  test('gives two fields with the same label distinct input ids', () => {
+    function TwoFields() {
+      const { control } = useForm({ defaultValues: { first: '', second: '' } });
+      return (
+        <>
+          <FormTextField control={control} name="first" label="Relationship" />
+          <FormTextField control={control} name="second" label="Relationship" />
+        </>
+      );
+    }
+
+    render(<TwoFields />);
+
+    const inputs = screen.getAllByLabelText('Relationship');
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].id).toBeTruthy();
+    expect(inputs[1].id).toBeTruthy();
+    expect(inputs[0].id).not.toBe(inputs[1].id);
   });
 });

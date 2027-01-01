@@ -161,6 +161,7 @@ describe('PairingInformationCard', () => {
     );
 
     expect(screen.getByText('Guardian preference notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Guardian preference notes')).toHaveValue('Test notes');
   });
 
   test('displays error message for preference notes field', () => {
@@ -237,6 +238,7 @@ describe('PairingInformationCard', () => {
     const fmInput = document.querySelector('input[name="call.fm_number"]');
     expect(fmInput).toBeInTheDocument();
     expect(fmInput).toHaveValue('16');
+    expect(screen.getByLabelText('FM #')).toBe(fmInput);
   });
 
   test('allows editing FM # up to maxLength 5', async () => {

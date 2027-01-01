@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
@@ -51,5 +52,21 @@ describe('FormSelectField shared wrapper (#335, #338)', () => {
     const root = inputRoot(field(container, 'branch'));
     expect(root).toHaveClass('caller-branch');
     expect(root).toHaveClass('MuiInputBase-root');
+  });
+});
+
+describe('FormSelectField label association (#324)', () => {
+  test('names the select from its label and opens it from the label', async () => {
+    const user = userEvent.setup();
+    render(<Harness fieldProps={{ name: 'branch', label: 'Branch' }} />);
+
+    const select = screen.getByRole('combobox', { name: 'Branch' });
+    const label = screen.getByText('Branch').closest('label');
+
+    expect(label).toHaveAttribute('for', select.getAttribute('id'));
+
+    await user.click(screen.getByText('Branch'));
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Army' })).toBeInTheDocument();
   });
 });

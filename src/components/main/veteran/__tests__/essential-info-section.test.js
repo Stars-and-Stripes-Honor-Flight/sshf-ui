@@ -173,6 +173,9 @@ describe('EssentialInfoSection', () => {
     expect(screen.getByText('Confirmed By')).toBeInTheDocument();
     expect(container.querySelector('input[name="call.assigned_to"]')).toBeInTheDocument();
     expect(container.querySelector('input[name="call.notes"]') || container.querySelector('textarea[name="call.notes"]')).toBeInTheDocument();
+    expect(screen.getByLabelText('Call Assigned To')).toHaveAttribute('name', 'call.assigned_to');
+    expect(screen.getByLabelText('Confirmed Date')).toHaveAttribute('name', 'flight.confirmed_date');
+    expect(screen.getByLabelText('Call Center Notes')).toHaveAttribute('name', 'call.notes');
   });
 
   test('renders how heard about SSHF dropdown in call center section', () => {
