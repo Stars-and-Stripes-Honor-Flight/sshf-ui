@@ -16,14 +16,12 @@ import { useTheme } from '@mui/material/styles';
 import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
-import { EmptyState } from '@/components/core/empty-state';
 import { WingmanGroupedResults } from '@/components/main/wingman/wingman-grouped-results';
-import { useInterpretedSearch } from '@/hooks/use-interpreted-search';
+import {
+  assistantFromSearch,
+  useWingmanConversation,
+} from '@/components/main/wingman/wingman-conversation';
 import { ASK_AI_EXAMPLES, ASK_AI_MAX_QUESTION_LENGTH } from '@/lib/home-search-interpret';
-import { structuredSearchPayload } from '@/lib/home-search-parse';
-import { notifyHomeSearchHandoff, writeLastHomeSearch } from '@/lib/home-search-last-search';
-import { subscribeSessionEnd } from '@/lib/session-end';
-import { tokenManager } from '@/lib/auth/domain/tokenManager';
 import { paths } from '@/paths';
 import { useWingman } from '@/components/main/wingman/wingman-context';
 
@@ -33,35 +31,11 @@ const WINGMAN_EAGLE_128 = '/assets/wingman-eagle-128.png';
 export const WINGMAN_DISCLAIMER =
   "Wingman searches records but can't change them. Check details before acting.";
 
-function assistantFromSearch(search) {
-  return {
-    question: search.askedQuestion,
-    explanation: search.explanation,
-    dropped: search.dropped,
-    rows: search.rows,
-    searchError: search.searchError,
-    interpretError: search.interpretError,
-    pendingConfirm: search.pendingConfirm,
-  };
-}
-
 function focusWingmanTrigger(buttonRef) {
   const trigger = buttonRef?.current;
   if (trigger instanceof HTMLElement) {
     trigger.focus();
   }
-}
-
-function copyHandoff(snapshot) {
-  if (!snapshot?.request) {
-    return null;
-  }
-  return {
-    text: snapshot.text ?? '',
-    types: snapshot.types,
-    conditions: snapshot.conditions ?? [],
-    request: snapshot.request,
-  };
 }
 
 function UserQuestionBubble({ children }) {
@@ -122,7 +96,7 @@ function AssistantAnswerCard({ children, compact = false }) {
 
 function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
   return (
-  <>
+    <>
       <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between" sx={{ flexShrink: 0 }}>
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
           <Box
@@ -197,132 +171,39 @@ function ExampleChips({ onSelect, busy, canArchive, onArchive }) {
 export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
   const theme = useTheme();
   const { buttonRef, close, setPanelBusy, navigateToHome } = useWingman();
-  const handoffSnapshotRef = React.useRef(null);
-  const [bookmark, setBookmark] = React.useState(null);
-  const [resultCount, setResultCount] = React.useState(0);
-  const [draft, setDraft] = React.useState('');
-  const [completedTurns, setCompletedTurns] = React.useState([]);
-  const sessionEpochRef = React.useRef(tokenManager.getSessionEndCount());
-
-  const search = useInterpretedSearch({
-    onInterpreted: (data, question) => {
-      const structured = data?.structured ?? {};
-      const normalized = structuredSearchPayload({
-        types: structured.types?.length ? structured.types : undefined,
-        text: typeof structured.text === 'string' ? structured.text : '',
-        conditions: Array.isArray(structured.conditions) ? structured.conditions : [],
-      });
-      handoffSnapshotRef.current = {
-        text: structured.text ?? '',
-        types: structured.types,
-        conditions: structured.conditions ?? [],
-        request: normalized.ok ? normalized.body : null,
-      };
-    },
-    onSearchResult: (data) => {
-      if (sessionEpochRef.current !== tokenManager.getSessionEndCount()) {
-        return;
-      }
-      setBookmark(data?.bookmark ?? null);
-      setResultCount(Array.isArray(data?.rows) ? data.rows.length : 0);
-    },
-  });
-
-  const busy = search.interpreting || search.searching;
+  const {
+    search,
+    busy,
+    draft,
+    setDraft,
+    completedTurns,
+    bookmark,
+    resultCount,
+    handoffSnapshotRef,
+    handleSend,
+    handleNewChat,
+    handleViewAllHandoff,
+    archiveActiveTurn,
+    runInterpret,
+  } = useWingmanConversation();
 
   React.useEffect(() => {
     setPanelBusy(busy);
     return () => setPanelBusy(false);
   }, [busy, setPanelBusy]);
 
-  const wipeConversation = React.useCallback(() => {
-    sessionEpochRef.current = tokenManager.getSessionEndCount();
-    search.reset();
-    setDraft('');
-    setCompletedTurns([]);
-    setBookmark(null);
-    setResultCount(0);
-    handoffSnapshotRef.current = null;
-  }, [search]);
-
-  React.useEffect(() => subscribeSessionEnd(wipeConversation), [wipeConversation]);
-
-  const publishHandoff = React.useCallback((handoff) => {
-    const snapshot = copyHandoff(handoff);
-    if (!snapshot) {
-      return;
-    }
-    writeLastHomeSearch({
-      ...snapshot,
-      trail: [undefined],
-      index: 0,
-    });
-    notifyHomeSearchHandoff();
-  }, []);
-
   const handleViewAll = React.useCallback(
     (event, handoff, turnBookmark, turnResultCount) => {
       event?.preventDefault();
       const snapshot = handoff ?? handoffSnapshotRef.current;
-      if (!snapshot?.request) {
+      if (!handleViewAllHandoff(snapshot)) {
         return;
       }
-    publishHandoff(snapshot);
-    navigateToHome();
-    onResultNavigate?.();
-    search.reset();
-    setCompletedTurns([]);
-    setDraft('');
-    setBookmark(null);
-    setResultCount(0);
-    handoffSnapshotRef.current = null;
-  },
-    [navigateToHome, onResultNavigate, publishHandoff, search]
+      navigateToHome();
+      onResultNavigate?.();
+    },
+    [handleViewAllHandoff, handoffSnapshotRef, navigateToHome, onResultNavigate]
   );
-
-  const archiveActiveTurn = React.useCallback(() => {
-    if (!search.askedQuestion) {
-      return;
-    }
-    const handoff = handoffSnapshotRef.current ? { ...handoffSnapshotRef.current } : null;
-    setCompletedTurns((prev) => [
-      ...prev,
-      {
-        type: 'assistant',
-        ...assistantFromSearch(search),
-        pendingConfirm: false,
-        handoff,
-        bookmark,
-        resultCount,
-        id: `${search.askedQuestion}-${prev.length}`,
-      },
-    ]);
-    search.reset();
-    setBookmark(null);
-    setResultCount(0);
-    handoffSnapshotRef.current = null;
-  }, [search, bookmark, resultCount]);
-
-  const handleSend = () => {
-    const question = draft.trim();
-    if (!question || busy) {
-      return;
-    }
-    if (search.askedQuestion && !busy) {
-      archiveActiveTurn();
-    }
-    setDraft('');
-    void search.runInterpret(question);
-  };
-
-  const handleNewChat = () => {
-    search.reset();
-    setDraft('');
-    setCompletedTurns([]);
-    setBookmark(null);
-    setResultCount(0);
-    handoffSnapshotRef.current = null;
-  };
 
   const handleClose = () => {
     close();
@@ -342,7 +223,6 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
       turnBookmark = null,
       turnResultCount = 0,
       suppressEmptyWhileBusy = false,
-      announceFinishedAnswer = false,
     } = {}
   ) => (
     <Stack spacing={1.5}>
@@ -369,13 +249,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
         </Alert>
       ) : null}
       {block.explanation ? (
-        <Typography
-          variant="body2"
-          sx={{ whiteSpace: 'pre-wrap' }}
-          {...(announceFinishedAnswer
-            ? { role: 'status', 'aria-live': 'polite' }
-            : {})}
-        >
+        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
           {block.explanation}
         </Typography>
       ) : null}
@@ -417,20 +291,9 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
             }),
           }}
         >
-          {!block.explanation ? (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ mb: 1 }}
-              {...(announceFinishedAnswer
-                ? { role: 'status', 'aria-live': 'polite' }
-                : {})}
-            >
-              No matching records
-            </Typography>
-          ) : (
-            <EmptyState message="No matching records" />
-          )}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            No matching records
+          </Typography>
           <Button
             size="small"
             variant="text"
@@ -481,7 +344,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
     if (search.askedQuestion && !busy) {
       archiveActiveTurn();
     }
-    void search.runInterpret(example);
+    runInterpret(example);
   };
 
   return (
@@ -506,7 +369,6 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
                     turnHandoff: entry.handoff,
                     turnBookmark: entry.bookmark,
                     turnResultCount: entry.resultCount,
-                    announceFinishedAnswer: false,
                   })}
                 </AssistantAnswerCard>
               </Box>
@@ -528,15 +390,6 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
                     turnBookmark: bookmark,
                     turnResultCount: resultCount,
                     suppressEmptyWhileBusy: busy,
-                    announceFinishedAnswer: Boolean(
-                      !busy &&
-                        (activeTurn.explanation ||
-                          (!activeTurn.pendingConfirm &&
-                            Array.isArray(activeTurn.rows) &&
-                            activeTurn.rows.length === 0 &&
-                            !activeTurn.interpretError &&
-                            !activeTurn.searchError))
-                    ),
                   })}
                 </AssistantAnswerCard>
               </Box>
@@ -567,9 +420,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
         sx={{
           flexShrink: 0,
           alignItems: 'flex-end',
-          ...(compact
-            ? { pb: 'calc(16px + env(safe-area-inset-bottom, 0px))' }
-            : {}),
+          ...(compact ? { pb: 'calc(16px + env(safe-area-inset-bottom, 0px))' } : {}),
         }}
       >
         <OutlinedInput

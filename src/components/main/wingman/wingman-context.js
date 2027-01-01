@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { WingmanConversationProvider } from '@/components/main/wingman/wingman-conversation';
+
 const noop = () => {};
 
 const defaultValue = {
@@ -52,5 +54,9 @@ export function WingmanProvider({ children, navigateToHome = noop }) {
     [open, close, toggle, resolvedPanelId, panelBusy, navigateToHome]
   );
 
-  return <WingmanContext.Provider value={value}>{children}</WingmanContext.Provider>;
+  return (
+    <WingmanContext.Provider value={value}>
+      <WingmanConversationProvider>{children}</WingmanConversationProvider>
+    </WingmanContext.Provider>
+  );
 }

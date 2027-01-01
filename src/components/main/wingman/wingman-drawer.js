@@ -6,6 +6,7 @@ import Drawer from '@mui/material/Drawer';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer';
 
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import { WingmanAnnouncer } from '@/components/main/wingman/wingman-conversation';
 import { WingmanPanel } from '@/components/main/wingman/wingman-panel';
 import { useWingman } from '@/components/main/wingman/wingman-context';
 
@@ -114,7 +115,12 @@ export function WingmanDrawer() {
               flexShrink: 0,
             }}
           />
-          {open ? <WingmanPanel inputRef={inputRef} compact onResultNavigate={handleClose} /> : null}
+          {open ? (
+            <>
+              <WingmanAnnouncer />
+              <WingmanPanel inputRef={inputRef} compact onResultNavigate={handleClose} />
+            </>
+          ) : null}
         </Box>
       </SwipeableDrawer>
     );
@@ -151,6 +157,7 @@ export function WingmanDrawer() {
           onKeyDown={handleDesktopKeyDown}
           sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, minHeight: 0, position: 'relative' }}
         >
+          <WingmanAnnouncer />
           <WingmanPanel inputRef={inputRef} />
         </Box>
       ) : null}
