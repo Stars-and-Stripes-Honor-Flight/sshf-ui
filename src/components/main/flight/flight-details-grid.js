@@ -53,7 +53,7 @@ import {
   RosterClickToEditProvider,
   useRosterClickToEdit,
 } from '@/components/main/flight/roster-click-to-edit-cell';
-import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { getAssignedTo } from '@/components/main/flight/roster-helpers';
 import { pairedRosterWrites, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
@@ -1970,7 +1970,7 @@ function RosterMobileCardList({
         const veteran = pair.people.find((person) => person.type === 'Veteran');
         const guardian = pair.people.find((person) => person.type === 'Guardian');
         const label = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry';
-        const unpaired = veteranHasNoGuardian(pair);
+        const showGuardianSlot = Boolean(veteran) && !guardian;
         const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
         const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
         const showGuardianBlock = Boolean(guardian) && !(veteransFocus && veteran);
@@ -2062,7 +2062,7 @@ function RosterMobileCardList({
                       </Box>
                     </Stack>
                   </Box>
-                ) : unpaired ? (
+                ) : showGuardianSlot ? (
                   <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
                     <RosterGuardianSlot
                       pair={pair}
