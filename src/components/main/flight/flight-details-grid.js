@@ -60,7 +60,6 @@ import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/ma
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
 import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
-import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { VeteranGuardianSearchDialog } from '@/components/main/flight/veteran-guardian-search-dialog';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
@@ -1791,7 +1790,6 @@ export const PairRowStacked = React.memo(function PairRowStacked({
               size="small"
               variant="outlined"
               onClick={handleAddGuardian}
-              sx={rosterOutlinedPrimarySx(theme)}
             >
               Add Guardian
             </Button>
@@ -2019,7 +2017,7 @@ function RosterMobileCardList({
                           fontSize: '0.8125rem',
                           fontWeight: 700,
                           bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
-                          color: isDark ? theme.palette.info.light : theme.palette.info.dark,
+                          color: 'info.text',
                           flexShrink: 0,
                         }}
                       >
@@ -2101,7 +2099,6 @@ function RosterMobileCardList({
                             ...TOUCH_TARGET_SX,
                             '--Button-minHeight': '44px',
                             flexShrink: 0,
-                            ...rosterOutlinedPrimarySx(theme),
                           }}
                         >
                           Add Guardian
@@ -2134,7 +2131,6 @@ function RosterMobileCardList({
                         minHeight: 44,
                         minWidth: 72,
                         flexShrink: 0,
-                        ...rosterOutlinedPrimarySx(theme),
                       }}
                     >
                       Edit

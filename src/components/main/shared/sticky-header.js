@@ -40,7 +40,7 @@ export function StickyHeader({
                 variant="h6"
                 sx={{
                   fontWeight: 'bold',
-                  color: 'primary.main',
+                  color: 'primary.text',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -69,7 +69,7 @@ export function StickyHeader({
               variant="h6"
               sx={{
                 fontWeight: 'bold',
-                color: 'primary.main',
+                color: 'primary.text',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',

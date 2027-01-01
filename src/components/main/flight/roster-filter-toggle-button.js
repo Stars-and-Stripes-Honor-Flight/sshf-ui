@@ -6,7 +6,6 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { Circle } from '@phosphor-icons/react/dist/ssr/Circle';
 
-import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 const OFF_ICON_COLOR = 'var(--mui-palette-text-secondary)';
@@ -44,10 +43,10 @@ export function RosterFilterToggleButton({
   const pressedBg = alpha(theme.palette.primary.main, isDark ? 0.18 : 0.08);
   const pressedHoverBg = alpha(theme.palette.primary.main, isDark ? 0.22 : 0.1);
   const paperBg = theme.palette.background.paper;
-  const pressedColor = isDark ? ROSTER_DARK_PRIMARY : theme.palette.primary.main;
+  const pressedColor = theme.palette.primary.text;
   const pressedBorderColor = pressed
     ? isDark
-      ? alpha(ROSTER_DARK_PRIMARY, 0.55)
+      ? alpha(theme.palette.primary.text, 0.55)
       : theme.palette.primary.main
     : 'divider';
   const icon = pressed ? (
@@ -89,7 +88,11 @@ export function RosterFilterToggleButton({
         color: pressed ? pressedColor : 'text.primary',
         '& .MuiButton-startIcon': { marginRight: 0.75, marginLeft: 0 },
         '&:hover': {
-          borderColor: pressed ? (isDark ? alpha(ROSTER_DARK_PRIMARY, 0.65) : theme.palette.primary.main) : 'divider',
+          borderColor: pressed
+            ? isDark
+              ? alpha(theme.palette.primary.text, 0.65)
+              : theme.palette.primary.main
+            : 'divider',
           bgcolor: pressed ? pressedHoverBg : theme.palette.action.hover,
         },
         ...TOUCH_TARGET_SX,

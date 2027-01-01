@@ -18,7 +18,6 @@ import { formatBusDisplay } from '@/lib/bus-display';
 import { ACTIVITY_PRESET_LABELS, ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { ROSTER_SORT_OPTIONS } from '@/components/main/flight/roster-toolbar-helpers';
 import { RosterNoGuardianToggle } from '@/components/main/flight/roster-no-guardian-toggle';
-import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { Sliders as SlidersIcon } from '@phosphor-icons/react/dist/ssr/Sliders';
@@ -119,7 +118,6 @@ export function RosterToolbar({
         width: { xs: 'auto', md: 'auto' },
         flexShrink: 0,
         ...TOUCH_TARGET_SX,
-        ...rosterOutlinedPrimarySx(theme),
       }}
     />
   );

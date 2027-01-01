@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.2.0
+ * OpenAPI spec version: 2.3.1
  */
 
 export * from './addVeteransResult.zod';
@@ -112,6 +112,7 @@ export * from './postDocs201.zod';
 export * from './postDocs400.zod';
 export * from './postDocs409.zod';
 export * from './postDocs503.zod';
+export * from './postExportsFullBody.zod';
 export * from './postFlights400.zod';
 export * from './postFlights503.zod';
 export * from './postFlightsIdAssignments503.zod';
