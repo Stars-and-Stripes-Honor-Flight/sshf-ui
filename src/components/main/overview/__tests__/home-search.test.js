@@ -1,12 +1,15 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
 import { catalogField, catalogFixture, SEEDED_SEARCHES, structuredResultsFixture } from '@/test/home-search-fixtures';
+import { responsiveToken } from '@/test/theme-render';
 
 import { paths } from '@/paths';
+import { createTheme as buildTheme } from '@/styles/theme/create-theme';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 import {
@@ -116,6 +119,12 @@ function writeStored(searches) {
     )
   );
   localStorage.setItem('sshf-home-searches-seeded', '1');
+}
+
+function renderWithMode(ui, mode) {
+  const theme = buildTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
+  theme.palette.mode = mode;
+  return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
 }
 
 describe('Home search', () => {
@@ -1438,6 +1447,21 @@ describe('Home search', () => {
     expect(screen.queryByRole('link', { name: /Alex Example/ })).not.toBeInTheDocument();
     expect(sessionStorage.getItem(HOME_SEARCH_LAST_KEY)).toBeNull();
     expect(sessionStorage.getItem(RESULTS_CACHE_KEY)).toBeNull();
+  });
+
+  test.each(['light', 'dark'])('%s mode gives search action buttons the mobile touch target', async (mode) => {
+    renderWithMode(<HomeSearch />, mode);
+
+    await user.click(screen.getByRole('button', { name: 'Search', exact: true }));
+    await screen.findByRole('link', { name: /Alex Example/ });
+
+    for (const label of ['Clear search', 'Add filter', 'Load Search', 'Save Search']) {
+      const button = screen.getByRole('button', { name: label });
+      const minHeight = responsiveToken(button, 'min-height');
+
+      expect(Number.parseFloat(minHeight.xs)).toBeGreaterThanOrEqual(44);
+      expect(minHeight.md).toBe('32px');
+    }
   });
 
   test('typing does not store the last search or replace the URL', async () => {
