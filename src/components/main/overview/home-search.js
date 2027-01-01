@@ -1133,17 +1133,17 @@ export function HomeSearch() {
                     Run filters
                   </Button>
                 ) : null}
-                <Button variant="outlined" onClick={handleClear}>
+                <Button variant="outlined" sx={ACTION_BUTTON_SX} onClick={handleClear}>
                   Clear search
                 </Button>
-                <Button variant="outlined" onClick={() => void openAddFilter()}>
+                <Button variant="outlined" sx={ACTION_BUTTON_SX} onClick={() => void openAddFilter()}>
                   Add filter
                 </Button>
-                <Button variant="outlined" onClick={() => void openLoadDialog()}>
+                <Button variant="outlined" sx={ACTION_BUTTON_SX} onClick={() => void openLoadDialog()}>
                   Load Search
                 </Button>
                 {rows.length > 0 && !loading ? (
-                  <Button variant="outlined" onClick={() => setSaveOpen(true)}>
+                  <Button variant="outlined" sx={ACTION_BUTTON_SX} onClick={() => setSaveOpen(true)}>
                     Save Search
                   </Button>
                 ) : null}
