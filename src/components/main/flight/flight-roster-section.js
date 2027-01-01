@@ -33,6 +33,7 @@ import { focusOnDesktop } from '@/lib/focus-on-desktop';
 const ROSTER_STICKY_Z_INDEX = 6;
 /** Viewport gap below the sticky roster unit: main `py: 1` (8px) + content `pb: 2` (16px) on md+. */
 const ROSTER_STICKY_VIEWPORT_BOTTOM_PX = 24;
+const ROSTER_STICKY_TOP = 'calc(var(--AppHeader-height, 56px) + var(--StickyHeaderBar-height, 0px))';
 
 export function FlightRosterSection({
   pairs,
@@ -355,7 +356,7 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: { xs: 'relative', md: 'sticky' },
-                top: { md: 'var(--AppHeader-height, 56px)' },
+                top: { md: ROSTER_STICKY_TOP },
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
@@ -365,7 +366,7 @@ export function FlightRosterSection({
                 flex: { md: '1 1 auto' },
                 minHeight: { md: 0 },
                 maxHeight: {
-                  md: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                  md: `calc(100dvh - var(--AppHeader-height, 56px) - var(--StickyHeaderBar-height, 0px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 },
               }}
             >
@@ -376,11 +377,11 @@ export function FlightRosterSection({
               data-roster-sticky-unit="true"
               sx={{
                 position: 'sticky',
-                top: 'var(--AppHeader-height, 56px)',
+                top: ROSTER_STICKY_TOP,
                 zIndex: ROSTER_STICKY_Z_INDEX,
                 display: 'flex',
                 flexDirection: 'column',
-                maxHeight: `calc(100dvh - var(--AppHeader-height, 56px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
+                maxHeight: `calc(100dvh - var(--AppHeader-height, 56px) - var(--StickyHeaderBar-height, 0px) - ${ROSTER_STICKY_VIEWPORT_BOTTOM_PX}px)`,
                 bgcolor: 'background.paper',
                 borderRadius: 'inherit',
                 overflow: 'hidden',
