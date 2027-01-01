@@ -7,9 +7,10 @@ import Stack from '@mui/material/Stack';
 import { api } from '@/lib/api';
 import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
+import { useGridPagination } from '@/hooks/use-grid-pagination';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
-import { GRID_PAGE_SIZE_OPTIONS, GridPagination, GridSegmentedToggle } from '@/components/core/grid';
+import { GridPagination, GridSegmentedToggle } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
@@ -86,10 +87,13 @@ export function WaitlistView({ onReloadReady }) {
   const [totalRows, setTotalRows] = React.useState(0);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [groupOptions, setGroupOptions] = React.useState([{ value: '', label: 'All groups' }]);
-  const [rowsPerPage, setRowsPerPage] = React.useState(WAITLIST_PAGE_SIZE);
+  const { rowsPerPage, effectivePage: currentPage, handlePageChange, handleRowsPerPageChange } = useGridPagination({
+    page: values.page,
+    setValues,
+    defaultRowsPerPage: WAITLIST_PAGE_SIZE,
+  });
 
   const waitlistType = values.type === 'guardians' ? 'guardians' : 'veterans';
-  const currentPage = values.page;
   const offset = currentPage * rowsPerPage;
   const lastname = values.q?.trim() || '';
   const vetType = waitlistType === 'veterans' ? values.vet_type || '' : '';
@@ -105,19 +109,6 @@ export function WaitlistView({ onReloadReady }) {
       return;
     }
     setValues({ type: newType, page: 0 });
-  };
-
-  const handlePageChange = (_event, newPage) => {
-    setValues({ page: newPage });
-  };
-
-  const handleRowsPerPageChange = (event) => {
-    const nextSize = Number.parseInt(event.target.value, 10);
-    if (!GRID_PAGE_SIZE_OPTIONS.includes(nextSize)) {
-      return;
-    }
-    setRowsPerPage(nextSize);
-    setValues({ page: 0 });
   };
 
   const handleClearFilters = React.useCallback(() => {
@@ -326,7 +317,6 @@ export function WaitlistView({ onReloadReady }) {
     onRowsPerPageChange: handleRowsPerPageChange,
     page: currentPage,
     rowsPerPage,
-    rowsPerPageOptions: GRID_PAGE_SIZE_OPTIONS,
     labelDisplayedRows: ({ from: pageFrom, to: pageTo }) => `${pageFrom}\u2013${pageTo}`,
   };
 

@@ -9,13 +9,18 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { CaretLeft as CaretLeftIcon } from '@phosphor-icons/react/dist/ssr/CaretLeft';
 import { CaretRight as CaretRightIcon } from '@phosphor-icons/react/dist/ssr/CaretRight';
 
-const labeledButtonSx = (theme) => ({
-  minHeight: 44,
-  minWidth: 44,
-  fontSize: theme.controls?.fontSize ?? '0.875rem',
-  fontWeight: theme.controls?.fontWeight ?? 500,
-  px: 2,
-});
+import { controls } from '@/styles/theme/controls';
+
+const labeledButtonSx = (theme) => {
+  const size = theme.controls ?? controls;
+  return {
+    minHeight: size.minTouchTarget,
+    minWidth: size.minTouchTarget,
+    fontSize: size.fontSize,
+    fontWeight: size.fontWeight,
+    px: 2,
+  };
+};
 
 function iconButtonSx() {
   return {
@@ -26,7 +31,7 @@ function iconButtonSx() {
 /**
  * Table pagination actions: labelled Prev/Next below md; caret icon buttons at md+.
  */
-export function WaitlistPaginationActions(props) {
+export function GridPaginationActions(props) {
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const { count, page, rowsPerPage, onPageChange } = props;
