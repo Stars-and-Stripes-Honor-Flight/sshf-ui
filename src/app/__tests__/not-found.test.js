@@ -19,5 +19,7 @@ describe('not-found', () => {
     expect(
       screen.getByText('This page could not be found. Check the address or return to Search.')
     ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
   });
 });

@@ -1,51 +1,60 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
-import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { config } from '@/config';
 import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
-import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
-import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
-import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toast } from '@/components/core/toaster';
+import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
+import { loadSavedPreset } from '@/components/main/flight/column-configs';
+import { FlightAssignmentsPanel } from '@/components/main/flight/flight-assignments-panel';
+import {
+  FLIGHT_DETAILS_SECTIONS,
+  FlightDetailsLayout,
+} from '@/components/main/flight/flight-details-layout';
+import { FlightDetailsHeader } from '@/components/main/flight/flight-details-header';
+import {
+  buildCompleteFlightHelp,
+  formatFlightSubtitle,
+} from '@/components/main/flight/flight-details-meta';
+import {
+  countFlightSummaryMetrics,
+  FlightDetailsSummary,
+} from '@/components/main/flight/flight-details-summary';
+import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
+import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
+import { runRosterWrites } from '@/components/main/flight/roster-writes';
+import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
+import { buildBusMismatchFixes, busMismatchWrites } from '@/components/main/flight/bus-mismatch-fixes';
+import { useFlightDetailsData } from '@/components/main/flight/use-flight-details-data';
+import { useFlightRosterMutations } from '@/components/main/flight/use-flight-roster-mutations';
+import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { AccessDenied } from '@/components/core/access-denied';
+import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
 import { SectionErrorBoundary } from '@/components/core/section-error-boundary';
-import { toast } from '@/components/core/toaster';
-import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
-import { buildBusMismatchFixes, busMismatchWrites } from '@/components/main/flight/bus-mismatch-fixes';
-import { loadSavedPreset } from '@/components/main/flight/column-configs';
-import { CompleteFlightDialog } from '@/components/main/flight/complete-flight-dialog';
-import { FlightAssignmentsPanel } from '@/components/main/flight/flight-assignments-panel';
-import { FlightDetailsHeader } from '@/components/main/flight/flight-details-header';
-import { FLIGHT_DETAILS_SECTIONS, FlightDetailsLayout } from '@/components/main/flight/flight-details-layout';
-import { buildCompleteFlightHelp, formatFlightSubtitle } from '@/components/main/flight/flight-details-meta';
-import { countFlightSummaryMetrics, FlightDetailsSummary } from '@/components/main/flight/flight-details-summary';
-import { FlightRosterSection } from '@/components/main/flight/flight-roster-section';
-import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
-import { FlightStopsStatsPanel } from '@/components/main/flight/flight-stops-stats-panel';
-import {
-  beginRosterControlsHydrate,
-  createInitialRosterPersistCoordinatorState,
-  evaluateRosterControlsPersist,
-} from '@/components/main/flight/roster-controls-persist-coordinator';
 import {
   buildRosterUrlUpdatesFromSaved,
   persistRosterUrlValuesToStorage,
   rosterSavedControlsDifferFromDefaults,
   rosterUrlHasControlParams,
 } from '@/components/main/flight/roster-grid-controls';
-import { runRosterWrites } from '@/components/main/flight/roster-writes';
-import { useFlightDetailsData } from '@/components/main/flight/use-flight-details-data';
+import {
+  beginRosterControlsHydrate,
+  createInitialRosterPersistCoordinatorState,
+  evaluateRosterControlsPersist,
+} from '@/components/main/flight/roster-controls-persist-coordinator';
+import { CompleteFlightDialog } from '@/components/main/flight/complete-flight-dialog';
 import { useFlightDetailsRosterControls } from '@/components/main/flight/use-flight-details-roster-controls';
-import { useFlightRosterMutations } from '@/components/main/flight/use-flight-roster-mutations';
+import { useAppHeaderHeight } from '@/hooks/use-app-header-height';
 
 function FlightDetailsPage() {
   const { can } = usePermissions();
@@ -69,10 +78,8 @@ function FlightDetailsPage() {
     refreshRoster,
     refetchFlightData,
   } = useFlightDetailsData(flightId);
-  const { handleUpdatePerson, handleGuardianTrainingCheckIn, handlePairingComplete } = useFlightRosterMutations({
-    refreshRoster,
-    setFlightData,
-  });
+  const { handleUpdatePerson, handleGuardianTrainingCheckIn, handlePairingComplete } =
+    useFlightRosterMutations({ refreshRoster, setFlightData });
 
   const [stopsDirty, setStopsDirty] = React.useState(false);
   const [rosterSheetDirty, setRosterSheetDirty] = React.useState(false);
@@ -152,7 +159,8 @@ function FlightDetailsPage() {
   }, [flightId, router]);
 
   const handleAddAssignments = async (veteranCount) => {
-    const count = typeof veteranCount === 'number' ? veteranCount : parseInt(assignmentCount, 10);
+    const count =
+      typeof veteranCount === 'number' ? veteranCount : parseInt(assignmentCount, 10);
     if (!count || count < 1 || count > 100) {
       toast.error('Please enter a valid number between 1 and 100');
       return;
@@ -273,9 +281,11 @@ function FlightDetailsPage() {
   const flight = flightData?.flight;
   const stats = flightData?.stats;
   const pairs = flightData?.pairs || [];
-  const isCompleted = flightDocument?.completed === true || flightDocument?.completed === 'true';
+  const isCompleted =
+    flightDocument?.completed === true || flightDocument?.completed === 'true';
 
-  const flightDateForComplete = flightDocument?.flight_date ?? flight?.flight_date ?? flightData?.flight?.flight_date;
+  const flightDateForComplete =
+    flightDocument?.flight_date ?? flight?.flight_date ?? flightData?.flight?.flight_date;
   const completeFlightDateHelpId = 'complete-flight-date-help';
   const { completeFlightEnabled, completeFlightHelp } = buildCompleteFlightHelp({
     flightDateForComplete,
@@ -298,7 +308,7 @@ function FlightDetailsPage() {
       component="main"
       sx={{
         flexGrow: 1,
-        py: 1,
+        py: 1
       }}
     >
       <Box
@@ -312,6 +322,7 @@ function FlightDetailsPage() {
         }}
       >
         <Stack spacing={4}>
+
           {loading && (
             <Box display="flex" justifyContent="center" my={4}>
               <CircularProgress />
@@ -369,9 +380,12 @@ function FlightDetailsPage() {
                 busMismatchCount={busMismatchCount}
                 rosterPanel={
                   <SectionErrorBoundary
+                    key={flightId}
+                    component="section"
                     title="This section couldn’t be displayed"
                     message="Something went wrong while showing the roster. The rest of the page still works."
                     secondaryAction={{ label: 'Back to Flights', href: paths.main.search.flights }}
+                    onRetry={refreshRoster}
                   >
                     <FlightRosterSection
                       pairs={pairs}
@@ -479,13 +493,7 @@ function FlightDetailsPage() {
 
 export default function Page() {
   return (
-    <React.Suspense
-      fallback={
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <CircularProgress />
-        </Box>
-      }
-    >
+    <React.Suspense fallback={<Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}><CircularProgress /></Box>}>
       <FlightDetailsPage />
     </React.Suspense>
   );
