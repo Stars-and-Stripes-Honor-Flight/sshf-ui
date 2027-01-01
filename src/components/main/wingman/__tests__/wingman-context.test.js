@@ -11,6 +11,11 @@ function ContextProbe() {
   return <p>{closed ? 'Wingman closed' : 'Wingman open'}</p>;
 }
 
+function OpenFlagProbe() {
+  const value = useWingman();
+  return <p>{value?.open === false ? 'open is false' : 'open is not false'}</p>;
+}
+
 describe('Wingman context', () => {
   test('useWingman does not throw when no provider is mounted', () => {
     expect(() => render(<ContextProbe />)).not.toThrow();
@@ -20,10 +25,10 @@ describe('Wingman context', () => {
   test('WingmanProvider supplies a closed assistant by default', () => {
     render(
       <WingmanProvider>
-        <ContextProbe />
+        <OpenFlagProbe />
       </WingmanProvider>
     );
 
-    expect(screen.getByText('Wingman closed')).toBeInTheDocument();
+    expect(screen.getByText('open is false')).toBeInTheDocument();
   });
 });

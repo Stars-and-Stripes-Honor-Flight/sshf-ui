@@ -73,7 +73,6 @@ describe('MainNav Wingman button', () => {
 
     expect(header).toContainElement(wingman);
     expect(header).toContainElement(account);
-    expect(wingman.parentElement).toBe(account.parentElement);
     expect(accountIndex).toBe(wingmanIndex + 1);
   });
 

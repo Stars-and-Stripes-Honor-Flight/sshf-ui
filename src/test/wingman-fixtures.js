@@ -64,6 +64,17 @@ export function wingmanMixedRows() {
   return [wingmanVeteranRow(), wingmanGuardianRow()];
 }
 
+export function wingmanLaterVeteranRow(overrides = {}) {
+  return wingmanVeteranRow({
+    id: 'vet-fixture-909',
+    name: 'Jordan Hale',
+    nickname: 'Jor',
+    pairing: '',
+    pairingId: '',
+    ...overrides,
+  });
+}
+
 export function wingmanManyVeteranRows(count = 7) {
   return Array.from({ length: count }, (_, index) =>
     wingmanVeteranRow({

@@ -4,17 +4,20 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
+import { findViewAll } from '@/test/find-view-all';
 import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
   WINGMAN_QUESTION,
   wingmanCatalog,
   wingmanInterpretResult,
+  wingmanLaterVeteranRow,
   wingmanMixedRows,
   wingmanStructuredResults,
 } from '@/test/wingman-fixtures';
 
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
+import { writeLastHomeSearch } from '@/lib/home-search-last-search';
 import { structuredSearchPayload } from '@/lib/home-search-parse';
 import { HomeSearch } from '@/components/main/overview/home-search';
 import { WingmanButton } from '@/components/main/wingman/wingman-button';
@@ -80,17 +83,22 @@ function renderWingman() {
   );
 }
 
-async function askAndViewAll(user) {
+async function askWingman(user) {
   await user.click(await screen.findByRole('button', { name: 'Wingman' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
     target: { value: WINGMAN_QUESTION },
   });
   await user.click(screen.getByRole('button', { name: 'Send' }));
-  const viewAll =
-    screen.queryByRole('link', { name: /View all( \d+)? in Search/ }) ||
-    (await screen.findByRole('button', { name: /View all( \d+)? in Search/ }));
   await screen.findByRole('link', { name: /Casey Quinn/ });
-  await user.click(viewAll);
+}
+
+async function clickViewAll(user) {
+  await user.click(await findViewAll(/View all( \d+)? in Search/));
+}
+
+async function askAndViewAll(user) {
+  await askWingman(user);
+  await clickViewAll(user);
 }
 
 describe('Wingman View all in Search handoff to Home', () => {
@@ -104,6 +112,7 @@ describe('Wingman View all in Search handoff to Home', () => {
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     localStorage.clear();
     sessionStorage.clear();
+    writeLastHomeSearch.mockClear();
     api.getSearchCatalog.mockReset();
     api.postInterpretSearch.mockReset();
     api.postStructuredSearch.mockReset();
@@ -139,13 +148,21 @@ describe('Wingman View all in Search handoff to Home', () => {
       </>
     );
 
-    await screen.findByRole('search');
-    api.postStructuredSearch.mockClear();
-    await askAndViewAll(user);
+    const home = await screen.findByRole('region', { name: 'Record search' });
+    await askWingman(user);
 
+    api.postInterpretSearch.mockClear();
+    api.postStructuredSearch.mockClear();
+    writeLastHomeSearch.mockClear();
+    api.postStructuredSearch.mockResolvedValue(wingmanStructuredResults({ rows: [wingmanLaterVeteranRow()] }));
+
+    await clickViewAll(user);
+
+    expect(writeLastHomeSearch).toHaveBeenCalled();
     await waitFor(() => {
       expect(api.postStructuredSearch).toHaveBeenCalledWith(expectedHomeSearchBody());
     });
-    expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
+    expect(await within(home).findByRole('link', { name: /Jordan Hale/ })).toBeInTheDocument();
+    expect(within(home).queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
   });
 });

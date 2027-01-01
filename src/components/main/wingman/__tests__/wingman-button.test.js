@@ -120,6 +120,7 @@ describe('WingmanButton', () => {
     expect(button).toHaveAttribute('aria-controls');
     expect(button).toHaveTextContent('Wingman');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(button.innerHTML).toMatch(/<(img|svg)\b/i);
 
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
