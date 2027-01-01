@@ -1,10 +1,14 @@
 import * as React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import '@testing-library/jest-dom';
 
-import { PERMISSIONS, requiredPermissionForPath } from '@/lib/auth/permissions';
 import { renderWithUser } from '@/test/render-with-user';
+
+import { PERMISSIONS, requiredPermissionForPath } from '@/lib/auth/permissions';
+
+import { FullAccessGuard } from '../full-access-guard';
 
 const mockUsePathname = jest.fn();
 const mockUsePermissions = jest.fn();
@@ -23,8 +27,6 @@ jest.mock('@/hooks/use-permissions', () => ({
 jest.mock('@/lib/auth/sign-out', () => ({
   signOutAndRedirect: (...args) => mockSignOutAndRedirect(...args),
 }));
-
-import { FullAccessGuard } from '../full-access-guard';
 
 function permissionsFor(allowed, hasAccess = allowed.length > 0) {
   return {
@@ -60,9 +62,7 @@ describe('FullAccessGuard', () => {
   });
 
   test('renders read pages for a READ user without full-access permissions', () => {
-    mockUsePermissions.mockReturnValue(
-      permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ])
-    );
+    mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ]));
     mockUsePathname.mockReturnValue('/search');
 
     renderWithUser(
@@ -126,10 +126,7 @@ describe('FullAccessGuard', () => {
 
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
     expectSharedDenial();
-    expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute(
-      'href',
-      '/settings/account'
-    );
+    expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute('href', '/settings/account');
   });
 
   test('shows a safe connectivity message when the permissions probe failed', () => {
@@ -150,9 +147,7 @@ describe('FullAccessGuard', () => {
   });
 
   test('blocks /reports for a REVIEW user without naming exports:read', () => {
-    mockUsePermissions.mockReturnValue(
-      permissionsFor([PERMISSIONS.APPLICATIONS_REVIEW])
-    );
+    mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.APPLICATIONS_REVIEW]));
     mockUsePathname.mockReturnValue('/reports');
 
     renderWithUser(
@@ -170,9 +165,7 @@ describe('FullAccessGuard', () => {
   });
 
   test('renders /reports for a user with exports:read', () => {
-    mockUsePermissions.mockReturnValue(
-      permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ])
-    );
+    mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ]));
     mockUsePathname.mockReturnValue('/reports');
 
     renderWithUser(

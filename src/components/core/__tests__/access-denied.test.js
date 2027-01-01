@@ -1,14 +1,16 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import '@testing-library/jest-dom';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
 
-import { AccessDenied } from '@/components/core/access-denied';
-import { FullAccessGuard } from '@/components/auth/full-access-guard';
-import { ErrorFallbackLayout } from '@/components/core/error-fallback';
-import { UserContext } from '@/contexts/auth/user-context';
+import '@testing-library/jest-dom';
+
 import { renderWithUser } from '@/test/render-with-user';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+
+import { UserContext } from '@/contexts/auth/user-context';
+import { FullAccessGuard } from '@/components/auth/full-access-guard';
+import { AccessDenied } from '@/components/core/access-denied';
+import { ErrorFallbackLayout } from '@/components/core/error-fallback';
 
 const mockSignOutAndRedirect = jest.fn();
 const mockUsePathname = jest.fn();
@@ -76,10 +78,7 @@ describe('AccessDenied (#32)', () => {
     renderWithUser(<AccessDenied />, { permissions: [], hasAccess: false });
 
     expectSafeDenialCopy();
-    expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute(
-      'href',
-      '/settings/account'
-    );
+    expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute('href', '/settings/account');
   });
 
   test('renders a compact inline denial from ErrorState without permission names', async () => {
