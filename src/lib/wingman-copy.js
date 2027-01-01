@@ -1,8 +1,6 @@
-export const WINGMAN_DISCLAIMER =
-  "Wingman can't edit records. Each question is searched on its own, so include every detail. Results may not be exact.";
+export const WINGMAN_DISCLAIMER = "Wingman can't edit records, and results may not be exact.";
 
-export const WINGMAN_WELCOME =
-  "Tell Wingman who you're looking for. Put every detail in one question, like branch, era, county, or flight.";
+export const WINGMAN_WELCOME = 'Who are you looking for? Put every detail in one question.';
 
 export const WINGMAN_PLACEHOLDER = 'Describe the veterans or guardians to find';
 
@@ -22,10 +20,16 @@ export const WINGMAN_EXAMPLES = [
   'Active Navy veterans from Waukesha County with no flight assigned',
 ];
 
-export const WINGMAN_INTRO_TITLE = 'Wingman is new';
+export const WINGMAN_INTRO_TITLE = "I'm Wingman.";
 
 export const WINGMAN_INTRO_BODY =
-  "It finds veterans and guardians by details like status, branch, era, county, flight, and apparel. It can't answer how-to questions about the app yet.";
+  'I help find veterans and guardians by details like status, branch, era, county, or flight. Put every detail in one question.';
+
+export const WINGMAN_WELCOME_EXAMPLES = WINGMAN_EXAMPLES.slice(0, 2);
+
+export function wingmanChipsAfterQuestion(question) {
+  return WINGMAN_EXAMPLES.filter((example) => example !== question).slice(0, 2);
+}
 
 export const WINGMAN_INTRO_DISMISS = 'Got it';
 

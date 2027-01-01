@@ -5,11 +5,13 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import { wingmanAssistantCardSx } from '@/components/main/wingman/wingman-panel-styles';
+import {
+  wingmanAssistantCardSx,
+  wingmanOutlinedDismissSx,
+} from '@/components/main/wingman/wingman-panel-styles';
 import {
   WINGMAN_INTRO_BODY,
   WINGMAN_INTRO_DISMISS,
@@ -42,6 +44,7 @@ export function WingmanGreeting({ compact = false, inputRef }) {
   }, []);
 
   const showIntro = !sessionDismissed && (!storageChecked || !persistedDismissed);
+  const controlHeight = compact ? 44 : 40;
 
   const handleDismissIntro = React.useCallback(() => {
     setSessionDismissed(true);
@@ -78,19 +81,22 @@ export function WingmanGreeting({ compact = false, inputRef }) {
                   </Typography>
                   <Button
                     size="small"
-                    variant="text"
+                    variant="outlined"
                     aria-describedby={`${titleId} ${bodyId}`}
                     onClick={handleDismissIntro}
-                    sx={{ alignSelf: 'flex-start', minHeight: compact ? 44 : 40 }}
+                    sx={(theme) => ({
+                      ...wingmanOutlinedDismissSx(theme),
+                      minHeight: controlHeight,
+                    })}
                   >
                     {WINGMAN_INTRO_DISMISS}
                   </Button>
-                  <Divider />
                 </>
-              ) : null}
-              <Typography variant="body2" color="text.secondary">
-                {WINGMAN_WELCOME}
-              </Typography>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {WINGMAN_WELCOME}
+                </Typography>
+              )}
             </Stack>
           </CardContent>
         </Card>

@@ -24,6 +24,7 @@ import {
 } from '@/components/main/wingman/wingman-conversation';
 import {
   wingmanAssistantCardSx,
+  wingmanExampleChipsStackSx,
   wingmanOutlinedChipSx,
   wingmanViewAllButtonSx,
   wingmanZeroResultsActionsSx,
@@ -34,8 +35,9 @@ import {
   WINGMAN_CLEAR_CONVERSATION,
   WINGMAN_DISCLAIMER,
   WINGMAN_EMPTY_VISIBLE,
-  WINGMAN_EXAMPLES,
+  WINGMAN_WELCOME_EXAMPLES,
   WINGMAN_PLACEHOLDER,
+  wingmanChipsAfterQuestion,
 } from '@/lib/wingman-copy';
 import { paths } from '@/paths';
 import { useWingman } from '@/components/main/wingman/wingman-context';
@@ -151,7 +153,7 @@ function ExampleChips({ examples, onSelect, busy, canArchive, onArchive }) {
   const theme = useTheme();
 
   return (
-    <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 0.5 }}>
+    <Stack direction="row" flexWrap="wrap" gap={1} sx={wingmanExampleChipsStackSx()}>
       {examples.map((example) => (
         <Chip
           key={example}
@@ -329,7 +331,8 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
   const showAnswerChips =
     hasTurns && !busy && (completedTurns.length > 0 || Boolean(search.askedQuestion));
   const chipHideQuestion = search.askedQuestion || completedTurns.at(-1)?.question || '';
-  const visibleExamples = WINGMAN_EXAMPLES.filter((example) => example !== chipHideQuestion);
+  const welcomeExamples = WINGMAN_WELCOME_EXAMPLES;
+  const answerExamples = chipHideQuestion ? wingmanChipsAfterQuestion(chipHideQuestion) : [];
 
   const activeTurn = search.askedQuestion ? assistantFromSearch(search) : null;
 
@@ -392,7 +395,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
         {showWelcomeChips ? (
           <Box sx={{ mt: 2 }}>
             <ExampleChips
-              examples={WINGMAN_EXAMPLES}
+              examples={welcomeExamples}
               busy={busy}
               canArchive={false}
               onArchive={() => {}}
@@ -407,7 +410,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
               {WINGMAN_CHIP_SECTION}
             </Typography>
             <ExampleChips
-              examples={visibleExamples}
+              examples={answerExamples}
               busy={busy}
               canArchive={Boolean(search.askedQuestion && !busy)}
               onArchive={archiveActiveTurn}

@@ -13,8 +13,27 @@ export function wingmanAssistantCardSx(theme) {
 export function wingmanOutlinedChipSx(theme) {
   return {
     height: 'auto',
+    width: 'fit-content',
+    maxWidth: '100%',
     py: 0.75,
-    '& .MuiChip-label': { whiteSpace: 'normal' },
+    '& .MuiChip-label': { whiteSpace: 'normal', textAlign: 'left' },
+    ...theme.applyStyles('dark', {
+      color: 'rgba(255, 255, 255, 0.87)',
+      borderColor: 'rgba(255, 255, 255, 0.38)',
+    }),
+  };
+}
+
+export function wingmanExampleChipsStackSx() {
+  return {
+    mb: 0.5,
+    alignItems: 'flex-start',
+  };
+}
+
+export function wingmanOutlinedDismissSx(theme) {
+  return {
+    alignSelf: 'flex-start',
     ...theme.applyStyles('dark', {
       color: 'rgba(255, 255, 255, 0.87)',
       borderColor: 'rgba(255, 255, 255, 0.38)',
