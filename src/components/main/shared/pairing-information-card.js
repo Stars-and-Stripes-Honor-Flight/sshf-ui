@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -38,6 +38,7 @@ export function PairingInformationCard({
   disabled = false,
 }) {
   const router = useRouter();
+  const fmNumber = useWatch({ control, name: 'call.fm_number' });
   
   // Determine if we have pairings to display
   const hasPairings = pairingType === 'guardian' 
@@ -124,7 +125,9 @@ export function PairingInformationCard({
           {hasPairings && (
             <>
               <Grid size={{ xs: 12, md: 6 }}>
-                <Typography sx={{ mb: 2 }}>{pairingLabel}</Typography>
+                <Typography variant="subtitle2" sx={{ mb: 2, color: 'text.primary' }}>
+                  {pairingLabel}
+                </Typography>
                 <Stack spacing={2}>
                   {pairingsArray.map((pairing, index) => {
                     const navDetails = getNavigationDetails(pairing);
@@ -166,11 +169,6 @@ export function PairingInformationCard({
             </>
           )}
           <Grid size={{ xs: 12, md: notesGridSize }}>
-            {searchButton ? (
-              <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2} sx={{ mb: 2 }}>
-                {searchButton}
-              </Stack>
-            ) : null}
             <FormTextField
               control={control}
               name={preferenceNotesFieldName}
@@ -180,6 +178,7 @@ export function PairingInformationCard({
               rows={8}
               placeholder={preferenceNotesPlaceholder}
               gridProps={false}
+              labelAction={searchButton}
             />
           </Grid>
           {showHiddenFields && pairingType === 'guardian' && entity?.guardian && (
@@ -208,6 +207,7 @@ export function PairingInformationCard({
             label="FM #"
             error={errors.call?.fm_number}
             disabled={disabled}
+            value={fmNumber ?? ''}
             inputProps={{ maxLength: 5 }}
             gridProps={{ size: { xs: 12, sm: 4, md: 3 } }}
           />

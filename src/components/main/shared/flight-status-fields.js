@@ -1,5 +1,7 @@
 'use client';
 
+import { useWatch } from 'react-hook-form';
+
 import { FormSelectField } from '@/components/main/shared/form-select-field';
 import { FormTextField } from '@/components/main/shared/form-text-field';
 
@@ -49,6 +51,8 @@ export function FlightStatusSelect({ control, error, includeCopied = false }) {
 }
 
 export function AssignedFlightSelect({ control, error, disabled = false, flightOptions = [] }) {
+  const assignedFlightId = useWatch({ control, name: 'flight.id' });
+
   return (
     <FormSelectField
       control={control}
@@ -56,6 +60,7 @@ export function AssignedFlightSelect({ control, error, disabled = false, flightO
       label="Assigned Flight"
       error={error}
       disabled={disabled}
+      value={assignedFlightId ?? ''}
       options={flightOptions.map((option) => ({
         value: option.value,
         label: option.disabled ? `${option.label} (Completed)` : option.label,

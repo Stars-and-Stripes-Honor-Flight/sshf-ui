@@ -1,16 +1,29 @@
 'use client';
 
 import * as React from 'react';
+import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
 import InputLabel from '@mui/material/InputLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
+import Stack from '@mui/material/Stack';
 import { Controller } from 'react-hook-form';
 
 import { PhoneNumberInput } from '@/components/main/shared/phone-number-input';
 import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
 
+/**
+ * Labeled text, multiline, and phone input wired to react-hook-form.
+ *
+ * @param {object} props
+ * @param {object|false} [props.gridProps] Grid2 item props using the `size` API.
+ *   Pass `false` to skip the Grid wrapper when the field already sits in a Grid
+ *   item, Stack, or sticky card.
+ * @param {React.ReactNode} [props.labelAction] Optional control rendered on the
+ *   same row as the label. Pass `null` to keep that row even when the action is
+ *   hidden, so the field does not jump when the action appears.
+ */
 export function FormTextField({
   control,
   name,
@@ -31,6 +44,7 @@ export function FormTextField({
   placeholder,
   className,
   sx,
+  labelAction,
   ...other
 }) {
   const reactId = React.useId();
@@ -38,6 +52,7 @@ export function FormTextField({
   const labelId = `${reactId}-label`;
   const skipGrid = gridProps === false;
   const gridSizeProps = skipGrid ? null : normalizeGridProps(gridProps);
+  const useLabelActionRow = labelAction !== undefined;
   const multilineSx = multiline ? { '& textarea': { resize: 'vertical' } } : undefined;
   const mergedSx = multilineSx ? (sx ? [multilineSx, sx] : multilineSx) : sx;
   const resolvedInputProps =
@@ -50,6 +65,25 @@ export function FormTextField({
   const outlinedInputProps = InputProps ?? {};
   const sizeProps = size !== undefined ? { size } : {};
   const resolvedRules = required ? { required: `${label} is required`, ...rules } : rules;
+  const labelNode = (
+    <InputLabel
+      htmlFor={inputId}
+      id={labelId}
+      required={required}
+      sx={
+        useLabelActionRow
+          ? {
+              pointerEvents: 'auto',
+              position: 'static',
+              transform: 'none',
+              maxWidth: '100%',
+            }
+          : { pointerEvents: 'auto' }
+      }
+    >
+      {label}
+    </InputLabel>
+  );
 
   const field = (
     <Controller
@@ -60,9 +94,27 @@ export function FormTextField({
         const { ref, ...fieldProps } = controllerField;
         return (
           <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
-            <InputLabel htmlFor={inputId} id={labelId} required={required} sx={{ pointerEvents: 'auto' }}>
-              {label}
-            </InputLabel>
+            {useLabelActionRow ? (
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                spacing={2}
+                sx={{
+                  mb: 1,
+                  minHeight: { xs: 72, sm: 40 },
+                  flexWrap: 'wrap',
+                  rowGap: 1,
+                }}
+              >
+                {labelNode}
+                {labelAction ? (
+                  <Box sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{labelAction}</Box>
+                ) : null}
+              </Stack>
+            ) : (
+              labelNode
+            )}
             {phone ? (
               <OutlinedInput
                 value={controllerField.value ?? ''}
@@ -89,6 +141,7 @@ export function FormTextField({
             ) : (
               <OutlinedInput
                 {...fieldProps}
+                value={fieldProps.value ?? ''}
                 inputRef={ref}
                 type={type}
                 multiline={multiline}

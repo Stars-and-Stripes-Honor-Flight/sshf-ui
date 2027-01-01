@@ -10,6 +10,14 @@ import Grid from '@mui/material/Grid2';
 import { Option } from '@/components/core/option';
 import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
 
+/**
+ * Labeled select wired to react-hook-form.
+ *
+ * @param {object} props
+ * @param {object|false} [props.gridProps] Grid2 item props using the `size` API.
+ *   Pass `false` to skip the Grid wrapper when the field already sits in a Grid
+ *   item, Stack, or sticky card.
+ */
 export function FormSelectField({
   control,
   name,
@@ -46,6 +54,9 @@ export function FormSelectField({
             required={required}
             sx={{ pointerEvents: 'auto' }}
             onMouseDown={(event) => {
+              if (event.button !== 0) {
+                return;
+              }
               event.preventDefault();
               document.getElementById(selectId)?.dispatchEvent(
                 new MouseEvent('mousedown', { bubbles: true, cancelable: true })
@@ -56,6 +67,7 @@ export function FormSelectField({
           </InputLabel>
           <Select
             {...controllerField}
+            value={controllerField.value ?? ''}
             className={className}
             SelectDisplayProps={{ 'data-form-field-name': name }}
             {...sizeProps}
