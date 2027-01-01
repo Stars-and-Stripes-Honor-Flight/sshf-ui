@@ -154,3 +154,40 @@ describe('FormTextField label association (#324)', () => {
     expect(inputs[0].id).not.toBe(inputs[1].id);
   });
 });
+
+describe('FormTextField grid wrapper and label action (#324)', () => {
+  test('wraps the field in a Grid item by default', () => {
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes' }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    expect(input.closest('.MuiGrid2-root')).not.toBeNull();
+  });
+
+  test('omits the Grid wrapper when gridProps is false', () => {
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes', gridProps: false }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    expect(input.closest('.MuiGrid2-root')).toBeNull();
+  });
+
+  test('places an optional label action on the same row as the label', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Guardian Preference Notes',
+          multiline: true,
+          labelAction: <button type="button">Search for Guardian</button>,
+        }}
+      />
+    );
+
+    const label = screen.getByText('Guardian Preference Notes').closest('label');
+    const action = screen.getByRole('button', { name: 'Search for Guardian' });
+    expect(label.parentElement).toContainElement(action);
+
+    await user.click(screen.getByText('Guardian Preference Notes'));
+    expect(screen.getByLabelText('Guardian Preference Notes')).toHaveFocus();
+  });
+});

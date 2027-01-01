@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
 
+import { emotionCss, renderWithTheme } from '@/test/theme-render';
+
 import { FormSelectField } from '../form-select-field';
 import { field, inputRoot } from './grid-size';
 
@@ -68,5 +70,75 @@ describe('FormSelectField label association (#324)', () => {
     await user.click(screen.getByText('Branch'));
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Army' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(select).toHaveFocus();
+  });
+
+  test('does not open the select from a non-primary label click', async () => {
+    const user = userEvent.setup();
+    render(<Harness fieldProps={{ name: 'branch', label: 'Branch' }} />);
+
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('Branch') });
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('FormSelectField grid wrapper and option props (#324)', () => {
+  test('wraps the field in a Grid item by default', () => {
+    render(<Harness fieldProps={{ name: 'branch', label: 'Branch' }} />);
+
+    const select = screen.getByRole('combobox', { name: 'Branch' });
+    expect(select.closest('.MuiGrid2-root')).not.toBeNull();
+  });
+
+  test('omits the Grid wrapper when gridProps is false', () => {
+    render(<Harness fieldProps={{ name: 'branch', label: 'Branch', gridProps: false }} />);
+
+    const select = screen.getByRole('combobox', { name: 'Branch' });
+    expect(select.closest('.MuiGrid2-root')).toBeNull();
+  });
+
+  test('honors option disabled and sx without changing the selected value', async () => {
+    const user = userEvent.setup();
+
+    function DisabledOptionHarness() {
+      const { control } = useForm({ defaultValues: { branch: 'Army' } });
+      return (
+        <FormSelectField
+          control={control}
+          name="branch"
+          label="Branch"
+          options={[
+            { value: 'Army', label: 'Army' },
+            {
+              value: 'Navy',
+              label: 'Navy',
+              disabled: true,
+              sx: { opacity: 0.5, textDecoration: 'line-through' },
+            },
+          ]}
+        />
+      );
+    }
+
+    renderWithTheme(<DisabledOptionHarness />);
+
+    const select = screen.getByRole('combobox', { name: 'Branch' });
+    expect(select).toHaveTextContent('Army');
+
+    await user.click(select);
+    const navy = await screen.findByRole('option', { name: 'Navy' });
+    expect(navy).toHaveAttribute('aria-disabled', 'true');
+
+    const navyCss = emotionCss(navy)
+      .map((rule) => rule.text)
+      .join('\n');
+    expect(navyCss).toMatch(/opacity:\s*0\.5/);
+    expect(navyCss).toMatch(/text-decoration:\s*line-through/);
+
+    await expect(user.click(navy)).rejects.toThrow(/pointer-events/);
+    expect(select).toHaveTextContent('Army');
   });
 });
