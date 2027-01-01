@@ -296,7 +296,7 @@ describe('FlightDetailsGrid - assigned_to display', () => {
     expect(Number.parseFloat(minHeight.xs)).toBeGreaterThanOrEqual(44);
     expect(minHeight.md).toBe('auto');
     expect(padding.xs).toBe('4px 8px');
-    expect(padding.md).toBe('4px 8px');
+    expect(padding.md).toBeUndefined();
   });
 
   test('renders editable seat fields for veteran and guardian (issue #158)', () => {
