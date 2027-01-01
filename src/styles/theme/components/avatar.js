@@ -11,9 +11,6 @@ export const MuiAvatar = {
       height: 'var(--Avatar-size, 40px)',
       letterSpacing: 0,
       width: 'var(--Avatar-size, 40px)',
-      '&[aria-hidden="true"]': {
-        color: 'var(--mui-palette-info-text)',
-      },
     },
   },
 };

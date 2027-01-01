@@ -2017,6 +2017,7 @@ function RosterMobileCardList({
                           fontSize: '0.8125rem',
                           fontWeight: 700,
                           bgcolor: alpha(theme.palette.info.main, isDark ? 0.22 : 0.12),
+                          color: 'info.text',
                           flexShrink: 0,
                         }}
                       >
