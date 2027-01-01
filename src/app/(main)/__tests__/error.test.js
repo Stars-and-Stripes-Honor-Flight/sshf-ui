@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import '@testing-library/jest-dom';
 
 import { logger } from '@/lib/default-logger';
@@ -24,5 +25,15 @@ describe('(main) route error boundary (#469)', () => {
     expect(retry).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalled();
     expect(screen.queryByText(/search crashed/)).not.toBeInTheDocument();
+    const logged = JSON.stringify(logger.error.mock.calls, (_key, value) => {
+      if (value instanceof Error) {
+        return { name: value.name, message: value.message, stack: value.stack };
+      }
+      return value;
+    });
+    expect(logged).not.toContain('search crashed');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toHaveFocus();
   });
 });
