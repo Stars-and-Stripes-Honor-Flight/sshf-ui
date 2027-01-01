@@ -16,6 +16,7 @@ export function wingmanOutlinedChipSx(theme) {
     width: 'fit-content',
     maxWidth: '100%',
     py: 0.75,
+    borderColor: 'text.secondary',
     '& .MuiChip-label': { whiteSpace: 'normal', textAlign: 'left' },
     ...theme.applyStyles('dark', {
       color: 'rgba(255, 255, 255, 0.87)',

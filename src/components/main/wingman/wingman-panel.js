@@ -149,7 +149,7 @@ function WingmanPanelHeader({ controlHeight, onClearConversation, onClose }) {
   );
 }
 
-function ExampleChips({ examples, onSelect, busy, canArchive, onArchive }) {
+function ExampleChips({ examples, onSelect, busy }) {
   const theme = useTheme();
 
   return (
@@ -161,12 +161,7 @@ function ExampleChips({ examples, onSelect, busy, canArchive, onArchive }) {
           variant="outlined"
           component="button"
           disabled={busy}
-          onClick={() => {
-            if (canArchive) {
-              onArchive();
-            }
-            onSelect(example);
-          }}
+          onClick={() => onSelect(example)}
           sx={wingmanOutlinedChipSx(theme)}
         />
       ))}
@@ -391,44 +386,23 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
             </Box>
           ) : null}
         </Stack>
+      </Box>
 
+      <Stack spacing={1.5} sx={{ flexShrink: 0 }}>
         {showWelcomeChips ? (
-          <Box sx={{ mt: 2 }}>
-            <ExampleChips
-              examples={welcomeExamples}
-              busy={busy}
-              canArchive={false}
-              onArchive={() => {}}
-              onSelect={runExample}
-            />
-          </Box>
+          <ExampleChips examples={welcomeExamples} busy={busy} onSelect={runExample} />
         ) : null}
 
         {showAnswerChips ? (
-          <Box sx={{ mt: 2 }}>
+          <Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
               {WINGMAN_CHIP_SECTION}
             </Typography>
-            <ExampleChips
-              examples={answerExamples}
-              busy={busy}
-              canArchive={Boolean(search.askedQuestion && !busy)}
-              onArchive={archiveActiveTurn}
-              onSelect={runExample}
-            />
+            <ExampleChips examples={answerExamples} busy={busy} onSelect={runExample} />
           </Box>
         ) : null}
-      </Box>
 
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          flexShrink: 0,
-          alignItems: 'flex-end',
-          ...(compact ? { pb: 'calc(16px + env(safe-area-inset-bottom, 0px))' } : {}),
-        }}
-      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
         <OutlinedInput
           fullWidth
           multiline
@@ -459,11 +433,20 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
         >
           Send
         </Button>
-      </Stack>
+        </Stack>
 
-      <Typography variant="caption" color="text.secondary">
-        {WINGMAN_DISCLAIMER}
-      </Typography>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={
+            compact
+              ? { pb: 'calc(16px + env(safe-area-inset-bottom, 0px))' }
+              : undefined
+          }
+        >
+          {WINGMAN_DISCLAIMER}
+        </Typography>
+      </Stack>
     </Stack>
   );
 }

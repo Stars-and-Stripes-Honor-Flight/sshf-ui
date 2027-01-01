@@ -73,7 +73,7 @@ export function WingmanGreeting({ compact = false, inputRef }) {
             <Stack spacing={1.5}>
               {showIntro ? (
                 <>
-                  <Typography id={titleId} variant="subtitle2">
+                  <Typography id={titleId} variant="subtitle2" sx={{ textWrap: 'balance' }}>
                     {WINGMAN_INTRO_TITLE}
                   </Typography>
                   <Typography id={bodyId} variant="body2">
