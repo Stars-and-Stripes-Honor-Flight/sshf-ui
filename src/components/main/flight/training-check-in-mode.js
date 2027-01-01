@@ -42,6 +42,7 @@ import { formatPhoneNumber } from '@/lib/format-phone-number';
 import { formatRosterBirthDate } from '@/components/main/flight/roster-format';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
 import { RosterToolbar } from '@/components/main/flight/roster-toolbar';
+import { GuardianListPrintButton } from '@/components/main/flight/guardian-list-print-dialog';
 import { TOUCH_FIELD_SX, TOUCH_ICON_BUTTON_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 import { LETTERS } from '@/components/main/flight/guardian-list-range';
 import {
@@ -117,25 +118,12 @@ function shouldDeferTrainingQueueKeyShortcuts(event) {
 }
 
 const TRAINING_LAST_NAME_RANGE_SELECT_SX = {
-  ...TOUCH_TARGET_SX,
-  minHeight: { xs: 44, md: 40 },
-  height: { xs: 44, md: 40 },
-  fontSize: '0.875rem',
-  lineHeight: 1.75,
-  borderRadius: 1,
-  border: 1,
-  borderColor: 'divider',
-  bgcolor: 'background.paper',
-  color: 'text.primary',
-  px: 1,
-  flexShrink: 0,
+  ...TOUCH_FIELD_SX,
   minWidth: { xs: 108, md: 116 },
-  cursor: 'pointer',
-  appearance: 'auto',
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'primary.main',
-    outlineOffset: 2,
+  flexShrink: 0,
+  '& .MuiSelect-select': {
+    py: 0.75,
+    fontSize: '0.875rem',
   },
 };
 
@@ -145,32 +133,32 @@ function TrainingLastNameRangeSelects({ from, to, onFromChange, onToChange }) {
 
   return (
     <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexShrink: 0 }}>
-      <Box
-        component="select"
-        value={from}
-        onChange={onFromChange}
-        aria-label="Last name from"
-        sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}
-      >
-        {fromOptions.map((letter) => (
-          <option key={`from-${letter}`} value={letter}>
-            {`From ${letter}`}
-          </option>
-        ))}
-      </Box>
-      <Box
-        component="select"
-        value={to}
-        onChange={onToChange}
-        aria-label="Last name to"
-        sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}
-      >
-        {toOptions.map((letter) => (
-          <option key={`to-${letter}`} value={letter}>
-            {`To ${letter}`}
-          </option>
-        ))}
-      </Box>
+      <FormControl size="small" sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}>
+        <Select
+          value={from}
+          onChange={onFromChange}
+          inputProps={{ 'aria-label': 'Last name from' }}
+        >
+          {fromOptions.map((letter) => (
+            <MenuItem key={`from-${letter}`} value={letter}>
+              {`From ${letter}`}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+      <FormControl size="small" sx={TRAINING_LAST_NAME_RANGE_SELECT_SX}>
+        <Select
+          value={to}
+          onChange={onToChange}
+          inputProps={{ 'aria-label': 'Last name to' }}
+        >
+          {toOptions.map((letter) => (
+            <MenuItem key={`to-${letter}`} value={letter}>
+              {`To ${letter}`}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
     </Stack>
   );
 }
@@ -221,12 +209,12 @@ const CHECK_IN_BUTTON_SX = {
 function TrainingProgressStrip({ stats }) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const { total, trained, waivers, seeDoc, percent } = stats;
+  const { total, trained, waivers, seeDoc, checkedInToday, percent } = stats;
   const trackBg = alpha(theme.palette.success.main, isDark ? 0.18 : 0.12);
   return (
     <Stack spacing={0.75} sx={{ width: '100%' }} aria-live="polite">
       <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-        {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Medical`}
+        {`${trained} of ${total} trained · ${waivers} waivers · ${seeDoc} See Medical · ${checkedInToday ?? 0} checked in today`}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <LinearProgress
@@ -325,8 +313,12 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                     <Typography
                       variant="subtitle2"
-                      sx={{ fontWeight: 700, color: rosterTrainingQueueNameColor(theme, selected) }}
-                      noWrap
+                      sx={{
+                        fontWeight: 700,
+                        color: rosterTrainingQueueNameColor(theme, selected),
+                        minWidth: 0,
+                        overflowWrap: 'anywhere',
+                      }}
                     >
                       {guardianDisplayName(guardian)}
                     </Typography>
@@ -335,7 +327,11 @@ function TrainingCheckInQueue({ rows, selectedGuardianId, onSelect, readOnly }) 
                   {veteranLine ? (
                     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                       <VeteranRoleIcon size={16} />
-                      <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+                      >
                         {veteranLine}
                       </Typography>
                     </Stack>
@@ -647,8 +643,8 @@ function UndoBar({ undoState, onUndo }) {
 export function TrainingCheckInMode({
   pairs,
   flightId,
-  flightName: _flightName,
-  flightDate: _flightDate,
+  flightName,
+  flightDate,
   readOnly,
   sessionFilter,
   onSessionFilterChange,
@@ -907,7 +903,7 @@ export function TrainingCheckInMode({
       value={search}
       onChange={(e) => setSearch(e.target.value)}
       size="small"
-      sx={{ ...TOUCH_FIELD_SX, flex: { md: '1 1 0' }, minWidth: { md: 200 }, width: { xs: '100%', md: 'auto' } }}
+      sx={{ ...TOUCH_FIELD_SX, flex: 1, minWidth: 0, width: '100%' }}
       slotProps={{
         htmlInput: { 'aria-label': 'Search guardians' },
         input: {
@@ -968,22 +964,32 @@ export function TrainingCheckInMode({
             <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
               <RosterToolbar {...rosterToolbarProps} trainingToolbarMode />
             </Box>
-            <FormControl size="small" sx={{ minWidth: { xs: 140, md: 180 }, flexShrink: 0, ...TOUCH_FIELD_SX }}>
-              <InputLabel id="training-session-label">Session</InputLabel>
-              <Select
-                labelId="training-session-label"
-                label="Session"
-                value={sessionFilter}
-                onChange={(e) => onSessionFilterChange(e.target.value)}
-                inputProps={{ 'aria-label': 'Session' }}
-              >
-                {sessionOptions.map((type) => (
-                  <MenuItem key={type} value={type}>
-                    {type === SESSION_FILTER_ALL ? 'All sessions' : type}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+              <FormControl size="small" sx={{ minWidth: { xs: 140, md: 180 }, flexShrink: 0, ...TOUCH_FIELD_SX }}>
+                <InputLabel id="training-session-label">Session</InputLabel>
+                <Select
+                  labelId="training-session-label"
+                  label="Session"
+                  value={sessionFilter}
+                  onChange={(e) => onSessionFilterChange(e.target.value)}
+                  inputProps={{ 'aria-label': 'Session' }}
+                >
+                  {sessionOptions.map((type) => (
+                    <MenuItem key={type} value={type}>
+                      {type === SESSION_FILTER_ALL ? 'All sessions' : type}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              {!isMobile ? (
+                <GuardianListPrintButton
+                  pairs={pairs}
+                  flightName={flightName}
+                  flightDate={flightDate}
+                  buttonSx={{ ...TOUCH_TARGET_SX, whiteSpace: 'nowrap' }}
+                />
+              ) : null}
+            </Stack>
           </Stack>
 
           <TrainingProgressStrip stats={stats} />
@@ -994,12 +1000,6 @@ export function TrainingCheckInMode({
             sx={{ alignItems: { md: 'center' }, width: '100%', minWidth: 0 }}
           >
             {searchField}
-            <TrainingLastNameRangeSelects
-              from={lastNameRange.from}
-              to={lastNameRange.to}
-              onFromChange={handleLastNameFromChange}
-              onToChange={handleLastNameToChange}
-            />
             <Box role="group" aria-label="Training quick filters" sx={{ minWidth: 0, flexShrink: { md: 0 } }}>
               <TrainingFilterChips
                 chipCounts={stats.chipCounts}
@@ -1008,6 +1008,25 @@ export function TrainingCheckInMode({
                 isMobile={isMobile}
               />
             </Box>
+          </Stack>
+
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            role="group"
+            aria-label="Last name"
+            sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}
+          >
+            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+              Last name
+            </Typography>
+            <TrainingLastNameRangeSelects
+              from={lastNameRange.from}
+              to={lastNameRange.to}
+              onFromChange={handleLastNameFromChange}
+              onToChange={handleLastNameToChange}
+            />
           </Stack>
         </Stack>
       </Box>

@@ -292,6 +292,7 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
   let trained = 0;
   let waivers = 0;
   let seeDoc = 0;
+  let checkedInToday = 0;
 
   const counts = {
     [TRAINING_QUICK_FILTERS.NOT_TRAINED]: 0,
@@ -309,6 +310,9 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
     }
     if (guardian.flight_training_see_doc === true) {
       seeDoc += 1;
+    }
+    if (isGuardianCheckedInToday(guardian, checkedInTodayIds)) {
+      checkedInToday += 1;
     }
 
     if (!guardianMatchesLastNameLetterRange(guardian, from, to)) {
@@ -330,7 +334,7 @@ export function computeTrainingProgressStats(pairs, checkedInTodayIds = new Set(
 
   const percent = total > 0 ? Math.round((trained / total) * 100) : 0;
 
-  return { total, trained, waivers, seeDoc, percent, chipCounts: counts };
+  return { total, trained, waivers, seeDoc, checkedInToday, percent, chipCounts: counts };
 }
 
 /**

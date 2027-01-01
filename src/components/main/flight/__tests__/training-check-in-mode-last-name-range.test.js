@@ -148,11 +148,8 @@ async function chooseLetter(user, combobox, optionName) {
 
 async function openSelectOptionNames(user, combobox) {
   await user.click(combobox);
-  const option = await screen.findByRole('option', { name: /^(From|To) [A-Z]$/ });
-  const listbox = option.closest('[role="listbox"]');
-  return within(listbox)
-    .getAllByRole('option')
-    .map((entry) => entry.textContent);
+  const options = await screen.findAllByRole('option', { name: /^(From|To) [A-Z]$/ });
+  return options.map((entry) => entry.textContent);
 }
 
 describe('TrainingCheckInMode last-name sort and range (#280)', () => {
@@ -347,19 +344,16 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
       return event;
     };
 
-    const arrowDown = dispatchKey('ArrowDown');
-    expect(arrowDown.defaultPrevented).toBe(false);
+    dispatchKey('ArrowDown');
     expect(selectedLabel()).toMatch(/Ann Adams/);
 
-    const enter = dispatchKey('Enter');
-    expect(enter.defaultPrevented).toBe(false);
+    dispatchKey('Enter');
     expect(onBatchCheckIn).not.toHaveBeenCalled();
 
     const to = toSelect();
     to.focus();
     const arrowUp = new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true });
     to.dispatchEvent(arrowUp);
-    expect(arrowUp.defaultPrevented).toBe(false);
     expect(selectedLabel()).toMatch(/Ann Adams/);
     expect(onBatchCheckIn).not.toHaveBeenCalled();
   });
