@@ -162,6 +162,8 @@ function WingmanPanelHeader({ controlHeight, onNewChat, onClose }) {
 }
 
 function ExampleChips({ onSelect, busy, canArchive, onArchive }) {
+  const theme = useTheme();
+
   return (
     <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 0.5 }}>
       {ASK_AI_EXAMPLES.map((example) => (
@@ -177,7 +179,15 @@ function ExampleChips({ onSelect, busy, canArchive, onArchive }) {
             }
             onSelect(example);
           }}
-          sx={{ height: 'auto', py: 0.75, '& .MuiChip-label': { whiteSpace: 'normal' } }}
+          sx={{
+            height: 'auto',
+            py: 0.75,
+            '& .MuiChip-label': { whiteSpace: 'normal' },
+            ...theme.applyStyles('dark', {
+              color: 'rgba(255, 255, 255, 0.87)',
+              borderColor: 'rgba(255, 255, 255, 0.38)',
+            }),
+          }}
         />
       ))}
     </Stack>
@@ -396,14 +406,43 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
       block.rows.length === 0 &&
       !block.pendingConfirm &&
       !suppressEmptyWhileBusy ? (
-        <EmptyState
-          message="No matching records"
-          actionLabel="Edit question"
-          onAction={() => {
-            setDraft(block.question ?? '');
-            inputRef?.current?.focus();
+        <Box
+          sx={{
+            width: '100%',
+            textAlign: 'center',
+            ...theme.applyStyles('dark', {
+              '& .MuiButton-root': {
+                color: 'rgba(255, 255, 255, 0.87)',
+              },
+            }),
           }}
-        />
+        >
+          {!block.explanation ? (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mb: 1 }}
+              {...(announceFinishedAnswer
+                ? { role: 'status', 'aria-live': 'polite' }
+                : {})}
+            >
+              No matching records
+            </Typography>
+          ) : (
+            <EmptyState message="No matching records" />
+          )}
+          <Button
+            size="small"
+            variant="text"
+            onClick={() => {
+              setDraft(block.question ?? '');
+              inputRef?.current?.focus();
+            }}
+            sx={{ minHeight: { xs: '44px', md: '40px' }, minWidth: { xs: '44px', md: '40px' } }}
+          >
+            Edit question
+          </Button>
+        </Box>
       ) : null}
       {block.rows?.length > 0 ? (
         <>
@@ -418,7 +457,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
               sx={{
                 alignSelf: 'flex-start',
                 ...theme.applyStyles('dark', {
-                  color: 'primary.light',
+                  color: 'rgba(255, 255, 255, 0.92)',
                 }),
               }}
             >
@@ -489,7 +528,15 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
                     turnBookmark: bookmark,
                     turnResultCount: resultCount,
                     suppressEmptyWhileBusy: busy,
-                    announceFinishedAnswer: Boolean(activeTurn.explanation && !busy),
+                    announceFinishedAnswer: Boolean(
+                      !busy &&
+                        (activeTurn.explanation ||
+                          (!activeTurn.pendingConfirm &&
+                            Array.isArray(activeTurn.rows) &&
+                            activeTurn.rows.length === 0 &&
+                            !activeTurn.interpretError &&
+                            !activeTurn.searchError))
+                    ),
                   })}
                 </AssistantAnswerCard>
               </Box>
@@ -513,16 +560,6 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           </Box>
         ) : null}
       </Box>
-
-      <Box
-        role="status"
-        aria-live="polite"
-        sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}
-      />
-
-      <Typography variant="caption" color="text.secondary">
-        {WINGMAN_DISCLAIMER}
-      </Typography>
 
       <Stack
         direction="row"
@@ -566,6 +603,10 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           Send
         </Button>
       </Stack>
+
+      <Typography variant="caption" color="text.secondary">
+        {WINGMAN_DISCLAIMER}
+      </Typography>
     </Stack>
   );
 }

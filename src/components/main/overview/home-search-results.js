@@ -45,17 +45,21 @@ export function HomeSearchResultRow({ row, wingman = false }) {
         minHeight: { xs: '44px', md: 'auto' },
         py: 0.75,
         textDecoration: 'none',
-        color: 'inherit',
         ...(wingman
-          ? theme.applyStyles('dark', {
-              '& .MuiTypography-root': {
-                color: 'rgba(255, 255, 255, 0.87)',
-              },
-              '& .MuiTypography-colorTextSecondary': {
-                color: 'rgba(255, 255, 255, 0.72)',
-              },
-            })
-          : {}),
+          ? {
+              color: 'inherit',
+              ...theme.applyStyles('dark', {
+                '& .MuiTypography-root': {
+                  color: 'rgba(255, 255, 255, 0.87)',
+                },
+                '& .MuiTypography-colorTextSecondary': {
+                  color: 'rgba(255, 255, 255, 0.72)',
+                },
+              }),
+            }
+          : {
+              color: 'primary.main',
+            }),
       }}
     >
       <Typography
