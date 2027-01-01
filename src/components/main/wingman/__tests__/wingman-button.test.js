@@ -1,11 +1,12 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
 import { catalogFixture } from '@/test/home-search-fixtures';
-import { installMatchMedia, wingmanCatalog } from '@/test/wingman-fixtures';
+import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { deferred, interpretHttpError, wingmanCatalog } from '@/test/wingman-fixtures';
 
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
@@ -40,8 +41,15 @@ function renderButton({ withDrawer = false } = {}) {
   );
 }
 
+async function flushCatalog() {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
 describe('WingmanButton', () => {
   let user;
+  let restoreViewport;
 
   beforeEach(() => {
     user = userEvent.setup();
@@ -49,60 +57,80 @@ describe('WingmanButton', () => {
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     api.getSearchCatalog.mockReset();
     api.getSearchCatalog.mockResolvedValue(wingmanCatalog());
-    installMatchMedia({ mobile: false });
+    restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
+  });
+
+  afterEach(() => {
+    restoreViewport?.();
   });
 
   test('renders only when catalog interpret is true and the user has records read', async () => {
+    const pending = deferred();
+    api.getSearchCatalog.mockReturnValueOnce(pending.promise);
     renderButton();
 
+    pending.resolve(wingmanCatalog());
+    await flushCatalog();
+
     expect(await screen.findByRole('button', { name: 'Wingman' })).toBeInTheDocument();
+    expect(mockCan).toHaveBeenCalledWith(PERMISSIONS.RECORDS_READ);
   });
 
   test('hides the button when features.interpret is false', async () => {
-    api.getSearchCatalog.mockResolvedValue(catalogFixture({ features: { interpret: false } }));
+    const pending = deferred();
+    api.getSearchCatalog.mockReturnValueOnce(pending.promise);
     renderButton();
 
-    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalled());
+    pending.resolve(catalogFixture({ features: { interpret: false } }));
+    await flushCatalog();
+
     expect(screen.queryByRole('button', { name: 'Wingman' })).not.toBeInTheDocument();
   });
 
   test('hides the button when the catalog request fails', async () => {
     api.getSearchCatalog.mockRejectedValueOnce(new Error('Catalog unavailable'));
     renderButton();
+    await flushCatalog();
 
-    await waitFor(() => expect(api.getSearchCatalog).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Wingman' })).not.toBeInTheDocument();
+  });
+
+  test('hides the button when the catalog returns 403', async () => {
+    api.getSearchCatalog.mockRejectedValueOnce(interpretHttpError(403, 'Forbidden'));
+    renderButton();
+    await flushCatalog();
+
     expect(screen.queryByRole('button', { name: 'Wingman' })).not.toBeInTheDocument();
   });
 
   test('hides the button when records read permission is missing', async () => {
     mockCan.mockReturnValue(false);
     renderButton();
+    await flushCatalog();
 
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Wingman' })).not.toBeInTheDocument();
-    });
+    expect(mockCan).toHaveBeenCalledWith(PERMISSIONS.RECORDS_READ);
+    expect(screen.queryByRole('button', { name: 'Wingman' })).not.toBeInTheDocument();
   });
 
-  test('exposes dialog popup semantics and a decorative eagle image', async () => {
+  test('exposes expanded state, aria-controls, and a decorative icon on desktop', async () => {
     renderButton({ withDrawer: true });
 
     const button = await screen.findByRole('button', { name: 'Wingman' });
-    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveAttribute('aria-controls');
     expect(button).toHaveTextContent('Wingman');
-
-    const image = screen.getByRole('presentation');
-    expect(image).toHaveAttribute('alt', '');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
 
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test('keeps the accessible name on mobile while hiding the visible Wingman label', async () => {
-    installMatchMedia({ mobile: true });
+  test('keeps the accessible name on mobile and uses dialog popup semantics', async () => {
+    restoreViewport();
+    restoreViewport = mockViewport(MOBILE_VIEWPORT_WIDTH);
     renderButton();
 
     const button = await screen.findByRole('button', { name: 'Wingman' });
-    expect(button).not.toHaveTextContent('Wingman');
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
   });
 });

@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
-import { installMatchMedia, wingmanCatalog } from '@/test/wingman-fixtures';
+import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { wingmanCatalog } from '@/test/wingman-fixtures';
 
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
@@ -58,6 +59,7 @@ jest.mock('@/lib/api', () => ({
 
 describe('VerticalLayout Wingman provider', () => {
   let user;
+  let restoreViewport;
 
   beforeEach(() => {
     user = userEvent.setup();
@@ -67,7 +69,11 @@ describe('VerticalLayout Wingman provider', () => {
     api.getSearchCatalog.mockReset();
     api.getSearchCatalog.mockResolvedValue(wingmanCatalog());
     api.getPublicApiVersion.mockResolvedValue('2.1.0');
-    installMatchMedia({ mobile: false });
+    restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
+  });
+
+  afterEach(() => {
+    restoreViewport?.();
   });
 
   test('mounts Wingman in the layout header and opens the assistant from that button', async () => {

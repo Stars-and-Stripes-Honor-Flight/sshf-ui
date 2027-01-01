@@ -90,30 +90,25 @@ export function interpretHttpError(status, message, extra = {}) {
   return error;
 }
 
-/**
- * MUI `theme.breakpoints.down('md')` uses a max-width query.
- * `mobile: true` makes those queries match so the sheet layout is used.
- */
-export function installMatchMedia({ mobile = false } = {}) {
-  window.matchMedia = jest.fn().mockImplementation((query) => {
-    const queryText = String(query);
-    const isMaxWidth = /max-width/i.test(queryText);
-    const isMinWidth = /min-width/i.test(queryText);
-    let matches = false;
-    if (isMaxWidth) {
-      matches = mobile;
-    } else if (isMinWidth) {
-      matches = !mobile;
+export const WINGMAN_UNSAFE_EXPLANATION =
+  'See https://example.com, www.example.com, [Fake Person](https://example.com/fake), <a href="https://example.com/x">click</a>, and javascript:alert(1). Also Pat Invented.';
+
+export const PRIVATE_FIXTURE_TEXT = 'private-fixture-text';
+
+export function conditionLeakValues(interpret = interpretResultFixture()) {
+  const values = [];
+  for (const condition of interpret.structured?.conditions ?? []) {
+    if (condition.value == null) {
+      continue;
     }
-    return {
-      matches,
-      media: query,
-      onchange: null,
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-      dispatchEvent: jest.fn(),
-    };
-  });
+    if (Array.isArray(condition.value)) {
+      values.push(...condition.value.map(String));
+    } else {
+      values.push(String(condition.value));
+    }
+  }
+  if (interpret.structured?.text) {
+    values.push(String(interpret.structured.text));
+  }
+  return values.filter(Boolean);
 }

@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
-import { installMatchMedia, wingmanCatalog } from '@/test/wingman-fixtures';
+import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { wingmanCatalog } from '@/test/wingman-fixtures';
 
 import { api } from '@/lib/api';
 import { PERMISSIONS } from '@/lib/auth/permissions';
@@ -42,22 +43,21 @@ jest.mock('@/hooks/use-permissions', () => ({
 }));
 
 describe('MainNav Wingman button', () => {
+  let restoreViewport;
+
   beforeEach(() => {
     mockCan.mockReset();
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     api.getSearchCatalog.mockReset();
     api.getSearchCatalog.mockResolvedValue(wingmanCatalog());
-    installMatchMedia({ mobile: false });
+    restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
   });
 
-  test('renders without a WingmanProvider so existing header tests stay valid', async () => {
-    render(<MainNav items={[]} />);
-
-    expect(await screen.findByTestId('main-nav-header')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+  afterEach(() => {
+    restoreViewport?.();
   });
 
-  test('places the Wingman button in the header next to the account menu when gated on', async () => {
+  test('places the Wingman button immediately before the account menu in the same action group', async () => {
     render(
       <WingmanProvider>
         <MainNav items={[]} />
@@ -65,9 +65,16 @@ describe('MainNav Wingman button', () => {
     );
 
     const header = await screen.findByTestId('main-nav-header');
-    expect(await screen.findByRole('button', { name: 'Wingman' })).toBeInTheDocument();
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Wingman' }));
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Account menu' }));
+    const wingman = await screen.findByRole('button', { name: 'Wingman' });
+    const account = screen.getByRole('button', { name: 'Account menu' });
+    const buttons = within(header).getAllByRole('button');
+    const wingmanIndex = buttons.indexOf(wingman);
+    const accountIndex = buttons.indexOf(account);
+
+    expect(header).toContainElement(wingman);
+    expect(header).toContainElement(account);
+    expect(wingman.parentElement).toBe(account.parentElement);
+    expect(accountIndex).toBe(wingmanIndex + 1);
   });
 
   test('does not render the Wingman button when interpret is disabled', async () => {

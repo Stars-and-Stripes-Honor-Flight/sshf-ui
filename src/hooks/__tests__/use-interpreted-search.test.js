@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
@@ -137,15 +137,16 @@ describe('useInterpretedSearch', () => {
     await user.click(screen.getByRole('button', { name: 'Run interpret' }));
     await user.click(screen.getByRole('button', { name: 'Reset' }));
 
-    pending.resolve(
-      wingmanInterpretResult({
-        explanation: 'Stale explanation that must be ignored.',
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('idle')).toBeInTheDocument();
+    await act(async () => {
+      pending.resolve(
+        wingmanInterpretResult({
+          explanation: 'Stale explanation that must be ignored.',
+        })
+      );
+      await pending.promise;
     });
+
+    expect(screen.getByText('idle')).toBeInTheDocument();
     expect(screen.queryByText('Stale explanation that must be ignored.')).not.toBeInTheDocument();
     expect(api.postStructuredSearch).not.toHaveBeenCalled();
   });

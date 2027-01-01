@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
+import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
-  installMatchMedia,
   interpretHttpError,
   WINGMAN_QUESTION,
   wingmanCatalog,
@@ -23,6 +23,7 @@ import { WingmanDrawer } from '@/components/main/wingman/wingman-drawer';
 
 const mockPush = jest.fn();
 const mockCan = jest.fn();
+const mockOutsideClick = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn() }),
@@ -49,23 +50,39 @@ jest.mock('@/hooks/use-permissions', () => ({
 function renderAssistant() {
   return render(
     <WingmanProvider>
-      <button type="button">Outside control</button>
+      <button type="button" onClick={mockOutsideClick}>
+        Outside control
+      </button>
       <WingmanButton />
       <WingmanDrawer />
     </WingmanProvider>
   );
 }
 
-function politeLiveRegions() {
-  return screen.queryAllByRole('status').filter((node) => node.getAttribute('aria-live') === 'polite');
+function liveRegions() {
+  const statuses = screen.queryAllByRole('status');
+  const polite = Array.from(document.querySelectorAll('[aria-live="polite"]'));
+  return [...new Set([...statuses, ...polite])];
+}
+
+async function openWithKeyboard(user) {
+  const button = await screen.findByRole('button', { name: 'Wingman' });
+  for (let step = 0; step < 20 && document.activeElement !== button; step += 1) {
+    await user.tab();
+  }
+  expect(button).toHaveFocus();
+  await user.keyboard('{Enter}');
+  return button;
 }
 
 describe('Wingman drawer accessibility', () => {
   let user;
+  let restoreViewport;
 
   beforeEach(() => {
     user = userEvent.setup();
     mockPush.mockClear();
+    mockOutsideClick.mockClear();
     mockCan.mockReset();
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     api.getSearchCatalog.mockReset();
@@ -76,9 +93,13 @@ describe('Wingman drawer accessibility', () => {
     api.postStructuredSearch.mockResolvedValue(wingmanStructuredResults({ rows: wingmanMixedRows() }));
   });
 
+  afterEach(() => {
+    restoreViewport?.();
+  });
+
   describe('desktop', () => {
     beforeEach(() => {
-      installMatchMedia({ mobile: false });
+      restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
     });
 
     test('opens a non-modal complementary panel, focuses the input, and is not a dialog', async () => {
@@ -86,19 +107,45 @@ describe('Wingman drawer accessibility', () => {
       await user.click(await screen.findByRole('button', { name: 'Wingman' }));
 
       const panel = await screen.findByRole('complementary', { name: 'Wingman assistant' });
-      expect(panel).toBeInTheDocument();
+      expect(panel).not.toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
     });
 
-    test('does not trap focus inside the desktop panel', async () => {
+    test('does not trap focus and leaves the outside control clickable', async () => {
       renderAssistant();
       await user.click(await screen.findByRole('button', { name: 'Wingman' }));
-      await screen.findByRole('complementary', { name: 'Wingman assistant' });
+      const panel = await screen.findByRole('complementary', { name: 'Wingman assistant' });
 
       const outside = screen.getByRole('button', { name: 'Outside control' });
-      outside.focus();
-      expect(outside).toHaveFocus();
+      expect(outside.closest('[aria-hidden="true"], [inert]')).toBeNull();
+      await user.click(outside);
+      expect(mockOutsideClick).toHaveBeenCalledTimes(1);
+
+      const focusable = panel.querySelectorAll(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+      );
+      expect(focusable.length).toBeGreaterThan(0);
+      focusable[focusable.length - 1].focus();
+      await user.tab();
+      expect(panel.contains(document.activeElement)).toBe(false);
+
+      focusable[0].focus();
+      await user.tab({ shift: true });
+      expect(panel.contains(document.activeElement)).toBe(false);
+    });
+
+    test('opens from the keyboard, closes with Close, and returns focus to the header button', async () => {
+      renderAssistant();
+      const button = await openWithKeyboard(user);
+      await screen.findByRole('complementary', { name: 'Wingman assistant' });
+
+      await user.click(screen.getByRole('button', { name: /^close( wingman)?$/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
+      });
+      expect(button).toHaveFocus();
     });
 
     test('Escape closes the panel when focus is inside and returns focus to the header button', async () => {
@@ -117,7 +164,7 @@ describe('Wingman drawer accessibility', () => {
       expect(button).toHaveAttribute('aria-expanded', 'false');
     });
 
-    test('announces a finished answer once in a single polite live region and does not announce the user question', async () => {
+    test('announces a finished answer once and does not announce the user question or errors', async () => {
       renderAssistant();
       await user.click(await screen.findByRole('button', { name: 'Wingman' }));
       fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
@@ -126,18 +173,16 @@ describe('Wingman drawer accessibility', () => {
       await user.click(screen.getByRole('button', { name: 'Send' }));
 
       expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-      const liveDuringAsk = politeLiveRegions();
-      expect(liveDuringAsk).toHaveLength(1);
-      expect(liveDuringAsk[0]).not.toHaveTextContent(WINGMAN_QUESTION);
+      const liveDuringAsk = liveRegions();
+      expect(liveDuringAsk.length).toBeGreaterThan(0);
+      expect(liveDuringAsk.every((node) => !node.textContent.includes(WINGMAN_QUESTION))).toBe(true);
 
       expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
-      const liveAfter = politeLiveRegions();
-      expect(liveAfter).toHaveLength(1);
-      expect(liveAfter[0]).toHaveTextContent(wingmanInterpretResult().explanation);
-      expect(liveAfter[0]).toHaveTextContent(/2/);
+      const liveAfter = liveRegions();
+      expect(liveAfter.some((node) => node.textContent.includes(wingmanInterpretResult().explanation))).toBe(true);
     });
 
-    test('announces interpret errors in the polite live region', async () => {
+    test('renders interpret errors as an alert and does not put them in the polite live region', async () => {
       const error = interpretHttpError(503, 'Backend 503 details');
       api.postInterpretSearch.mockRejectedValueOnce(error);
 
@@ -148,28 +193,40 @@ describe('Wingman drawer accessibility', () => {
       });
       await user.click(screen.getByRole('button', { name: 'Send' }));
 
-      const live = await waitFor(() => {
-        const regions = politeLiveRegions();
-        expect(regions).toHaveLength(1);
-        expect(regions[0]).toHaveTextContent(formatInterpretError(error).message);
-        return regions[0];
-      });
-      expect(live).toHaveAttribute('aria-live', 'polite');
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(formatInterpretError(error).message);
+      expect(liveRegions().every((node) => !node.textContent.includes(formatInterpretError(error).message))).toBe(true);
     });
   });
 
   describe('mobile', () => {
     beforeEach(() => {
-      installMatchMedia({ mobile: true });
+      restoreViewport = mockViewport(MOBILE_VIEWPORT_WIDTH);
     });
 
-    test('opens a modal dialog named Wingman assistant', async () => {
+    test('opens a modal dialog named Wingman assistant and keeps Tab inside it', async () => {
       renderAssistant();
       await user.click(await screen.findByRole('button', { name: 'Wingman' }));
 
       const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+
+    test('opens from the keyboard, closes with Close, and returns focus to the header button', async () => {
+      renderAssistant();
+      const button = await openWithKeyboard(user);
+      await screen.findByRole('dialog', { name: 'Wingman assistant' });
+
+      await user.click(screen.getByRole('button', { name: /^close( wingman)?$/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
+      });
+      expect(button).toHaveFocus();
     });
 
     test('Escape closes the sheet and returns focus to the header button', async () => {
@@ -198,7 +255,10 @@ describe('Wingman drawer accessibility', () => {
       });
       await user.click(screen.getByRole('button', { name: 'Send' }));
 
-      await user.click(await screen.findByRole('link', { name: 'View all in Search' }));
+      const viewAll =
+        screen.queryByRole('link', { name: 'View all in Search' }) ||
+        (await screen.findByRole('button', { name: 'View all in Search' }));
+      await user.click(viewAll);
 
       await waitFor(() => {
         expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();

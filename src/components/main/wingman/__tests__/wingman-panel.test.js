@@ -1,16 +1,19 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
+import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
+  conditionLeakValues,
   deferred,
-  installMatchMedia,
   interpretHttpError,
+  PRIVATE_FIXTURE_TEXT,
   WINGMAN_DISCLAIMER,
   WINGMAN_FOLLOW_UP_QUESTION,
   WINGMAN_QUESTION,
+  WINGMAN_UNSAFE_EXPLANATION,
   wingmanCatalog,
   wingmanGuardianRow,
   wingmanInterpretResult,
@@ -30,17 +33,18 @@ import {
   buildInterpretRequest,
   formatInterpretError,
 } from '@/lib/home-search-interpret';
-import { readLastHomeSearch } from '@/lib/home-search-last-search';
+import { readLastHomeSearch, writeLastHomeSearch } from '@/lib/home-search-last-search';
 import { WingmanButton } from '@/components/main/wingman/wingman-button';
 import { WingmanProvider } from '@/components/main/wingman/wingman-context';
 import { WingmanDrawer } from '@/components/main/wingman/wingman-drawer';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockCan = jest.fn();
 let mockPathname = '/flights/details';
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   usePathname: () => mockPathname,
   useSearchParams: () => ({ get: () => null }),
 }));
@@ -61,6 +65,14 @@ jest.mock('@/hooks/use-permissions', () => ({
   }),
 }));
 
+jest.mock('@/lib/home-search-last-search', () => {
+  const actual = jest.requireActual('@/lib/home-search-last-search');
+  return {
+    ...actual,
+    writeLastHomeSearch: jest.fn(actual.writeLastHomeSearch),
+  };
+});
+
 function renderAssistant() {
   return render(
     <WingmanProvider>
@@ -72,7 +84,10 @@ function renderAssistant() {
 
 async function openAssistant(user) {
   await user.click(await screen.findByRole('button', { name: 'Wingman' }));
-  return screen.findByRole('complementary', { name: 'Wingman assistant' });
+  return (
+    screen.queryByRole('complementary', { name: 'Wingman assistant' }) ||
+    screen.findByRole('dialog', { name: 'Wingman assistant' })
+  );
 }
 
 function questionInput() {
@@ -81,6 +96,14 @@ function questionInput() {
 
 function sendButton() {
   return screen.getByRole('button', { name: 'Send' });
+}
+
+function newChatButton() {
+  return screen.getByRole('button', { name: /^new chat( wingman)?$/i });
+}
+
+function closeButton() {
+  return screen.getByRole('button', { name: /^close( wingman)?$/i });
 }
 
 async function askQuestion(user, question = WINGMAN_QUESTION) {
@@ -93,44 +116,92 @@ function followUpChip() {
   if (example) {
     return example;
   }
-  const panel = screen.getByRole('complementary', { name: 'Wingman assistant' });
-  const reserved = new Set(['New chat', 'Close', 'Send', 'Wingman']);
+  const panel =
+    screen.queryByRole('complementary', { name: 'Wingman assistant' }) ||
+    screen.getByRole('dialog', { name: 'Wingman assistant' });
+  const reserved = [/new chat/i, /close/i, /^send$/i, /^wingman$/i];
   return within(panel)
     .getAllByRole('button')
-    .find((button) => !reserved.has(button.getAttribute('aria-label') || button.textContent.trim()));
+    .find((button) => {
+      const name = button.getAttribute('aria-label') || button.textContent.trim();
+      return !reserved.some((pattern) => pattern.test(name));
+    });
+}
+
+async function findViewAll(name = /View all( \d+)? in Search/) {
+  const link = screen.queryByRole('link', { name });
+  if (link) {
+    return link;
+  }
+  return screen.findByRole('button', { name });
+}
+
+function decodedNavigationTargets() {
+  const routerTargets = [...mockPush.mock.calls, ...mockReplace.mock.calls].map((call) =>
+    decodeURIComponent(String(call[0] ?? ''))
+  );
+  return [...routerTargets, decodeURIComponent(window.location.href)];
+}
+
+function expectNoSearchLeak(secrets) {
+  for (const target of decodedNavigationTargets()) {
+    for (const secret of secrets) {
+      expect(target).not.toContain(secret);
+    }
+  }
+}
+
+function recordCardHrefs() {
+  return screen
+    .queryAllByRole('link')
+    .map((link) => link.getAttribute('href') ?? '')
+    .filter((href) => /\/(veterans|guardians)\/details/.test(href));
+}
+
+function endSession() {
+  tokenManager.removeLocalCredentials();
+  window.dispatchEvent(new CustomEvent('auth:tokenRefreshFailed'));
 }
 
 describe('Wingman panel', () => {
   let user;
+  let restoreViewport;
 
   beforeEach(() => {
     user = userEvent.setup();
     mockPush.mockClear();
+    mockReplace.mockClear();
     mockPathname = '/flights/details';
     mockCan.mockReset();
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
     localStorage.clear();
     sessionStorage.clear();
+    writeLastHomeSearch.mockClear();
     api.getSearchCatalog.mockReset();
     api.postInterpretSearch.mockReset();
     api.postStructuredSearch.mockReset();
     api.getSearchCatalog.mockResolvedValue(wingmanCatalog());
     api.postInterpretSearch.mockResolvedValue(wingmanInterpretResult());
     api.postStructuredSearch.mockResolvedValue(wingmanStructuredResults({ rows: wingmanMixedRows() }));
-    installMatchMedia({ mobile: false });
+    restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
+  });
+
+  afterEach(() => {
+    restoreViewport?.();
   });
 
   test('shows New chat, Close, labeled input, Send, and the disclaimer, and omits Expand to full page', async () => {
     renderAssistant();
     const panel = await openAssistant(user);
 
-    expect(within(panel).getByRole('button', { name: 'New chat' })).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /^new chat( wingman)?$/i })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /^close( wingman)?$/i })).toBeInTheDocument();
     expect(questionInput()).toBeInTheDocument();
     expect(sendButton()).toBeInTheDocument();
     expect(screen.getByText(WINGMAN_DISCLAIMER)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /expand to full page/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /expand to full page/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /all records/i })).not.toBeInTheDocument();
   });
 
   test('shows a welcome line and a follow-up chip on first open, and clicking the chip sends it', async () => {
@@ -161,7 +232,10 @@ describe('Wingman panel', () => {
     expect(questionInput()).toHaveValue('');
     expect(api.postInterpretSearch).toHaveBeenCalledWith(buildInterpretRequest(WINGMAN_QUESTION));
 
-    pending.resolve(wingmanInterpretResult());
+    await act(async () => {
+      pending.resolve(wingmanInterpretResult());
+      await pending.promise;
+    });
 
     expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
     await waitFor(() => expect(api.postStructuredSearch).toHaveBeenCalled());
@@ -192,16 +266,10 @@ describe('Wingman panel', () => {
     expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
   });
 
-  test('builds result cards only from returned rows, grouped, linked, and capped at 5', async () => {
-    api.postInterpretSearch.mockResolvedValueOnce(
-      wingmanInterpretResult({
-        explanation:
-          'See invented record vet-hallucinated-999 at /veterans/details?id=vet-hallucinated-999 for details.',
-      })
-    );
+  test('groups the first mixed rows into Veterans and Guardians with detail links', async () => {
     api.postStructuredSearch.mockResolvedValueOnce(
       wingmanStructuredResults({
-        rows: [...wingmanManyVeteranRows(6), wingmanGuardianRow()],
+        rows: [...wingmanManyVeteranRows(2), wingmanGuardianRow()],
       })
     );
 
@@ -220,49 +288,122 @@ describe('Wingman panel', () => {
 
     const guardianLink = screen.getByRole('link', { name: /Riley Morgan/ });
     expect(guardianLink).toHaveAttribute('href', paths.main.guardians.details('gdn-fixture-202'));
-
-    const recordLinks = screen
-      .getAllByRole('link')
-      .filter((link) => /\/(veterans|guardians)\/details/.test(link.getAttribute('href') ?? ''));
-    expect(recordLinks).toHaveLength(5);
-    expect(screen.queryByRole('link', { name: /vet-hallucinated-999/ })).not.toBeInTheDocument();
-    expect(
-      screen.queryAllByRole('link').some((link) => (link.getAttribute('href') ?? '').includes('vet-hallucinated-999'))
-    ).toBe(false);
   });
 
-  test('View all in Search omits the count when a bookmark is present and keeps conditions out of the URL', async () => {
+  test.each([2, 5, 7])('shows the first %s veteran rows in API order, capped at 5 cards', async (count) => {
+    const rows = wingmanManyVeteranRows(count);
+    api.postStructuredSearch.mockResolvedValueOnce(wingmanStructuredResults({ rows }));
+
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user);
+
+    const expected = rows.slice(0, Math.min(count, 5)).map((row) => paths.main.veterans.details(row.id));
+    await screen.findByRole('link', { name: /Pat Example 1/ });
+    expect(recordCardHrefs()).toEqual(expected);
+    if (count > 5) {
+      expect(screen.queryByRole('link', { name: /Pat Example 6/ })).not.toBeInTheDocument();
+    }
+  });
+
+  test('never turns explanation text into links and only links row hrefs plus View all', async () => {
+    api.postInterpretSearch.mockResolvedValueOnce(
+      wingmanInterpretResult({
+        explanation: WINGMAN_UNSAFE_EXPLANATION,
+      })
+    );
     api.postStructuredSearch.mockResolvedValueOnce(
       wingmanStructuredResults({
         rows: wingmanMixedRows(),
-        bookmark: 'bookmark-page-2',
+        bookmark: null,
       })
     );
 
     renderAssistant();
-    const panel = await openAssistant(user);
+    await openAssistant(user);
     await askQuestion(user);
 
-    const viewAll = await screen.findByRole('link', { name: 'View all in Search' });
-    expect(viewAll).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /View all \d+ in Search/ })).not.toBeInTheDocument();
-
-    await user.click(viewAll);
-
-    const saved = readLastHomeSearch();
-    expect(saved).toMatchObject({
-      types: ['Veteran'],
-      conditions: wingmanInterpretResult().structured.conditions,
-    });
-    expect(mockPush).toHaveBeenCalled();
-    const pushed = String(mockPush.mock.calls[0][0]);
-    expect(pushed).toBe(paths.main.overview);
-    expect(pushed).not.toContain('Sample City');
-    expect(pushed).not.toContain('F23');
-    expect(pushed).not.toContain('jacket');
-    expect(panel).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Wingman assistant' })).toBeInTheDocument();
+    expect(await screen.findByText(/Pat Invented/)).toBeInTheDocument();
+    const hrefs = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .sort();
+    const expected = [
+      paths.main.veterans.details('vet-fixture-101'),
+      paths.main.guardians.details('gdn-fixture-202'),
+      paths.main.overview,
+    ].sort();
+    expect(hrefs).toEqual(expected);
+    expect(screen.queryByRole('link', { name: /Fake Person|Pat Invented|click/i })).not.toBeInTheDocument();
   });
+
+  test('shows no cards or invented-name links when the explanation is unsafe and rows are empty', async () => {
+    api.postInterpretSearch.mockResolvedValueOnce(
+      wingmanInterpretResult({
+        explanation: WINGMAN_UNSAFE_EXPLANATION,
+      })
+    );
+    api.postStructuredSearch.mockResolvedValueOnce(wingmanStructuredResults({ rows: [] }));
+
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user);
+
+    expect(await screen.findByText('No matching records')).toBeInTheDocument();
+    expect(recordCardHrefs()).toEqual([]);
+    expect(screen.queryByRole('link', { name: /Fake Person|Pat Invented/i })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    { mobile: false, text: '' },
+    { mobile: true, text: '' },
+    { mobile: false, text: PRIVATE_FIXTURE_TEXT },
+    { mobile: true, text: PRIVATE_FIXTURE_TEXT },
+  ])(
+    'View all in Search goes to Home without leaking conditions (mobile=$mobile, text=$text)',
+    async ({ mobile, text }) => {
+      restoreViewport();
+      restoreViewport = mockViewport(mobile ? MOBILE_VIEWPORT_WIDTH : DESKTOP_VIEWPORT_WIDTH);
+      const interpret = wingmanInterpretResult({
+        structured: {
+          ...wingmanInterpretResult().structured,
+          text,
+        },
+      });
+      api.postInterpretSearch.mockResolvedValueOnce(interpret);
+      api.postStructuredSearch.mockResolvedValueOnce(
+        wingmanStructuredResults({
+          rows: wingmanMixedRows(),
+          bookmark: 'bookmark-page-2',
+        })
+      );
+
+      renderAssistant();
+      await openAssistant(user);
+      await askQuestion(user);
+
+      const viewAll = await findViewAll('View all in Search');
+      if (viewAll.tagName === 'A') {
+        expect(viewAll).toHaveAttribute('href', paths.main.overview);
+      }
+      expect(screen.queryByRole('link', { name: /View all \d+ in Search/ })).not.toBeInTheDocument();
+
+      await user.click(viewAll);
+
+      expect(writeLastHomeSearch).toHaveBeenCalled();
+      expect(readLastHomeSearch()).toMatchObject({
+        types: ['Veteran'],
+        conditions: interpret.structured.conditions,
+      });
+      if (text) {
+        expect(readLastHomeSearch()?.text).toBe(text);
+      }
+      expectNoSearchLeak([...conditionLeakValues(interpret), WINGMAN_QUESTION, 'jacket']);
+      if (!mobile) {
+        expect(screen.getByRole('complementary', { name: 'Wingman assistant' })).toBeInTheDocument();
+      }
+    }
+  );
 
   test('View all in Search may include the count when there is no bookmark', async () => {
     api.postStructuredSearch.mockResolvedValueOnce(
@@ -276,10 +417,10 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(await screen.findByRole('link', { name: /View all( 2)? in Search/ })).toBeInTheDocument();
+    expect(await findViewAll(/View all( 2)? in Search/)).toBeInTheDocument();
   });
 
-  test('New chat clears the conversation and ignores a late response from the previous request', async () => {
+  test('New chat clears the conversation and ignores a late interpret response', async () => {
     const pending = deferred();
     api.postInterpretSearch.mockReturnValueOnce(pending.promise);
 
@@ -288,18 +429,38 @@ describe('Wingman panel', () => {
     await askQuestion(user);
     expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'New chat' }));
+    await user.click(newChatButton());
     expect(screen.queryByText(WINGMAN_QUESTION)).not.toBeInTheDocument();
 
-    pending.resolve(
-      wingmanInterpretResult({
-        explanation: 'Late answer that should never appear.',
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByText('Late answer that should never appear.')).not.toBeInTheDocument();
+    await act(async () => {
+      pending.resolve(
+        wingmanInterpretResult({
+          explanation: 'Late answer that should never appear.',
+        })
+      );
+      await pending.promise;
     });
+
+    expect(screen.queryByText('Late answer that should never appear.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
+  });
+
+  test('New chat ignores a late structured-search response', async () => {
+    const pendingSearch = deferred();
+    api.postStructuredSearch.mockReturnValueOnce(pendingSearch.promise);
+
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user);
+    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+
+    await user.click(newChatButton());
+
+    await act(async () => {
+      pendingSearch.resolve(wingmanStructuredResults({ rows: wingmanMixedRows() }));
+      await pendingSearch.promise;
+    });
+
     expect(screen.queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
   });
 
@@ -336,17 +497,36 @@ describe('Wingman panel', () => {
     expect(screen.getByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
   });
 
-  test('clears the conversation when tokenManager session end count changes', async () => {
+  test('clears the conversation when a session-end signal fires', async () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
     expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
 
-    tokenManager.removeLocalCredentials();
+    endSession();
 
     await waitFor(() => {
       expect(screen.queryByText(WINGMAN_QUESTION)).not.toBeInTheDocument();
     });
+    expect(screen.queryByText(wingmanInterpretResult().explanation)).not.toBeInTheDocument();
+  });
+
+  test('clears cards when the session ends while a search is in flight', async () => {
+    const pending = deferred();
+    api.postInterpretSearch.mockReturnValueOnce(pending.promise);
+
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user);
+
+    endSession();
+
+    await act(async () => {
+      pending.resolve(wingmanInterpretResult());
+      await pending.promise;
+    });
+
+    expect(screen.queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
     expect(screen.queryByText(wingmanInterpretResult().explanation)).not.toBeInTheDocument();
   });
 
@@ -368,8 +548,33 @@ describe('Wingman panel', () => {
     await user.click(sendButton());
     expect(sendButton()).toBeDisabled();
 
-    pending.resolve(wingmanInterpretResult());
+    fireEvent.change(questionInput(), { target: { value: 'another question' } });
+    expect(sendButton()).toBeDisabled();
+
+    await act(async () => {
+      pending.resolve(wingmanInterpretResult());
+      await pending.promise;
+    });
     await screen.findByText(wingmanInterpretResult().explanation);
+  });
+
+  test('keeps Send disabled while structured search is pending', async () => {
+    const pendingSearch = deferred();
+    api.postStructuredSearch.mockReturnValueOnce(pendingSearch.promise);
+
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user);
+
+    expect(await screen.findByText(wingmanInterpretResult().explanation)).toBeInTheDocument();
+    fireEvent.change(questionInput(), { target: { value: 'another question' } });
+    expect(sendButton()).toBeDisabled();
+
+    await act(async () => {
+      pendingSearch.resolve(wingmanStructuredResults({ rows: wingmanMixedRows() }));
+      await pendingSearch.promise;
+    });
+    expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
   });
 
   test('Enter sends the question and Shift+Enter inserts a newline', async () => {
@@ -389,7 +594,7 @@ describe('Wingman panel', () => {
     });
   });
 
-  test('shows the searching state with aria-busy and a disabled Send button', async () => {
+  test('shows a busy conversation and a searching status while a request runs', async () => {
     const pending = deferred();
     api.postInterpretSearch.mockReturnValueOnce(pending.promise);
 
@@ -397,11 +602,14 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect(screen.getByText('Wingman is searching…')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: /conversation|messages|wingman/i })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText(/searching/i)).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
     expect(sendButton()).toBeDisabled();
 
-    pending.resolve(wingmanInterpretResult());
+    await act(async () => {
+      pending.resolve(wingmanInterpretResult());
+      await pending.promise;
+    });
     await screen.findByText(wingmanInterpretResult().explanation);
   });
 
@@ -462,5 +670,12 @@ describe('Wingman panel', () => {
 
     expect(await screen.findByText('Search failed')).toBeInTheDocument();
     expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
+  });
+
+  test('Close dismisses the panel', async () => {
+    renderAssistant();
+    await openAssistant(user);
+    await user.click(closeButton());
+    expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
   });
 });

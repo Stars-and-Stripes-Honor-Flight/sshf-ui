@@ -7,16 +7,14 @@ import { useWingman, WingmanProvider } from '@/components/main/wingman/wingman-c
 
 function ContextProbe() {
   const value = useWingman();
-  if (!value) {
-    return <p>Wingman context unavailable</p>;
-  }
-  return <p>{value.open ? 'Wingman open' : 'Wingman closed'}</p>;
+  const closed = !value || value.open !== true;
+  return <p>{closed ? 'Wingman closed' : 'Wingman open'}</p>;
 }
 
 describe('Wingman context', () => {
   test('useWingman does not throw when no provider is mounted', () => {
     expect(() => render(<ContextProbe />)).not.toThrow();
-    expect(screen.getByText('Wingman context unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Wingman closed')).toBeInTheDocument();
   });
 
   test('WingmanProvider supplies a closed assistant by default', () => {
