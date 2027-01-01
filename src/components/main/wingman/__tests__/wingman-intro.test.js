@@ -259,6 +259,9 @@ describe('Wingman greeting bubble', () => {
 
     expect(turnItems()).toHaveLength(2);
     expect(within(conversationList()).getAllByText(WINGMAN_EXAMPLES[0])).toHaveLength(1);
+    expect(within(turnItems()[0]).getByText(WINGMAN_EXAMPLES[0])).toBeVisible();
+    expect(within(turnItems()[1]).getByText(WINGMAN_EXAMPLES[1])).toBeVisible();
+    expect(api.postInterpretSearch).toHaveBeenCalledTimes(2);
   });
 
   test('Got it removes only the intro, stores the flag, focuses the input, and stays dismissed after remount', async () => {
