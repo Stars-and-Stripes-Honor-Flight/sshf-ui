@@ -217,6 +217,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
 
   const controlHeight = compact ? 44 : 40;
   const [inputFocused, setInputFocused] = React.useState(false);
+  const conversationRegionRef = React.useRef(null);
   const showFooterChips = !compact || !inputFocused;
   const footerChipsSx = compact ? wingmanMobileFooterChipsSx(theme) : undefined;
 
@@ -342,6 +343,19 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
     runInterpret(example);
   };
 
+  const submitQuestion = React.useCallback(() => {
+    handleSend();
+    if (!compact) {
+      return;
+    }
+    const input = inputRef?.current;
+    if (input instanceof HTMLElement) {
+      input.blur();
+    }
+    setInputFocused(false);
+    conversationRegionRef.current?.focus();
+  }, [compact, handleSend, inputRef]);
+
   return (
     <Stack spacing={2} sx={{ height: '100%', minHeight: 0 }}>
       <WingmanPanelHeader
@@ -350,7 +364,11 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
         onClose={onResultNavigate ?? handleClose}
       />
 
-      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', px: 0.5 }}>
+      <Box
+        ref={conversationRegionRef}
+        tabIndex={compact ? -1 : undefined}
+        sx={{ flex: 1, minHeight: 0, overflow: 'auto', px: 0.5, outline: 'none' }}
+      >
         <Stack spacing={2.5} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           <WingmanGreeting compact={compact} inputRef={inputRef} />
           {completedTurns.map((entry, index) => (
@@ -427,7 +445,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
-              handleSend();
+              submitQuestion();
             }
           }}
           sx={{ minHeight: controlHeight }}
@@ -436,7 +454,7 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           variant="contained"
           aria-label="Send"
           disabled={!draft.trim() || busy}
-          onClick={handleSend}
+          onClick={submitQuestion}
           sx={{ minHeight: controlHeight, minWidth: controlHeight, flexShrink: 0, px: 2 }}
         >
           Send

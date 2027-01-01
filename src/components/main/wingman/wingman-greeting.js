@@ -32,6 +32,7 @@ export function readWingmanIntroDismissed() {
 }
 
 export function WingmanGreeting({ compact = false, inputRef }) {
+  const greetingFocusRef = React.useRef(null);
   const titleId = React.useId();
   const bodyId = React.useId();
   const [persistedDismissed, setPersistedDismissed] = React.useState(false);
@@ -53,11 +54,15 @@ export function WingmanGreeting({ compact = false, inputRef }) {
     } catch {
       // persist dismissal for this session only
     }
-    inputRef?.current?.focus();
-  }, [inputRef]);
+    if (compact) {
+      greetingFocusRef.current?.focus();
+    } else {
+      inputRef?.current?.focus();
+    }
+  }, [compact, inputRef]);
 
   return (
-    <Box component="li" data-testid="wingman-greeting">
+    <Box component="li" data-testid="wingman-greeting" ref={greetingFocusRef} tabIndex={-1} sx={{ outline: 'none' }}>
       <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ width: '100%' }}>
         <Box
           component="img"

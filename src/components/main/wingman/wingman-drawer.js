@@ -51,12 +51,12 @@ export function WingmanDrawer() {
   );
 
   React.useLayoutEffect(() => {
-    if (!open) {
+    if (!open || isMobileSheet) {
       return undefined;
     }
     inputRef.current?.focus();
     return undefined;
-  }, [open]);
+  }, [open, isMobileSheet]);
 
   React.useEffect(() => {
     if (!open || !isMobileSheet) {
