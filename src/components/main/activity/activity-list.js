@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import { api } from '@/lib/api';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { useGridPagination } from '@/hooks/use-grid-pagination';
+import { useRequestSeq } from '@/hooks/use-request-seq';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
 import { GridPagination } from '@/components/core/grid';
@@ -51,7 +52,7 @@ function displayedRange(page, rowsPerPage, count) {
 
 export function ActivityList() {
   const isCompact = useGridCompact();
-  const activityRequestSeqRef = React.useRef(0);
+  const { next: nextActivityRequest, isCurrent: isCurrentActivityRequest } = useRequestSeq();
   const { values, setValues, clear } = useGridControls({
     schema: ACTIVITY_CONTROLS,
     pathname: '/activity',
@@ -75,7 +76,7 @@ export function ActivityList() {
   };
 
   const loadActivities = React.useCallback(async () => {
-    const requestSeq = ++activityRequestSeqRef.current;
+    const requestSeq = nextActivityRequest();
     try {
       setIsLoading(true);
       const requestLimit = Math.min(rowsPerPage + 1, ACTIVITY_PAGE_SIZE_MAX);
@@ -84,7 +85,7 @@ export function ActivityList() {
         offset,
         limit: requestLimit,
       });
-      if (requestSeq !== activityRequestSeqRef.current) {
+      if (!isCurrentActivityRequest(requestSeq)) {
         return;
       }
 
@@ -104,7 +105,7 @@ export function ActivityList() {
         setTotalRows(offset + pageActivities.length);
       }
     } catch (err) {
-      if (requestSeq !== activityRequestSeqRef.current) {
+      if (!isCurrentActivityRequest(requestSeq)) {
         return;
       }
       setError({
@@ -114,11 +115,11 @@ export function ActivityList() {
       setActivities([]);
       setTotalRows(0);
     } finally {
-      if (requestSeq === activityRequestSeqRef.current) {
+      if (isCurrentActivityRequest(requestSeq)) {
         setIsLoading(false);
       }
     }
-  }, [activityType, offset, rowsPerPage]);
+  }, [activityType, offset, rowsPerPage, nextActivityRequest, isCurrentActivityRequest]);
 
   React.useEffect(() => {
     loadActivities();

@@ -14,20 +14,26 @@ import { GRID_PAGE_SIZE_OPTIONS } from '@/components/core/grid/grid-pagination';
 export function useGridPagination({ page, setValues, defaultRowsPerPage }) {
   const [rowsPerPage, setRowsPerPage] = React.useState(defaultRowsPerPage);
   const [pendingReset, setPendingReset] = React.useState(false);
+  const resetFromPageRef = React.useRef(page);
   const effectivePage = pendingReset ? 0 : page;
 
   React.useEffect(() => {
-    if (pendingReset && page === 0) {
+    if (!pendingReset) {
+      return;
+    }
+    if (page === 0 || page !== resetFromPageRef.current) {
       setPendingReset(false);
     }
   }, [page, pendingReset]);
 
   const handlePageChange = React.useCallback(
     (_event, newPage) => {
-      setPendingReset(false);
+      if (pendingReset) {
+        return;
+      }
       setValues({ page: newPage });
     },
-    [setValues]
+    [pendingReset, setValues]
   );
 
   const handleRowsPerPageChange = React.useCallback(
@@ -36,11 +42,12 @@ export function useGridPagination({ page, setValues, defaultRowsPerPage }) {
       if (!GRID_PAGE_SIZE_OPTIONS.includes(nextSize)) {
         return;
       }
+      resetFromPageRef.current = page;
       setRowsPerPage(nextSize);
       setPendingReset(true);
       setValues({ page: 0 });
     },
-    [setValues]
+    [page, setValues]
   );
 
   return {

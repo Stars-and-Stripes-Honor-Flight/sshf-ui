@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { useGridPagination } from '@/hooks/use-grid-pagination';
+import { useRequestSeq } from '@/hooks/use-request-seq';
 import { DataTable } from '@/components/core/data-table';
 import { ErrorState } from '@/components/core/error-state';
 import { GridPagination, GridSegmentedToggle } from '@/components/core/grid';
@@ -75,7 +76,7 @@ export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
   const filtersButtonRef = React.useRef(null);
-  const waitlistRequestSeqRef = React.useRef(0);
+  const { next: nextWaitlistRequest, isCurrent: isCurrentWaitlistRequest } = useRequestSeq();
   const { values, setValues } = useGridControls({
     schema: WAITLIST_GRID_CONTROLS,
     pathname: '/waitlist',
@@ -138,12 +139,12 @@ export function WaitlistView({ onReloadReady }) {
   }, [waitlistType, offset, rowsPerPage, lastname, vetType, group, status]);
 
   const loadWaitlist = React.useCallback(async () => {
-    const requestSeq = ++waitlistRequestSeqRef.current;
+    const requestSeq = nextWaitlistRequest();
     try {
       setIsLoading(true);
 
       const response = await api.getWaitlist(waitlistRequest);
-      if (requestSeq !== waitlistRequestSeqRef.current) {
+      if (!isCurrentWaitlistRequest(requestSeq)) {
         return;
       }
 
@@ -165,7 +166,7 @@ export function WaitlistView({ onReloadReady }) {
         }
       }
     } catch (err) {
-      if (requestSeq !== waitlistRequestSeqRef.current) {
+      if (!isCurrentWaitlistRequest(requestSeq)) {
         return;
       }
       setError({
@@ -175,11 +176,11 @@ export function WaitlistView({ onReloadReady }) {
       setEntries([]);
       setTotalRows(0);
     } finally {
-      if (requestSeq === waitlistRequestSeqRef.current) {
+      if (isCurrentWaitlistRequest(requestSeq)) {
         setIsLoading(false);
       }
     }
-  }, [waitlistRequest, offset, rowsPerPage]);
+  }, [waitlistRequest, offset, rowsPerPage, nextWaitlistRequest, isCurrentWaitlistRequest]);
 
   React.useEffect(() => {
     loadWaitlist();
