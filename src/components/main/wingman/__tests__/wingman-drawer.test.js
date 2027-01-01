@@ -8,6 +8,8 @@ import { findViewAll } from '@/test/find-view-all';
 import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
   interpretHttpError,
+  WINGMAN_EMPTY_ANNOUNCER,
+  WINGMAN_EMPTY_VISIBLE,
   WINGMAN_QUESTION,
   wingmanCatalog,
   wingmanInterpretResult,
@@ -101,6 +103,7 @@ describe('Wingman drawer accessibility', () => {
     mockOutsideClick.mockClear();
     mockCan.mockReset();
     mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
+    localStorage.clear();
     api.getSearchCatalog.mockReset();
     api.postInterpretSearch.mockReset();
     api.postStructuredSearch.mockReset();
@@ -126,6 +129,10 @@ describe('Wingman drawer accessibility', () => {
       expect(panel).not.toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
+      const beta = within(panel).getByText('Beta');
+      expect(beta).toBeVisible();
+      expect(beta.closest('.MuiChip-outlined')).toBeTruthy();
+      expect(beta.closest('.MuiChip-sizeSmall')).toBeTruthy();
     });
 
     test('does not trap focus and leaves the outside control clickable', async () => {
@@ -225,13 +232,15 @@ describe('Wingman drawer accessibility', () => {
 
       const conversation = await screen.findByRole('complementary', { name: 'Wingman assistant' });
       const announcer = () => screen.getByTestId('wingman-announcer');
-      await waitFor(() => expect(announcer()).toHaveTextContent('No matching records'));
+      await waitFor(() => expect(announcer()).toHaveTextContent(WINGMAN_EMPTY_ANNOUNCER));
+      expect(announcer().textContent.trim()).toBe(WINGMAN_EMPTY_ANNOUNCER);
+      expect(announcer()).not.toHaveTextContent('Try rewording');
       expect(screen.getAllByTestId('wingman-announcer')).toHaveLength(1);
       expect(announcer()).toHaveAttribute('role', 'status');
       expect(announcer()).toHaveAttribute('aria-live', 'polite');
 
       const visible = within(conversation)
-        .getAllByText('No matching records')
+        .getAllByText(WINGMAN_EMPTY_VISIBLE)
         .filter((node) => !announcer().contains(node));
       expect(visible).toHaveLength(1);
       expect(visible[0]).toBeVisible();
@@ -269,6 +278,10 @@ describe('Wingman drawer accessibility', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
+      const beta = within(dialog).getByText('Beta');
+      expect(beta).toBeVisible();
+      expect(beta.closest('.MuiChip-outlined')).toBeTruthy();
+      expect(beta.closest('.MuiChip-sizeSmall')).toBeTruthy();
 
       for (let step = 0; step < 8; step += 1) {
         await user.tab();

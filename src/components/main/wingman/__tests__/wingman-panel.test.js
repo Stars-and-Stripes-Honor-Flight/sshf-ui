@@ -7,15 +7,22 @@ import '@testing-library/jest-dom';
 import { findViewAll } from '@/test/find-view-all';
 import { findVisibleText } from '@/test/find-visible-text';
 import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { expectNoBannedWingmanCopy } from '@/test/wingman-visible-copy';
 import {
   conditionLeakValues,
   deferred,
   interpretHttpError,
   PRIVATE_FIXTURE_TEXT,
+  WINGMAN_CHIP_SECTION,
+  WINGMAN_CLEAR_CONVERSATION,
   WINGMAN_DISCLAIMER,
+  WINGMAN_EMPTY_VISIBLE,
+  WINGMAN_EXAMPLES,
   WINGMAN_FOLLOW_UP_QUESTION,
+  WINGMAN_PLACEHOLDER,
   WINGMAN_QUESTION,
   WINGMAN_UNSAFE_EXPLANATION,
+  WINGMAN_WELCOME,
   wingmanCatalog,
   wingmanGuardianRow,
   wingmanInterpretResult,
@@ -29,12 +36,7 @@ import { paths } from '@/paths';
 import { api } from '@/lib/api';
 import { tokenManager } from '@/lib/auth/domain/tokenManager';
 import { PERMISSIONS } from '@/lib/auth/permissions';
-import {
-  ASK_AI_EXAMPLES,
-  ASK_AI_MAX_QUESTION_LENGTH,
-  buildInterpretRequest,
-  formatInterpretError,
-} from '@/lib/home-search-interpret';
+import { ASK_AI_MAX_QUESTION_LENGTH, buildInterpretRequest, formatInterpretError } from '@/lib/home-search-interpret';
 import { readLastHomeSearch, writeLastHomeSearch } from '@/lib/home-search-last-search';
 import { WingmanButton } from '@/components/main/wingman/wingman-button';
 import { WingmanProvider } from '@/components/main/wingman/wingman-context';
@@ -100,8 +102,8 @@ function sendButton() {
   return screen.getByRole('button', { name: 'Send' });
 }
 
-function newChatButton() {
-  return screen.getByRole('button', { name: /^new chat( wingman)?$/i });
+function clearConversationButton() {
+  return screen.getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION });
 }
 
 function closeButton() {
@@ -113,21 +115,8 @@ async function askQuestion(user, question = WINGMAN_QUESTION) {
   await user.click(sendButton());
 }
 
-function followUpChip() {
-  const example = ASK_AI_EXAMPLES.map((label) => screen.queryByRole('button', { name: label })).find(Boolean);
-  if (example) {
-    return example;
-  }
-  const panel =
-    screen.queryByRole('complementary', { name: 'Wingman assistant' }) ||
-    screen.getByRole('dialog', { name: 'Wingman assistant' });
-  const reserved = [/new chat/i, /close/i, /^send$/i, /^wingman$/i];
-  return within(panel)
-    .getAllByRole('button')
-    .find((button) => {
-      const name = button.getAttribute('aria-label') || button.textContent.trim();
-      return !reserved.some((pattern) => pattern.test(name));
-    });
+function exampleChip(label = WINGMAN_EXAMPLES[0]) {
+  return screen.getByRole('button', { name: label });
 }
 
 function decodedNavigationTargets() {
@@ -191,13 +180,18 @@ describe('Wingman panel', () => {
     restoreViewport?.();
   });
 
-  test('shows New chat, Close, labeled input, Send, and the disclaimer, and omits Expand to full page', async () => {
+  test('shows Clear conversation, Close, labeled input, Send, and the disclaimer, and omits Expand to full page', async () => {
     renderAssistant();
     const panel = await openAssistant(user);
 
-    expect(within(panel).getByRole('button', { name: /^new chat( wingman)?$/i })).toBeInTheDocument();
+    const clear = within(panel).getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION });
+    expect(clear).toHaveAttribute('aria-label', WINGMAN_CLEAR_CONVERSATION);
+    expect(clear.querySelector('svg')).toBeTruthy();
+    await user.hover(clear);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(WINGMAN_CLEAR_CONVERSATION);
     expect(within(panel).getByRole('button', { name: /^close( wingman)?$/i })).toBeInTheDocument();
     expect(questionInput()).toBeInTheDocument();
+    expect(questionInput()).toHaveAttribute('placeholder', WINGMAN_PLACEHOLDER);
     expect(sendButton()).toBeInTheDocument();
     expect(screen.getByText(WINGMAN_DISCLAIMER)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /expand to full page/i })).not.toBeInTheDocument();
@@ -205,19 +199,59 @@ describe('Wingman panel', () => {
     expect(screen.queryByRole('checkbox', { name: /all records/i })).not.toBeInTheDocument();
   });
 
-  test('shows a welcome line and a follow-up chip on first open, and clicking the chip sends it', async () => {
+  test('shows the welcome greeting and the fixed example chips on first open, and clicking a chip sends it', async () => {
     renderAssistant();
     await openAssistant(user);
 
-    expect(screen.getByText(/welcome|how can i help/i)).toBeInTheDocument();
-    const chip = followUpChip();
-    expect(chip).toBeTruthy();
+    expect(screen.getByText(WINGMAN_WELCOME)).toBeVisible();
+    const bubble = screen.getByTestId('wingman-greeting');
+    for (const example of WINGMAN_EXAMPLES) {
+      const chip = screen.getByRole('button', { name: example });
+      expect(chip).toBeInTheDocument();
+      expect(bubble.contains(chip)).toBe(false);
+    }
+    expect(screen.queryByText('Ask next')).not.toBeInTheDocument();
+    expect(screen.queryByText(WINGMAN_CHIP_SECTION)).not.toBeInTheDocument();
 
+    const chip = exampleChip();
     await user.click(chip);
 
     await waitFor(() => {
-      expect(api.postInterpretSearch).toHaveBeenCalledWith(buildInterpretRequest(chip.textContent.trim()));
+      expect(api.postInterpretSearch).toHaveBeenCalledWith(buildInterpretRequest(WINGMAN_EXAMPLES[0]));
     });
+  });
+
+  test('shows Try another search after an answer and hides the chip that matches the question just asked', async () => {
+    renderAssistant();
+    await openAssistant(user);
+    await askQuestion(user, WINGMAN_EXAMPLES[1]);
+    await findVisibleText(wingmanInterpretResult().explanation);
+
+    expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
+    expect(screen.queryByText('Ask next')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: WINGMAN_EXAMPLES[1] })).not.toBeInTheDocument();
+    const bubble = screen.getByTestId('wingman-greeting');
+    for (const example of WINGMAN_EXAMPLES.filter((label) => label !== WINGMAN_EXAMPLES[1])) {
+      const chip = screen.getByRole('button', { name: example });
+      expect(chip).toBeInTheDocument();
+      expect(bubble.contains(chip)).toBe(false);
+    }
+  });
+
+  test('keeps banned follow-up wording out of visible Wingman copy on welcome, answer, and zero results', async () => {
+    renderAssistant();
+    const panel = await openAssistant(user);
+    expectNoBannedWingmanCopy(panel);
+
+    await askQuestion(user);
+    await findVisibleText(wingmanInterpretResult().explanation);
+    expectNoBannedWingmanCopy(screen.getByRole('complementary', { name: 'Wingman assistant' }));
+
+    await user.click(clearConversationButton());
+    api.postStructuredSearch.mockResolvedValueOnce(wingmanStructuredResults({ rows: [] }));
+    await askQuestion(user);
+    await findVisibleText(WINGMAN_EMPTY_VISIBLE);
+    expectNoBannedWingmanCopy(screen.getByRole('complementary', { name: 'Wingman assistant' }));
   });
 
   test('shows the question immediately, clears the input, and auto-runs search when dropped is empty', async () => {
@@ -392,7 +426,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    await findVisibleText('No matching records');
+    await findVisibleText(WINGMAN_EMPTY_VISIBLE);
     expect(recordCardHrefs()).toEqual([]);
     expect(screen.queryByRole('link', { name: /Fake Person|Pat Invented/i })).not.toBeInTheDocument();
     expect(
@@ -467,7 +501,7 @@ describe('Wingman panel', () => {
     expect(await findViewAll(/View all( 2)? in Search/)).toBeInTheDocument();
   });
 
-  test('New chat clears the conversation and ignores a late interpret response', async () => {
+  test('Clear conversation clears the conversation and ignores a late interpret response', async () => {
     const pending = deferred();
     api.postInterpretSearch.mockReturnValueOnce(pending.promise);
 
@@ -476,7 +510,7 @@ describe('Wingman panel', () => {
     await askQuestion(user);
     expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
 
-    await user.click(newChatButton());
+    await user.click(clearConversationButton());
     expect(screen.queryByText(WINGMAN_QUESTION)).not.toBeInTheDocument();
 
     await act(async () => {
@@ -492,7 +526,7 @@ describe('Wingman panel', () => {
     expect(screen.queryByRole('link', { name: /Casey Quinn/ })).not.toBeInTheDocument();
   });
 
-  test('New chat ignores a late structured-search response', async () => {
+  test('Clear conversation ignores a late structured-search response', async () => {
     const pendingSearch = deferred();
     api.postStructuredSearch.mockReturnValueOnce(pendingSearch.promise);
 
@@ -501,7 +535,7 @@ describe('Wingman panel', () => {
     await askQuestion(user);
     await findVisibleText(wingmanInterpretResult().explanation);
 
-    await user.click(newChatButton());
+    await user.click(clearConversationButton());
 
     await act(async () => {
       pendingSearch.resolve(wingmanStructuredResults({ rows: wingmanMixedRows() }));
@@ -674,14 +708,18 @@ describe('Wingman panel', () => {
     await screen.findAllByText(wingmanInterpretResult().explanation);
   });
 
-  test('shows No matching records and Edit question restores the last question', async () => {
+  test('shows the zero-results hint and Edit question restores the last question', async () => {
     api.postStructuredSearch.mockResolvedValueOnce(wingmanStructuredResults({ rows: [] }));
 
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
 
-    await findVisibleText('No matching records');
+    await findVisibleText(WINGMAN_EMPTY_VISIBLE);
+    expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
+    for (const example of WINGMAN_EXAMPLES) {
+      expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
+    }
     await user.click(screen.getByRole('button', { name: 'Edit question' }));
     expect(questionInput()).toHaveValue(WINGMAN_QUESTION);
   });

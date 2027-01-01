@@ -74,6 +74,7 @@ describe('MainNav Wingman button', () => {
     expect(header).toContainElement(wingman);
     expect(header).toContainElement(account);
     expect(accountIndex).toBe(wingmanIndex + 1);
+    expect(within(wingman).queryByText('Beta')).not.toBeInTheDocument();
   });
 
   test('does not render the Wingman button when interpret is disabled', async () => {

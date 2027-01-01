@@ -1,0 +1,288 @@
+import React from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import '@testing-library/jest-dom';
+
+import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { expectGreetingIsNotLive, follows } from '@/test/wingman-visible-copy';
+import {
+  WINGMAN_CHIP_SECTION,
+  WINGMAN_CLEAR_CONVERSATION,
+  WINGMAN_EXAMPLES,
+  WINGMAN_INTRO_BODY,
+  WINGMAN_INTRO_DISMISS,
+  WINGMAN_INTRO_STORAGE_KEY,
+  WINGMAN_INTRO_TITLE,
+  WINGMAN_QUESTION,
+  WINGMAN_WELCOME,
+  wingmanCatalog,
+  wingmanInterpretResult,
+  wingmanMixedRows,
+  wingmanStructuredResults,
+} from '@/test/wingman-fixtures';
+
+import { api } from '@/lib/api';
+import { PERMISSIONS } from '@/lib/auth/permissions';
+import { WingmanButton } from '@/components/main/wingman/wingman-button';
+import { WingmanProvider } from '@/components/main/wingman/wingman-context';
+import { WingmanDrawer } from '@/components/main/wingman/wingman-drawer';
+
+const mockCan = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  usePathname: () => '/flights/details',
+  useSearchParams: () => ({ get: () => null }),
+}));
+
+jest.mock('@/lib/api', () => ({
+  api: {
+    getSearchCatalog: jest.fn(),
+    postStructuredSearch: jest.fn(),
+    postInterpretSearch: jest.fn(),
+  },
+}));
+
+jest.mock('@/hooks/use-permissions', () => ({
+  usePermissions: () => ({
+    can: mockCan,
+    permissions: [],
+    hasAccess: true,
+  }),
+}));
+
+function renderAssistant() {
+  return render(
+    <WingmanProvider>
+      <WingmanButton />
+      <WingmanDrawer />
+    </WingmanProvider>
+  );
+}
+
+async function openAssistant(user) {
+  await user.click(await screen.findByRole('button', { name: 'Wingman' }));
+  return screen.findByRole('complementary', { name: 'Wingman assistant' });
+}
+
+function greeting() {
+  return screen.getByTestId('wingman-greeting');
+}
+
+function conversationList() {
+  const item = greeting();
+  expect(item.tagName).toBe('LI');
+  expect(item.parentElement?.tagName).toBe('UL');
+  return item.parentElement;
+}
+
+function turnItems() {
+  return [...conversationList().children].filter((node) => node !== greeting());
+}
+
+function expectAnnouncerIdle() {
+  expect(screen.getByTestId('wingman-announcer').textContent.trim()).toBe('');
+}
+
+function expectWelcomeChipsUnderGreeting() {
+  const bubble = greeting();
+  expect(screen.queryByText(WINGMAN_CHIP_SECTION)).not.toBeInTheDocument();
+  for (const example of WINGMAN_EXAMPLES) {
+    const chip = screen.getByRole('button', { name: example });
+    expect(bubble.contains(chip)).toBe(false);
+    expect(follows(bubble, chip)).toBe(true);
+  }
+}
+
+describe('Wingman greeting bubble', () => {
+  let user;
+  let restoreViewport;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+    mockCan.mockReset();
+    mockCan.mockImplementation((permission) => permission === PERMISSIONS.RECORDS_READ);
+    localStorage.clear();
+    api.getSearchCatalog.mockReset();
+    api.postInterpretSearch.mockReset();
+    api.postStructuredSearch.mockReset();
+    api.getSearchCatalog.mockResolvedValue(wingmanCatalog());
+    api.postInterpretSearch.mockResolvedValue(wingmanInterpretResult());
+    api.postStructuredSearch.mockResolvedValue(wingmanStructuredResults({ rows: wingmanMixedRows() }));
+    restoreViewport = mockViewport(DESKTOP_VIEWPORT_WIDTH);
+  });
+
+  afterEach(() => {
+    restoreViewport?.();
+    jest.restoreAllMocks();
+  });
+
+  test('renders the greeting as the first conversation item with the intro, welcome line, and eagle avatar', async () => {
+    renderAssistant();
+    const panel = await openAssistant(user);
+
+    const bubble = greeting();
+    expect(conversationList().firstElementChild).toBe(bubble);
+    expect(bubble.querySelector('img')).toHaveAttribute('alt', '');
+
+    const title = within(bubble).getByText(WINGMAN_INTRO_TITLE);
+    const body = within(bubble).getByText(WINGMAN_INTRO_BODY);
+    const gotIt = within(bubble).getByRole('button', { name: WINGMAN_INTRO_DISMISS });
+    const divider = within(bubble).getByRole('separator');
+    const welcome = within(bubble).getByText(WINGMAN_WELCOME);
+
+    expect(follows(title, body)).toBe(true);
+    expect(follows(body, gotIt)).toBe(true);
+    expect(follows(gotIt, divider)).toBe(true);
+    expect(follows(divider, welcome)).toBe(true);
+    expect(title.id).toBeTruthy();
+    expect(gotIt).toHaveAttribute('aria-describedby', title.id);
+    expect(screen.queryByRole('button', { name: 'Dismiss Wingman intro' })).not.toBeInTheDocument();
+
+    expectWelcomeChipsUnderGreeting();
+    expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
+    expect(bubble).not.toHaveFocus();
+    expectGreetingIsNotLive(bubble, panel);
+    expect(screen.getAllByTestId('wingman-announcer')).toHaveLength(1);
+    expectAnnouncerIdle();
+  });
+
+  test('keeps the greeting first after questions and does not count it as a turn', async () => {
+    renderAssistant();
+    await openAssistant(user);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+      target: { value: WINGMAN_QUESTION },
+    });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(WINGMAN_QUESTION);
+
+    expect(conversationList().firstElementChild).toBe(greeting());
+    expect(turnItems()).toHaveLength(1);
+    expect(greeting().querySelector('[data-testid*="turn"]')).toBeNull();
+    expect(greeting()).toHaveAttribute('data-testid', 'wingman-greeting');
+    for (const turn of turnItems()) {
+      expect(turn.getAttribute('data-testid') || '').not.toBe('wingman-greeting');
+    }
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+      target: { value: 'guardians from Sample City on F23' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('guardians from Sample City on F23');
+
+    expect(conversationList().firstElementChild).toBe(greeting());
+    expect(turnItems()).toHaveLength(2);
+    expect(within(greeting()).getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
+  });
+
+  test('shows chips only under the latest turn after a question', async () => {
+    renderAssistant();
+    await openAssistant(user);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+      target: { value: WINGMAN_EXAMPLES[1] },
+    });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(wingmanInterpretResult().explanation);
+
+    const bubble = greeting();
+    const latestTurn = turnItems().at(-1);
+    expect(within(latestTurn).getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
+    expect(screen.queryByRole('button', { name: WINGMAN_EXAMPLES[1] })).not.toBeInTheDocument();
+    for (const example of WINGMAN_EXAMPLES.filter((label) => label !== WINGMAN_EXAMPLES[1])) {
+      const chip = screen.getByRole('button', { name: example });
+      expect(bubble.contains(chip)).toBe(false);
+      expect(latestTurn.contains(chip)).toBe(true);
+    }
+  });
+
+  test('Got it removes only the intro, stores the flag, focuses the input, and stays dismissed after remount', async () => {
+    const view = renderAssistant();
+    await openAssistant(user);
+
+    await user.click(screen.getByRole('button', { name: WINGMAN_INTRO_DISMISS }));
+
+    expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
+    expect(screen.queryByText(WINGMAN_INTRO_BODY)).not.toBeInTheDocument();
+    expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+    expect(localStorage.getItem(WINGMAN_INTRO_STORAGE_KEY)).toBe('1');
+    expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
+
+    view.unmount();
+    renderAssistant();
+    await openAssistant(user);
+
+    expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
+    expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+  });
+
+  test('sending a question does not dismiss the intro, and Clear conversation restores the greeting chips', async () => {
+    renderAssistant();
+    await openAssistant(user);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+      target: { value: WINGMAN_QUESTION },
+    });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(WINGMAN_QUESTION);
+
+    expect(within(greeting()).getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
+    expect(localStorage.getItem(WINGMAN_INTRO_STORAGE_KEY)).not.toBe('1');
+
+    await user.click(screen.getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION }));
+
+    expect(screen.queryByText(WINGMAN_QUESTION)).not.toBeInTheDocument();
+    expect(conversationList().firstElementChild).toBe(greeting());
+    expect(turnItems()).toHaveLength(0);
+    expect(within(greeting()).getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
+    expectWelcomeChipsUnderGreeting();
+    expectAnnouncerIdle();
+  });
+
+  test('Clear conversation keeps a dismissed intro hidden and leaves the announcer idle', async () => {
+    renderAssistant();
+    await openAssistant(user);
+    await user.click(screen.getByRole('button', { name: WINGMAN_INTRO_DISMISS }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask Wingman a question' }), {
+      target: { value: WINGMAN_QUESTION },
+    });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(WINGMAN_QUESTION);
+
+    await user.click(screen.getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION }));
+
+    expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
+    expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+    expectWelcomeChipsUnderGreeting();
+    expectAnnouncerIdle();
+  });
+
+  test('still shows the intro when localStorage getItem throws', async () => {
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+
+    renderAssistant();
+    await openAssistant(user);
+
+    expect(within(greeting()).getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
+    expect(within(greeting()).getByText(WINGMAN_INTRO_BODY)).toBeVisible();
+  });
+
+  test('still shows the intro when localStorage setItem throws on Got it', async () => {
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+
+    renderAssistant();
+    await openAssistant(user);
+    await user.click(screen.getByRole('button', { name: WINGMAN_INTRO_DISMISS }));
+
+    expect(within(greeting()).getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
+    expect(within(greeting()).getByText(WINGMAN_INTRO_BODY)).toBeVisible();
+    expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+  });
+});
