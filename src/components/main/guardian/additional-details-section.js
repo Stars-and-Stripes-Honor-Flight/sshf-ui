@@ -31,7 +31,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
         variant="h5" 
         sx={{ 
           fontWeight: 'bold',
-          color: 'primary.main',
+          color: 'primary.text',
           px: 2,
           pt: 2 
         }}

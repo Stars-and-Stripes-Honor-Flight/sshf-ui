@@ -19,10 +19,6 @@ import { Sparkle as SparkleIcon } from '@phosphor-icons/react/dist/ssr/Sparkle';
 
 import { ErrorState } from '@/components/core/error-state';
 import { GridSegmentedToggle } from '@/components/core/grid/grid-segmented-toggle';
-import {
-  ROSTER_DARK_PRIMARY,
-  rosterOutlinedPrimarySx,
-} from '@/components/main/flight/roster-accessible-primary';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/api-error';
 import { isAdhocQueryEnabled } from '@/lib/adhoc-query';
@@ -939,14 +935,13 @@ export function HomeSearch() {
                         variant="outlined"
                         disabled={interpreting}
                         onClick={() => handleExampleClick(example)}
-                        sx={(theme) => ({
+                        sx={{
                           ...ACTION_BUTTON_SX,
-                          ...rosterOutlinedPrimarySx(theme),
                           textTransform: 'none',
                           whiteSpace: 'normal',
                           textAlign: 'left',
                           height: 'auto',
-                        })}
+                        }}
                       >
                         {example}
                       </Button>
@@ -1103,15 +1098,11 @@ export function HomeSearch() {
                         size="small"
                         variant="text"
                         onClick={handleAcceptNudge}
-                        sx={(theme) => ({
+                        sx={{
                           ...ACTION_BUTTON_SX,
                           px: 0.5,
                           textTransform: 'none',
-                          color:
-                            theme.palette.mode === 'dark'
-                              ? ROSTER_DARK_PRIMARY
-                              : theme.palette.primary.main,
-                        })}
+                        }}
                       >
                         Try Ask AI with this question →
                       </Button>

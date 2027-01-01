@@ -24,7 +24,7 @@ export function StickyHeaderShell({ children, visible }) {
       <Box
         data-testid="sticky-header-bar"
         data-translucent={showEnvironmentBanner ? 'true' : 'false'}
-        sx={{
+        sx={(theme) => ({
           position: 'fixed',
           top: 0,
           left: { xs: 0, lg: 'var(--SideNav-width)' },
@@ -32,11 +32,11 @@ export function StickyHeaderShell({ children, visible }) {
           zIndex: 1300,
           borderBottom: 1,
           borderColor: 'divider',
-          boxShadow: (theme) => theme.shadows[4],
+          boxShadow: theme.shadows[4],
           px: 3,
           py: { xs: 1, sm: 2 },
-          ...stickyHeaderBarSurfaceSx(showEnvironmentBanner),
-        }}
+          ...stickyHeaderBarSurfaceSx(showEnvironmentBanner, theme),
+        })}
       >
         {children}
       </Box>

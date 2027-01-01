@@ -66,7 +66,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
         tabIndex={-1}
         sx={{ 
           fontWeight: 'bold',
-          color: 'primary.main',
+          color: 'primary.text',
           px: 2,
           scrollMarginTop: { xs: '112px', md: '104px' },
         }}

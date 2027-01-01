@@ -12,7 +12,8 @@ function getContainedVars(color) {
 
 function getOutlinedVars(color, dark) {
   const vars = {
-    '--Button-outlinedBorder': `var(--mui-palette-${color}-main)`,
+    '--Button-outlinedBorder':
+      color === 'primary' ? 'var(--mui-palette-primary-text)' : `var(--mui-palette-${color}-main)`,
     '--Button-outlinedHoverBg': `var(--mui-palette-${color}-hovered)`,
     '--Button-outlinedActiveBg': `var(--mui-palette-${color}-activated)`,
   };
@@ -44,13 +45,16 @@ export const MuiButton = {
       minHeight: 'var(--Button-minHeight)',
       minWidth: 'unset',
       textTransform: 'none',
-      '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-main)' },
+      '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-text)' },
     },
     text: {
       '&:hover': { backgroundColor: 'var(--Button-textHoverBg)' },
       '&:active': { backgroundColor: 'var(--Button-textActiveBg)' },
     },
-    textPrimary: getTextVars('primary'),
+    textPrimary: {
+      ...getTextVars('primary'),
+      color: 'var(--mui-palette-primary-text)',
+    },
     textSecondary: getTextVars('secondary'),
     textSuccess: getTextVars('success'),
     textInfo: getTextVars('info'),
@@ -63,7 +67,10 @@ export const MuiButton = {
       '&:active': { backgroundColor: 'var(--Button-outlinedActiveBg)' },
     },
     outlinedPrimary: ({ theme }) => {
-      return getOutlinedVars('primary', theme.palette.mode === 'dark');
+      return {
+        ...getOutlinedVars('primary', theme.palette.mode === 'dark'),
+        color: 'var(--mui-palette-primary-text)',
+      };
     },
     outlinedSecondary: ({ theme }) => {
       return getOutlinedVars('secondary', theme.palette.mode === 'dark');
