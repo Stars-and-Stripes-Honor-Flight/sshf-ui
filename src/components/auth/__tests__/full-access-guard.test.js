@@ -9,7 +9,7 @@ import { renderWithUser } from '@/test/render-with-user';
 const mockUsePathname = jest.fn();
 const mockUsePermissions = jest.fn();
 const mockUseMembershipProbeFailed = jest.fn();
-const mockSignOut = jest.fn();
+const mockSignOutAndRedirect = jest.fn();
 
 jest.mock('next/navigation', () => ({
   usePathname: () => mockUsePathname(),
@@ -20,10 +20,8 @@ jest.mock('@/hooks/use-permissions', () => ({
   useMembershipProbeFailed: () => mockUseMembershipProbeFailed(),
 }));
 
-jest.mock('@/lib/auth/domain/client', () => ({
-  authClient: {
-    signOut: (...args) => mockSignOut(...args),
-  },
+jest.mock('@/lib/auth/sign-out', () => ({
+  signOutAndRedirect: (...args) => mockSignOutAndRedirect(...args),
 }));
 
 import { FullAccessGuard } from '../full-access-guard';
@@ -46,7 +44,7 @@ function expectSharedDenial() {
   expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
   expect(screen.queryByText(/records:|flights:|exports:|applications:|medical:/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/localhost/i)).not.toBeInTheDocument();
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent("You don't have access to this page");
   expect(screen.getAllByRole('main')).toHaveLength(1);
   const heading = screen.getByRole('heading', { name: "You don't have access to this page" });
   expect(heading).toHaveAttribute('tabindex', '-1');
@@ -57,7 +55,8 @@ describe('FullAccessGuard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseMembershipProbeFailed.mockReturnValue(false);
-    mockSignOut.mockResolvedValue(undefined);
+    mockSignOutAndRedirect.mockReset();
+    mockSignOutAndRedirect.mockResolvedValue(undefined);
   });
 
   test('renders read pages for a READ user without full-access permissions', () => {
@@ -216,6 +215,6 @@ describe('FullAccessGuard', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 });
