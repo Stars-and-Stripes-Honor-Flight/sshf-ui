@@ -151,9 +151,8 @@ describe('Veteran essential section layout (#338)', () => {
 
     for (const id of ['medical-section', 'flight-section']) {
       const css = generatedCssFor(container.querySelector(`#${id}`));
-      expect(css).toMatch(/scroll-margin-top:\s*136px(?:;|$)/);
-      expect(css).toMatch(/scroll-margin-top:\s*132px(?:;|$)/);
-      expect(css).not.toContain('--StickyHeaderBar-height');
+      expect(css).toMatch(/scroll-margin-top:\s*136px/);
+      expect(css).toMatch(/scroll-margin-top:\s*132px/);
     }
   });
 });

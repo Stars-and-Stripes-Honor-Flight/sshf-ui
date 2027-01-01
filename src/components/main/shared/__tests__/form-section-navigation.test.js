@@ -1,20 +1,48 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { FormSectionNavigation } from '../form-section-navigation';
 import { emotionCss } from '@/test/theme-render';
 
 describe('FormSectionNavigation', () => {
-  test('keeps section tabs below the single occupied header slot', () => {
-    document.documentElement.style.setProperty('--StickyHeaderBar-height', '48px');
+  test('pins section tabs at the measured app header height', async () => {
+    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    document.documentElement.style.setProperty('--MainNav-height', '61px');
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      if (this.getAttribute('data-testid') === 'main-nav-header') {
+        return {
+          bottom: 61,
+          height: 61,
+          left: 0,
+          right: 390,
+          top: 0,
+          width: 390,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      }
+      return originalGetBoundingClientRect.call(this);
+    };
 
-    render(<FormSectionNavigation sections={[{ id: 'details', label: 'Details' }]} />);
+    try {
+      render(
+        <>
+          <div data-testid="main-nav-header" />
+          <FormSectionNavigation sections={[{ id: 'details', label: 'Details' }]} />
+        </>
+      );
 
-    const nav = screen.getByRole('navigation', { name: 'Form sections' });
-    const css = emotionCss(nav).map(({ text }) => text).join(' ');
-
-    expect(css).toMatch(
-      /top:\s*max\(var\(--AppHeader-height,\s*var\(--MainNav-height,\s*56px\)\),\s*var\(--StickyHeaderBar-height,\s*0px\)\)/
-    );
+      const nav = screen.getByRole('navigation', { name: 'Form sections' });
+      await waitFor(() => {
+        expect(emotionCss(nav).map(({ text }) => text).join(' ')).toMatch(/top:\s*61px/);
+      });
+      expect(emotionCss(nav).map(({ text }) => text).join(' ')).not.toContain(
+        '--StickyHeaderBar-height'
+      );
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+      document.documentElement.style.removeProperty('--MainNav-height');
+    }
   });
 });

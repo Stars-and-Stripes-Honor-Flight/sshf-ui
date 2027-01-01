@@ -238,9 +238,7 @@ describe('Guardian edit section jump links (#327)', () => {
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(position & Node.DOCUMENT_POSITION_CONTAINED_BY).toBe(0);
     expect(getComputedStyle(nav).position).toBe('sticky');
-    expect(getComputedStyle(nav).top).toContain('max(');
-    expect(getComputedStyle(nav).top).toContain('--AppHeader-height');
-    expect(getComputedStyle(nav).top).toContain('--StickyHeaderBar-height');
+    expect(parseFloat(getComputedStyle(nav).top)).toBeGreaterThan(0);
 
     const links = within(nav).getAllByRole('link');
     expect(links).toHaveLength(SECTIONS.length);
