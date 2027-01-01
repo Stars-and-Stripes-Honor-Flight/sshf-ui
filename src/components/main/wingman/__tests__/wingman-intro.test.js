@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { findVisibleText } from '@/test/find-visible-text';
-import { DESKTOP_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
+import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import { expectGreetingIsNotLive, follows, observeAnnouncerMutations } from '@/test/wingman-visible-copy';
 import {
   WINGMAN_CHIP_SECTION,
@@ -285,6 +285,25 @@ describe('Wingman greeting bubble', () => {
     expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
     expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+  });
+
+  test('Got it on mobile keeps focus inside the sheet and leaves the welcome chips visible', async () => {
+    restoreViewport?.();
+    restoreViewport = mockViewport(MOBILE_VIEWPORT_WIDTH);
+
+    renderAssistant();
+    await user.click(await screen.findByRole('button', { name: 'Wingman' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
+
+    await user.click(screen.getByRole('button', { name: WINGMAN_INTRO_DISMISS }));
+
+    expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
+    expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).not.toHaveFocus();
+    for (const example of WINGMAN_WELCOME_EXAMPLES) {
+      expect(within(dialog).getByRole('button', { name: example })).toBeVisible();
+    }
   });
 
   test('sending a question does not dismiss the intro, and Clear conversation restores the greeting chips', async () => {

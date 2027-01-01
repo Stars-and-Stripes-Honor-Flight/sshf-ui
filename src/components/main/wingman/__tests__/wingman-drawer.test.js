@@ -11,6 +11,7 @@ import {
   WINGMAN_EMPTY_ANNOUNCER,
   WINGMAN_EMPTY_VISIBLE,
   WINGMAN_QUESTION,
+  WINGMAN_WELCOME_EXAMPLES,
   wingmanCatalog,
   wingmanInterpretResult,
   wingmanMixedRows,
@@ -144,6 +145,14 @@ describe('Wingman drawer accessibility', () => {
       expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
       expectBetaInDrawerHeader(panel);
+    });
+
+    test('still focuses the question input when Wingman opens on desktop', async () => {
+      renderAssistant();
+      await user.click(await screen.findByRole('button', { name: 'Wingman' }));
+
+      await screen.findByRole('complementary', { name: 'Wingman assistant' });
+      expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
     });
 
     test('does not trap focus and leaves the outside control clickable', async () => {
@@ -295,6 +304,26 @@ describe('Wingman drawer accessibility', () => {
       for (let step = 0; step < 8; step += 1) {
         await user.tab();
         expectFocusInside(dialog);
+      }
+    });
+
+    test('opens the mobile sheet without focusing the input and shows the welcome chips', async () => {
+      renderAssistant();
+      await user.click(await screen.findByRole('button', { name: 'Wingman' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
+      const input = within(dialog).getByRole('textbox', { name: 'Ask Wingman a question' });
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      expect(dialog).toHaveAccessibleName('Wingman assistant');
+      expect(dialog).toHaveFocus();
+      expect(input).not.toHaveFocus();
+      for (const example of WINGMAN_WELCOME_EXAMPLES) {
+        expect(within(dialog).getByRole('button', { name: example })).toBeVisible();
+      }
+
+      for (let step = 0; step < 8; step += 1) {
+        await user.tab();
+        expect(dialog.contains(document.activeElement)).toBe(true);
       }
     });
 
