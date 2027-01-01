@@ -106,15 +106,19 @@ function normalizeLength(value) {
 
 function cssVariableWidth(name, element) {
   // Custom properties are not exposed by Testing Library queries.
-  // eslint-disable-next-line testing-library/no-node-access -- read the layout variable the footer can inherit
-  const hosts = [element, document.documentElement];
-  for (const host of hosts) {
+  // Walk ancestors so a variable set on the layout root is found.
+  // eslint-disable-next-line testing-library/no-node-access -- read inherited layout variables from the footer and its ancestors
+  let host = element;
+  while (host) {
     const value = getComputedStyle(host).getPropertyValue(name).trim();
     if (value) {
       return normalizeLength(value);
     }
+    // eslint-disable-next-line testing-library/no-node-access -- continue up to the layout root
+    host = host.parentElement;
   }
-  return '';
+  const rootValue = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return rootValue ? normalizeLength(rootValue) : '';
 }
 
 function resolveInset(value, element) {
@@ -138,24 +142,29 @@ function desktopDrawerWidth() {
   return width;
 }
 
-function footerRightInsets(bar) {
-  return declaredValues(bar, 'right').map((value) => resolveInset(value, bar));
-}
-
 function footerClearsDrawer(bar, drawerWidth) {
-  const rights = footerRightInsets(bar);
-  if (rights.includes(drawerWidth)) {
-    return true;
-  }
-  const widths = declaredValues(bar, 'width').map((value) => resolveInset(value, bar));
-  return widths.some((value) => value.includes(drawerWidth) && /calc|%/.test(value));
+  const style = getComputedStyle(bar);
+  const right = resolveInset(style.getPropertyValue('right'), bar);
+  const rawWidth = style.getPropertyValue('width').trim();
+  if (!rawWidth || rawWidth === 'auto') return right === drawerWidth;
+  const width = rawWidth
+    .replace(/var\((--[\w-]+)(?:\s*,\s*([^()]+))?\)/g, (m, name) =>
+      name === '--SideNav-width' ? m : resolveInset(m, bar))
+    .replace(/\s+/g, '');
+  return [
+    `calc(100%-var(--SideNav-width)-${drawerWidth})`,
+    `calc(100vw-var(--SideNav-width)-${drawerWidth})`,
+    `calc(100%-${drawerWidth}-var(--SideNav-width))`,
+    `calc(100vw-${drawerWidth}-var(--SideNav-width))`,
+  ].includes(width);
 }
 
 function footerIsFullWidth(bar) {
-  const rights = footerRightInsets(bar);
-  const hasZeroRight = rights.some((value) => value === '0px' || value === '0');
-  const hasDrawerInset = rights.some((value) => /^\d+px$/.test(value) && value !== '0px');
-  return hasZeroRight && !hasDrawerInset;
+  const style = getComputedStyle(bar);
+  const right = resolveInset(style.getPropertyValue('right'), bar);
+  const width = resolveInset(style.getPropertyValue('width'), bar).replace(/\s+/g, '');
+  return right === '0px' && ['', 'auto', '100%', '100vw',
+    'calc(100%-var(--SideNav-width))', 'calc(100vw-var(--SideNav-width))'].includes(width);
 }
 
 describe('Record edit save footer and Wingman', () => {
