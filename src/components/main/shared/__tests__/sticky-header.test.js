@@ -72,7 +72,7 @@ describe('StickyHeader', () => {
     );
   });
 
-  test('stacks below the app header using the shared height and theme z-index', async () => {
+  test('occupies the app header top slot above it using the theme z-index', async () => {
     render(
       <ThemeProvider theme={theme}>
         <StickyHeader name="Riley Quinn" type="veteran" />
@@ -84,9 +84,8 @@ describe('StickyHeader', () => {
     const css = emotionCss(bar).map(({ text }) => text).join(' ');
     const zIndex = Number(css.match(/z-index:\s*(\d+)/)?.[1]);
 
-    expect(css).toMatch(/top:\s*var\(--AppHeader-height,\s*var\(--MainNav-height,\s*56px\)\)/);
-    expect(zIndex).toBeLessThan(theme.zIndex.appBar);
-    expect(zIndex).toBeGreaterThan(0);
+    expect(css).toMatch(/top:\s*0(?:px)?/);
+    expect(zIndex).toBeGreaterThan(theme.zIndex.appBar);
   });
 
   test('publishes the measured bar height while it is visible', async () => {

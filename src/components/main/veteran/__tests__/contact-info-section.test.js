@@ -118,8 +118,9 @@ describe('ContactInfoSection', () => {
       </TestWrapper>
     );
     const css = generatedCssFor(container.querySelector('#emergency-contact-section'));
-    expect(css).toMatch(/scroll-margin-top:\s*calc\(136px\s*\+\s*var\(--StickyHeaderBar-height,\s*0px\)\)/);
-    expect(css).toMatch(/scroll-margin-top:\s*calc\(132px\s*\+\s*var\(--StickyHeaderBar-height,\s*0px\)\)/);
+    expect(css).toMatch(/scroll-margin-top:\s*136px(?:;|$)/);
+    expect(css).toMatch(/scroll-margin-top:\s*132px(?:;|$)/);
+    expect(css).not.toContain('--StickyHeaderBar-height');
   });
 
   test('displays error messages for contact fields', () => {

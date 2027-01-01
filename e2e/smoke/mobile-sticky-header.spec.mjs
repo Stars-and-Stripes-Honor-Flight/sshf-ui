@@ -5,7 +5,7 @@ import { seedAuthenticatedSession } from '../helpers/auth.mjs';
 import { enableDarkMode } from '../helpers/dark-mode.mjs';
 import { installMockApi } from '../helpers/mock-api.mjs';
 
-test('mobile veteran sticky name bar leaves the app header clickable', async ({ page }) => {
+test('veteran sticky name bar replaces the app header top slot compactly', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => window.localStorage.setItem('mui-mode', 'light'));
   await seedAuthenticatedSession(page);
@@ -32,7 +32,18 @@ test('mobile veteran sticky name bar leaves the app header clickable', async ({ 
     await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible({
       timeout: 20_000,
     });
-    await page.evaluate(() => window.scrollTo(0, 200));
+
+    if (index === 0 && process.env.STICKY_HEADER_BEFORE_SCREENSHOT_PATH) {
+      await page.screenshot({
+        path: process.env.STICKY_HEADER_BEFORE_SCREENSHOT_PATH,
+        fullPage: false,
+      });
+    }
+
+    await page.evaluate(() => {
+      const navigation = document.querySelector('[aria-label="Form sections"]');
+      window.scrollTo(0, window.scrollY + navigation.getBoundingClientRect().top);
+    });
 
     const stickyBar = page.getByTestId('sticky-header-bar');
     await expect(stickyBar).toBeVisible();
@@ -40,25 +51,36 @@ test('mobile veteran sticky name bar leaves the app header clickable', async ({ 
       Promise.all(node.getAnimations().map((animation) => animation.finished))
     );
 
-    if (index === 0 && process.env.STICKY_HEADER_SCREENSHOT_PATH) {
+    const stack = await page.evaluate(() => {
+      const sticky = document.querySelector('[data-testid="sticky-header-bar"]');
+      const appHeader = document.querySelector('[data-testid="main-nav-header"]');
+      const navigation = document.querySelector('[aria-label="Form sections"]');
+      const stickyBox = sticky.getBoundingClientRect();
+      const appHeaderBox = appHeader.getBoundingClientRect();
+      const navigationBox = navigation.getBoundingClientRect();
+
+      return {
+        stickyTop: stickyBox.top,
+        stickyBottom: stickyBox.bottom,
+        stickyZIndex: Number(getComputedStyle(sticky).zIndex),
+        appHeaderTop: appHeaderBox.top,
+        appHeaderBottom: appHeaderBox.bottom,
+        appHeaderZIndex: Number(getComputedStyle(appHeader).zIndex),
+        navigationTop: navigationBox.top,
+      };
+    });
+
+    expect(stack.stickyTop).toBe(0);
+    expect(stack.appHeaderTop).toBe(0);
+    expect(stack.stickyZIndex).toBeGreaterThan(stack.appHeaderZIndex);
+    expect(Math.abs(stack.navigationTop - Math.max(stack.appHeaderBottom, stack.stickyBottom))).toBeLessThanOrEqual(1);
+
+    if (index === 0 && process.env.STICKY_HEADER_AFTER_SCREENSHOT_PATH) {
       await page.screenshot({
-        path: process.env.STICKY_HEADER_SCREENSHOT_PATH,
+        path: process.env.STICKY_HEADER_AFTER_SCREENSHOT_PATH,
         fullPage: false,
       });
     }
-
-    await expect
-      .poll(async () => {
-        const [stickyBarBox, appHeaderBox] = await Promise.all([
-          stickyBar.boundingBox(),
-          page.getByTestId('main-nav-header').boundingBox(),
-        ]);
-        if (!stickyBarBox || !appHeaderBox) {
-          return Number.NEGATIVE_INFINITY;
-        }
-        return stickyBarBox.y - (appHeaderBox.y + appHeaderBox.height);
-      })
-      .toBeGreaterThanOrEqual(0);
 
     if (state.colorScheme === 'dark') {
       await expect(page.locator('html')).toHaveClass(/(^|\s)dark(\s|$)/);
@@ -66,11 +88,5 @@ test('mobile veteran sticky name bar leaves the app header clickable', async ({ 
       await expect(page.locator('html')).not.toHaveClass(/(^|\s)dark(\s|$)/);
     }
 
-    if (state.width === 390) {
-      await page.getByRole('button', { name: 'Open navigation' }).click();
-      await expect(page.getByRole('button', { name: 'Close navigation' })).toBeVisible();
-      await page.getByRole('button', { name: 'Close navigation' }).click();
-      await expect(page.getByRole('button', { name: 'Close navigation' })).toBeHidden();
-    }
   }
 });
