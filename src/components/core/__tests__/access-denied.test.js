@@ -1,17 +1,24 @@
 import React from 'react';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 import { AccessDenied } from '@/components/core/access-denied';
+import { FullAccessGuard } from '@/components/auth/full-access-guard';
+import { ErrorFallbackLayout } from '@/components/core/error-fallback';
+import { UserContext } from '@/contexts/auth/user-context';
 import { renderWithUser } from '@/test/render-with-user';
 
-const mockSignOut = jest.fn();
+const mockSignOutAndRedirect = jest.fn();
+const mockUsePathname = jest.fn();
 
-jest.mock('@/lib/auth/domain/client', () => ({
-  authClient: {
-    signOut: (...args) => mockSignOut(...args),
-  },
+jest.mock('next/navigation', () => ({
+  usePathname: () => mockUsePathname(),
+}));
+
+jest.mock('@/lib/auth/sign-out', () => ({
+  signOutAndRedirect: (...args) => mockSignOutAndRedirect(...args),
 }));
 
 const TITLE = "You don't have access to this page";
@@ -29,8 +36,9 @@ function expectSafeDenialCopy() {
 
 describe('AccessDenied (#32)', () => {
   beforeEach(() => {
-    mockSignOut.mockReset();
-    mockSignOut.mockResolvedValue(undefined);
+    mockSignOutAndRedirect.mockReset();
+    mockSignOutAndRedirect.mockResolvedValue(undefined);
+    mockUsePathname.mockReturnValue('/search');
   });
 
   test('renders the shared page denial on the ErrorFallback layout with safe copy and actions', async () => {
@@ -43,8 +51,12 @@ describe('AccessDenied (#32)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: TITLE })).not.toHaveFocus();
     expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute('href', '/');
+    expect(screen.getByTestId('access-denied-lock')).toBeInTheDocument();
+    const notice = screen.getByText(CONTACT);
+    const action = screen.getByRole('link', { name: 'Go to a page you can use' });
+    expect(notice.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Log out' }));
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 
   test('passes component through so an embedded denial does not nest a second main', () => {
@@ -86,15 +98,84 @@ describe('AccessDenied (#32)', () => {
     expect(heading).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute('href', '/');
     await user.click(screen.getByRole('button', { name: 'Log out' }));
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 
   test('focuses the heading when a page-level denial replaces content at runtime', () => {
     renderWithUser(<AccessDenied component="div" replaceContent />, { permissions: ['records:read'] });
 
     const heading = screen.getByRole('heading', { name: TITLE });
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(TITLE);
     expect(heading).toHaveAttribute('tabindex', '-1');
     expect(heading).toHaveFocus();
+  });
+
+  test('renders an optional notice before actions and keeps helper copy after them', () => {
+    render(
+      <ErrorFallbackLayout
+        title="Access required"
+        message="This page requires an authorized account."
+        icon={<span data-testid="custom-fallback-icon" />}
+        notice={<div>Request access from an administrator.</div>}
+        actions={<button type="button">Continue</button>}
+        helper="Existing helper copy stays below the actions."
+      />
+    );
+
+    expect(screen.getByTestId('custom-fallback-icon')).toBeInTheDocument();
+    const notice = screen.getByText('Request access from an administrator.');
+    const action = screen.getByRole('button', { name: 'Continue' });
+    const helper = screen.getByText('Existing helper copy stays below the actions.');
+    expect(notice.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(action.compareDocumentPosition(helper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('uses the accessible roster primary color for compact actions in dark mode', () => {
+    renderWithUser(
+      <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+        <div className="dark">
+          <AccessDenied compact />
+        </div>
+      </ThemeProvider>,
+      { permissions: ['records:read'] }
+    );
+
+    const primary = screen.getByRole('link', { name: 'Go to a page you can use' });
+    const logout = screen.getByRole('button', { name: 'Log out' });
+    expect(getComputedStyle(primary).color).toBe('rgb(102, 163, 255)');
+    expect(getComputedStyle(logout).color).toBe('rgb(102, 163, 255)');
+  });
+
+  test('offers the shared sign-out action when the access check fails', async () => {
+    const user = userEvent.setup();
+    const contextValue = {
+      user: {
+        id: 'user-casey-quinn',
+        email: 'casey.quinn@example.com',
+        firstName: 'Casey',
+        lastName: 'Quinn',
+        name: 'Casey Quinn',
+        hasAccess: true,
+        permissions: [],
+        membershipProbeFailed: true,
+      },
+      error: null,
+      isLoading: false,
+      flightsLoading: false,
+      flights: [],
+      checkSession: async () => {},
+    };
+
+    render(
+      <UserContext.Provider value={contextValue}>
+        <FullAccessGuard>
+          <div>Protected content</div>
+        </FullAccessGuard>
+      </UserContext.Provider>
+    );
+
+    expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 });
