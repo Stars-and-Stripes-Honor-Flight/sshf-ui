@@ -7,12 +7,11 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
-import { alpha } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
 
 import { RouterButton } from '@/components/core/router-link';
-import { honorFlightBlue } from '@/styles/theme/colors';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 const actionButtonSx = {
   minHeight: 'var(--Control-height)',
@@ -24,23 +23,27 @@ const compactActionButtonSx = {
   minWidth: { xs: '44px', md: '40px' },
 };
 
-const DARK_OUTLINED_PRIMARY = honorFlightBlue[300];
-
-const outlinedDarkSx = {
-  '.dark &': {
-    color: DARK_OUTLINED_PRIMARY,
-    borderColor: alpha(DARK_OUTLINED_PRIMARY, 0.7),
-  },
-};
+const compactPrimaryActionSx = (theme) => ({
+  ...compactActionButtonSx,
+  ...rosterOutlinedPrimarySx(theme),
+});
 
 function IllustratedAction({ action, variant }) {
   if (!action?.label) {
     return null;
   }
 
-  const outlinedSx = variant === 'outlined' ? outlinedDarkSx : undefined;
-  const startIcon = action.icon === 'retry' ? <ArrowClockwiseIcon size={18} aria-hidden /> : action.icon || undefined;
-  const sx = { ...actionButtonSx, ...outlinedSx };
+  const outlinedSx = variant === 'outlined' ? rosterOutlinedPrimarySx : undefined;
+  const startIcon =
+    action.icon === 'retry' || action.label === 'Try again' ? (
+      <ArrowClockwiseIcon size={18} aria-hidden />
+    ) : (
+      action.icon || undefined
+    );
+  const sx = (theme) => ({
+    ...actionButtonSx,
+    ...(outlinedSx ? outlinedSx(theme) : {}),
+  });
 
   if (action.href) {
     return (
@@ -62,8 +65,10 @@ function IllustratedErrorState({
   message,
   illustration = '/assets/error.svg',
   illustrationAlt = '',
+  icon,
   helper,
   actions,
+  notice,
   children,
   component = 'main',
   announce = false,
@@ -88,16 +93,12 @@ function IllustratedErrorState({
     if (announce) {
       headingRef.current?.focus();
     }
-  }, [announce]);
+  }, [announce, headingRef]);
 
   const copy = (
     <Stack spacing={1} sx={{ textAlign: 'center' }}>
       {title ? (
-        <Typography
-          variant="h4"
-          tabIndex={titleTabIndex ?? (announce ? -1 : undefined)}
-          ref={headingRef}
-        >
+        <Typography variant="h4" tabIndex={titleTabIndex ?? (announce ? -1 : undefined)} ref={headingRef}>
           {title}
         </Typography>
       ) : null}
@@ -119,7 +120,9 @@ function IllustratedErrorState({
     >
       <Container maxWidth="lg">
         <Stack spacing={6}>
-          {illustration ? (
+          {icon ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>{icon}</Box>
+          ) : illustration ? (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Box
                 alt={illustrationAlt}
@@ -130,6 +133,7 @@ function IllustratedErrorState({
             </Box>
           ) : null}
           {announce ? <Box role="alert">{copy}</Box> : copy}
+          {notice ? <Box sx={{ display: 'flex', justifyContent: 'center' }}>{notice}</Box> : null}
           {resolvedActions || children ? (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Stack
@@ -171,7 +175,9 @@ export function ErrorState({
   illustrated = false,
   illustration,
   illustrationAlt,
+  icon,
   actions,
+  notice,
   children,
   component,
   announce = false,
@@ -200,8 +206,10 @@ export function ErrorState({
         message={message}
         illustration={illustration}
         illustrationAlt={illustrationAlt}
+        icon={icon}
         helper={helper}
         actions={actions}
+        notice={notice}
         component={component}
         announce={announce}
         primaryAction={primaryAction}
@@ -248,7 +256,7 @@ export function ErrorState({
         <Box sx={{ mt: 1 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             {showPrimary && actionHref ? (
-              <RouterButton href={actionHref} size="small" variant="text" sx={compactActionButtonSx}>
+              <RouterButton href={actionHref} size="small" variant="text" sx={compactPrimaryActionSx}>
                 {actionLabel}
               </RouterButton>
             ) : null}
@@ -259,7 +267,7 @@ export function ErrorState({
                 aria-disabled={actionDisabled || undefined}
                 aria-busy={actionDisabled || undefined}
                 onClick={actionDisabled ? undefined : onAction}
-                sx={compactActionButtonSx}
+                sx={compactPrimaryActionSx}
                 onKeyDown={(event) => {
                   if (actionDisabled) {
                     return;
@@ -279,7 +287,7 @@ export function ErrorState({
                 variant="text"
                 aria-disabled={secondaryActionDisabled || undefined}
                 onClick={secondaryActionDisabled ? undefined : onSecondaryAction}
-                sx={compactActionButtonSx}
+                sx={compactPrimaryActionSx}
                 onKeyDown={(event) => {
                   if (secondaryActionDisabled) {
                     return;
