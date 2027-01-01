@@ -102,14 +102,22 @@ export function FormTextField({
                 spacing={2}
                 sx={{
                   mb: 1,
-                  minHeight: { xs: 72, sm: 40 },
+                  minHeight: { xs: 80, sm: 40 },
                   flexWrap: 'wrap',
                   rowGap: 1,
                 }}
               >
                 {labelNode}
                 {labelAction ? (
-                  <Box sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{labelAction}</Box>
+                  <Box
+                    sx={{
+                      flexShrink: 0,
+                      whiteSpace: 'nowrap',
+                      '& > *': { minHeight: { xs: 44, sm: 'auto' } },
+                    }}
+                  >
+                    {labelAction}
+                  </Box>
                 ) : null}
               </Stack>
             ) : (
