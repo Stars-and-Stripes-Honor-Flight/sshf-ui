@@ -1,12 +1,15 @@
 import * as React from 'react';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { PERMISSIONS, requiredPermissionForPath } from '@/lib/auth/permissions';
+import { renderWithUser } from '@/test/render-with-user';
 
 const mockUsePathname = jest.fn();
 const mockUsePermissions = jest.fn();
 const mockUseMembershipProbeFailed = jest.fn();
+const mockSignOut = jest.fn();
 
 jest.mock('next/navigation', () => ({
   usePathname: () => mockUsePathname(),
@@ -15,6 +18,12 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/hooks/use-permissions', () => ({
   usePermissions: () => mockUsePermissions(),
   useMembershipProbeFailed: () => mockUseMembershipProbeFailed(),
+}));
+
+jest.mock('@/lib/auth/domain/client', () => ({
+  authClient: {
+    signOut: (...args) => mockSignOut(...args),
+  },
 }));
 
 import { FullAccessGuard } from '../full-access-guard';
@@ -27,10 +36,28 @@ function permissionsFor(allowed, hasAccess = allowed.length > 0) {
   };
 }
 
+function expectSharedDenial() {
+  expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
+  expect(
+    screen.getByText("You're signed in, but your account doesn't have permission to open this page.")
+  ).toBeInTheDocument();
+  expect(screen.getByText('To request access, contact an SSHF administrator.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+  expect(screen.queryByText(/records:|flights:|exports:|applications:|medical:/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/localhost/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  const heading = screen.getByRole('heading', { name: "You don't have access to this page" });
+  expect(heading).toHaveAttribute('tabindex', '-1');
+  expect(heading).toHaveFocus();
+}
+
 describe('FullAccessGuard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseMembershipProbeFailed.mockReturnValue(false);
+    mockSignOut.mockResolvedValue(undefined);
   });
 
   test('renders read pages for a READ user without full-access permissions', () => {
@@ -39,7 +66,7 @@ describe('FullAccessGuard', () => {
     );
     mockUsePathname.mockReturnValue('/search');
 
-    render(
+    renderWithUser(
       <FullAccessGuard>
         <div>Protected content</div>
       </FullAccessGuard>
@@ -47,6 +74,7 @@ describe('FullAccessGuard', () => {
 
     expect(screen.getByText('Protected content')).toBeInTheDocument();
     expect(screen.queryByText(/not authorized/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/don't have access to this page/i)).not.toBeInTheDocument();
   });
 
   test('renders review pages for a REVIEW user', () => {
@@ -55,7 +83,7 @@ describe('FullAccessGuard', () => {
     );
     mockUsePathname.mockReturnValue('/review/applications');
 
-    render(
+    renderWithUser(
       <FullAccessGuard>
         <div>Review queue</div>
       </FullAccessGuard>
@@ -64,44 +92,53 @@ describe('FullAccessGuard', () => {
     expect(screen.getByText('Review queue')).toBeInTheDocument();
   });
 
-  test('blocks a FULL-only route for a WRITE user', () => {
+  test('blocks a FULL-only route for a WRITE user without naming the permission', () => {
     mockUsePermissions.mockReturnValue(
       permissionsFor([PERMISSIONS.RECORDS_READ, PERMISSIONS.RECORDS_WRITE, PERMISSIONS.EXPORTS_READ])
     );
     mockUsePathname.mockReturnValue('/flights/create');
 
-    render(
-      <FullAccessGuard>
-        <div>Create flight</div>
-      </FullAccessGuard>
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Create flight</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: [PERMISSIONS.RECORDS_READ, PERMISSIONS.RECORDS_WRITE, PERMISSIONS.EXPORTS_READ] }
     );
 
     expect(screen.queryByText('Create flight')).not.toBeInTheDocument();
-    expect(screen.getByText(/do not have permission/i)).toBeInTheDocument();
-    expect(screen.getByText(/flights:manage/i)).toBeInTheDocument();
+    expectSharedDenial();
+    expect(screen.queryByText(/flights:manage/i)).not.toBeInTheDocument();
   });
 
-  test('shows the no-access panel when the user has an empty permission summary', () => {
+  test('shows the shared denial when the user has an empty permission summary', () => {
     mockUsePermissions.mockReturnValue(permissionsFor([]));
     mockUsePathname.mockReturnValue('/search');
 
-    render(
-      <FullAccessGuard>
-        <div>Protected content</div>
-      </FullAccessGuard>
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Protected content</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: [], hasAccess: false }
     );
 
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /not authorized/i })).toBeInTheDocument();
-    expect(screen.getByText(/contact an administrator/i)).toBeInTheDocument();
+    expectSharedDenial();
+    expect(screen.getByRole('link', { name: 'Go to a page you can use' })).toHaveAttribute(
+      'href',
+      '/settings/account'
+    );
   });
 
-  test('shows an API/connectivity message when the permissions probe failed', () => {
+  test('shows a safe connectivity message when the permissions probe failed', () => {
     mockUsePermissions.mockReturnValue(permissionsFor([]));
     mockUseMembershipProbeFailed.mockReturnValue(true);
     mockUsePathname.mockReturnValue('/search');
 
-    render(
+    renderWithUser(
       <FullAccessGuard>
         <div>Protected content</div>
       </FullAccessGuard>
@@ -109,23 +146,28 @@ describe('FullAccessGuard', () => {
 
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
     expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
-    expect(screen.queryByText(/contact an administrator/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/localhost/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/http:\/\//i)).not.toBeInTheDocument();
   });
 
-  test('blocks /reports for a REVIEW user without exports:read', () => {
+  test('blocks /reports for a REVIEW user without naming exports:read', () => {
     mockUsePermissions.mockReturnValue(
       permissionsFor([PERMISSIONS.APPLICATIONS_REVIEW])
     );
     mockUsePathname.mockReturnValue('/reports');
 
-    render(
-      <FullAccessGuard>
-        <div>Reports content</div>
-      </FullAccessGuard>
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Reports content</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: [PERMISSIONS.APPLICATIONS_REVIEW] }
     );
 
     expect(screen.queryByText('Reports content')).not.toBeInTheDocument();
-    expect(screen.getByText(/exports:read/i)).toBeInTheDocument();
+    expectSharedDenial();
+    expect(screen.queryByText(/exports:read/i)).not.toBeInTheDocument();
   });
 
   test('renders /reports for a user with exports:read', () => {
@@ -134,7 +176,7 @@ describe('FullAccessGuard', () => {
     );
     mockUsePathname.mockReturnValue('/reports');
 
-    render(
+    renderWithUser(
       <FullAccessGuard>
         <div>Reports content</div>
       </FullAccessGuard>
@@ -148,7 +190,7 @@ describe('FullAccessGuard', () => {
     mockUsePermissions.mockReturnValue(permissionsFor([]));
     mockUsePathname.mockReturnValue('/settings/account');
 
-    render(
+    renderWithUser(
       <FullAccessGuard>
         <div>Settings content</div>
       </FullAccessGuard>
@@ -156,5 +198,24 @@ describe('FullAccessGuard', () => {
 
     expect(screen.getByText('Settings content')).toBeInTheDocument();
     expect(screen.queryByText(/not authorized/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/don't have access to this page/i)).not.toBeInTheDocument();
+  });
+
+  test('logs out from the shared denial', async () => {
+    const user = userEvent.setup();
+    mockUsePermissions.mockReturnValue(permissionsFor([]));
+    mockUsePathname.mockReturnValue('/search');
+
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Protected content</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: [], hasAccess: false }
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 });

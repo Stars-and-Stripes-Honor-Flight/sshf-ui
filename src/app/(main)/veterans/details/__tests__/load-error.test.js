@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 
 import VeteranDetailsPage from '../page';
+import { renderWithUser } from '@/test/render-with-user';
 
 const mockParams = { id: 'veteran-robert-miller' };
 
@@ -71,13 +72,20 @@ describe('veteran detail load error', () => {
       failure(403, 'You do not have permission to do that. This action requires records:read.')
     );
 
-    render(<VeteranDetailsPage />);
+    renderWithUser(<VeteranDetailsPage />, { permissions: ['records:read'] });
 
     const alert = await screen.findByRole('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(alert).toHaveTextContent('records:read');
+    expect(alert).toHaveTextContent("You don't have access to this page");
+    expect(alert).toHaveTextContent('To request access, contact an SSHF administrator.');
+    expect(alert).not.toHaveTextContent('records:read');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+    const heading = screen.getByRole('heading', { name: "You don't have access to this page" });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).toHaveFocus();
+    expect(console.error.mock.calls.flat().some((arg) => arg instanceof Error)).toBe(false);
+    expect(console.error.mock.calls.flat().join(' ')).not.toMatch(/records:read|secret/i);
   });
 
   test('names a missing veteran and does not offer retry', async () => {

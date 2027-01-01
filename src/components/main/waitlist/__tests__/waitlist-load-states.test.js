@@ -137,6 +137,17 @@ describe('WaitlistView error and empty states (#336)', () => {
     expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  test('shows the shared compact denial for a 403 without permission names', async () => {
+    api.getWaitlist.mockRejectedValue(failure(403));
+    renderWithUser(<WaitlistView />, { permissions: ['records:read'] });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("You don't have access to this page");
+    expect(alert).toHaveTextContent('To request access, contact an SSHF administrator.');
+    expect(alert).not.toHaveTextContent(/records:read|localhost/i);
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
   test.each([
     ['desktop', false],
     ['phone', true],

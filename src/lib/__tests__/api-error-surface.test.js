@@ -50,13 +50,15 @@ describe('ApiClient throws and does not toast', () => {
 });
 
 describe('apiErrorMessage', () => {
-  test('keeps the friendly 403 message for the caller to show once', () => {
+  test('shows the shared 403 copy and never leaks a permission name', () => {
     const error = new Error('You do not have permission to do that. This action requires records:write.');
     error.status = 403;
 
-    expect(apiErrorMessage(error, 'Could not save.')).toBe(
-      'You do not have permission to do that. This action requires records:write.'
-    );
+    const message = apiErrorMessage(error, 'Could not save.');
+    expect(message).toMatch(/don't have access to this page/i);
+    expect(message).toMatch(/contact an SSHF administrator/i);
+    expect(message).not.toMatch(/records:write/);
+    expect(message).not.toBe('Could not save.');
   });
 
   test('uses the caller fallback for other failures so raw backend text stays off the screen', () => {
@@ -77,7 +79,8 @@ describe('recordLoadMessage', () => {
     failed.status = 500;
 
     expect(recordLoadMessage(missing, 'veteran')).toBe('This veteran is not in the system.');
-    expect(recordLoadMessage(forbidden, 'veteran')).toBe(forbidden.message);
+    expect(recordLoadMessage(forbidden, 'veteran')).toMatch(/don't have access to this page/i);
+    expect(recordLoadMessage(forbidden, 'veteran')).not.toMatch(/records:read/);
     expect(recordLoadMessage(failed, 'guardian')).toBe('Something went wrong while loading this guardian.');
   });
 });

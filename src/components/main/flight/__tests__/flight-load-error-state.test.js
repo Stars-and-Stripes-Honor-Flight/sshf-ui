@@ -78,6 +78,21 @@ describe('Flight load error state (#344)', () => {
     expect(api.getFlight).toHaveBeenCalledTimes(2);
   });
 
+  test('shows the shared compact denial when the flight load is forbidden', async () => {
+    rejectFlightLoad(403, 'You do not have permission to do that. This action requires records:read.');
+    renderWithUser(<Page />, { permissions: ['records:read'] });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("You don't have access to this page");
+    expect(alert).toHaveTextContent('To request access, contact an SSHF administrator.');
+    expect(alert).not.toHaveTextContent('records:read');
+    expect(within(alert).queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', { name: "You don't have access to this page" });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).toHaveFocus();
+    expect(console.error.mock.calls.flat().some((arg) => arg instanceof Error)).toBe(false);
+  });
+
   test('offers Retry when the flight request fails without a status', async () => {
     rejectFlightLoad(undefined, 'Network error');
     renderWithUser(<Page />);
