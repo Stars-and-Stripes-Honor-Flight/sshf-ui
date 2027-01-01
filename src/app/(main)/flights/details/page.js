@@ -37,6 +37,7 @@ import { useFlightDetailsData } from '@/components/main/flight/use-flight-detail
 import { useFlightRosterMutations } from '@/components/main/flight/use-flight-roster-mutations';
 import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { AccessDenied } from '@/components/core/access-denied';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
 import { SectionErrorBoundary } from '@/components/core/section-error-boundary';
@@ -328,17 +329,19 @@ function FlightDetailsPage() {
             </Box>
           )}
 
-          {error && (
+          {error?.status === 403 ? (
+            <AccessDenied compact />
+          ) : error ? (
             <ErrorState
               title={error.status === 404 ? 'Flight not found' : "Couldn't load this flight"}
               message={error.message}
               actionLabel="Retry"
-              onAction={error.status === 403 || error.status === 404 ? undefined : retry}
+              onAction={error.status === 404 ? undefined : retry}
               actionDisabled={loading}
               secondaryActionLabel="Back to Flights"
               onSecondaryAction={() => router.push(paths.main.search.flights)}
             />
-          )}
+          ) : null}
 
           {!loading && !error && flight && (
             <>

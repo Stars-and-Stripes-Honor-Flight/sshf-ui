@@ -35,9 +35,16 @@ jest.mock('@mui/material/styles', () => {
   };
 });
 
+const mockSignOutAndRedirect = jest.fn();
+
 jest.mock('@/lib/auth/domain/client', () => ({
   authClient: { signOut: jest.fn().mockResolvedValue(undefined) },
 }));
+
+jest.mock('@/lib/auth/sign-out', () => ({
+  signOutAndRedirect: (...args) => mockSignOutAndRedirect(...args),
+}));
+
 
 jest.mock('@/lib/api', () => ({
   api: {
@@ -95,4 +102,22 @@ describe('top bar account menu and mobile menu button (#323)', () => {
     expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/settings/account');
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
   });
+
+  test('Sign out uses the shared sign-out helper', async () => {
+    const user = userEvent.setup();
+    mockSignOutAndRedirect.mockResolvedValue(undefined);
+
+    render(
+      <UserPopover
+        open
+        anchorEl={document.body}
+        onClose={() => {}}
+        user={{ name: 'Casey Quinn', firstName: 'Casey', lastName: 'Quinn' }}
+      />
+    );
+
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
+  });
 });
+

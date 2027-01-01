@@ -720,8 +720,11 @@ describe('Reports page (#341)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(alert).toHaveTextContent('You are not authorized to perform this action.');
+    expect(alert).toHaveTextContent("You don't have access to this page");
+    expect(alert).toHaveTextContent('To request access, contact an SSHF administrator.');
+    expect(alert).not.toHaveTextContent(/exports:read|records:read/);
     expect(alert).not.toHaveTextContent('internal detail 9f3c');
+    expect(errorSpy.mock.calls.flat().some((arg) => arg instanceof Error)).toBe(false);
     expect(toast.error).not.toHaveBeenCalled();
     await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
     expectFixedStatusLog(errorSpy, 403, 'internal detail 9f3c');

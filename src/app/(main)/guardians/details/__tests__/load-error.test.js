@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
 
 import GuardianDetailsPage from '../page';
+import { renderWithUser } from '@/test/render-with-user';
 
 jest.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: () => 'guardian-patricia-novak' }),
@@ -63,12 +64,19 @@ describe('guardian detail load error', () => {
     error.status = 403;
     api.getGuardian.mockRejectedValue(error);
 
-    render(<GuardianDetailsPage />);
+    renderWithUser(<GuardianDetailsPage />, { permissions: ['records:read'] });
 
     const alert = await screen.findByRole('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(alert).toHaveTextContent('records:read');
+    expect(alert).toHaveTextContent("You don't have access to this page");
+    expect(alert).toHaveTextContent('To request access, contact an SSHF administrator.');
+    expect(alert).not.toHaveTextContent('records:read');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+    const heading = screen.getByRole('heading', { name: "You don't have access to this page" });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).toHaveFocus();
+    expect(console.error.mock.calls.flat().some((arg) => arg instanceof Error)).toBe(false);
+    expect(console.error.mock.calls.flat().join(' ')).not.toMatch(/records:read|secret/i);
   });
 });

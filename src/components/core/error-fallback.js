@@ -16,11 +16,15 @@ export function ErrorFallbackLayout({
   message,
   illustration = '/assets/error.svg',
   illustrationAlt = '',
+  icon,
   actions,
+  notice,
   helper,
   children,
   component = 'main',
   announce = false,
+  titleRef,
+  titleTabIndex,
 }) {
   return (
     <ErrorState
@@ -29,10 +33,14 @@ export function ErrorFallbackLayout({
       message={message}
       illustration={illustration}
       illustrationAlt={illustrationAlt}
+      icon={icon}
       helper={helper}
       actions={actions}
+      notice={notice}
       component={component}
       announce={announce}
+      titleRef={titleRef}
+      titleTabIndex={titleTabIndex}
     >
       {children}
     </ErrorState>

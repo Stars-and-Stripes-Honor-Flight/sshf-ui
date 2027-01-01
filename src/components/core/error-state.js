@@ -7,35 +7,43 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
-import { alpha } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { ArrowClockwise as ArrowClockwiseIcon } from '@phosphor-icons/react/dist/ssr/ArrowClockwise';
 
 import { RouterButton } from '@/components/core/router-link';
-import { honorFlightBlue } from '@/styles/theme/colors';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 const actionButtonSx = {
   minHeight: 'var(--Control-height)',
   minWidth: 'var(--Control-height)',
 };
 
-const DARK_OUTLINED_PRIMARY = honorFlightBlue[300];
-
-const outlinedDarkSx = {
-  '.dark &': {
-    color: DARK_OUTLINED_PRIMARY,
-    borderColor: alpha(DARK_OUTLINED_PRIMARY, 0.7),
-  },
+const compactActionButtonSx = {
+  minHeight: { xs: '44px', md: '40px' },
+  minWidth: { xs: '44px', md: '40px' },
 };
+
+const compactPrimaryActionSx = (theme) => ({
+  ...compactActionButtonSx,
+  ...rosterOutlinedPrimarySx(theme),
+});
 
 function IllustratedAction({ action, variant }) {
   if (!action?.label) {
     return null;
   }
 
-  const outlinedSx = variant === 'outlined' ? outlinedDarkSx : undefined;
-  const startIcon = action.icon === 'retry' ? <ArrowClockwiseIcon size={18} aria-hidden /> : action.icon || undefined;
-  const sx = { ...actionButtonSx, ...outlinedSx };
+  const outlinedSx = variant === 'outlined' ? rosterOutlinedPrimarySx : undefined;
+  const startIcon =
+    action.icon === 'retry' || action.label === 'Try again' ? (
+      <ArrowClockwiseIcon size={18} aria-hidden />
+    ) : (
+      action.icon || undefined
+    );
+  const sx = (theme) => ({
+    ...actionButtonSx,
+    ...(outlinedSx ? outlinedSx(theme) : {}),
+  });
 
   if (action.href) {
     return (
@@ -57,15 +65,20 @@ function IllustratedErrorState({
   message,
   illustration = '/assets/error.svg',
   illustrationAlt = '',
+  icon,
   helper,
   actions,
+  notice,
   children,
   component = 'main',
   announce = false,
   primaryAction,
   secondaryAction,
+  titleRef,
+  titleTabIndex,
 }) {
-  const headingRef = React.useRef(null);
+  const localHeadingRef = React.useRef(null);
+  const headingRef = titleRef ?? localHeadingRef;
   const hasBuiltActions = Boolean(primaryAction?.label || secondaryAction?.label);
   const resolvedActions =
     actions ??
@@ -80,12 +93,12 @@ function IllustratedErrorState({
     if (announce) {
       headingRef.current?.focus();
     }
-  }, [announce]);
+  }, [announce, headingRef]);
 
   const copy = (
     <Stack spacing={1} sx={{ textAlign: 'center' }}>
       {title ? (
-        <Typography variant="h4" tabIndex={announce ? -1 : undefined} ref={announce ? headingRef : undefined}>
+        <Typography variant="h4" tabIndex={titleTabIndex ?? (announce ? -1 : undefined)} ref={headingRef}>
           {title}
         </Typography>
       ) : null}
@@ -107,7 +120,9 @@ function IllustratedErrorState({
     >
       <Container maxWidth="lg">
         <Stack spacing={6}>
-          {illustration ? (
+          {icon ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>{icon}</Box>
+          ) : illustration ? (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Box
                 alt={illustrationAlt}
@@ -118,6 +133,7 @@ function IllustratedErrorState({
             </Box>
           ) : null}
           {announce ? <Box role="alert">{copy}</Box> : copy}
+          {notice ? <Box sx={{ display: 'flex', justifyContent: 'center' }}>{notice}</Box> : null}
           {resolvedActions || children ? (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Stack
@@ -145,26 +161,43 @@ function IllustratedErrorState({
 export function ErrorState({
   title,
   message,
+  helper,
   actionLabel,
   onAction,
+  actionHref,
   actionDisabled = false,
   secondaryActionLabel,
   onSecondaryAction,
   secondaryActionDisabled = false,
+  severity = 'error',
+  autoFocusTitle = false,
+  titleRef,
   illustrated = false,
   illustration,
   illustrationAlt,
-  helper,
+  icon,
   actions,
+  notice,
   children,
   component,
-  announce,
+  announce = false,
   primaryAction,
   secondaryAction,
+  titleTabIndex,
 }) {
   const titleId = React.useId();
   const messageId = React.useId();
-  const labelledBy = title ? `${titleId} ${messageId}` : messageId;
+  const helperId = React.useId();
+  const localTitleRef = React.useRef(null);
+  const headingRef = titleRef ?? localTitleRef;
+  const labelledBy = [title ? titleId : null, messageId, helper ? helperId : null].filter(Boolean).join(' ');
+  const showPrimary = Boolean(actionLabel && (onAction || actionHref));
+
+  React.useEffect(() => {
+    if (autoFocusTitle) {
+      headingRef.current?.focus();
+    }
+  }, [autoFocusTitle, headingRef]);
 
   if (illustrated) {
     return (
@@ -173,12 +206,16 @@ export function ErrorState({
         message={message}
         illustration={illustration}
         illustrationAlt={illustrationAlt}
+        icon={icon}
         helper={helper}
         actions={actions}
+        notice={notice}
         component={component}
         announce={announce}
         primaryAction={primaryAction}
         secondaryAction={secondaryAction}
+        titleRef={titleRef}
+        titleTabIndex={titleTabIndex}
       >
         {children}
       </IllustratedErrorState>
@@ -186,10 +223,23 @@ export function ErrorState({
   }
 
   return (
-    <Alert severity="error" role="alert" aria-labelledby={labelledBy} sx={{ alignItems: 'flex-start', width: '100%' }}>
+    <Alert
+      severity={severity}
+      role="alert"
+      aria-labelledby={labelledBy}
+      sx={{ alignItems: 'flex-start', width: '100%' }}
+    >
       {title ? (
         <AlertTitle>
-          <Typography component="h6" role="heading" id={titleId} variant="subtitle1" sx={{ fontWeight: 700, m: 0 }}>
+          <Typography
+            component="h6"
+            role="heading"
+            id={titleId}
+            variant="subtitle1"
+            ref={headingRef}
+            tabIndex={autoFocusTitle ? -1 : undefined}
+            sx={{ fontWeight: 700, m: 0 }}
+          >
             {title}
           </Typography>
         </AlertTitle>
@@ -197,17 +247,27 @@ export function ErrorState({
       <Typography id={messageId} variant="body2">
         {message}
       </Typography>
-      {onAction || onSecondaryAction ? (
+      {helper ? (
+        <Typography id={helperId} variant="body2" sx={{ mt: 1 }}>
+          {helper}
+        </Typography>
+      ) : null}
+      {showPrimary || onSecondaryAction ? (
         <Box sx={{ mt: 1 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            {onAction && actionLabel ? (
+            {showPrimary && actionHref ? (
+              <RouterButton href={actionHref} size="small" variant="text" sx={compactPrimaryActionSx}>
+                {actionLabel}
+              </RouterButton>
+            ) : null}
+            {showPrimary && !actionHref ? (
               <Button
                 size="small"
                 variant="text"
                 aria-disabled={actionDisabled || undefined}
                 aria-busy={actionDisabled || undefined}
                 onClick={actionDisabled ? undefined : onAction}
-                sx={actionButtonSx}
+                sx={compactPrimaryActionSx}
                 onKeyDown={(event) => {
                   if (actionDisabled) {
                     return;
@@ -227,7 +287,7 @@ export function ErrorState({
                 variant="text"
                 aria-disabled={secondaryActionDisabled || undefined}
                 onClick={secondaryActionDisabled ? undefined : onSecondaryAction}
-                sx={actionButtonSx}
+                sx={compactPrimaryActionSx}
                 onKeyDown={(event) => {
                   if (secondaryActionDisabled) {
                     return;
