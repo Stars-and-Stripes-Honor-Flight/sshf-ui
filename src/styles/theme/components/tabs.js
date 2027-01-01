@@ -4,7 +4,12 @@ import { tabsClasses } from '@mui/material/Tabs';
 export const MuiTabs = {
   styleOverrides: {
     flexContainer: { [`&:not(.${tabsClasses.flexContainerVertical})`]: { gap: '24px' } },
-    indicator: { height: '4px', borderTopLeftRadius: '4px', borderTopRightRadius: '4px' },
+    indicator: {
+      height: '4px',
+      borderTopLeftRadius: '4px',
+      borderTopRightRadius: '4px',
+      backgroundColor: 'var(--mui-palette-primary-text)',
+    },
     vertical: {
       [`& .${tabsClasses.indicator}`]: {
         borderBottomRightRadius: '4px',

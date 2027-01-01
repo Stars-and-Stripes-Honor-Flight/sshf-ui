@@ -11,7 +11,7 @@ export const MuiIconButton = {
       '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-text)' },
     },
     colorPrimary: {
-      color: 'var(--mui-palette-primary-main)',
+      color: 'var(--mui-palette-primary-text)',
       '&:hover': { backgroundColor: 'var(--mui-palette-primary-hovered)' },
       '&:active': { backgroundColor: 'var(--mui-palette-primary-activated)' },
     },
