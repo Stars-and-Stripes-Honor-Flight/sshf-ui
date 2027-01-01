@@ -18,12 +18,7 @@ describe('primary contrast compatibility', () => {
     const theme = createTheme({ primaryColor: 'honorFlightBlue' });
     const root = theme.components.MuiLink.styleOverrides.root;
 
-    expect(root.color).toBe('var(--mui-palette-primary-text)');
-    expect(root['&.MuiLink-colorInherit'].color).toBe('inherit');
-    expect(root['&.MuiLink-colorSecondary'].color).toBe('var(--mui-palette-secondary-main)');
-    expect(theme.components.MuiLink.variants).toContainEqual({
-      props: { color: 'text.secondary' },
-      style: { color: 'var(--mui-palette-text-secondary)' },
-    });
+    expect(root({ ownerState: { color: 'inherit' }, theme })).toEqual({});
+    expect(root({ ownerState: { color: 'secondary' }, theme })).toEqual({});
   });
 });

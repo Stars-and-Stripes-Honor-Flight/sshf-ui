@@ -12,8 +12,10 @@ describe('dark-mode interactive foregrounds', () => {
     };
     const outlinedPrimary = buttonOverrides.outlinedPrimary({ theme: darkButtonTheme });
     const foreground = 'var(--mui-palette-primary-text)';
+    const linkRoot = theme.components.MuiLink.styleOverrides.root;
 
-    expect(theme.components.MuiLink.styleOverrides.root.color).toBe(foreground);
+    expect(linkRoot({ ownerState: { color: 'primary' }, theme })).toEqual({ color: foreground });
+    expect(linkRoot({ ownerState: { color: 'inherit' }, theme })).toEqual({});
     expect(outlinedPrimary.color).toBe(foreground);
     expect(outlinedPrimary['--Button-outlinedBorder']).toBe(foreground);
     expect(buttonOverrides.textPrimary.color).toBe(foreground);
