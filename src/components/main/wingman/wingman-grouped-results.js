@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
@@ -15,9 +17,22 @@ export function wingmanDisplayRows(rows = []) {
 
 function RowLink({ row, onActivate }) {
   return (
-    <Box onClick={onActivate} sx={{ display: 'contents' }}>
-      <HomeSearchResultRow row={row} />
-    </Box>
+    <Card
+      variant="outlined"
+      sx={(theme) => ({
+        borderColor: 'divider',
+        ...theme.applyStyles('dark', {
+          borderColor: 'rgba(255, 255, 255, 0.12)',
+          bgcolor: 'rgba(255, 255, 255, 0.03)',
+        }),
+      })}
+    >
+      <CardContent sx={{ py: 0.75, px: 1.25, '&:last-child': { pb: 0.75 } }}>
+        <Box onClick={onActivate} sx={{ display: 'block' }}>
+          <HomeSearchResultRow row={row} wingman />
+        </Box>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -33,7 +48,7 @@ export function WingmanGroupedResults({ rows = [], onRowActivate }) {
           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
             Veterans
           </Typography>
-          <Stack spacing={0}>
+          <Stack spacing={1}>
             {veteranRows.map((row) => (
               <RowLink key={row.id} row={row} onActivate={onRowActivate} />
             ))}
@@ -45,7 +60,7 @@ export function WingmanGroupedResults({ rows = [], onRowActivate }) {
           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
             Guardians
           </Typography>
-          <Stack spacing={0}>
+          <Stack spacing={1}>
             {guardianRows.map((row) => (
               <RowLink key={row.id} row={row} onActivate={onRowActivate} />
             ))}

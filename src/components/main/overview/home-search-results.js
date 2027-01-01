@@ -9,6 +9,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
 
 import { paths } from '@/paths';
 import { EmptyState } from '@/components/core/empty-state';
@@ -30,7 +31,9 @@ function ResultDetail({ children }) {
   );
 }
 
-export function HomeSearchResultRow({ row }) {
+export function HomeSearchResultRow({ row, wingman = false }) {
+  const theme = useTheme();
+
   return (
     <Link
       component={RouterLink}
@@ -42,9 +45,29 @@ export function HomeSearchResultRow({ row }) {
         minHeight: { xs: '44px', md: 'auto' },
         py: 0.75,
         textDecoration: 'none',
+        color: 'inherit',
+        ...(wingman
+          ? theme.applyStyles('dark', {
+              '& .MuiTypography-root': {
+                color: 'rgba(255, 255, 255, 0.87)',
+              },
+              '& .MuiTypography-colorTextSecondary': {
+                color: 'rgba(255, 255, 255, 0.72)',
+              },
+            })
+          : {}),
       }}
     >
-      <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+      <Typography
+        component="span"
+        variant="body2"
+        sx={{
+          fontWeight: 600,
+          ...theme.applyStyles('dark', {
+            color: wingman ? 'rgba(255, 255, 255, 0.92)' : 'text.primary',
+          }),
+        }}
+      >
         {row.name}
       </Typography>
       <ResultDetail>{row.flight}</ResultDetail>

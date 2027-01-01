@@ -8,18 +8,14 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useSettings } from '@/hooks/use-settings';
 
 import { WingmanDrawer } from '@/components/main/wingman/wingman-drawer';
-import { WingmanProvider, useWingman } from '@/components/main/wingman/wingman-context';
+import { WingmanProvider } from '@/components/main/wingman/wingman-context';
 
 import { layoutConfig } from '../config';
 import { getVisibleNavItems } from '../nav-access';
 import { MainNav } from './main-nav';
 import { SideNav } from './side-nav';
 
-const WINGMAN_PANEL_WIDTH = '420px';
-
 function VerticalLayoutChrome({ children, navItems, animateSideNavWidth }) {
-  const { open: wingmanOpen } = useWingman();
-
   return (
     <Box
       sx={{
@@ -27,11 +23,10 @@ function VerticalLayoutChrome({ children, navItems, animateSideNavWidth }) {
         flex: '1 1 auto',
         flexDirection: 'column',
         pl: { lg: 'var(--SideNav-width)' },
-        pr: { md: wingmanOpen ? WINGMAN_PANEL_WIDTH : 0 },
         ...(animateSideNavWidth
           ? {
               '@media (min-width: 1200px) and (prefers-reduced-motion: no-preference)': {
-                transition: 'padding-left 200ms ease, padding-right 200ms ease',
+                transition: 'padding-left 200ms ease',
               },
             }
           : {}),

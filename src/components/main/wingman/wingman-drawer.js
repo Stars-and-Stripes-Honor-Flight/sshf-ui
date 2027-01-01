@@ -23,11 +23,28 @@ export function WingmanDrawer() {
   const isMobileSheet = useGridCompact();
   const { open, close, buttonRef, panelId, panelBusy } = useWingman();
   const inputRef = React.useRef(null);
+  const panelRef = React.useRef(null);
 
   const handleClose = React.useCallback(() => {
     close();
     focusWingmanTrigger(buttonRef);
   }, [buttonRef, close]);
+
+  const handleDesktopKeyDown = React.useCallback(
+    (event) => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      const root = panelRef.current;
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      if (!root || !(active instanceof Node) || !root.contains(active)) {
+        return;
+      }
+      event.preventDefault();
+      handleClose();
+    },
+    [handleClose]
+  );
 
   React.useLayoutEffect(() => {
     if (!open) {
@@ -38,7 +55,7 @@ export function WingmanDrawer() {
   }, [open]);
 
   React.useEffect(() => {
-    if (!open) {
+    if (!open || !isMobileSheet) {
       return undefined;
     }
     const onKeyDown = (event) => {
@@ -49,7 +66,7 @@ export function WingmanDrawer() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, handleClose]);
+  }, [open, isMobileSheet, handleClose]);
 
   if (isMobileSheet) {
     return (
@@ -61,17 +78,42 @@ export function WingmanDrawer() {
         disableSwipeToOpen
         ModalProps={{ keepMounted: true }}
         PaperProps={{
+          id: panelId,
           role: 'dialog',
           'aria-modal': true,
           'aria-label': 'Wingman assistant',
+          'aria-busy': panelBusy || undefined,
           sx: {
-            maxHeight: '85vh',
+            maxHeight: '90dvh',
             borderTopLeftRadius: 16,
             borderTopRightRadius: 16,
           },
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, p: 2, outline: 'none', position: 'relative' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            px: 2,
+            pt: 1,
+            pb: 0,
+            outline: 'none',
+            position: 'relative',
+          }}
+        >
+          <Box
+            aria-hidden
+            sx={{
+              alignSelf: 'center',
+              width: 40,
+              height: 4,
+              mb: 1,
+              borderRadius: 999,
+              bgcolor: 'action.disabled',
+              flexShrink: 0,
+            }}
+          />
           {open ? <WingmanPanel inputRef={inputRef} compact onResultNavigate={handleClose} /> : null}
         </Box>
       </SwipeableDrawer>
@@ -101,10 +143,12 @@ export function WingmanDrawer() {
     >
       {open ? (
         <Box
+          ref={panelRef}
           component="aside"
           id={panelId}
           aria-label="Wingman assistant"
           aria-busy={panelBusy || undefined}
+          onKeyDown={handleDesktopKeyDown}
           sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, minHeight: 0, position: 'relative' }}
         >
           <WingmanPanel inputRef={inputRef} />

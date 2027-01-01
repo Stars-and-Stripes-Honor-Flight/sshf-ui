@@ -60,13 +60,20 @@ export function WingmanButton() {
       aria-haspopup="dialog"
       sx={{
         minHeight: controlHeight,
+        minWidth: { xs: 44, md: 'auto' },
+        width: { xs: 44, md: 'auto' },
         borderRadius: '999px',
         gap: 1,
-        px: { xs: 1.25, md: 1.5 },
+        px: { xs: 0, md: 1.5 },
         textTransform: 'none',
         fontWeight: 600,
         ...theme.applyStyles('dark', {
-          borderColor: 'divider',
+          borderColor: 'rgba(255, 255, 255, 0.38)',
+          color: 'rgba(255, 255, 255, 0.92)',
+          '&:hover': {
+            borderColor: 'rgba(255, 255, 255, 0.55)',
+            bgcolor: 'rgba(255, 255, 255, 0.06)',
+          },
         }),
       }}
     >
