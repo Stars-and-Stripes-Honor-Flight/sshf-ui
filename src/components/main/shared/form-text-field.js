@@ -96,8 +96,8 @@ export function FormTextField({
           <FormControl error={Boolean(error)} fullWidth={fullWidth} disabled={disabled}>
             {useLabelActionRow ? (
               <Stack
-                direction="row"
-                alignItems="center"
+                direction={{ xs: 'column', sm: 'row' }}
+                alignItems={{ xs: 'stretch', sm: 'center' }}
                 justifyContent="space-between"
                 spacing={2}
                 sx={{
