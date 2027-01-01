@@ -8,10 +8,10 @@ export const MuiIconButton = {
       height: 'var(--IconButton-size)',
       width: 'var(--IconButton-size)',
       '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' },
-      '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-main)' },
+      '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-text)' },
     },
     colorPrimary: {
-      color: 'var(--mui-palette-primary-main)',
+      color: 'var(--mui-palette-primary-text)',
       '&:hover': { backgroundColor: 'var(--mui-palette-primary-hovered)' },
       '&:active': { backgroundColor: 'var(--mui-palette-primary-activated)' },
     },

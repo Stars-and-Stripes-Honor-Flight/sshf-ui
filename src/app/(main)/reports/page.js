@@ -109,7 +109,7 @@ function ReportsPage() {
       flex: isPhone ? 1 : undefined,
       '&:focus-visible': {
         outline: '2px solid',
-        outlineColor: 'var(--mui-palette-primary-main)',
+        outlineColor: 'var(--mui-palette-primary-text)',
         outlineOffset: 2,
       },
     }),

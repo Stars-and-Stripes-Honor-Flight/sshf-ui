@@ -332,11 +332,11 @@ export function GuardianPairingDialog({
                         sx={{
                           cursor: 'pointer',
                           transition: 'all 0.2s',
-                          borderColor: isSelected ? 'primary.main' : 'divider',
+                          borderColor: isSelected ? 'primary.text' : 'divider',
                           backgroundColor: isSelected ? 'primary.lighter' : 'background.paper',
                           '&:hover': {
                             boxShadow: 2,
-                            borderColor: 'primary.main'
+                            borderColor: 'primary.text'
                           }
                         }}
                       >
@@ -391,7 +391,7 @@ export function GuardianPairingDialog({
                               />
                             </Stack>
                             {isSelected ? (
-                              <CheckCircle size={18} color="var(--mui-palette-primary-main)" weight="fill" />
+                              <CheckCircle size={18} color="var(--mui-palette-primary-text)" weight="fill" />
                             ) : (
                               <Box sx={{ width: 18, height: 18, border: 1, borderColor: 'divider', borderRadius: '50%', flexShrink: 0 }} />
                             )}

@@ -9,7 +9,6 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 
 import { rosterTabCountPillSx } from '@/components/main/flight/roster-accessible-chips';
-import { ROSTER_DARK_PRIMARY } from '@/components/main/flight/roster-accessible-primary';
 
 const SECTION_ROSTER = 'roster';
 const SECTION_ASSIGNMENTS = 'assignments';
@@ -107,7 +106,7 @@ export function FlightDetailsLayout({
 }) {
   const theme = useTheme();
   const mismatches = busMismatchCount ?? 0;
-  const tabAccent = theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : theme.palette.primary.main;
+  const tabAccent = theme.palette.primary.text;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

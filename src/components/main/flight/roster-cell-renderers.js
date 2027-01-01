@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { rosterOutlinedSemanticChipSx } from '@/components/main/flight/roster-accessible-chips';
-import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 import { Bus as BusIcon } from '@phosphor-icons/react/dist/ssr/Bus';
 import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
@@ -334,11 +333,10 @@ export function renderAssignedToCell(person, pair, personType, handlers, localAs
           size="small"
           variant="outlined"
           onClick={handleSyncCallAssignment}
-          sx={(theme) => ({
+          sx={{
             fontSize: '0.75rem',
             padding: '4px 8px',
-            ...rosterOutlinedPrimarySx(theme),
-          })}
+          }}
         >
           Sync
         </Button>

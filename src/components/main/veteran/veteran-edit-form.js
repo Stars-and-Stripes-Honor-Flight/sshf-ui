@@ -697,7 +697,7 @@ export function VeteranEditForm({ veteran, onNavigationReady, onNavigate }) {
         </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={3}>
-            <Typography variant="h6" color="primary.main" sx={{ fontWeight: 'bold', textAlign: 'center' }}>
+            <Typography variant="h6" color="primary.text" sx={{ fontWeight: 'bold', textAlign: 'center' }}>
               Coming Soon
             </Typography>
             <Box>
