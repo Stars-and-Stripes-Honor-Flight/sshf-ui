@@ -7,6 +7,7 @@ import '@testing-library/jest-dom';
 import { ThemeProvider } from '@mui/material/styles';
 
 import { createTheme } from '@/styles/theme/create-theme';
+import { emotionCss } from '@/test/theme-render';
 import {
   SESSION_FILTER_ALL,
   VALID_TRAINING_TYPES,
@@ -138,6 +139,8 @@ describe('Training Check-In Mode incremental layout (#219)', () => {
 
     expect(screen.getByText('Last name')).toBeInTheDocument();
     expect(search).toHaveAttribute('placeholder', 'Search guardian by name or phone…');
+    expect(search.closest('.MuiTextField-root')).toHaveStyle({ width: '100%' });
+    expect(search.closest('.MuiTextField-root').parentElement).toHaveStyle({ width: '100%' });
     expect(filters).not.toContainElement(search);
     expect(lastNameLine).toContainElement(screen.getByRole('combobox', { name: 'Last name from' }));
     expect(lastNameLine).toContainElement(screen.getByRole('combobox', { name: 'Last name to' }));
@@ -170,6 +173,7 @@ describe('Training Check-In Mode incremental layout (#219)', () => {
 
     expect(printButton).toBeInTheDocument();
     expect(session.compareDocumentPosition(printButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(session.closest('.MuiStack-root')).toContainElement(printButton);
   });
 
   test('opens the guardian list print dialog from the Training Check-In print button', async () => {
@@ -232,11 +236,42 @@ describe('Training Check-In Mode incremental layout (#219)', () => {
     expect(to.tagName).not.toBe('SELECT');
     expect(from).toHaveClass('MuiSelect-select');
     expect(to).toHaveClass('MuiSelect-select');
+    expect(document.querySelector('select[aria-label="Last name from"]')).toBeNull();
+    expect(document.querySelector('select[aria-label="Last name to"]')).toBeNull();
     expect(screen.queryByRole('option', { name: 'From A' })).not.toBeInTheDocument();
 
     await user.click(from);
     const fromA = await screen.findByRole('option', { name: 'From A' });
-    expect(fromA).toBeInTheDocument();
+    expect(fromA.closest('[role="listbox"]')).not.toHaveAttribute('aria-label', 'Training check-in queue');
     expect(screen.getByRole('option', { name: 'From Z' })).toBeInTheDocument();
+  });
+
+  test('uses the dark-mode roster outlined primary color on the Session-row print button', () => {
+    localStorage.clear();
+    const darkTheme = createTheme({ primaryColor: 'honorFlightBlue' });
+    render(
+      <ThemeProvider theme={darkTheme} defaultMode="dark" storageWindow={null}>
+        <TrainingCheckInMode
+          pairs={buildPairs()}
+          flightId="flight-1"
+          flightName="Spring 2027 Sample Flight"
+          flightDate="2027-04-17"
+          readOnly={false}
+          sessionFilter={SESSION_FILTER_ALL}
+          onSessionFilterChange={jest.fn()}
+          sessionOptions={buildSessionFilterOptions()}
+          trainingTypeOptions={VALID_TRAINING_TYPES}
+          onBatchCheckIn={jest.fn()}
+          rosterToolbarProps={{}}
+        />
+      </ThemeProvider>
+    );
+
+    const printButton = screen.getByRole('button', { name: 'Print guardian list' });
+    const cssText = emotionCss(printButton)
+      .map((rule) => rule.text)
+      .join('\n');
+    expect(cssText).toMatch(/color:\s*#66a3ff/i);
+    expect(cssText).not.toMatch(/color:\s*#003e80/i);
   });
 });

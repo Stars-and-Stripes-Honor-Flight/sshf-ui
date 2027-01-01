@@ -148,8 +148,12 @@ async function chooseLetter(user, combobox, optionName) {
 
 async function openSelectOptionNames(user, combobox) {
   await user.click(combobox);
-  const options = await screen.findAllByRole('option', { name: /^(From|To) [A-Z]$/ });
-  return options.map((entry) => entry.textContent);
+  const option = (await screen.findAllByRole('option', { name: /^(From|To) [A-Z]$/ }))[0];
+  const listbox = option.closest('[role="listbox"]');
+  expect(listbox).not.toHaveAttribute('aria-label', 'Training check-in queue');
+  return within(listbox)
+    .getAllByRole('option')
+    .map((entry) => entry.textContent);
 }
 
 describe('TrainingCheckInMode last-name sort and range (#280)', () => {
@@ -332,7 +336,7 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     const { onBatchCheckIn } = renderMode();
     const from = fromSelect();
     const queue = within(screen.getByRole('listbox', { name: 'Training check-in queue' }));
-    const selectedLabel = () => queue.getByRole('option', { selected: true }).textContent;
+    const selectedLabel = () => queue.getByRole('option', { selected: true, hidden: true }).textContent;
 
     expect(selectedLabel()).toMatch(/Ann Adams/);
     from.focus();
@@ -345,10 +349,14 @@ describe('TrainingCheckInMode last-name sort and range (#280)', () => {
     };
 
     dispatchKey('ArrowDown');
+    expect(await screen.findByRole('option', { name: 'From A' })).toBeInTheDocument();
     expect(selectedLabel()).toMatch(/Ann Adams/);
 
     dispatchKey('Enter');
     expect(onBatchCheckIn).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('option', { name: 'From A' })).not.toBeInTheDocument();
 
     const to = toSelect();
     to.focus();
