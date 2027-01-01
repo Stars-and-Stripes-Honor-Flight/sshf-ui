@@ -189,23 +189,28 @@ describe('Wingman drawer accessibility', () => {
 
       const conversation = screen.getByRole('complementary', { name: 'Wingman assistant' });
       expect(within(conversation).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-      const announcer = screen.getByRole('status');
-      expect(announcer).toHaveAttribute('aria-live', 'polite');
-      expect(announcer).not.toHaveTextContent(WINGMAN_QUESTION);
+      const announcer = () => screen.getByTestId('wingman-announcer');
+      expect(announcer()).toHaveAttribute('role', 'status');
+      expect(announcer()).toHaveAttribute('aria-live', 'polite');
+      expect(announcer()).not.toHaveTextContent(WINGMAN_QUESTION);
 
       const explanation = wingmanInterpretResult().explanation;
       await waitFor(() => {
-        expect(screen.getByRole('status')).toHaveTextContent(explanation);
+        expect(announcer()).toHaveTextContent(explanation);
       });
-      expect(screen.getAllByRole('status')).toHaveLength(1);
-      expect(within(conversation).getAllByText(explanation).length).toBeGreaterThan(0);
+      expect(screen.getAllByTestId('wingman-announcer')).toHaveLength(1);
+      expect(within(conversation).getAllByText(explanation)).toHaveLength(2);
 
       const visibleExplanation = within(conversation)
         .getAllByText(explanation)
-        .find((node) => node !== announcer && !announcer.contains(node));
-      expect(visibleExplanation).toBeTruthy();
-      expect(visibleExplanation).not.toHaveAttribute('aria-live');
-      expect(visibleExplanation).not.toHaveAttribute('role', 'status');
+        .filter((node) => !announcer().contains(node));
+      expect(visibleExplanation).toHaveLength(1);
+      expect(visibleExplanation[0]).toBeVisible();
+      expect(
+        visibleExplanation[0].closest(
+          '[aria-live]:not([aria-live="off"]), [role="alert"], [role="log"], [role="status"]'
+        )
+      ).toBeNull();
     });
 
     test('announces No matching records for an empty result and keeps the visible copy out of the live region', async () => {
@@ -219,12 +224,20 @@ describe('Wingman drawer accessibility', () => {
       await user.click(screen.getByRole('button', { name: 'Send' }));
 
       const conversation = await screen.findByRole('complementary', { name: 'Wingman assistant' });
-      await waitFor(() => {
-        expect(screen.getByRole('status')).toHaveTextContent('No matching records');
-      });
-      expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
-      expect(screen.getAllByRole('status')).toHaveLength(1);
-      expect(within(conversation).getAllByText('No matching records').length).toBeGreaterThan(0);
+      const announcer = () => screen.getByTestId('wingman-announcer');
+      await waitFor(() => expect(announcer()).toHaveTextContent('No matching records'));
+      expect(screen.getAllByTestId('wingman-announcer')).toHaveLength(1);
+      expect(announcer()).toHaveAttribute('role', 'status');
+      expect(announcer()).toHaveAttribute('aria-live', 'polite');
+
+      const visible = within(conversation)
+        .getAllByText('No matching records')
+        .filter((node) => !announcer().contains(node));
+      expect(visible).toHaveLength(1);
+      expect(visible[0]).toBeVisible();
+      expect(
+        visible[0].closest('[aria-live]:not([aria-live="off"]), [role="alert"], [role="log"], [role="status"]')
+      ).toBeNull();
     });
 
     test('renders interpret errors as an alert and does not put them in the polite live region', async () => {

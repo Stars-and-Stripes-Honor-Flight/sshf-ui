@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { findViewAll } from '@/test/find-view-all';
+import { findVisibleText } from '@/test/find-visible-text';
 import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
   WINGMAN_QUESTION,
@@ -147,7 +148,7 @@ describe('Wingman View all in Search handoff to Home', () => {
 
     const panel = screen.getByRole('complementary', { name: 'Wingman assistant' });
     expect(within(panel).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-    expect(within(panel).getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation, within(panel));
   });
 
   test('keeps the Wingman question and answer after reopening the drawer on mobile', async () => {
@@ -164,7 +165,7 @@ describe('Wingman View all in Search handoff to Home', () => {
     await user.click(screen.getByRole('button', { name: 'Wingman' }));
     const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
     expect(within(dialog).getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-    expect(within(dialog).getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation, within(dialog));
   });
 
   test('saving from Wingman re-runs Home search when Home is already mounted beside the drawer', async () => {

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 import { findViewAll } from '@/test/find-view-all';
+import { findVisibleText } from '@/test/find-visible-text';
 import { DESKTOP_VIEWPORT_WIDTH, MOBILE_VIEWPORT_WIDTH, mockViewport } from '@/test/mock-viewport';
 import {
   conditionLeakValues,
@@ -237,7 +238,7 @@ describe('Wingman panel', () => {
       await pending.promise;
     });
 
-    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation);
     await waitFor(() => expect(api.postStructuredSearch).toHaveBeenCalled());
     expect(await screen.findByRole('link', { name: /Casey Quinn/ })).toBeInTheDocument();
   });
@@ -365,7 +366,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect((await screen.findAllByText(/Pat Invented/)).length).toBeGreaterThan(0);
+    await findVisibleText(/Pat Invented/);
     const hrefs = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
@@ -391,7 +392,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect((await screen.findAllByText('No matching records')).length).toBeGreaterThan(0);
+    await findVisibleText('No matching records');
     expect(recordCardHrefs()).toEqual([]);
     expect(screen.queryByRole('link', { name: /Fake Person|Pat Invented/i })).not.toBeInTheDocument();
     expect(
@@ -498,7 +499,7 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation);
 
     await user.click(newChatButton());
 
@@ -528,7 +529,7 @@ describe('Wingman panel', () => {
     const view = renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation);
 
     mockPathname = '/waitlist';
     view.rerender(
@@ -540,7 +541,7 @@ describe('Wingman panel', () => {
 
     expect(screen.getByRole('complementary', { name: 'Wingman assistant' })).toBeInTheDocument();
     expect(screen.getByText(WINGMAN_QUESTION)).toBeInTheDocument();
-    expect(screen.getAllByText(wingmanInterpretResult().explanation).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation);
   });
 
   test('clears records and cards when removeLocalCredentials ends the session', async () => {
@@ -561,7 +562,7 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
     await askQuestion(user);
-    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
+    await findVisibleText(wingmanInterpretResult().explanation);
 
     endSession();
 
@@ -626,7 +627,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect((await screen.findAllByText(wingmanInterpretResult().explanation)).length).toBeGreaterThan(0);
+    await screen.findAllByText(wingmanInterpretResult().explanation);
     fireEvent.change(questionInput(), { target: { value: 'another question' } });
     expect(sendButton()).toBeDisabled();
 
@@ -680,7 +681,7 @@ describe('Wingman panel', () => {
     await openAssistant(user);
     await askQuestion(user);
 
-    expect((await screen.findAllByText('No matching records')).length).toBeGreaterThan(0);
+    await findVisibleText('No matching records');
     await user.click(screen.getByRole('button', { name: 'Edit question' }));
     expect(questionInput()).toHaveValue(WINGMAN_QUESTION);
   });
