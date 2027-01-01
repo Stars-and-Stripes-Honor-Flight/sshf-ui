@@ -25,7 +25,6 @@ import { FlightPacketPrintButton } from '@/components/main/reports/flight-packet
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
 import { paths } from '@/paths';
 import { rosterFilledStatusChipSx } from '@/components/main/flight/roster-accessible-chips';
-import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 const ACTION_BUTTON_SX = {
   height: { xs: 44, md: 40 },
@@ -64,10 +63,7 @@ export function FlightDetailsHeader({
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const outlinedActionSx = React.useMemo(
-    () => ({ ...ACTION_BUTTON_SX, ...rosterOutlinedPrimarySx(theme) }),
-    [theme]
-  );
+  const outlinedActionSx = ACTION_BUTTON_SX;
   const [mobileAnchor, setMobileAnchor] = React.useState(null);
   const [exportAnchor, setExportAnchor] = React.useState(null);
   const mobilePrintHostRef = React.useRef(null);

@@ -54,7 +54,7 @@ export const MuiCheckbox = {
     root: {
       borderRadius: '8px',
       padding: 0,
-      '&.Mui-focusVisible': { outline: '2px solid var(--mui-palette-primary-main)' },
+      '&.Mui-focusVisible': { outline: '2px solid var(--mui-palette-primary-text)' },
     },
   },
 };

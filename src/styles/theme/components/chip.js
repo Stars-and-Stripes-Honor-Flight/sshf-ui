@@ -35,6 +35,10 @@ export const MuiChip = {
   },
   styleOverrides: {
     root: { borderRadius: '12px', fontWeight: controls.fontWeight },
+    outlinedPrimary: {
+      color: 'var(--mui-palette-primary-text)',
+      borderColor: 'var(--mui-palette-primary-text)',
+    },
     outlinedSecondary: ({ theme }) => {
       // Custom case for secondary, the rest is handled by the theme
 

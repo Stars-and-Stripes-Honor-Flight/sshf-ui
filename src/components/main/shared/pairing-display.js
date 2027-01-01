@@ -84,7 +84,7 @@ export function PairingDisplay({
                 sx={{
                   color: 'text.secondary',
                   '&:hover': {
-                    color: 'primary.main',
+                    color: 'primary.text',
                     backgroundColor: 'action.hover'
                   }
                 }}
@@ -113,7 +113,7 @@ export function PairingDisplay({
               sx={{
                 color: 'text.secondary',
                 '&:hover': {
-                  color: 'primary.main',
+                  color: 'primary.text',
                   backgroundColor: 'action.hover'
                 }
               }}
@@ -141,7 +141,7 @@ export function PairingDisplay({
                 transition: 'all 0.2s',
                 '&:hover': {
                   boxShadow: 2,
-                  borderColor: 'primary.main'
+                  borderColor: 'primary.text'
                 }
               }}
             >
@@ -150,7 +150,7 @@ export function PairingDisplay({
                   <Typography variant="body2" color="text.primary">
                     {pairing.name}
                   </Typography>
-                  <Eye size={16} color="var(--mui-palette-primary-main)" />
+                  <Eye size={16} color="var(--mui-palette-primary-text)" />
                 </Stack>
               </CardContent>
             </Card>

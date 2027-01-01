@@ -1,9 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { FLIGHT_ID } from '../fixtures/records.mjs';
 import { seedAuthenticatedSession } from '../helpers/auth.mjs';
 import { expectAccessible } from '../helpers/axe.mjs';
+import { enableDarkMode, expectDarkMode } from '../helpers/dark-mode.mjs';
 import { installMockApi } from '../helpers/mock-api.mjs';
+
 test.describe('Flight roster smoke', () => {
   test.beforeEach(async ({ page }) => {
     await seedAuthenticatedSession(page);
@@ -21,5 +23,20 @@ test.describe('Flight roster smoke', () => {
     await expect(page.getByRole('button', { name: /issues\s+1/i })).toBeVisible();
     await expectAccessible(page);
   });
+});
 
+test.describe('Flight roster smoke in dark mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await enableDarkMode(page);
+    await seedAuthenticatedSession(page);
+    await installMockApi(page);
+    await page.goto(`/flights/details?id=${FLIGHT_ID}`);
+  });
+
+  test('roster passes accessibility checks in dark mode', async ({ page }) => {
+    await expectDarkMode(page);
+    await expect(page.getByRole('link', { name: 'Pat Paired' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('link', { name: 'Uma Unpaired' })).toBeVisible();
+    await expectAccessible(page);
+  });
 });

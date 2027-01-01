@@ -274,7 +274,7 @@ export function EssentialInfoSection({ control, errors, veteran, onOpenHistory, 
         tabIndex={-1}
         sx={{ 
           fontWeight: 'bold',
-          color: 'primary.main',
+          color: 'primary.text',
           px: 2,
           scrollMarginTop: { xs: '112px', md: '104px' },
         }}
