@@ -24,5 +24,8 @@ export function rosterOutlinedPrimarySx(theme, borderAlpha = 0.45) {
     '& .MuiButton-startIcon, & .MuiButton-endIcon': {
       color,
     },
+    '&:focus-visible': {
+      outlineColor: ROSTER_DARK_PRIMARY,
+    },
   };
 }

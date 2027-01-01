@@ -1,5 +1,6 @@
 import { buttonClasses } from '@mui/material/Button';
 
+import { honorFlightBlue } from '../colors';
 import { controls } from '../controls';
 
 function getContainedVars(color) {
@@ -39,13 +40,17 @@ function getTextVars(color) {
 export const MuiButton = {
   defaultProps: { disableRipple: true },
   styleOverrides: {
-    root: {
+    root: ({ theme }) => ({
       borderRadius: '8px',
       minHeight: 'var(--Button-minHeight)',
       minWidth: 'unset',
       textTransform: 'none',
-      '&:focus-visible': { outline: '2px solid var(--mui-palette-primary-main)' },
-    },
+      '&:focus-visible': {
+        outline: `2px solid ${
+          theme.palette.mode === 'dark' ? honorFlightBlue[300] : 'var(--mui-palette-primary-main)'
+        }`,
+      },
+    }),
     text: {
       '&:hover': { backgroundColor: 'var(--Button-textHoverBg)' },
       '&:active': { backgroundColor: 'var(--Button-textActiveBg)' },

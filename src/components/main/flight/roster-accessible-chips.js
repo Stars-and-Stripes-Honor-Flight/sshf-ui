@@ -5,6 +5,7 @@ import {
   honorFlightBlue,
   kepple,
   nevada,
+  redOrange,
   shakespeare,
   stormGrey,
 } from '@/styles/theme/colors';
@@ -24,7 +25,8 @@ export const ROSTER_CHIP_SURFACES = {
 export function rosterOutlinedSemanticChipSx(theme, color) {
   const isDark = theme.palette.mode === 'dark';
   const palette = theme.palette[color];
-  const stroke = isDark ? palette.light : palette.dark;
+  // Light error.dark (#de3024) is about 4.05:1 on the chip fill; redOrange[700] clears 4.5:1.
+  const stroke = color === 'error' && !isDark ? redOrange[700] : isDark ? palette.light : palette.dark;
   return {
     color: stroke,
     borderColor: alpha(stroke, isDark ? 0.65 : 0.55),

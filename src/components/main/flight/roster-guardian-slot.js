@@ -4,17 +4,15 @@ import * as React from 'react';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
 
-import { veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { rosterOutlinedSemanticChipSx } from '@/components/main/flight/roster-accessible-chips';
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
+import { veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
-import {
-  PairingNotPairedIndicator,
-  PairingPartnerIndicator,
-} from '@/components/main/shared/pairing-status-visual';
+import { PairingNotPairedIndicator, PairingPartnerIndicator } from '@/components/main/shared/pairing-status-visual';
 
 /**
  * Shared desktop/mobile guardian slot for a roster pair.
@@ -40,13 +38,13 @@ export function RosterGuardianSlot({ pair, readOnly = false, onAddGuardian }) {
     return (
       <Stack spacing={0.75} sx={{ alignItems: 'flex-start', minWidth: 0, width: '100%' }}>
         <PairingPartnerIndicator partnerName="Paired guardian" />
-        <Stack
-          direction="row"
-          spacing={0.75}
-          useFlexGap
-          sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}
-        >
-          <Chip size="small" label="Missing Person" color="error" variant="outlined" />
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+          <Chip
+            size="small"
+            label="Missing Person"
+            variant="outlined"
+            sx={rosterOutlinedSemanticChipSx(theme, 'error')}
+          />
           <Typography variant="body2" color="text.secondary">
             Paired guardian is not on this flight
           </Typography>
