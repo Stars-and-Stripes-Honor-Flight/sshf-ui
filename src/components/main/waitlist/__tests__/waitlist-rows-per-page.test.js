@@ -114,7 +114,7 @@ describe('Waitlist rows per page (#332)', () => {
   test.each([25, 50])('changing rows per page to %s refetches from the first page with that limit', async (size) => {
     mockWaitlistQuery({ type: 'veterans', page: '1' });
     const user = userEvent.setup();
-    const { rerender } = render(<WaitlistView />);
+    render(<WaitlistView />);
 
     expect(await screen.findByRole('link', { name: 'Finley Demoson' })).toBeInTheDocument();
     mockReplace.mockClear();
@@ -124,15 +124,13 @@ describe('Waitlist rows per page (#332)', () => {
 
     expect(mockReplace).toHaveBeenCalledWith('?type=veterans&page=0', { scroll: false });
 
-    mockWaitlistQuery({ type: 'veterans', page: '0' });
-    rerender(<WaitlistView />);
-
     await waitFor(() => {
-      expect(api.getWaitlist).toHaveBeenCalledWith({
-        type: 'veterans',
-        offset: 0,
-        limit: size,
-      });
+      expect(api.getWaitlist).toHaveBeenCalledTimes(1);
+    });
+    expect(api.getWaitlist).toHaveBeenCalledWith({
+      type: 'veterans',
+      offset: 0,
+      limit: size,
     });
     for (const [request] of api.getWaitlist.mock.calls) {
       expect(request.limit).toBeLessThanOrEqual(getWaitlistParamsLimitMax);

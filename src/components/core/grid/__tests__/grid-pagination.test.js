@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
-import { renderWithTheme } from '@/test/theme-render';
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { GridPagination } from '@/components/core/grid/grid-pagination';
 
@@ -58,7 +58,7 @@ describe('GridPagination', () => {
 
     await user.click(within(listbox).getByRole('option', { name: '25' }));
     expect(onRowsPerPageChange).toHaveBeenCalledTimes(1);
-    expect(String(onRowsPerPageChange.mock.calls[0][0].target.value)).toBe('25');
+    expect(onRowsPerPageChange.mock.calls[0][0].target.value).toBe(25);
   });
 
   test('keeps previous and next page controls and the displayed range', async () => {
@@ -81,6 +81,13 @@ describe('GridPagination', () => {
     const next = screen.getByRole('button', { name: 'Next' });
     expect(prev).toHaveStyle({ minHeight: '44px' });
     expect(next).toHaveStyle({ minHeight: '44px' });
-    expect(screen.getByRole('combobox', { name: /rows per page/i })).toHaveTextContent('25');
+    const select = screen.getByRole('combobox', { name: /rows per page/i });
+    expect(select).toHaveTextContent('25');
+    const rowsPerPageInput = select.closest('.MuiTablePagination-input') ?? select;
+    expect(responsiveToken(rowsPerPageInput, 'min-height').xs).toBe('44px');
+    expect(responsiveToken(rowsPerPageInput, 'min-width').xs).toBe('44px');
+    const spacer = document.querySelector('.MuiTablePagination-spacer');
+    expect(spacer).not.toBeNull();
+    expect(responsiveToken(spacer, 'display').xs).toBe('none');
   });
 });
