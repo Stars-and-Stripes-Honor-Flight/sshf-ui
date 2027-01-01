@@ -4,8 +4,10 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer';
+import { useTheme } from '@mui/material/styles';
 
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
+import { wingmanMobileSheetPaperSx } from '@/components/main/wingman/wingman-panel-styles';
 import { WingmanAnnouncer } from '@/components/main/wingman/wingman-conversation';
 import { WingmanPanel } from '@/components/main/wingman/wingman-panel';
 import { useWingman } from '@/components/main/wingman/wingman-context';
@@ -21,6 +23,7 @@ function focusWingmanTrigger(buttonRef) {
 }
 
 export function WingmanDrawer() {
+  const theme = useTheme();
   const isMobileSheet = useGridCompact();
   const { open, close, buttonRef, panelId, panelBusy } = useWingman();
   const inputRef = React.useRef(null);
@@ -84,11 +87,7 @@ export function WingmanDrawer() {
           'aria-modal': true,
           'aria-label': 'Wingman assistant',
           'aria-busy': panelBusy || undefined,
-          sx: {
-            maxHeight: '90dvh',
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-          },
+          sx: wingmanMobileSheetPaperSx(theme),
         }}
       >
         <Box

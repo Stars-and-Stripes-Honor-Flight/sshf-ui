@@ -25,6 +25,7 @@ import {
 import {
   wingmanAssistantCardSx,
   wingmanExampleChipsStackSx,
+  wingmanMobileFooterChipsSx,
   wingmanOutlinedChipSx,
   wingmanViewAllButtonSx,
   wingmanZeroResultsActionsSx,
@@ -215,6 +216,9 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
     turnBookmark ? 'View all in Search' : `View all${turnResultCount ? ` ${turnResultCount}` : ''} in Search`;
 
   const controlHeight = compact ? 44 : 40;
+  const [inputFocused, setInputFocused] = React.useState(false);
+  const showFooterChips = !compact || !inputFocused;
+  const footerChipsSx = compact ? wingmanMobileFooterChipsSx(theme) : undefined;
 
   const renderAssistantBlock = (
     block,
@@ -389,12 +393,14 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
       </Box>
 
       <Stack spacing={1.5} sx={{ flexShrink: 0 }}>
-        {showWelcomeChips ? (
-          <ExampleChips examples={welcomeExamples} busy={busy} onSelect={runExample} />
+        {showWelcomeChips && showFooterChips ? (
+          <Box sx={footerChipsSx}>
+            <ExampleChips examples={welcomeExamples} busy={busy} onSelect={runExample} />
+          </Box>
         ) : null}
 
-        {showAnswerChips ? (
-          <Box>
+        {showAnswerChips && showFooterChips ? (
+          <Box sx={footerChipsSx}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
               {WINGMAN_CHIP_SECTION}
             </Typography>
@@ -416,6 +422,8 @@ export function WingmanPanel({ inputRef, onResultNavigate, compact = false }) {
           }}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();

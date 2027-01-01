@@ -62,3 +62,26 @@ export function wingmanViewAllButtonSx(theme) {
     }),
   };
 }
+
+export function wingmanMobileFooterChipsSx(theme) {
+  return {
+    [theme.breakpoints.down('sm')]: {
+      '@media (max-height: 640px)': {
+        display: 'none',
+      },
+    },
+  };
+}
+
+export function wingmanMobileSheetPaperSx(theme) {
+  return {
+    maxHeight: '90dvh',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    [theme.breakpoints.down('sm')]: {
+      '@media (max-height: 640px)': {
+        maxHeight: '100dvh',
+      },
+    },
+  };
+}
