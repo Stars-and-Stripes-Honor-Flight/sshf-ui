@@ -37,7 +37,7 @@ const backToTopSx = {
   padding: 0,
   font: 'inherit',
   '&:hover': {
-    color: 'primary.main',
+    color: 'primary.text',
     textDecoration: 'underline',
   },
 };
