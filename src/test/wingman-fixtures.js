@@ -39,7 +39,7 @@ export const WINGMAN_INTRO_DISMISS = 'Got it';
 
 export const WINGMAN_INTRO_STORAGE_KEY = 'sshf-wingman-intro-dismissed';
 
-export const WINGMAN_BANNED_COPY = /\b(?:follow-up|also|those|them|as before|refine)\b/i;
+export const WINGMAN_BANNED_COPY = /\b(?:follow[-‐‑– ]?ups?|also|those|them|as before|refin(?:e|ed|es|ing))\b/i;
 
 export const WINGMAN_QUESTION = 'veterans from Sample City on F23 who still need a jacket';
 

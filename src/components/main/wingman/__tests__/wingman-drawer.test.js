@@ -62,6 +62,20 @@ function renderAssistant() {
   );
 }
 
+function expectBetaInDrawerHeader(container) {
+  const beta = within(container).getByText('Beta');
+  const clear = within(container).getByRole('button', { name: 'Clear conversation' });
+  const input = within(container).getByRole('textbox', { name: 'Ask Wingman a question' });
+  let header = beta.parentElement;
+  while (header && !header.contains(clear)) {
+    header = header.parentElement;
+  }
+  expect(header).toBeInTheDocument();
+  expect(header).toContainElement(beta);
+  expect(header).toContainElement(clear);
+  expect(header).not.toContainElement(input);
+}
+
 function liveRegions() {
   const statuses = screen.queryAllByRole('status');
   const polite = screen.queryAllByRole((_, element) => element.getAttribute('aria-live') === 'polite');
@@ -129,10 +143,7 @@ describe('Wingman drawer accessibility', () => {
       expect(panel).not.toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('dialog', { name: 'Wingman assistant' })).not.toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
-      const beta = within(panel).getByText('Beta');
-      expect(beta).toBeVisible();
-      expect(beta.closest('.MuiChip-outlined')).toBeTruthy();
-      expect(beta.closest('.MuiChip-sizeSmall')).toBeTruthy();
+      expectBetaInDrawerHeader(panel);
     });
 
     test('does not trap focus and leaves the outside control clickable', async () => {
@@ -278,10 +289,8 @@ describe('Wingman drawer accessibility', () => {
       const dialog = await screen.findByRole('dialog', { name: 'Wingman assistant' });
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
-      const beta = within(dialog).getByText('Beta');
-      expect(beta).toBeVisible();
-      expect(beta.closest('.MuiChip-outlined')).toBeTruthy();
-      expect(beta.closest('.MuiChip-sizeSmall')).toBeTruthy();
+      expectBetaInDrawerHeader(dialog);
+      expect(within(dialog).getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
 
       for (let step = 0; step < 8; step += 1) {
         await user.tab();

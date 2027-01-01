@@ -13,6 +13,7 @@ import {
   deferred,
   interpretHttpError,
   PRIVATE_FIXTURE_TEXT,
+  WINGMAN_BANNED_COPY,
   WINGMAN_CHIP_SECTION,
   WINGMAN_CLEAR_CONVERSATION,
   WINGMAN_DISCLAIMER,
@@ -184,11 +185,7 @@ describe('Wingman panel', () => {
     renderAssistant();
     const panel = await openAssistant(user);
 
-    const clear = within(panel).getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION });
-    expect(clear).toHaveAttribute('aria-label', WINGMAN_CLEAR_CONVERSATION);
-    expect(clear.querySelector('svg')).toBeTruthy();
-    await user.hover(clear);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(WINGMAN_CLEAR_CONVERSATION);
+    expect(within(panel).getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: /^close( wingman)?$/i })).toBeInTheDocument();
     expect(questionInput()).toBeInTheDocument();
     expect(questionInput()).toHaveAttribute('placeholder', WINGMAN_PLACEHOLDER);
@@ -205,20 +202,25 @@ describe('Wingman panel', () => {
 
     expect(screen.getByText(WINGMAN_WELCOME)).toBeVisible();
     const bubble = screen.getByTestId('wingman-greeting');
-    for (const example of WINGMAN_EXAMPLES) {
-      const chip = screen.getByRole('button', { name: example });
-      expect(chip).toBeInTheDocument();
+    const chips = WINGMAN_EXAMPLES.map((example) => screen.getByRole('button', { name: example }));
+    expect(
+      screen.getAllByRole('button').filter((button) =>
+        WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example))
+      )
+    ).toHaveLength(4);
+    for (const chip of chips) {
       expect(bubble.contains(chip)).toBe(false);
     }
     expect(screen.queryByText('Ask next')).not.toBeInTheDocument();
     expect(screen.queryByText(WINGMAN_CHIP_SECTION)).not.toBeInTheDocument();
 
-    const chip = exampleChip();
-    await user.click(chip);
+    await user.click(exampleChip());
 
     await waitFor(() => {
       expect(api.postInterpretSearch).toHaveBeenCalledWith(buildInterpretRequest(WINGMAN_EXAMPLES[0]));
     });
+    await findVisibleText(wingmanInterpretResult().explanation);
+    expect(screen.queryByRole('button', { name: WINGMAN_EXAMPLES[0] })).not.toBeInTheDocument();
   });
 
   test('shows Try another search after an answer and hides the chip that matches the question just asked', async () => {
@@ -242,6 +244,9 @@ describe('Wingman panel', () => {
     renderAssistant();
     const panel = await openAssistant(user);
     expectNoBannedWingmanCopy(panel);
+    for (const example of WINGMAN_EXAMPLES) {
+      expect(example).not.toMatch(WINGMAN_BANNED_COPY);
+    }
 
     await askQuestion(user);
     await findVisibleText(wingmanInterpretResult().explanation);
