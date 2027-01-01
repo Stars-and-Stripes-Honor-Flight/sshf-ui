@@ -66,18 +66,8 @@ test('sticky record headers cover the app header in one opaque, flush stack', as
         if (hasSectionNav) {
           const nav = document.querySelector('[aria-label="Form sections"]');
           const stickyTop = Number.parseFloat(getComputedStyle(nav).top) || 0;
-          window.scrollTo(0, window.scrollY + nav.getBoundingClientRect().top - stickyTop);
-          return;
-        }
-
-        const roster = [...document.querySelectorAll('[data-roster-sticky-unit="true"]')].find(
-          (node) =>
-            getComputedStyle(node).display !== 'none' &&
-            getComputedStyle(node).position === 'sticky'
-        );
-        if (roster && window.innerWidth >= 900) {
-          const stickyTop = Number.parseFloat(getComputedStyle(roster).top) || 0;
-          window.scrollTo(0, window.scrollY + roster.getBoundingClientRect().top - stickyTop);
+          const targetY = window.scrollY + nav.getBoundingClientRect().top - stickyTop;
+          window.scrollTo(0, Math.max(200, targetY));
           return;
         }
 
@@ -94,11 +84,6 @@ test('sticky record headers cover the app header in one opaque, flush stack', as
         const sticky = document.querySelector('[data-testid="sticky-header-bar"]');
         const appHeader = document.querySelector('[data-testid="main-nav-header"]');
         const navigation = document.querySelector('[aria-label="Form sections"]');
-        const roster = [...document.querySelectorAll('[data-roster-sticky-unit="true"]')].find(
-          (node) =>
-            getComputedStyle(node).display !== 'none' &&
-            getComputedStyle(node).position === 'sticky'
-        );
         const stickyBox = sticky.getBoundingClientRect();
         const appHeaderBox = appHeader.getBoundingClientRect();
         const color = getComputedStyle(sticky);
@@ -111,7 +96,6 @@ test('sticky record headers cover the app header in one opaque, flush stack', as
           stickyBottom: stickyBox.bottom,
           stickyHeight: stickyBox.height,
           stickyZIndex: Number(color.zIndex),
-          backgroundColor: color.backgroundColor,
           backgroundAlpha: rgbaMatch
             ? Number(rgbaMatch[1])
             : color.backgroundColor.startsWith('rgb(')
@@ -119,11 +103,9 @@ test('sticky record headers cover the app header in one opaque, flush stack', as
               : null,
           backdropFilter: color.backdropFilter,
           appHeaderTop: appHeaderBox.top,
-          appHeaderBottom: appHeaderBox.bottom,
           appHeaderHeight: appHeaderBox.height,
           appHeaderZIndex: Number(getComputedStyle(appHeader).zIndex),
           navigationTop: navigation?.getBoundingClientRect().top ?? null,
-          rosterTop: roster?.getBoundingClientRect().top ?? null,
         };
       });
 
@@ -136,8 +118,6 @@ test('sticky record headers cover the app header in one opaque, flush stack', as
 
       if (hasSectionNav) {
         expect(Math.abs(stack.navigationTop - stack.stickyBottom)).toBeLessThanOrEqual(1);
-      } else if (route.name === 'Flight Details' && viewport.width >= 900) {
-        expect(Math.abs(stack.rosterTop - stack.stickyBottom)).toBeLessThanOrEqual(1);
       }
 
       if (

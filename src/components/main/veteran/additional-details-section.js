@@ -45,12 +45,7 @@ export function AdditionalDetailsSection({ control, errors, disabled = false }) 
       <Card
         id="apparel-section"
         elevation={2}
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(112px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(104px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
       >
         <CardContent>
           <FormSectionHeader 

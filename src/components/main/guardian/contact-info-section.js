@@ -53,10 +53,7 @@ export function ContactInfoSection({
           color: 'primary.text',
           px: 2,
           pt: 2,
-          scrollMarginTop: {
-            xs: 'calc(112px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(104px + var(--StickyHeaderBar-height, 0px))',
-          },
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Contact Information
@@ -69,12 +66,7 @@ export function ContactInfoSection({
       <Card
         id="emergency-contact-section"
         elevation={2}
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(136px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(132px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
+        sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
       >
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
@@ -142,26 +134,13 @@ export function ContactInfoSection({
       </Card>
 
       {/* Veteran Pairing Information Card */}
-      <Box
-        id="pairing-section"
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(136px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(132px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
-      >
+      <Box id="pairing-section" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <PairingInformationCard
           control={control}
           errors={errors}
           cardId="veteran-pairings"
           cardRef={veteranPairingsRef}
-          sx={{
-            scrollMarginTop: {
-              xs: 'calc(136px + var(--StickyHeaderBar-height, 0px))',
-              md: 'calc(132px + var(--StickyHeaderBar-height, 0px))',
-            },
-          }}
+          sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}
           title="Veteran Pairing Information"
           icon={Users}
           pairingType="veteran"

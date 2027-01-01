@@ -68,10 +68,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
           fontWeight: 'bold',
           color: 'primary.text',
           px: 2,
-          scrollMarginTop: {
-            xs: 'calc(112px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(104px + var(--StickyHeaderBar-height, 0px))',
-          },
+          scrollMarginTop: { xs: '112px', md: '104px' },
         }}
       >
         Essential Information
@@ -117,16 +114,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </PersonalInformationCard>
 
       {/* Medical Information Card */}
-      <Card
-        id="medical-section"
-        variant="outlined"
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(136px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(132px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
-      >
+      <Card id="medical-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <FormSectionHeader 
             icon={FirstAid} 
@@ -290,12 +278,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       <Card
         id="call-center-section"
         variant="outlined"
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(112px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(104px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
+        sx={{ scrollMarginTop: { xs: '112px', md: '104px' } }}
       >
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
@@ -436,16 +419,7 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
       </Card>
 
       {/* Flight Status Card */}
-      <Card
-        id="flight-section"
-        variant="outlined"
-        sx={{
-          scrollMarginTop: {
-            xs: 'calc(136px + var(--StickyHeaderBar-height, 0px))',
-            md: 'calc(132px + var(--StickyHeaderBar-height, 0px))',
-          },
-        }}
-      >
+      <Card id="flight-section" variant="outlined" sx={{ scrollMarginTop: { xs: '136px', md: '132px' } }}>
         <CardContent>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 3 }}>
             <FormSectionHeader 

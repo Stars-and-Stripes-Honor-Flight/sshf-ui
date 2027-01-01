@@ -2,22 +2,30 @@
 
 import * as React from 'react';
 
-/** Matches veteran/guardian edit form sticky header reveal threshold. */
-export const STICKY_HEADER_SCROLL_THRESHOLD_PX = 100;
+export const STICKY_HEADER_SHOW_THRESHOLD_PX = 120;
+export const STICKY_HEADER_HIDE_THRESHOLD_PX = 80;
 
-export function useStickyHeaderVisibility(thresholdPx = STICKY_HEADER_SCROLL_THRESHOLD_PX) {
+export function useStickyHeaderVisibility() {
   const [isVisible, setIsVisible] = React.useState(false);
+  const isVisibleRef = React.useRef(false);
 
   React.useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY || window.pageYOffset;
-      setIsVisible(scrollY > thresholdPx);
+      const nextVisible = isVisibleRef.current
+        ? scrollY >= STICKY_HEADER_HIDE_THRESHOLD_PX
+        : scrollY > STICKY_HEADER_SHOW_THRESHOLD_PX;
+
+      if (nextVisible !== isVisibleRef.current) {
+        isVisibleRef.current = nextVisible;
+        setIsVisible(nextVisible);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [thresholdPx]);
+  }, []);
 
   return isVisible;
 }
