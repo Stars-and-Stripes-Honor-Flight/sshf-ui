@@ -288,8 +288,11 @@ describe('FlightDetailsGrid - assigned_to display', () => {
 
     const sync = screen.getByRole('button', { name: /sync/i });
     const minHeight = responsiveToken(sync, 'min-height');
+    const minWidth = responsiveToken(sync, 'min-width');
     const padding = responsiveToken(sync, 'padding');
 
+    expect(Number.parseFloat(minWidth.xs)).toBeGreaterThanOrEqual(44);
+    expect(minWidth.md).toBe('unset');
     expect(Number.parseFloat(minHeight.xs)).toBeGreaterThanOrEqual(44);
     expect(minHeight.md).toBe('auto');
     expect(padding.xs).toBe('4px 8px');
