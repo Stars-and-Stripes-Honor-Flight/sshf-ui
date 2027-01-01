@@ -299,7 +299,9 @@ describe('Wingman drawer accessibility', () => {
       expect(dialog).toHaveAttribute('aria-modal', 'true');
       expect(screen.queryByRole('complementary', { name: 'Wingman assistant' })).not.toBeInTheDocument();
       expectBetaInDrawerHeader(dialog);
-      expect(within(dialog).getByRole('textbox', { name: 'Ask Wingman a question' })).toHaveFocus();
+      expect(dialog).toHaveAccessibleName('Wingman assistant');
+      expect(dialog).toHaveFocus();
+      expect(within(dialog).getByRole('textbox', { name: 'Ask Wingman a question' })).not.toHaveFocus();
 
       for (let step = 0; step < 8; step += 1) {
         await user.tab();
