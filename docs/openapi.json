@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "SSHF API",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "API for managing veterans documents with Google authentication"
   },
   "servers": [
@@ -5710,6 +5710,124 @@
         }
       }
     },
+    "/exports/full": {
+      "post": {
+        "summary": "Export the full logistics database as a ZIP archive",
+        "description": "Streams a ZIP containing JSON snapshots, flattened CSV tables, history and\npairing child CSVs, manifest.json, and README.txt. Requires exports:admin\n(FULL role). Rate-limited per user. Only one export may run at a time per\nprocess. Optional request body may include a trimmed reason (max 500 chars).\n",
+        "tags": [
+          "Exports"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "x-required-permission": "exports:admin",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ZIP export generated successfully",
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment filename for the ZIP",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Export-Id": {
+                "description": "UUID for this export run",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          },
+          "429": {
+            "description": "Single-flight or rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Message"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to build export",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database session could not be established",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/flights/{id}/assignments": {
       "get": {
         "summary": "Retrieve flight assignment data",
@@ -9010,7 +9128,7 @@
     "/search": {
       "get": {
         "summary": "Search for veterans and guardians",
-        "description": "Searches for veterans and guardians based on provided criteria.\nName searches use a case-insensitive last-name prefix on type-aware\nCouchDB views with exact totals and offset paging. Phone searches\nquery scoped phone indexes, merge matches in the API, and page\nin memory. If status is not All, any flight filter is ignored.\n",
+        "description": "Searches for veterans and guardians based on provided criteria.\nName searches use a case-insensitive last-name prefix on type-aware\nCouchDB views with exact totals and offset paging. Phone searches\nquery scoped phone indexes (up to 1000 rows per view read), merge\nmatches in the API, and page in memory. If status is not All, any\nflight filter is ignored.\n",
         "tags": [
           "Search"
         ],
