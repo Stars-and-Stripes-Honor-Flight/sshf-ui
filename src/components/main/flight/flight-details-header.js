@@ -61,6 +61,7 @@ export function FlightDetailsHeader({
   completeFlightDateHelpId,
   onCompleteFlight,
   breadcrumbSegments,
+  hideDesktopGuardianListPrint = false,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -99,12 +100,14 @@ export function FlightDetailsHeader({
   const desktopActions = (
     <Stack spacing={0.75} alignItems="flex-end">
       <Stack direction="row" spacing={1} flexWrap="wrap" justifyContent="flex-end" useFlexGap>
-        <GuardianListPrintButton
-          pairs={pairs}
-          flightName={flightName}
-          flightDate={flightDate}
-          buttonSx={outlinedActionSx}
-        />
+        {hideDesktopGuardianListPrint ? null : (
+          <GuardianListPrintButton
+            pairs={pairs}
+            flightName={flightName}
+            flightDate={flightDate}
+            buttonSx={ACTION_BUTTON_SX}
+          />
+        )}
         {canExport && flightId ? (
           <FlightPacketPrintButton flightId={flightId} buttonSx={outlinedActionSx} icon={FileTextIcon} />
         ) : null}

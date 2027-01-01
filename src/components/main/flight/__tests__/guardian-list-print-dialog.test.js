@@ -1,12 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ThemeProvider } from '@mui/material/styles';
 
 import '@testing-library/jest-dom';
 
 import { toast } from '@/components/core/toaster';
 import { openGuardianListPdf } from '@/components/main/flight/guardian-list-pdf';
+import { createTheme } from '@/styles/theme/create-theme';
+import { emotionCss } from '@/test/theme-render';
 
-import { GuardianListPrintDialog } from '../guardian-list-print-dialog';
+import { GuardianListPrintButton, GuardianListPrintDialog } from '../guardian-list-print-dialog';
 
 jest.mock('@/components/core/toaster', () => ({
   toast: {
@@ -163,5 +166,28 @@ describe('GuardianListPrintDialog', () => {
     resolvePrint();
     await pending;
     await waitFor(() => expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled());
+  });
+});
+
+describe('GuardianListPrintButton', () => {
+  test('uses roster outlined primary colors in dark mode', () => {
+    localStorage.clear();
+    const theme = createTheme({ primaryColor: 'honorFlightBlue' });
+    render(
+      <ThemeProvider theme={theme} defaultMode="dark" storageWindow={null}>
+        <GuardianListPrintButton
+          pairs={pairs}
+          flightName="SSHF-May 2026"
+          flightDate="2026-05-01"
+        />
+      </ThemeProvider>
+    );
+
+    const printButton = screen.getByRole('button', { name: 'Print guardian list' });
+    const cssText = emotionCss(printButton)
+      .map((rule) => rule.text)
+      .join('\n');
+    expect(cssText).toMatch(/color:\s*#66a3ff/i);
+    expect(cssText).not.toMatch(/color:\s*#003e80/i);
   });
 });

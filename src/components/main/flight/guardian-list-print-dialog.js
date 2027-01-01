@@ -10,10 +10,12 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
 import { Printer as PrinterIcon } from '@phosphor-icons/react/dist/ssr/Printer';
 
 import { toast } from '@/components/core/toaster';
 import { LETTERS, selectGuardiansInLetterRange } from '@/components/main/flight/guardian-list-range';
+import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flightDate }) {
   const [fromLetter, setFromLetter] = React.useState('A');
@@ -133,7 +135,9 @@ export function GuardianListPrintDialog({ open, onClose, pairs, flightName, flig
 }
 
 export function GuardianListPrintButton({ pairs, flightName, flightDate, buttonSx, triggerId, disableTabFocus }) {
+  const theme = useTheme();
   const [open, setOpen] = React.useState(false);
+  const outlinedPrimarySx = rosterOutlinedPrimarySx(theme);
 
   return (
     <>
@@ -143,7 +147,7 @@ export function GuardianListPrintButton({ pairs, flightName, flightDate, buttonS
         size="small"
         onClick={() => setOpen(true)}
         startIcon={<PrinterIcon size={16} />}
-        sx={buttonSx}
+        sx={[buttonSx, outlinedPrimarySx]}
         tabIndex={disableTabFocus ? -1 : undefined}
       >
         Print guardian list

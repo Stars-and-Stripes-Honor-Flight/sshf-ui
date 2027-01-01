@@ -13,7 +13,7 @@ import { PERMISSIONS } from '@/lib/auth/permissions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/components/core/toaster';
 import { toastCompleteFlightResult } from '@/lib/flight-status-bulk-toast';
-import { loadSavedPreset } from '@/components/main/flight/column-configs';
+import { ACTIVITY_PRESETS, loadSavedPreset } from '@/components/main/flight/column-configs';
 import { FlightAssignmentsPanel } from '@/components/main/flight/flight-assignments-panel';
 import {
   FLIGHT_DETAILS_SECTIONS,
@@ -361,6 +361,10 @@ function FlightDetailsPage() {
                 completeFlightHelp={completeFlightHelp}
                 completeFlightDateHelpId={completeFlightDateHelpId}
                 onCompleteFlight={() => setShowCompleteFlightDialog(true)}
+                hideDesktopGuardianListPrint={
+                  detailsSection === FLIGHT_DETAILS_SECTIONS.ROSTER &&
+                  deferredActivityPreset === ACTIVITY_PRESETS.TRAINING
+                }
               />
 
               <FlightDetailsSummary
