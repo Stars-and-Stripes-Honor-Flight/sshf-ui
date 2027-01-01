@@ -17,6 +17,8 @@ import {
   WINGMAN_INTRO_TITLE,
   WINGMAN_QUESTION,
   WINGMAN_WELCOME,
+  WINGMAN_WELCOME_EXAMPLES,
+  wingmanChipsAfterQuestion,
   wingmanCatalog,
   wingmanInterpretResult,
   wingmanMixedRows,
@@ -89,10 +91,17 @@ function expectAnnouncerIdle() {
 function expectWelcomeChipsUnderGreeting() {
   const bubble = greeting();
   expect(screen.queryByText(WINGMAN_CHIP_SECTION)).not.toBeInTheDocument();
-  for (const example of WINGMAN_EXAMPLES) {
+  const chips = screen
+    .getAllByRole('button')
+    .filter((button) => WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example)));
+  expect(chips).toHaveLength(2);
+  for (const example of WINGMAN_WELCOME_EXAMPLES) {
     const chip = screen.getByRole('button', { name: example });
     expect(bubble.contains(chip)).toBe(false);
     expect(follows(bubble, chip)).toBe(true);
+  }
+  for (const example of WINGMAN_EXAMPLES.filter((label) => !WINGMAN_WELCOME_EXAMPLES.includes(label))) {
+    expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
   }
 }
 
@@ -119,7 +128,7 @@ describe('Wingman greeting bubble', () => {
     jest.restoreAllMocks();
   });
 
-  test('renders the greeting as the first conversation item with the intro, welcome line, and eagle avatar', async () => {
+  test('renders the greeting as the first conversation item with the intro and eagle avatar', async () => {
     renderAssistant();
     const panel = await openAssistant(user);
 
@@ -133,13 +142,14 @@ describe('Wingman greeting bubble', () => {
     const title = within(bubble).getByText(WINGMAN_INTRO_TITLE);
     const body = within(bubble).getByText(WINGMAN_INTRO_BODY);
     const gotIt = within(bubble).getByRole('button', { name: WINGMAN_INTRO_DISMISS });
-    const divider = within(bubble).getByRole('separator');
-    const welcome = within(bubble).getByText(WINGMAN_WELCOME);
 
     expect(follows(title, body)).toBe(true);
     expect(follows(body, gotIt)).toBe(true);
-    expect(follows(gotIt, divider)).toBe(true);
-    expect(follows(divider, welcome)).toBe(true);
+    expect(gotIt).toHaveClass('MuiButton-outlined');
+    expect(within(bubble).queryByRole('separator')).not.toBeInTheDocument();
+    expect(within(bubble).queryByText(WINGMAN_WELCOME)).not.toBeInTheDocument();
+    expect(screen.queryByText('Wingman is new')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tell Wingman who you're looking for/)).not.toBeInTheDocument();
     const describedBy = (gotIt.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
     expect(describedBy.length).toBeGreaterThan(0);
     expect(
@@ -210,11 +220,19 @@ describe('Wingman greeting bubble', () => {
     expect(turns).toHaveLength(2);
     expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
     expect(screen.queryByRole('button', { name: WINGMAN_QUESTION })).not.toBeInTheDocument();
-    for (const example of WINGMAN_EXAMPLES) {
+    const expectedChips = wingmanChipsAfterQuestion(WINGMAN_QUESTION);
+    const chips = screen
+      .getAllByRole('button')
+      .filter((button) => WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example)));
+    expect(chips).toHaveLength(2);
+    for (const example of expectedChips) {
       const chip = screen.getByRole('button', { name: example });
       expect(bubble.contains(chip)).toBe(false);
       expect(firstTurn.contains(chip)).toBe(false);
       expect(latestTurn.contains(chip) || follows(latestTurn, chip) || follows(list, chip)).toBe(true);
+    }
+    for (const example of WINGMAN_EXAMPLES.filter((label) => !expectedChips.includes(label))) {
+      expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
     }
   });
 
@@ -226,6 +244,7 @@ describe('Wingman greeting bubble', () => {
 
     expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
     expect(screen.queryByText(WINGMAN_INTRO_BODY)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
     expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
     expectWelcomeChipsUnderGreeting();
     expect(localStorage.getItem(WINGMAN_INTRO_STORAGE_KEY)).toBe('1');
@@ -236,6 +255,7 @@ describe('Wingman greeting bubble', () => {
     await openAssistant(user);
 
     expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
     expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
   });
 
@@ -276,6 +296,7 @@ describe('Wingman greeting bubble', () => {
     await user.click(screen.getByRole('button', { name: WINGMAN_CLEAR_CONVERSATION }));
 
     expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
     expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
     expectWelcomeChipsUnderGreeting();
     expectAnnouncerIdle();
@@ -304,6 +325,7 @@ describe('Wingman greeting bubble', () => {
 
     expect(screen.queryByText(WINGMAN_INTRO_TITLE)).not.toBeInTheDocument();
     expect(screen.queryByText(WINGMAN_INTRO_BODY)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: WINGMAN_INTRO_DISMISS })).not.toBeInTheDocument();
     expect(within(greeting()).getByText(WINGMAN_WELCOME)).toBeVisible();
     expectWelcomeChipsUnderGreeting();
   });

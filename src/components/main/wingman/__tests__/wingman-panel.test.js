@@ -21,9 +21,11 @@ import {
   WINGMAN_EXAMPLES,
   WINGMAN_FOLLOW_UP_QUESTION,
   WINGMAN_PLACEHOLDER,
+  WINGMAN_INTRO_TITLE,
   WINGMAN_QUESTION,
   WINGMAN_UNSAFE_EXPLANATION,
-  WINGMAN_WELCOME,
+  WINGMAN_WELCOME_EXAMPLES,
+  wingmanChipsAfterQuestion,
   wingmanCatalog,
   wingmanGuardianRow,
   wingmanInterpretResult,
@@ -200,16 +202,19 @@ describe('Wingman panel', () => {
     renderAssistant();
     await openAssistant(user);
 
-    expect(screen.getByText(WINGMAN_WELCOME)).toBeVisible();
+    expect(screen.getByText(WINGMAN_INTRO_TITLE)).toBeVisible();
     const bubble = screen.getByTestId('wingman-greeting');
-    const chips = WINGMAN_EXAMPLES.map((example) => screen.getByRole('button', { name: example }));
+    const chips = WINGMAN_WELCOME_EXAMPLES.map((example) => screen.getByRole('button', { name: example }));
     expect(
       screen.getAllByRole('button').filter((button) =>
         WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example))
       )
-    ).toHaveLength(4);
+    ).toHaveLength(2);
     for (const chip of chips) {
       expect(bubble.contains(chip)).toBe(false);
+    }
+    for (const example of WINGMAN_EXAMPLES.filter((label) => !WINGMAN_WELCOME_EXAMPLES.includes(label))) {
+      expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
     }
     expect(screen.queryByText('Ask next')).not.toBeInTheDocument();
     expect(screen.queryByText(WINGMAN_CHIP_SECTION)).not.toBeInTheDocument();
@@ -221,6 +226,15 @@ describe('Wingman panel', () => {
     });
     await findVisibleText(wingmanInterpretResult().explanation);
     expect(screen.queryByRole('button', { name: WINGMAN_EXAMPLES[0] })).not.toBeInTheDocument();
+    const afterChip = wingmanChipsAfterQuestion(WINGMAN_EXAMPLES[0]);
+    expect(
+      screen.getAllByRole('button').filter((button) =>
+        WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example))
+      )
+    ).toHaveLength(2);
+    for (const example of afterChip) {
+      expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
+    }
   });
 
   test('shows Try another search after an answer and hides the chip that matches the question just asked', async () => {
@@ -233,10 +247,19 @@ describe('Wingman panel', () => {
     expect(screen.queryByText('Ask next')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: WINGMAN_EXAMPLES[1] })).not.toBeInTheDocument();
     const bubble = screen.getByTestId('wingman-greeting');
-    for (const example of WINGMAN_EXAMPLES.filter((label) => label !== WINGMAN_EXAMPLES[1])) {
+    const expectedChips = wingmanChipsAfterQuestion(WINGMAN_EXAMPLES[1]);
+    expect(
+      screen.getAllByRole('button').filter((button) =>
+        WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example))
+      )
+    ).toHaveLength(2);
+    for (const example of expectedChips) {
       const chip = screen.getByRole('button', { name: example });
       expect(chip).toBeInTheDocument();
       expect(bubble.contains(chip)).toBe(false);
+    }
+    for (const example of WINGMAN_EXAMPLES.filter((label) => !expectedChips.includes(label))) {
+      expect(screen.queryByRole('button', { name: example })).not.toBeInTheDocument();
     }
   });
 
@@ -722,7 +745,13 @@ describe('Wingman panel', () => {
 
     await findVisibleText(WINGMAN_EMPTY_VISIBLE);
     expect(screen.getByText(WINGMAN_CHIP_SECTION)).toBeVisible();
-    for (const example of WINGMAN_EXAMPLES) {
+    const expectedChips = wingmanChipsAfterQuestion(WINGMAN_QUESTION);
+    expect(
+      screen.getAllByRole('button').filter((button) =>
+        WINGMAN_EXAMPLES.some((example) => button.textContent.includes(example))
+      )
+    ).toHaveLength(2);
+    for (const example of expectedChips) {
       expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
     }
     await user.click(screen.getByRole('button', { name: 'Edit question' }));
