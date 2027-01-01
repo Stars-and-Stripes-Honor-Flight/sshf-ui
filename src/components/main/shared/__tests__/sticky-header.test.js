@@ -1,8 +1,13 @@
 import * as React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { ThemeProvider } from '@mui/material/styles';
 
 import { StickyHeader } from '../sticky-header';
+import { emotionCss } from '@/test/theme-render';
+import { createTheme } from '@/styles/theme/create-theme';
+
+const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
 
 function showStickyHeader() {
   Object.defineProperty(window, 'scrollY', {
@@ -16,14 +21,7 @@ function showStickyHeader() {
 }
 
 describe('StickyHeader', () => {
-  const originalEnvironment = process.env.NEXT_PUBLIC_ENVIRONMENT;
-
   afterEach(() => {
-    if (originalEnvironment === undefined) {
-      delete process.env.NEXT_PUBLIC_ENVIRONMENT;
-    } else {
-      process.env.NEXT_PUBLIC_ENVIRONMENT = originalEnvironment;
-    }
     Object.defineProperty(window, 'scrollY', {
       value: 0,
       writable: true,
@@ -42,27 +40,59 @@ describe('StickyHeader', () => {
     expect(bar).toHaveTextContent('Jane Doe');
   });
 
-  test('is translucent when the environment banner is shown', async () => {
-    process.env.NEXT_PUBLIC_ENVIRONMENT = 'Development';
-
-    render(<StickyHeader name="Jane Doe" type="veteran" />);
+  test('occupies the app header top slot with the theme z-index', async () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <StickyHeader name="Riley Quinn" type="veteran" />
+      </ThemeProvider>
+    );
     showStickyHeader();
 
-    expect(await screen.findByTestId('sticky-header-bar')).toHaveAttribute(
-      'data-translucent',
-      'true'
-    );
+    const bar = await screen.findByTestId('sticky-header-bar');
+    const css = emotionCss(bar).map(({ text }) => text).join(' ');
+    const zIndex = Number(css.match(/z-index:\s*(\d+)/)?.[1]);
+
+    expect(css).toMatch(/top:\s*0(?:px)?/);
+    expect(zIndex).toBe(theme.zIndex.appBar);
   });
 
-  test('is not translucent in production', async () => {
-    process.env.NEXT_PUBLIC_ENVIRONMENT = 'Production';
+  test('matches the measured app header height and centers its content', async () => {
+    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      if (this.getAttribute('data-testid') === 'main-nav-header') {
+        return {
+          bottom: 61,
+          height: 61,
+          left: 0,
+          right: 390,
+          top: 0,
+          width: 390,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      }
+      return originalGetBoundingClientRect.call(this);
+    };
 
-    render(<StickyHeader name="Jane Doe" type="veteran" />);
-    showStickyHeader();
+    try {
+      render(
+        <ThemeProvider theme={theme}>
+          <>
+            <div data-testid="main-nav-header" />
+            <StickyHeader name="Riley Quinn" type="veteran" />
+          </>
+        </ThemeProvider>
+      );
 
-    expect(await screen.findByTestId('sticky-header-bar')).toHaveAttribute(
-      'data-translucent',
-      'false'
-    );
+      showStickyHeader();
+
+      const bar = await screen.findByTestId('sticky-header-bar');
+      const css = emotionCss(bar).map(({ text }) => text).join(' ');
+      expect(css).toMatch(/height:\s*61px/);
+      expect(css).toMatch(/align-items:\s*center/);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+    }
   });
 });
