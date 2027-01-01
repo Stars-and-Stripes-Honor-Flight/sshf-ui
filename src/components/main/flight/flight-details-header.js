@@ -105,7 +105,7 @@ export function FlightDetailsHeader({
             pairs={pairs}
             flightName={flightName}
             flightDate={flightDate}
-            buttonSx={outlinedActionSx}
+            buttonSx={ACTION_BUTTON_SX}
           />
         )}
         {canExport && flightId ? (
