@@ -8,6 +8,8 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { RouterButton } from '@/components/core/router-link';
+
 const actionButtonSx = {
   minHeight: { xs: '44px', md: '40px' },
   minWidth: { xs: '44px', md: '40px' },
@@ -16,27 +18,50 @@ const actionButtonSx = {
 export function ErrorState({
   title,
   message,
+  helper,
   actionLabel,
   onAction,
+  actionHref,
   actionDisabled = false,
   secondaryActionLabel,
   onSecondaryAction,
   secondaryActionDisabled = false,
+  severity = 'error',
+  autoFocusTitle = false,
+  titleRef,
 }) {
   const titleId = React.useId();
   const messageId = React.useId();
-  const labelledBy = title ? `${titleId} ${messageId}` : messageId;
+  const helperId = React.useId();
+  const localTitleRef = React.useRef(null);
+  const headingRef = titleRef ?? localTitleRef;
+  const labelledBy = [title ? titleId : null, messageId, helper ? helperId : null].filter(Boolean).join(' ');
+  const showPrimary = Boolean(actionLabel && (onAction || actionHref));
+
+  React.useEffect(() => {
+    if (autoFocusTitle) {
+      headingRef.current?.focus();
+    }
+  }, [autoFocusTitle, headingRef]);
 
   return (
     <Alert
-      severity="error"
+      severity={severity}
       role="alert"
       aria-labelledby={labelledBy}
       sx={{ alignItems: 'flex-start', width: '100%' }}
     >
       {title ? (
         <AlertTitle>
-          <Typography component="h6" role="heading" id={titleId} variant="subtitle1" sx={{ fontWeight: 700, m: 0 }}>
+          <Typography
+            component="h6"
+            role="heading"
+            id={titleId}
+            variant="subtitle1"
+            ref={headingRef}
+            tabIndex={autoFocusTitle ? -1 : undefined}
+            sx={{ fontWeight: 700, m: 0 }}
+          >
             {title}
           </Typography>
         </AlertTitle>
@@ -44,10 +69,20 @@ export function ErrorState({
       <Typography id={messageId} variant="body2">
         {message}
       </Typography>
-      {onAction || onSecondaryAction ? (
+      {helper ? (
+        <Typography id={helperId} variant="body2" sx={{ mt: 1 }}>
+          {helper}
+        </Typography>
+      ) : null}
+      {showPrimary || onSecondaryAction ? (
         <Box sx={{ mt: 1 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            {onAction && actionLabel ? (
+            {showPrimary && actionHref ? (
+              <RouterButton href={actionHref} size="small" variant="text" sx={actionButtonSx}>
+                {actionLabel}
+              </RouterButton>
+            ) : null}
+            {showPrimary && !actionHref ? (
               <Button
                 size="small"
                 variant="text"

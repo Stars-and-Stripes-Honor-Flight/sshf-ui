@@ -8,23 +8,43 @@ jest.mock('@/lib/auth/domain/client', () => ({
   },
 }));
 
-describe('signOutAndRedirect (#32)', () => {
-  const originalLocation = window.location;
+function trackLocationAssignments() {
+  const implSymbol = Object.getOwnPropertySymbols(window.location).find((symbol) => symbol.description === 'impl');
+  const impl = window.location[implSymbol];
+  const proto = Object.getPrototypeOf(impl);
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'href');
+  const assigned = [];
+  Object.defineProperty(proto, 'href', {
+    configurable: true,
+    enumerable: descriptor.enumerable,
+    get: descriptor.get,
+    set(value) {
+      assigned.push(String(value));
+    },
+  });
+  return {
+    assigned,
+    restore() {
+      Object.defineProperty(proto, 'href', descriptor);
+    },
+  };
+}
 
+describe('signOutAndRedirect (#32)', () => {
   beforeEach(() => {
     authClient.signOut.mockClear();
-    delete window.location;
-    window.location = { href: 'http://localhost/search' };
-  });
-
-  afterEach(() => {
-    window.location = originalLocation;
   });
 
   test('clears the session and sends the user to sign-in', async () => {
-    await signOutAndRedirect();
+    const location = trackLocationAssignments();
 
-    expect(authClient.signOut).toHaveBeenCalledTimes(1);
-    expect(window.location.href).toBe(paths.auth.domain.signIn);
+    try {
+      await signOutAndRedirect();
+
+      expect(authClient.signOut).toHaveBeenCalledTimes(1);
+      expect(location.assigned).toEqual([paths.auth.domain.signIn]);
+    } finally {
+      location.restore();
+    }
   });
 });

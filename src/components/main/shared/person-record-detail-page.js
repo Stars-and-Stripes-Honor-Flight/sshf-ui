@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { paths } from '@/paths';
 import { recordLoadTitle } from '@/lib/api-error';
 import { formatPersonDisplayName } from '@/lib/person-display-name';
+import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { DetailBreadcrumb } from '@/components/main/shared/detail-breadcrumb';
@@ -65,13 +66,15 @@ export function PersonRecordDetailPage({
             </Box>
           )}
 
-          {error ? (
+          {error?.status === 403 ? (
+            <AccessDenied compact />
+          ) : error ? (
             <ErrorState
               title={recordLoadTitle(error, entityLabel)}
               message={error.message}
               actionLabel="Retry"
               onAction={
-                !id || error.status === 403 || error.status === 404 ? undefined : onRetry
+                !id || error.status === 404 ? undefined : onRetry
               }
               actionDisabled={loading}
               secondaryActionLabel="Back"

@@ -10,7 +10,6 @@ import '@testing-library/jest-dom';
 
 import { MainNav } from '../main-nav';
 import { UserPopover } from '../../user-popover/user-popover';
-import * as signOut from '@/lib/auth/sign-out';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/search',
@@ -36,8 +35,14 @@ jest.mock('@mui/material/styles', () => {
   };
 });
 
+const mockSignOutAndRedirect = jest.fn();
+
 jest.mock('@/lib/auth/domain/client', () => ({
   authClient: { signOut: jest.fn().mockResolvedValue(undefined) },
+}));
+
+jest.mock('@/lib/auth/sign-out', () => ({
+  signOutAndRedirect: (...args) => mockSignOutAndRedirect(...args),
 }));
 
 
@@ -100,7 +105,7 @@ describe('top bar account menu and mobile menu button (#323)', () => {
 
   test('Sign out uses the shared sign-out helper', async () => {
     const user = userEvent.setup();
-    const signOutSpy = jest.spyOn(signOut, 'signOutAndRedirect').mockResolvedValue(undefined);
+    mockSignOutAndRedirect.mockResolvedValue(undefined);
 
     render(
       <UserPopover
@@ -112,8 +117,7 @@ describe('top bar account menu and mobile menu button (#323)', () => {
     );
 
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-    expect(signOutSpy).toHaveBeenCalledTimes(1);
-    signOutSpy.mockRestore();
+    expect(mockSignOutAndRedirect).toHaveBeenCalledTimes(1);
   });
 });
 

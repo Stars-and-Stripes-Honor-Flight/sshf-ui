@@ -60,10 +60,13 @@ export function ErrorFallbackLayout({
   actions,
   helper,
   children,
+  component = 'main',
+  titleRef,
+  titleTabIndex,
 }) {
   return (
     <Box
-      component="main"
+      component={component}
       sx={{
         alignItems: 'center',
         display: 'flex',
@@ -86,7 +89,11 @@ export function ErrorFallbackLayout({
             </Box>
           ) : null}
           <Stack spacing={1} sx={{ textAlign: 'center' }}>
-            {title ? <Typography variant="h4">{title}</Typography> : null}
+            {title ? (
+              <Typography variant="h4" ref={titleRef} tabIndex={titleTabIndex}>
+                {title}
+              </Typography>
+            ) : null}
             {message ? <Typography color="text.secondary">{message}</Typography> : null}
           </Stack>
           {actions || children ? (
@@ -121,6 +128,7 @@ export function ErrorFallback({
   primaryAction,
   secondaryAction,
   helper,
+  component = 'main',
 }) {
   const hasActions = Boolean(primaryAction?.label || secondaryAction?.label);
 
@@ -131,6 +139,7 @@ export function ErrorFallback({
       illustration={illustration}
       illustrationAlt={illustrationAlt}
       helper={helper}
+      component={component}
       actions={
         hasActions ? (
           <>

@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { DataTable } from '@/components/core/data-table';
+import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
 import { GridSegmentedToggle } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
@@ -433,12 +434,16 @@ export function WaitlistView({ onReloadReady }) {
           </GridFiltersSheet>
         ) : null}
 
-        {error ? (
+        {error?.status === 403 ? (
+          <Box sx={{ p: 2 }}>
+            <AccessDenied compact />
+          </Box>
+        ) : error ? (
           <Box sx={{ p: 2 }}>
             <ErrorState
               message="Couldn't load the waitlist."
               actionLabel="Try again"
-              onAction={error.status !== 403 && error.status !== 404 ? loadWaitlist : undefined}
+              onAction={error.status !== 404 ? loadWaitlist : undefined}
               actionDisabled={isLoading}
             />
           </Box>

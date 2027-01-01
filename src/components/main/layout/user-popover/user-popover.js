@@ -17,15 +17,14 @@ import { Moon as MoonIcon } from '@phosphor-icons/react/dist/ssr/Moon';
 import { Sun as SunIcon } from '@phosphor-icons/react/dist/ssr/Sun';
 
 import { paths } from '@/paths';
-import { authClient } from '@/lib/auth/domain/client';
+import { signOutAndRedirect } from '@/lib/auth/sign-out';
 
 export function UserPopover({ user = {}, anchorEl, onClose, open }) {
   const { mode, setMode } = useColorScheme();
 
   const logout = React.useCallback(async () => {
-    await authClient.signOut();
     onClose();
-    window.location.href = paths.auth.domain.signIn;
+    await signOutAndRedirect();
   }, [onClose]);
 
   const toggleTheme = React.useCallback(() => {

@@ -28,17 +28,9 @@ function expectSafeDenialCopy() {
 }
 
 describe('AccessDenied (#32)', () => {
-  const originalLocation = window.location;
-
   beforeEach(() => {
     mockSignOut.mockReset();
     mockSignOut.mockResolvedValue(undefined);
-    delete window.location;
-    window.location = { href: 'http://localhost/search' };
-  });
-
-  afterEach(() => {
-    window.location = originalLocation;
   });
 
   test('renders the shared page denial on the ErrorFallback layout with safe copy and actions', async () => {
