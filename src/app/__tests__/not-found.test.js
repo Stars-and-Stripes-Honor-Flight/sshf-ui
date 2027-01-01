@@ -11,4 +11,13 @@ describe('not-found', () => {
     expect(screen.getByRole('heading', { name: '404: Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Search' })).toHaveAttribute('href', '/search');
   });
+
+  test('uses the shared fallback illustration and layout', () => {
+    render(<NotFound />);
+
+    expect(document.querySelector('img[src="/assets/not-found.svg"]')).toBeInTheDocument();
+    expect(
+      screen.getByText('This page could not be found. Check the address or return to Search.')
+    ).toBeInTheDocument();
+  });
 });
