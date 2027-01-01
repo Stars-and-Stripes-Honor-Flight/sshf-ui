@@ -129,7 +129,7 @@ describe('Training Check-In Mode incremental layout (#219)', () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  test('gives search the row with quick filters and moves last-name range to a Last name line', () => {
+  test('gives search the full row and moves last-name range to a Last name line', () => {
     renderMode();
 
     const search = screen.getByRole('textbox', { name: 'Search guardians' });
@@ -138,6 +138,7 @@ describe('Training Check-In Mode incremental layout (#219)', () => {
 
     expect(screen.getByText('Last name')).toBeInTheDocument();
     expect(search).toHaveAttribute('placeholder', 'Search guardian by name or phone…');
+    expect(filters).not.toContainElement(search);
     expect(lastNameLine).toContainElement(screen.getByRole('combobox', { name: 'Last name from' }));
     expect(lastNameLine).toContainElement(screen.getByRole('combobox', { name: 'Last name to' }));
     expect(lastNameLine).not.toContainElement(search);

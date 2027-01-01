@@ -994,21 +994,15 @@ export function TrainingCheckInMode({
 
           <TrainingProgressStrip stats={stats} />
 
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={1}
-            sx={{ alignItems: { md: 'center' }, width: '100%', minWidth: 0 }}
-          >
-            {searchField}
-            <Box role="group" aria-label="Training quick filters" sx={{ minWidth: 0, flexShrink: { md: 0 } }}>
-              <TrainingFilterChips
-                chipCounts={stats.chipCounts}
-                activeFilter={quickFilter}
-                onFilterChange={setQuickFilter}
-                isMobile={isMobile}
-              />
-            </Box>
-          </Stack>
+          <Box sx={{ width: '100%', minWidth: 0 }}>{searchField}</Box>
+          <Box role="group" aria-label="Training quick filters" sx={{ minWidth: 0, width: '100%' }}>
+            <TrainingFilterChips
+              chipCounts={stats.chipCounts}
+              activeFilter={quickFilter}
+              onFilterChange={setQuickFilter}
+              isMobile={isMobile}
+            />
+          </Box>
 
           <Stack
             direction="row"
