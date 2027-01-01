@@ -95,19 +95,15 @@ export function requiredPermissionForPath(pathname) {
   return match ? match.permission : null;
 }
 
+export const ACCESS_DENIED_TITLE = "You don't have access to this page";
+export const ACCESS_DENIED_MESSAGE =
+  "You're signed in, but your account doesn't have permission to open this page.";
+export const ACCESS_DENIED_CONTACT = 'To request access, contact an SSHF administrator.';
+
 /**
- * Copy for an API 403. Prefers `requiredPermission` over the raw message.
+ * Copy for an API 403. Never includes permission names, raw Forbidden text,
+ * or developer hostnames.
  */
-export function friendlyForbiddenMessage(body = {}) {
-  const required = typeof body?.requiredPermission === 'string' ? body.requiredPermission.trim() : '';
-  if (required) {
-    return `You do not have permission to do that. This action requires ${required}.`;
-  }
-
-  const message = typeof body?.message === 'string' ? body.message : '';
-  if (/account not permitted/i.test(message)) {
-    return 'You are not authorized for this environment. Your account is not permitted to use it. Contact an administrator to request access.';
-  }
-
-  return 'You are not authorized to perform this action.';
+export function friendlyForbiddenMessage() {
+  return `${ACCESS_DENIED_TITLE}. ${ACCESS_DENIED_MESSAGE} ${ACCESS_DENIED_CONTACT}`;
 }

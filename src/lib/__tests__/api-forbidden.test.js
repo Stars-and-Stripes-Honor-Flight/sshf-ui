@@ -51,7 +51,7 @@ describe('ApiClient 403 handling', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  test('maps a permission 403 to friendlier copy that names the required permission', async () => {
+  test('maps a permission 403 to friendlier copy that never names the required permission', async () => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status: 403,
@@ -71,10 +71,13 @@ describe('ApiClient 403 handling', () => {
     await expect(api.request('/veterans/abc')).rejects.toMatchObject({
       status: 403,
       requiredPermission: 'records:delete',
-      message: expect.stringMatching(/records:delete/),
+      message: expect.stringMatching(/don't have access to this page/i),
     });
     await expect(api.request('/veterans/abc')).rejects.toMatchObject({
-      message: expect.not.stringMatching(/Forbidden: requires permission/),
+      message: expect.not.stringMatching(/records:delete|Forbidden: requires permission|localhost/i),
+    });
+    await expect(api.request('/veterans/abc')).rejects.toMatchObject({
+      message: expect.stringMatching(/contact an SSHF administrator/i),
     });
     expect(toast.error).not.toHaveBeenCalled();
   });

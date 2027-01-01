@@ -1,7 +1,8 @@
 import { renderHook, act } from '@testing-library/react';
 
 import {
-  STICKY_HEADER_SCROLL_THRESHOLD_PX,
+  STICKY_HEADER_HIDE_THRESHOLD_PX,
+  STICKY_HEADER_SHOW_THRESHOLD_PX,
   useStickyHeaderVisibility,
 } from '@/hooks/use-sticky-header-visibility';
 
@@ -14,21 +15,23 @@ describe('useStickyHeaderVisibility', () => {
     });
   });
 
-  test('uses the shared 100px threshold', () => {
-    expect(STICKY_HEADER_SCROLL_THRESHOLD_PX).toBe(100);
-
+  test('shows above 120px, stays visible at 90px on the way up, and hides below 80px', () => {
+    expect(STICKY_HEADER_SHOW_THRESHOLD_PX).toBe(120);
+    expect(STICKY_HEADER_HIDE_THRESHOLD_PX).toBe(80);
     const { result } = renderHook(() => useStickyHeaderVisibility());
 
-    Object.defineProperty(window, 'scrollY', { value: 50, configurable: true });
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(result.current).toBe(false);
+    const setScrollY = (scrollY) => {
+      Object.defineProperty(window, 'scrollY', { value: scrollY, configurable: true });
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+    };
 
-    Object.defineProperty(window, 'scrollY', { value: 150, configurable: true });
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
+    setScrollY(121);
     expect(result.current).toBe(true);
+    setScrollY(90);
+    expect(result.current).toBe(true);
+    setScrollY(79);
+    expect(result.current).toBe(false);
   });
 });

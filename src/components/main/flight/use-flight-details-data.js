@@ -37,7 +37,11 @@ export function useFlightDetailsData(flightId) {
         if (ignore) {
           return;
         }
-        console.error('Failed to fetch flight data:', err);
+        if (err?.status === 403) {
+          console.error('Failed to fetch flight data', 403);
+        } else {
+          console.error('Failed to fetch flight data:', err);
+        }
         setError({
           status: err.status,
           message:

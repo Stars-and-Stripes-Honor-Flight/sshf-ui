@@ -48,7 +48,7 @@ export function RecordMetadataCard({
               <Stack spacing={0.5}>
                 {nickname ? (
                   <>
-                    <Typography variant="h4" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                    <Typography variant="h4" sx={{ fontWeight: 'bold', color: 'primary.text' }}>
                       {nickname}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>

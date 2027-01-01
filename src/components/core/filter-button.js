@@ -100,7 +100,7 @@ export function FilterButton({ displayValue, label, onFilterApply, onFilterDelet
           {displayValue ? (
             <React.Fragment>
               :{' '}
-              <Box component="span" sx={{ color: 'var(--mui-palette-primary-main)' }}>
+              <Box component="span" sx={{ color: 'var(--mui-palette-primary-text)' }}>
                 {displayValue}
               </Box>
             </React.Fragment>

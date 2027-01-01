@@ -134,7 +134,7 @@ const TRAINING_LAST_NAME_RANGE_SELECT_SX = {
   appearance: 'auto',
   '&:focus-visible': {
     outline: '2px solid',
-    outlineColor: 'primary.main',
+    outlineColor: 'primary.text',
     outlineOffset: 2,
   },
 };

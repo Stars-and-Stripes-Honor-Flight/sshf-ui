@@ -17,12 +17,41 @@ describe('Sticky veteran header at 390px (#344)', () => {
     Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
   });
 
-  test('uses 8px vertical padding on a phone and 16px from sm up', async () => {
-    render(<StickyHeader name="Riley Quinn" status="Active" statusColor="success" type="veteran" />);
-    showStickyHeader();
+  test('matches the app-header height and centers content without responsive vertical padding', async () => {
+    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      if (this.getAttribute('data-testid') === 'main-nav-header') {
+        return {
+          bottom: 61,
+          height: 61,
+          left: 0,
+          right: 390,
+          top: 0,
+          width: 390,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      }
+      return originalGetBoundingClientRect.call(this);
+    };
 
-    const bar = await screen.findByTestId('sticky-header-bar');
-    expect(responsiveToken(bar, 'padding-top')).toMatchObject({ xs: '8px', sm: '16px' });
-    expect(responsiveToken(bar, 'padding-bottom')).toMatchObject({ xs: '8px', sm: '16px' });
+    try {
+      render(
+        <>
+          <div data-testid="main-nav-header" />
+          <StickyHeader name="Riley Quinn" status="Active" statusColor="success" type="veteran" />
+        </>
+      );
+      showStickyHeader();
+
+      const bar = await screen.findByTestId('sticky-header-bar');
+      expect(responsiveToken(bar, 'height')).toMatchObject({ xs: '61px' });
+      expect(responsiveToken(bar, 'align-items')).toMatchObject({ xs: 'center' });
+      expect(responsiveToken(bar, 'padding-top')).toMatchObject({ xs: undefined, sm: undefined });
+      expect(responsiveToken(bar, 'padding-bottom')).toMatchObject({ xs: undefined, sm: undefined });
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+    }
   });
 });

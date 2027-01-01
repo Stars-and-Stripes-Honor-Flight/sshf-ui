@@ -8,6 +8,7 @@ import TablePagination from '@mui/material/TablePagination';
 import { api } from '@/lib/api';
 import { useGridControls } from '@/hooks/use-grid-controls';
 import { DataTable } from '@/components/core/data-table';
+import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
@@ -180,7 +181,11 @@ export function ActivityList() {
           ) : null}
         </GridChrome>
 
-        {error ? (
+        {error?.status === 403 ? (
+          <Box sx={{ p: 2 }}>
+            <AccessDenied compact />
+          </Box>
+        ) : error ? (
           <Box sx={{ p: 2 }}>
             <ErrorState
               message="Couldn't load recent activity."

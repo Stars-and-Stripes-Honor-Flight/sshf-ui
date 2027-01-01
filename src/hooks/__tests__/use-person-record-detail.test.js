@@ -109,6 +109,16 @@ describe('usePersonRecordDetail', () => {
     expect(load).toHaveBeenNthCalledWith(2, 'veteran-current');
   });
 
+  test('does not log the raw error when the load is forbidden', async () => {
+    const load = jest.fn().mockRejectedValue(failure(403, 'You do not have permission to do that. This action requires records:read.'));
+
+    render(<DetailHarness id="veteran-robert-miller" load={load} />);
+
+    expect(await screen.findByTestId('status')).toHaveTextContent('403');
+    expect(console.error.mock.calls.flat().some((arg) => arg instanceof Error)).toBe(false);
+    expect(console.error.mock.calls.flat().join(' ')).not.toMatch(/records:read/);
+  });
+
   test('ignores an error that arrives after the id changes', async () => {
     let rejectFirst;
     const first = new Promise((_, reject) => {

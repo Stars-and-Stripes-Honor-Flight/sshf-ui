@@ -144,7 +144,7 @@ export function PairingInformationCard({
                           transition: 'all 0.2s',
                           '&:hover': {
                             boxShadow: 2,
-                            borderColor: 'primary.main',
+                            borderColor: 'primary.text',
                             cursor: 'pointer'
                           },
                           '& *': {
@@ -157,7 +157,7 @@ export function PairingInformationCard({
                             <Typography variant="body1" color="text.primary" sx={{ cursor: 'pointer' }}>
                               {pairing.name}
                             </Typography>
-                            <Eye size={20} color="var(--mui-palette-primary-main)" style={{ cursor: 'pointer' }} />
+                            <Eye size={20} color="var(--mui-palette-primary-text)" style={{ cursor: 'pointer' }} />
                           </Stack>
                         </CardContent>
                       </Card>

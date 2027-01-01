@@ -12,6 +12,7 @@ import { Circle as CircleIcon } from '@phosphor-icons/react/dist/ssr/Circle';
 import { config } from '@/config';
 import { paths } from '@/paths';
 import { DataTable } from '@/components/core/data-table';
+import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
 import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
@@ -456,7 +457,11 @@ export function SearchPageView() {
 
         {isLoading ? <GridSkeleton label="Loading search results" /> : null}
 
-        {showError ? (
+        {showError && loadError?.status === 403 ? (
+          <Box sx={{ p: 2 }}>
+            <AccessDenied compact />
+          </Box>
+        ) : showError ? (
           <Box sx={{ p: 2 }}>
             <ErrorState
               message="Couldn't load these results."

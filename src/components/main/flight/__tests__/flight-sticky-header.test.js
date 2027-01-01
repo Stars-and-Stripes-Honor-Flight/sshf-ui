@@ -3,11 +3,11 @@ import { render, screen, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { FlightStickyHeader } from '@/components/main/flight/flight-sticky-header';
-import { STICKY_HEADER_SCROLL_THRESHOLD_PX } from '@/hooks/use-sticky-header-visibility';
+import { STICKY_HEADER_SHOW_THRESHOLD_PX } from '@/hooks/use-sticky-header-visibility';
 
 function showStickyHeader() {
   Object.defineProperty(window, 'scrollY', {
-    value: STICKY_HEADER_SCROLL_THRESHOLD_PX + 1,
+    value: STICKY_HEADER_SHOW_THRESHOLD_PX + 1,
     writable: true,
     configurable: true,
   });

@@ -6,7 +6,7 @@ export const MuiOutlinedInput = {
   styleOverrides: {
     root: {
       '--Input-focused': 0,
-      '--Input-focusedHighlight': 'var(--mui-palette-primary-main)',
+      '--Input-focusedHighlight': 'var(--mui-palette-primary-text)',
       '--Input-focusedThickness': '2px',
       '--Input-borderWidth': '1px',
       '--Input-borderColor': 'var(--mui-palette-OutlinedInput-border)',
