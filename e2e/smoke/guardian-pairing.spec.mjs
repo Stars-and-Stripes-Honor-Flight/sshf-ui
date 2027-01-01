@@ -49,6 +49,16 @@ test.describe('Guardian pairing smoke', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Veteran Pairing Management' })).toBeVisible();
 
+    // MUI focuses the dialog container on open; wait until that modal owns focus
+    // before tabbing into the dialog contents.
+    await expect
+      .poll(async () =>
+        dialog.evaluate((node) => {
+          const active = document.activeElement;
+          return Boolean(active && (node.contains(active) || active.contains(node)));
+        })
+      )
+      .toBe(true);
     await page.keyboard.press('Tab');
     await expect.poll(async () => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 

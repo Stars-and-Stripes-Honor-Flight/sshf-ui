@@ -14,13 +14,15 @@ test.describe('Mobile roster drawer smoke', () => {
     const roster = page.getByRole('list', { name: 'Roster' });
     await expect(roster).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('article', { name: 'Pat Paired' })).toBeVisible();
-    // Decorative avatar initials currently miss WCAG contrast on the light card
-    // surfaces. Contrast fixes are out of scope for this test-only ticket.
-    await expectAccessible(page, { disableRules: ['color-contrast'] });
+    // Temporary: remove when the dark-mode contrast theme fix lands (Refs #466)
+    await expectAccessible(page, {
+      contrastExclude: ['ul[aria-label="Roster"] .MuiAvatar-root[aria-hidden="true"]'],
+    });
 
     const editPat = page.getByRole('button', { name: 'Edit Pat Paired' });
     await expect(editPat).toBeVisible();
     const editBox = await editPat.boundingBox();
+    expect(editBox?.width ?? 0).toBeGreaterThanOrEqual(44);
     expect(editBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
     await editPat.click();
@@ -35,10 +37,20 @@ test.describe('Mobile roster drawer smoke', () => {
     const radius = await sheet.evaluate((node) => getComputedStyle(node).borderTopLeftRadius);
     expect(radius).toBe('16px');
 
-    const viewport = page.viewportSize();
-    const box = await sheet.boundingBox();
-    expect(box).toBeTruthy();
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) - 8);
+    await expect
+      .poll(async () => {
+        const viewport = page.viewportSize();
+        const box = await sheet.boundingBox();
+        if (!box || !viewport) {
+          return Number.POSITIVE_INFINITY;
+        }
+        return Math.abs(box.y + box.height - viewport.height);
+      })
+      .toBeLessThanOrEqual(8);
+
+    await sheet.evaluate((node) =>
+      Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished))
+    );
 
     await expectAccessible(page, { include: ['[role="dialog"]'] });
 
