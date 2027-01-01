@@ -13,6 +13,7 @@ describe('error pages', () => {
     expect(screen.getByRole('heading', { name: '404: Page not found' })).toBeInTheDocument();
     expect(screen.getByText(/could not be found/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Search' })).toHaveAttribute('href', '/search');
+    expect(document.querySelector('img[src="/assets/not-found.svg"]')).toBeInTheDocument();
   });
 
   test('401 page has calm copy and links to search', () => {
@@ -29,5 +30,6 @@ describe('error pages', () => {
     expect(screen.getByRole('heading', { name: '500: Something went wrong' })).toBeInTheDocument();
     expect(screen.getByText(/couldn.*complete that request/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Search' })).toHaveAttribute('href', '/search');
+    expect(document.querySelector('img[src="/assets/error.svg"]')).toBeInTheDocument();
   });
 });

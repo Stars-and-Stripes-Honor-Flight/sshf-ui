@@ -39,6 +39,7 @@ import { useNavigationBack } from '@/hooks/use-navigation-back';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { UnsavedChangesDialog } from '@/components/core/unsaved-changes-dialog';
 import { ErrorState } from '@/components/core/error-state';
+import { SectionErrorBoundary } from '@/components/core/section-error-boundary';
 import {
   buildRosterUrlUpdatesFromSaved,
   persistRosterUrlValuesToStorage,
@@ -375,52 +376,61 @@ function FlightDetailsPage() {
                 rosterCount={pairs.length}
                 busMismatchCount={busMismatchCount}
                 rosterPanel={
-                  <FlightRosterSection
-                    pairs={pairs}
-                    flightId={flightId}
-                    flightName={flight.name}
-                    canWriteRecords={canWriteRecords}
-                    isCompleted={isCompleted}
-                    nameFilter={nameFilter}
-                    setNameFilter={setNameFilter}
-                    setNameFilterInput={setNameFilterInput}
-                    statusFilter={statusFilter}
-                    setStatusFilter={setStatusFilter}
-                    busFilter={busFilter}
-                    setBusFilter={setBusFilter}
-                    crewFilter={crewFilter}
-                    setCrewFilter={setCrewFilter}
-                    planeFilter={planeFilter}
-                    setPlaneFilter={setPlaneFilter}
-                    assignedCallerFilter={assignedCallerFilter}
-                    setAssignedCallerFilter={setAssignedCallerFilter}
-                    noGuardianOnly={noGuardianOnly}
-                    setNoGuardianOnly={setNoGuardianOnly}
-                    trainingTypeFilter={trainingTypeFilter}
-                    setTrainingTypeFilter={setTrainingTypeFilter}
-                    trainingGuardiansFocus={trainingGuardiansFocus}
-                    setTrainingGuardiansFocus={setTrainingGuardiansFocus}
-                    missingMailOnly={missingMailOnly}
-                    setMissingMailOnly={setMissingMailOnly}
-                    mailCallVeteransFocus={mailCallVeteransFocus}
-                    setMailCallVeteransFocus={setMailCallVeteransFocus}
-                    issueTypeFilter={issueTypeFilter}
-                    setIssueTypeFilter={setIssueTypeFilter}
-                    sortBy={sortBy}
-                    setSortBy={setSortBy}
-                    activityPreset={activityPreset}
-                    deferredActivityPreset={deferredActivityPreset}
-                    setActivityPreset={setActivityPreset}
-                    onResetRosterFilters={handleResetRosterFilters}
-                    onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
-                    detailsLoading={loading}
-                    onUpdatePerson={handleUpdatePerson}
-                    onRosterRefresh={refreshRoster}
-                    onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
-                    flightDate={flight?.flight_date}
-                    onPairingComplete={handlePairingComplete}
-                    onRosterSheetDirtyChange={setRosterSheetDirty}
-                  />
+                  <SectionErrorBoundary
+                    key={flightId}
+                    component="section"
+                    title="This section couldn’t be displayed"
+                    message="Something went wrong while showing the roster. The rest of the page still works."
+                    secondaryAction={{ label: 'Back to Flights', href: paths.main.search.flights }}
+                    onRetry={refreshRoster}
+                  >
+                    <FlightRosterSection
+                      pairs={pairs}
+                      flightId={flightId}
+                      flightName={flight.name}
+                      canWriteRecords={canWriteRecords}
+                      isCompleted={isCompleted}
+                      nameFilter={nameFilter}
+                      setNameFilter={setNameFilter}
+                      setNameFilterInput={setNameFilterInput}
+                      statusFilter={statusFilter}
+                      setStatusFilter={setStatusFilter}
+                      busFilter={busFilter}
+                      setBusFilter={setBusFilter}
+                      crewFilter={crewFilter}
+                      setCrewFilter={setCrewFilter}
+                      planeFilter={planeFilter}
+                      setPlaneFilter={setPlaneFilter}
+                      assignedCallerFilter={assignedCallerFilter}
+                      setAssignedCallerFilter={setAssignedCallerFilter}
+                      noGuardianOnly={noGuardianOnly}
+                      setNoGuardianOnly={setNoGuardianOnly}
+                      trainingTypeFilter={trainingTypeFilter}
+                      setTrainingTypeFilter={setTrainingTypeFilter}
+                      trainingGuardiansFocus={trainingGuardiansFocus}
+                      setTrainingGuardiansFocus={setTrainingGuardiansFocus}
+                      missingMailOnly={missingMailOnly}
+                      setMissingMailOnly={setMissingMailOnly}
+                      mailCallVeteransFocus={mailCallVeteransFocus}
+                      setMailCallVeteransFocus={setMailCallVeteransFocus}
+                      issueTypeFilter={issueTypeFilter}
+                      setIssueTypeFilter={setIssueTypeFilter}
+                      sortBy={sortBy}
+                      setSortBy={setSortBy}
+                      activityPreset={activityPreset}
+                      deferredActivityPreset={deferredActivityPreset}
+                      setActivityPreset={setActivityPreset}
+                      onResetRosterFilters={handleResetRosterFilters}
+                      onResetSecondaryRosterFilters={handleResetSecondaryRosterFilters}
+                      detailsLoading={loading}
+                      onUpdatePerson={handleUpdatePerson}
+                      onRosterRefresh={refreshRoster}
+                      onGuardianTrainingCheckIn={handleGuardianTrainingCheckIn}
+                      flightDate={flight?.flight_date}
+                      onPairingComplete={handlePairingComplete}
+                      onRosterSheetDirtyChange={setRosterSheetDirty}
+                    />
+                  </SectionErrorBoundary>
                 }
                 assignmentsPanel={
                   <FlightAssignmentsPanel
