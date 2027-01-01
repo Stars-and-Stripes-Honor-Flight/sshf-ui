@@ -1,12 +1,15 @@
 import React from 'react';
 import { Headset } from '@phosphor-icons/react/dist/ssr/Headset';
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
 import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
 import { api } from '@/lib/api';
 import { toast } from '@/components/core/toaster';
+import { responsiveToken } from '@/test/theme-render';
+import { createTheme as buildTheme } from '@/styles/theme/create-theme';
 
 import { ACTIVITY_PRESETS } from '../column-configs';
 import { FlightDetailsGrid } from '../flight-details-grid';
@@ -71,6 +74,12 @@ function buildPair({ veteranAssignedTo, guardianAssignedTo } = {}) {
       },
     ],
   };
+}
+
+function renderWithMode(ui, mode) {
+  const theme = buildTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
+  theme.palette.mode = mode;
+  return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
 }
 
 describe('FlightDetailsGrid unpinned identifier column (#350)', () => {
@@ -260,6 +269,34 @@ describe('FlightDetailsGrid - assigned_to display', () => {
     );
 
     expect(screen.getByRole('button', { name: /sync/i })).toBeInTheDocument();
+  });
+
+  test.each(['light', 'dark'])('%s mode gives the caller sync action a mobile touch target', (mode) => {
+    renderWithMode(
+      <FlightDetailsGrid
+        pairs={[buildPair({ veteranAssignedTo: 'Karyn', guardianAssignedTo: 'Other' })]}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-1"
+        flightName="Test Flight"
+        {...callerGridProps}
+      />,
+      mode
+    );
+
+    const sync = screen.getByRole('button', { name: /sync/i });
+    const minHeight = responsiveToken(sync, 'min-height');
+    const minWidth = responsiveToken(sync, 'min-width');
+    const padding = responsiveToken(sync, 'padding');
+
+    expect(Number.parseFloat(minWidth.xs)).toBeGreaterThanOrEqual(44);
+    expect(minWidth.md).toBe('unset');
+    expect(Number.parseFloat(minHeight.xs)).toBeGreaterThanOrEqual(44);
+    expect(minHeight.md).toBe('auto');
+    expect(padding.xs).toBe('4px 8px');
+    expect(padding.md).toBeUndefined();
   });
 
   test('renders editable seat fields for veteran and guardian (issue #158)', () => {
