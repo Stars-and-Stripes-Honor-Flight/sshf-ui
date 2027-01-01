@@ -9,10 +9,12 @@ import { useTheme } from '@mui/material/styles';
 import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { wingmanMobileSheetPaperSx } from '@/components/main/wingman/wingman-panel-styles';
 import { WingmanAnnouncer } from '@/components/main/wingman/wingman-conversation';
+import {
+  WINGMAN_DRAWER_WIDTH_CSS_VAR,
+  WINGMAN_DRAWER_WIDTH_PX,
+} from '@/components/main/wingman/wingman-layout';
 import { WingmanPanel } from '@/components/main/wingman/wingman-panel';
 import { useWingman } from '@/components/main/wingman/wingman-context';
-
-const WINGMAN_WIDTH = 420;
 const WINGMAN_Z_INDEX = 900;
 
 function focusWingmanTrigger(buttonRef) {
@@ -56,6 +58,21 @@ export function WingmanDrawer() {
     }
     inputRef.current?.focus();
     return undefined;
+  }, [open, isMobileSheet]);
+
+  React.useEffect(() => {
+    if (isMobileSheet || typeof document === 'undefined') {
+      return undefined;
+    }
+    const root = document.documentElement;
+    if (open) {
+      root.style.setProperty(WINGMAN_DRAWER_WIDTH_CSS_VAR, `${WINGMAN_DRAWER_WIDTH_PX}px`);
+    } else {
+      root.style.removeProperty(WINGMAN_DRAWER_WIDTH_CSS_VAR);
+    }
+    return () => {
+      root.style.removeProperty(WINGMAN_DRAWER_WIDTH_CSS_VAR);
+    };
   }, [open, isMobileSheet]);
 
   React.useEffect(() => {
@@ -132,11 +149,11 @@ export function WingmanDrawer() {
       open={open}
       ModalProps={{ hideBackdrop: true, disableScrollLock: true }}
       sx={{
-        width: open ? WINGMAN_WIDTH : 0,
+        width: open ? WINGMAN_DRAWER_WIDTH_PX : 0,
         flexShrink: 0,
         zIndex: WINGMAN_Z_INDEX,
         '& .MuiDrawer-paper': {
-          width: WINGMAN_WIDTH,
+          width: WINGMAN_DRAWER_WIDTH_PX,
           top: 'var(--AppHeader-height, 56px)',
           height: 'calc(100% - var(--AppHeader-height, 56px))',
           borderLeft: 1,
