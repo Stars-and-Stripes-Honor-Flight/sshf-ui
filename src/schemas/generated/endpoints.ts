@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.3.1
+ * OpenAPI spec version: 2.4.0
  */
 import * as zod from 'zod';
 
@@ -19,6 +19,10 @@ import {
   FutureStatusActivateRequest,
   GenericDocumentWrite,
   Guardian,
+  HelpAskRequest,
+  HelpAskResult,
+  HelpDoc,
+  HelpDocList,
   PossibleMatches,
   QueryRequest,
   QueryResults,
@@ -77,6 +81,7 @@ export const PostDocsResponse = zod.object({
 
 
 /**
+ * Requires `documents:admin` (FULL only).
  * @summary Retrieve a CouchDB document by ID
  */
 export const GetDocsIdParams = zod.object({
@@ -129,6 +134,7 @@ export const DeleteDocsIdResponse = zod.object({
  * Returns revision metadata for a document using CouchDB `revs_info=true`.
  * Revisions marked `missing` were removed by database compaction and cannot
  * be fetched or diffed. This endpoint is intended for testers and debugging.
+ * Requires `documents:admin` (FULL only).
  * @summary List a document's CouchDB revision history
  */
 export const GetDocsIdRevisionsParams = zod.object({
@@ -144,6 +150,7 @@ export const GetDocsIdRevisionsResponse = DocRevisionList
  * compared with the next most recent available revision. Aliases
  * `current` and `previous` are accepted. Compacted revisions cannot be
  * retrieved and return 404. Intended for testers and debugging.
+ * Requires `documents:admin` (FULL only).
  * @summary Diff two revisions of a CouchDB document
  */
 export const GetDocsIdDiffParams = zod.object({
@@ -662,6 +669,45 @@ export const PatchGuardiansIdApparelNotesResponse = zod.unknown()
 
 
 /**
+ * Grounded in docs/help and live permission facts. Requires AI_HELP_ENABLED=true.
+ * Auth-only with requireAccess; no CouchDB access.
+ * @summary Ask the in-app help assistant a how-to question
+ */
+export const PostHelpAskBody = HelpAskRequest
+
+export const PostHelpAskResponse = HelpAskResult
+
+
+/**
+ * @summary List help topics
+ */
+export const GetHelpDocsResponse = HelpDocList
+
+
+/**
+ * @summary Fetch one help topic as Markdown
+ */
+export const GetHelpDocsSlugParams = zod.object({
+  "slug": zod.string()
+})
+
+export const GetHelpDocsSlugResponse = HelpDoc
+
+
+/**
+ * @summary Stream a help topic PNG asset
+ */
+export const getHelpAssetsFilePathFileRegExp = new RegExp('^[a-z0-9-]+\\.png$');
+
+
+export const GetHelpAssetsFileParams = zod.object({
+  "file": zod.string().regex(getHelpAssetsFilePathFileRegExp)
+})
+
+export const GetHelpAssetsFileResponse = zod.unknown()
+
+
+/**
  * Executes a read-only Mango selector query against the database.
  * This endpoint is a secure proxy that only allows _find queries and prevents
  * any mutation operations. Queries are never persisted.
@@ -909,7 +955,7 @@ export const GetSearchResponse = SearchResults
 
 
 /**
- * Auth-only permission summary for UI hints. Skips requirePermission so a signed-in user with no roles receives 200 and an empty permissions list. roles lists only the roles granted directly by group membership (a FULL user is ["FULL"], not READ and WRITE). permissions is the effective union, including inheritance. Group emails are omitted. The API still enforces permissions on each data route.
+ * Auth-only permission summary for UI hints. Skips requirePermission so a signed-in user with no roles receives 200 and an empty permissions list. roles lists only the roles granted directly by group membership (a FULL user is ["FULL"], not READ and WRITE). permissions is the effective union, including inheritance. Group emails are omitted. features exposes AI_HELP_ENABLED and AI_SEARCH_INTERPRET_ENABLED for Wingman without calling /search/catalog. The API still enforces permissions on each data route.
  * @summary Summarize the authenticated user's roles and permissions
  */
 export const GetUserPermissionsResponse = UserPermissions

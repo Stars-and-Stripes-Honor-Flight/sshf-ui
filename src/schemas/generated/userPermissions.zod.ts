@@ -3,7 +3,7 @@
  * Do not edit manually.
  * SSHF API
  * API for managing veterans documents with Google authentication
- * OpenAPI spec version: 2.3.1
+ * OpenAPI spec version: 2.4.0
  */
 import * as zod from 'zod';
 
@@ -13,7 +13,11 @@ export const UserPermissions = zod.object({
   "roles": zod.array(zod.enum(['READ', 'WRITE', 'FULL', 'MEDICAL', 'REVIEW'])).describe('Role ids granted directly by group membership. Inherited roles are not listed.'),
   "permissions": zod.array(zod.enum(['applications:accept', 'applications:review', 'documents:admin', 'exports:read', 'flights:manage', 'medical:read', 'medical:write', 'records:delete', 'records:read', 'records:write'])).describe('Effective permission union, including permissions inherited from WRITE and FULL'),
   "evaluatedAt": zod.string().datetime({"offset":true}).describe('When membership was resolved (cache fill time)'),
-  "expiresAt": zod.string().datetime({"offset":true}).describe('When the server-side cache entry expires')
+  "expiresAt": zod.string().datetime({"offset":true}).describe('When the server-side cache entry expires'),
+  "features": zod.object({
+  "help": zod.boolean().optional(),
+  "interpret": zod.boolean().optional()
+}).optional().describe('AI feature flags for Wingman and help discovery')
 });
 
 export type UserPermissions = zod.input<typeof UserPermissions>;
