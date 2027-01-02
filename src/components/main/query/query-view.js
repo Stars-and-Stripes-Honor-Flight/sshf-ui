@@ -18,6 +18,7 @@ import {
   saveLastQuery,
   saveQuery,
 } from '@/lib/query-storage';
+import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
 
 import { QueryEditor } from './query-editor';
@@ -44,6 +45,7 @@ export function QueryView() {
   const [pageNumber, setPageNumber] = React.useState(1);
   const [lockedColumns, setLockedColumns] = React.useState(null);
   const [queryError, setQueryError] = React.useState(null);
+  const [queryErrorStatus, setQueryErrorStatus] = React.useState(null);
 
   // Initialize saved queries and load last query on mount
   React.useEffect(() => {
@@ -64,14 +66,20 @@ export function QueryView() {
       const response = await api.postQuery(queryBody);
 
       setQueryError(null);
+      setQueryErrorStatus(null);
       setResults(response);
       setLastBookmark(response.bookmark);
       setLastSelector(queryBody.selector);
 
       saveLastQuery(queryBody);
     } catch (error) {
-      console.error('Query execution failed:', error);
+      if (error?.status === 403) {
+        console.error('Query execution failed', 403);
+      } else {
+        console.error('Query execution failed:', error);
+      }
       setQueryError(apiErrorMessage(error, 'Query failed. Check the request and try again.'));
+      setQueryErrorStatus(typeof error?.status === 'number' ? error.status : null);
       setResults(null);
     } finally {
       setIsLoading(false);
@@ -153,7 +161,8 @@ export function QueryView() {
         </CardContent>
       </Card>
 
-      {!isLoading && queryError ? <ErrorState message={queryError} /> : null}
+      {!isLoading && queryErrorStatus === 403 ? <AccessDenied compact /> : null}
+      {!isLoading && queryError && queryErrorStatus !== 403 ? <ErrorState message={queryError} /> : null}
 
       {isLoading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>

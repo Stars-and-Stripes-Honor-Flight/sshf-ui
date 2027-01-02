@@ -70,7 +70,11 @@ export function usePersonRecordDetail({ id, entityLabel, load }) {
         if (ignore) {
           return;
         }
-        console.error(`Failed to fetch ${entityLabel} details:`, err);
+        if (err?.status === 403) {
+          console.error(`Failed to fetch ${entityLabel} details`, 403);
+        } else {
+          console.error(`Failed to fetch ${entityLabel} details:`, err);
+        }
         setError({
           status: err?.status,
           message: recordLoadMessage(err, entityLabel),

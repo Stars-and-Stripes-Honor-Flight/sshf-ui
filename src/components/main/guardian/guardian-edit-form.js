@@ -22,6 +22,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useUser } from '@/hooks/use-user';
 import { toast } from '@/components/core/toaster';
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/api-error';
 import { FLIGHTS_UPDATED_EVENT, getFlights, formatFlightNameForDisplay } from '@/lib/flights';
 import { HistoryDialog } from '@/components/core/history-dialog';
 import { GoodToFlyStatus } from '@/components/main/shared/good-to-fly-status';
@@ -363,8 +364,12 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         
         // Stay on the current screen after save
       } catch (err) {
-        logger.error(err);
-        toast.error('Failed to update guardian: ' + (err.message || 'Unknown error'));
+        if (err?.status === 403) {
+          logger.error('Failed to update guardian', 403);
+        } else {
+          logger.error(err);
+        }
+        toast.error('Failed to update guardian: ' + apiErrorMessage(err, err.message || 'Unknown error'));
       } finally {
         setSaving(false);
       }

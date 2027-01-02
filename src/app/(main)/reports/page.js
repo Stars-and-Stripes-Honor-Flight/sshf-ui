@@ -25,6 +25,7 @@ import { Download as DownloadIcon } from '@phosphor-icons/react/dist/ssr/Downloa
 import { useUser } from '@/hooks/use-user';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/api-error';
+import { AccessDenied } from '@/components/core/access-denied';
 import { hasPermission, PERMISSIONS } from '@/lib/auth/permissions';
 import {
   ALL_REPORT_IDS,
@@ -135,6 +136,7 @@ function ReportsPage() {
   const [activeExport, setActiveExport] = React.useState(null);
   const [loadError, setLoadError] = React.useState('');
   const [runError, setRunError] = React.useState('');
+  const [runErrorStatus, setRunErrorStatus] = React.useState(null);
   const [infoMessage, setInfoMessage] = React.useState('');
 
   const flights = React.useMemo(
@@ -228,6 +230,7 @@ function ReportsPage() {
 
   const resetRunState = React.useCallback(() => {
     setRunError('');
+    setRunErrorStatus(null);
     setInfoMessage('');
   }, []);
 
@@ -245,6 +248,7 @@ function ReportsPage() {
     }
     const status = err?.status;
     setRunError(apiErrorMessage(err, 'Failed to run report'));
+    setRunErrorStatus(typeof status === 'number' ? status : null);
     console.error('Failed to run report', typeof status === 'number' ? status : 'unknown');
   }, []);
 
@@ -327,7 +331,7 @@ function ReportsPage() {
           </Box>
 
           {loadError ? <Alert severity="error">{loadError}</Alert> : null}
-          {runError ? <Alert severity="error">{runError}</Alert> : null}
+          {runErrorStatus === 403 ? <AccessDenied compact /> : runError ? <Alert severity="error">{runError}</Alert> : null}
           {infoMessage ? <Alert severity="info">{infoMessage}</Alert> : null}
 
           <Card>

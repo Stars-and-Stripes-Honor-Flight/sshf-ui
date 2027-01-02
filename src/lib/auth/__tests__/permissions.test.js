@@ -50,28 +50,37 @@ describe('permission helpers', () => {
 });
 
 describe('friendlyForbiddenMessage', () => {
-  test('names the required permission from a 403 body', () => {
+  const denial = friendlyForbiddenMessage({
+    message: 'Forbidden: requires permission records:delete',
+    requiredPermission: 'records:delete',
+  });
+
+  test('never names the required permission or raw Forbidden text', () => {
+    expect(denial).not.toMatch(/records:delete/);
+    expect(denial).not.toMatch(/Forbidden: requires permission/);
+    expect(denial).not.toMatch(/localhost/i);
     expect(
       friendlyForbiddenMessage({
         message: 'Forbidden: requires permission records:delete',
         requiredPermission: 'records:delete',
       })
-    ).toMatch(/records:delete/);
-    expect(
-      friendlyForbiddenMessage({
-        message: 'Forbidden: requires permission records:delete',
-        requiredPermission: 'records:delete',
-      })
-    ).not.toMatch(/Forbidden: requires permission/);
+    ).toBe(denial);
   });
 
-  test('uses account-not-permitted copy when the API denies the account', () => {
-    expect(friendlyForbiddenMessage({ message: 'Forbidden: Account not permitted' })).toMatch(
-      /not permitted/i
-    );
+  test('uses the shared access-denied wording and names an SSHF administrator', () => {
+    expect(denial).toMatch(/don't have access to this page/i);
+    expect(denial).toMatch(/signed in/i);
+    expect(denial).toMatch(/contact an SSHF administrator/i);
   });
 
-  test('falls back to a generic authorization message', () => {
-    expect(friendlyForbiddenMessage({})).toMatch(/not authorized/i);
+  test('uses the same safe copy when the API denies the account', () => {
+    const message = friendlyForbiddenMessage({ message: 'Forbidden: Account not permitted' });
+    expect(message).toBe(denial);
+    expect(message).not.toMatch(/Account not permitted/);
+    expect(message).toMatch(/contact an SSHF administrator/i);
+  });
+
+  test('falls back to the same safe authorization message', () => {
+    expect(friendlyForbiddenMessage({})).toBe(denial);
   });
 });

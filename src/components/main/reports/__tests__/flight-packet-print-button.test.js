@@ -340,7 +340,9 @@ describe('FlightPacketPrintButton', () => {
 
     await waitFor(() => expect(targetWindow.close).toHaveBeenCalled());
     expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith('You are not authorized to perform this action.');
+    expect(toast.error.mock.calls[0][0]).toMatch(/don't have access to this page/i);
+    expect(toast.error.mock.calls[0][0]).toMatch(/contact an SSHF administrator/i);
+    expect(toast.error.mock.calls[0][0]).not.toMatch(/exports:read|records:read/);
     expect(toast.error).not.toHaveBeenCalledWith('Could not prepare the flight packet. Please try again.');
     expect(screen.queryByText(/Could not prepare the flight packet/)).not.toBeInTheDocument();
     expectFixedStatusLog(errorSpy, 403, 'not authorized');
