@@ -98,22 +98,30 @@ function isFlexSpacer(node) {
   return (Number.isFinite(grow) && grow > 0) || /^(1|auto)\b/.test(flex.trim());
 }
 
+function summaryGrowsToPushPager(summaryChild, summary) {
+  for (const node of [summaryChild, summary]) {
+    if (!node) {
+      continue;
+    }
+    const grow = Number.parseFloat(desktopToken(node, 'flexGrow') ?? getComputedStyle(node).flexGrow);
+    const flex = String(desktopToken(node, 'flex') ?? getComputedStyle(node).flex ?? '');
+    if (grow === 1 || /^1\b/.test(flex.trim())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function pagerIsRightAligned(row, summary, pager) {
-  const display = desktopToken(row, 'display') ?? getComputedStyle(row).display;
   const summaryChild = rowChildFor(row, summary);
   const pagerChild = rowChildFor(row, pager);
 
-  if (/grid/.test(display)) {
-    return Boolean(
-      summaryChild &&
-        pagerChild &&
-        summaryChild !== pagerChild &&
-        summary.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING
-    );
-  }
-
   const justify = desktopToken(row, 'justifyContent') ?? getComputedStyle(row).justifyContent;
   if (justify === 'space-between') {
+    return true;
+  }
+
+  if (summaryGrowsToPushPager(summaryChild, summary)) {
     return true;
   }
 
@@ -179,14 +187,9 @@ describe('Waitlist summary and top pagination row (Refs #324)', () => {
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
 
     const { summary, pager, row } = summaryAndTopPagerRow();
-    const display = desktopToken(row, 'display') ?? getComputedStyle(row).display;
-    if (/grid/.test(display)) {
-      expect(pagerIsRightAligned(row, summary, pager)).toBe(true);
-    } else {
-      const direction = responsiveToken(row, 'flexDirection');
-      expect(direction.md ?? direction.sm ?? direction.xs ?? getComputedStyle(row).flexDirection).toBe('row');
-      expect(pagerIsRightAligned(row, summary, pager)).toBe(true);
-    }
+    const direction = responsiveToken(row, 'flexDirection');
+    expect(direction.md ?? direction.sm ?? direction.xs ?? getComputedStyle(row).flexDirection).toBe('row');
+    expect(pagerIsRightAligned(row, summary, pager)).toBe(true);
   });
 
   test('keeps the showing summary and top pager available on mobile, stacked or inline', async () => {
