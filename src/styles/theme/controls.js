@@ -9,6 +9,8 @@
 export const controls = {
   height: '40px',
   heightMobile: '44px',
+  /** Stacked label + optional action row at xs (twice desktop control height). */
+  labelActionRowMinHeightXs: '80px',
   heightCompact: '36px',
   fontSize: '0.875rem',
   fontWeight: 500,

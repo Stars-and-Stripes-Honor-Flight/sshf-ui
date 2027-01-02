@@ -1,7 +1,10 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import '@testing-library/jest-dom';
+
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { FormTextField } from '../form-text-field';
 import { field, inputRoot } from './grid-size';
@@ -99,5 +102,101 @@ describe('FormTextField shared wrapper (#335, #338)', () => {
     expect(notes).toHaveAttribute('readOnly');
     expect(notes).not.toHaveAttribute('startAdornment');
     expect(screen.getByTestId('notes-adornment')).toBeInTheDocument();
+  });
+});
+
+describe('FormTextField label association (#324)', () => {
+  test('clicking the text field label focuses the input', async () => {
+    const user = userEvent.setup();
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes' }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    await user.click(screen.getByText('Medical Notes'));
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('name', 'notes');
+  });
+
+  test('clicking the phone field label focuses the phone input', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        fieldProps={{
+          name: 'phone',
+          label: 'Day Phone',
+          phone: true,
+        }}
+      />
+    );
+
+    const input = screen.getByLabelText('Day Phone');
+    await user.click(screen.getByText('Day Phone'));
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('name', 'phone');
+  });
+
+  test('gives two fields with the same label distinct input ids', () => {
+    function TwoFields() {
+      const { control } = useForm({ defaultValues: { first: '', second: '' } });
+      return (
+        <>
+          <FormTextField control={control} name="first" label="Relationship" />
+          <FormTextField control={control} name="second" label="Relationship" />
+        </>
+      );
+    }
+
+    render(<TwoFields />);
+
+    const inputs = screen.getAllByLabelText('Relationship');
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].id).toBeTruthy();
+    expect(inputs[1].id).toBeTruthy();
+    expect(inputs[0].id).not.toBe(inputs[1].id);
+  });
+});
+
+describe('FormTextField grid wrapper and label action (#324)', () => {
+  test('wraps the field in a Grid item by default', () => {
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes' }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    expect(input.closest('.MuiGrid2-root')).not.toBeNull();
+  });
+
+  test('omits the Grid wrapper when gridProps is false', () => {
+    render(<Harness fieldProps={{ name: 'notes', label: 'Medical Notes', gridProps: false }} />);
+
+    const input = screen.getByLabelText('Medical Notes');
+    expect(input.closest('.MuiGrid2-root')).toBeNull();
+  });
+
+  test('places an optional label action on the same row as the label', async () => {
+    const user = userEvent.setup();
+    renderWithTheme(
+      <Harness
+        fieldProps={{
+          name: 'notes',
+          label: 'Guardian Preference Notes',
+          multiline: true,
+          labelAction: <button type="button">Search for Guardian</button>,
+        }}
+      />
+    );
+
+    const label = screen.getByText('Guardian Preference Notes').closest('label');
+    const action = screen.getByRole('button', { name: 'Search for Guardian' });
+    const actionWrapper = action.parentElement;
+
+    expect(action.closest('label')).toBeNull();
+    expect(label.parentElement).toContainElement(action);
+    expect(responsiveToken(label.parentElement, 'flexDirection').xs).toBe('column');
+    expect(responsiveToken(label.parentElement, 'flexDirection').sm).toBe('row');
+    expect(responsiveToken(label.parentElement, 'minHeight').xs).toBe('80px');
+    expect(responsiveToken(actionWrapper, 'minHeight').xs).toBe('44px');
+
+    await user.click(screen.getByText('Guardian Preference Notes'));
+    expect(screen.getByLabelText('Guardian Preference Notes')).toHaveFocus();
   });
 });

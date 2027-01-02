@@ -4,21 +4,16 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Phone } from '@phosphor-icons/react/dist/ssr/Phone';
 import { Users } from '@phosphor-icons/react/dist/ssr/Users';
-import { Controller } from 'react-hook-form';
 
 import { AddressInformationCard } from '@/components/main/shared/address-information-card';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
+import { FormTextField } from '@/components/main/shared/form-text-field';
 import { PairingInformationCard } from '@/components/main/shared/pairing-information-card';
-import { PhoneOutlinedField } from '@/components/main/shared/phone-outlined-field';
 
 export function ContactInfoSection({
   control,
@@ -71,64 +66,39 @@ export function ContactInfoSection({
         <CardContent>
           <FormSectionHeader icon={Phone} title="Emergency Contact" />
           <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="emerg_contact.name"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.emerg_contact?.name)} fullWidth disabled={disabled}>
-                    <InputLabel>Emergency Contact Name</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.emerg_contact?.name && <FormHelperText>{errors.emerg_contact.name.message}</FormHelperText>}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="emerg_contact.relation"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.emerg_contact?.relation)} fullWidth disabled={disabled}>
-                    <InputLabel>Relationship</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.emerg_contact?.relation && (
-                      <FormHelperText>{errors.emerg_contact.relation.message}</FormHelperText>
-                    )}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="emerg_contact.address.phone"
-                render={({ field }) => (
-                  <PhoneOutlinedField
-                    field={field}
-                    label="Phone"
-                    error={errors.emerg_contact?.address?.phone}
-                    disabled={disabled}
-                    helperText={errors.emerg_contact?.address?.phone?.message}
-                  />
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="emerg_contact.address.email"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.emerg_contact?.address?.email)} fullWidth disabled={disabled}>
-                    <InputLabel>Email</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.emerg_contact?.address?.email && (
-                      <FormHelperText>{errors.emerg_contact.address.email.message}</FormHelperText>
-                    )}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="emerg_contact.name"
+              label="Emergency Contact Name"
+              error={errors.emerg_contact?.name}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="emerg_contact.relation"
+              label="Relationship"
+              error={errors.emerg_contact?.relation}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="emerg_contact.address.phone"
+              label="Phone"
+              error={errors.emerg_contact?.address?.phone}
+              disabled={disabled}
+              phone
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="emerg_contact.address.email"
+              label="Email"
+              error={errors.emerg_contact?.address?.email}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
           </Grid>
         </CardContent>
       </Card>

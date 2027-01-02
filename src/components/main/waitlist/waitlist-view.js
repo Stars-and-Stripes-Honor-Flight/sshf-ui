@@ -20,6 +20,7 @@ import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
 import { GridFilterSelect } from '@/components/core/grid/grid-filter-select';
 import { GridFiltersButton } from '@/components/core/grid/grid-filters-button';
 import { GridFiltersSheet } from '@/components/core/grid/grid-filters-sheet';
+import { ListSummaryPager } from '@/components/core/list-summary-pager';
 import { GridResultStrip } from '@/components/core/grid/grid-result-strip';
 import { GridSearchField } from '@/components/core/grid/grid-search-field';
 import { GridShell } from '@/components/core/grid/grid-shell';
@@ -406,60 +407,67 @@ export function WaitlistView({ onReloadReady }) {
     <GridShell>
       <Stack spacing={0}>
         <GridChrome>
-          <Stack spacing={1} sx={{ width: '100%' }}>
-            <GridToolbar label="Waitlist" sx={{ flexWrap: 'wrap', width: '100%' }}>
-              <Box sx={{ flex: { xs: '0 0 auto', md: '1 1 200px' }, minWidth: 0 }}>
-                <GridSearchField
-                  inputRef={searchInputRef}
-                  label="Last name starts with"
-                  placeholder="Last name starts with"
-                  value={values.q || ''}
-                  onChange={(value) => setValues({ q: value, page: 0 })}
-                />
-              </Box>
-              <GridSegmentedToggle
-                label="Waitlist type"
-                value={waitlistType}
-                onChange={handleTypeChange}
-                options={[
-                  { value: 'veterans', label: 'Veterans' },
-                  { value: 'guardians', label: 'Guardians' },
-                ]}
+          <GridToolbar label="Waitlist" sx={{ flexWrap: 'wrap', width: '100%' }}>
+            <Box sx={{ flex: { xs: '0 0 auto', md: '1 1 200px' }, minWidth: 0 }}>
+              <GridSearchField
+                inputRef={searchInputRef}
+                label="Last name starts with"
+                placeholder="Last name starts with"
+                value={values.q || ''}
+                onChange={(value) => setValues({ q: value, page: 0 })}
               />
-              {isCompact ? (
-                <GridFiltersButton
-                  ref={filtersButtonRef}
-                  count={filterCount}
-                  open={filtersOpen}
-                  onClick={() => setFiltersOpen(true)}
-                />
-              ) : (
-                filterFields
-              )}
-            </GridToolbar>
-            {!error && showInitialLoadingMessage ? (
-              <Typography variant="body2" sx={{ color: 'text.primary', px: { xs: 1.5, md: 2 }, py: 0.5 }}>
-                Loading waitlist…
-              </Typography>
-            ) : !error ? (
-              <GridResultStrip
-                countLabel={resultCountLabel}
-                chips={isLoading ? [] : chips}
-                showClear={!isLoading && hasActiveFilters}
-                onClear={handleClearFilters}
-                searchInputRef={searchInputRef}
-                clearLabel="Clear filters"
+            </Box>
+            <GridSegmentedToggle
+              label="Waitlist type"
+              value={waitlistType}
+              onChange={handleTypeChange}
+              options={[
+                { value: 'veterans', label: 'Veterans' },
+                { value: 'guardians', label: 'Guardians' },
+              ]}
+            />
+            {isCompact ? (
+              <GridFiltersButton
+                ref={filtersButtonRef}
+                count={filterCount}
+                open={filtersOpen}
+                onClick={() => setFiltersOpen(true)}
               />
-            ) : null}
-          </Stack>
-          {showPagination ? (
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={1}
-              sx={{ alignItems: { md: 'center' }, justifyContent: 'flex-end' }}
-            >
-              <GridPagination {...tablePaginationProps} />
-            </Stack>
+            ) : (
+              filterFields
+            )}
+          </GridToolbar>
+          {!error ? (
+            <ListSummaryPager
+              summary={
+                showInitialLoadingMessage ? (
+                  <Typography
+                    variant="body2"
+                    sx={(theme) => ({
+                      color: 'text.primary',
+                      px: { xs: theme.spacing(1.5), md: theme.spacing(2) },
+                      py: theme.spacing(0.5),
+                    })}
+                  >
+                    Loading waitlist…
+                  </Typography>
+                ) : (
+                  <GridResultStrip
+                    countLabel={resultCountLabel}
+                    chips={isLoading ? [] : chips}
+                    showClear={!isLoading && hasActiveFilters}
+                    onClear={handleClearFilters}
+                    searchInputRef={searchInputRef}
+                    clearLabel="Clear filters"
+                    sx={(theme) => ({
+                      px: { xs: theme.spacing(1.5), md: theme.spacing(2) },
+                      py: theme.spacing(0.5),
+                    })}
+                  />
+                )
+              }
+              pagination={showPagination ? <GridPagination {...tablePaginationProps} /> : null}
+            />
           ) : null}
         </GridChrome>
 

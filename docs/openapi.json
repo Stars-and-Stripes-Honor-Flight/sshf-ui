@@ -3990,6 +3990,7 @@
                 "applications:accept",
                 "applications:review",
                 "documents:admin",
+                "exports:admin",
                 "exports:read",
                 "flights:manage",
                 "medical:read",

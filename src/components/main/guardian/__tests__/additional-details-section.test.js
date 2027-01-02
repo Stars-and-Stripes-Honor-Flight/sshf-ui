@@ -21,15 +21,6 @@ jest.mock('@/components/main/shared/form-section-header', () => ({
   )
 }));
 
-jest.mock('@/components/main/shared/form-text-field', () => ({
-  FormTextField: ({ label, name, control }) => (
-    <div data-testid={`form-text-field-${name}`}>
-      <label>{label}</label>
-      <input name={name} />
-    </div>
-  )
-}));
-
 describe('AdditionalDetailsSection', () => {
   const TestWrapper = ({ children, defaultValues = {} }) => {
     const { control } = useForm({ defaultValues });
@@ -45,8 +36,8 @@ describe('AdditionalDetailsSection', () => {
 
     expect(screen.getByText('Additional Details')).toBeInTheDocument();
     expect(screen.getByText('Apparel Information')).toBeInTheDocument();
-    // Metadata might be rendered differently, check for the form fields instead
-    expect(screen.getByTestId('form-text-field-metadata.created_at')).toBeInTheDocument();
+    expect(screen.getByLabelText('Created At')).toHaveAttribute('name', 'metadata.created_at');
+    expect(screen.getByRole('combobox', { name: 'Apparel Item' })).toBeInTheDocument();
   });
 
   test('renders apparel fields in the same order as the veteran form', () => {
@@ -68,6 +59,8 @@ describe('AdditionalDetailsSection', () => {
     ]);
     expect(screen.getByText('Apparel Item')).toBeInTheDocument();
     expect(screen.queryByText('Apparel Items')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Date Sent')).toHaveAttribute('name', 'apparel.date');
+    expect(screen.getByLabelText('Apparel Notes')).toHaveAttribute('name', 'apparel.notes');
   });
 
   test('renders apparel information fields', () => {
@@ -100,10 +93,10 @@ describe('AdditionalDetailsSection', () => {
       </TestWrapper>
     );
 
-    expect(screen.getByTestId('form-text-field-metadata.created_at')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.created_by')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.updated_at')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.updated_by')).toBeInTheDocument();
+    expect(screen.getByLabelText('Created At')).toHaveAttribute('name', 'metadata.created_at');
+    expect(screen.getByLabelText('Created By')).toHaveAttribute('name', 'metadata.created_by');
+    expect(screen.getByLabelText('Updated At')).toHaveAttribute('name', 'metadata.updated_at');
+    expect(screen.getByLabelText('Updated By')).toHaveAttribute('name', 'metadata.updated_by');
   });
 
   test('displays error messages for apparel fields', () => {
@@ -132,13 +125,13 @@ describe('AdditionalDetailsSection', () => {
       </TestWrapper>
     );
 
-    fireEvent.mouseDown(document.getElementById('mui-component-select-apparel.jacket_size'));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Jacket Size' }));
     for (const size of APPAREL_JACKET_SIZE_VALUES) {
       expect(screen.getByRole('option', { name: getApparelJacketSizeLabel(size) })).toBeInTheDocument();
     }
 
     await user.keyboard('{Escape}');
-    fireEvent.mouseDown(document.getElementById('mui-component-select-apparel.shirt_size'));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Apparel Shirt Size' }));
     expect(screen.getByRole('option', { name: getApparelShirtSizeLabel(APPAREL_SHIRT_SIZE_FORM_ORDER[0]) })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'WX-Small' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'W5X-Large' })).toBeInTheDocument();

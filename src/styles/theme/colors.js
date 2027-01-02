@@ -96,6 +96,9 @@ export const royalBlue = {
   950: '#151651',
 };
 
+/** Dark-mode grid / info alert icon accent (~4.5:1 on dark paper). */
+export const gridDarkAccent = '#93c5fd';
+
 export const shakespeare = {
   50: '#ecfdff',
   100: '#cff7fe',

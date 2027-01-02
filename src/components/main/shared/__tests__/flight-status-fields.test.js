@@ -81,4 +81,45 @@ describe('flight status fields', () => {
     expect(screen.getByRole('option', { name: 'May 2026' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'April 2024 (Completed)' })).toBeInTheDocument();
   });
+
+  test('associates each flight status label with its control (#324)', async () => {
+    const user = userEvent.setup();
+    renderWithTheme(<Fields />);
+
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Assigned Flight' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Assigned Bus' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Assigned Seat')).toHaveAttribute('name', 'flight.seat');
+    expect(screen.getByLabelText('Status Note')).toHaveAttribute('name', 'flight.status_note');
+
+    await user.click(screen.getByText('Assigned Seat'));
+    expect(screen.getByLabelText('Assigned Seat')).toHaveFocus();
+  });
+
+  test('treats a null Assigned Flight as an empty controlled value', () => {
+    const messages = [];
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation((...args) => {
+      messages.push(args.map(String).join(' '));
+    });
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      messages.push(args.map(String).join(' '));
+    });
+
+    function NullFlight() {
+      const { control } = useForm({
+        defaultValues: {
+          flight: { status: 'Active', id: null, bus: '', seat: '', status_note: '' },
+        },
+      });
+      return <AssignedFlightSelect control={control} disabled={false} flightOptions={flightOptions} />;
+    }
+
+    renderWithTheme(<NullFlight />);
+
+    expect(document.querySelector('input[name="flight.id"]')).toHaveValue('');
+    expect(messages.join('\n')).not.toMatch(/out-of-range value `null`/);
+    expect(messages.join('\n')).not.toMatch(/value` prop on `%s` should not be null/);
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
 });

@@ -8,23 +8,18 @@ import Card from '@mui/material/Card';
 import Divider from '@mui/material/Divider';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
-import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { FirstAid } from '@phosphor-icons/react/dist/ssr/FirstAid';
 import { Airplane } from '@phosphor-icons/react/dist/ssr/Airplane';
 import { Headset } from '@phosphor-icons/react/dist/ssr/Headset';
-import { Option } from '@/components/core/option';
 import { FormSectionHeader } from '@/components/main/shared/form-section-header';
 import { HistoryButton } from '@/components/main/shared/history-button';
 import { PersonalInformationCard } from '@/components/main/shared/personal-information-card';
 import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { FormTextField } from '@/components/main/shared/form-text-field';
 import { checkboxTouchTargetSx } from '@/components/main/shared/form-checkbox-field';
 import { howHeardAboutOptions } from '@/schemas/call';
 import {
@@ -82,35 +77,28 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
         shirtSizeOptions={shirtSizeOptions}
         disabled={disabled}
       >
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Controller
-            control={control}
-            name="notes.service"
-            render={({ field }) => (
-              <FormControl error={Boolean(errors.notes?.service)} fullWidth disabled={disabled}>
-                <InputLabel>Are you a veteran?</InputLabel>
-                <Select {...field}>
-                  <Option value="N">No</Option>
-                  <Option value="Y">Yes</Option>
-                </Select>
-                {errors.notes?.service ? <FormHelperText>{errors.notes.service.message}</FormHelperText> : null}
-              </FormControl>
-            )}
-          />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <Controller
-            control={control}
-            name="notes.other"
-            render={({ field }) => (
-              <FormControl error={Boolean(errors.notes?.other)} fullWidth disabled={disabled}>
-                <InputLabel>Service Details</InputLabel>
-                <OutlinedInput {...field} multiline rows={3} />
-                {errors.notes?.other ? <FormHelperText>{errors.notes.other.message}</FormHelperText> : null}
-              </FormControl>
-            )}
-          />
-        </Grid>
+        <FormSelectField
+          control={control}
+          name="notes.service"
+          label="Are you a veteran?"
+          error={errors.notes?.service}
+          disabled={disabled}
+          options={[
+            { value: 'N', label: 'No' },
+            { value: 'Y', label: 'Yes' },
+          ]}
+          gridProps={{ size: { xs: 12, md: 6 } }}
+        />
+        <FormTextField
+          control={control}
+          name="notes.other"
+          label="Service Details"
+          error={errors.notes?.other}
+          disabled={disabled}
+          multiline
+          rows={3}
+          gridProps={{ size: { xs: 12 } }}
+        />
       </PersonalInformationCard>
 
       {/* Medical Information Card */}
@@ -121,58 +109,45 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             title="Medical Information" 
           />
           <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="occupation"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.occupation)} fullWidth disabled={disabled}>
-                    <InputLabel>Occupation</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.occupation ? <FormHelperText>{errors.occupation.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="medical.level"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.level)} fullWidth disabled={disabled}>
-                    <InputLabel>Medical Level</InputLabel>
-                    <Select {...field}>
-                      <Option value="">None</Option>
-                      <Option value="A">A</Option>
-                      <Option value="B">B</Option>
-                      <Option value="C">C</Option>
-                      <Option value="D">D</Option>
-                    </Select>
-                    {errors.medical?.level ? <FormHelperText>{errors.medical.level.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="medical.food_restriction"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.food_restriction)} fullWidth disabled={disabled}>
-                    <InputLabel>Food Restrictions</InputLabel>
-                    <Select {...field}>
-                      <Option value="None">None</Option>
-                      <Option value="Vegetarian">Vegetarian</Option>
-                      <Option value="Vegan">Vegan</Option>
-                      <Option value="Gluten Free">Gluten Free</Option>
-                      <Option value="Diabetic">Diabetic</Option>
-                      <Option value="Other">Other</Option>
-                    </Select>
-                    {errors.medical?.food_restriction ? <FormHelperText>{errors.medical.food_restriction.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="occupation"
+              label="Occupation"
+              error={errors.occupation}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="medical.level"
+              label="Medical Level"
+              error={errors.medical?.level}
+              disabled={disabled}
+              options={[
+                { value: '', label: 'None' },
+                { value: 'A', label: 'A' },
+                { value: 'B', label: 'B' },
+                { value: 'C', label: 'C' },
+                { value: 'D', label: 'D' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="medical.food_restriction"
+              label="Food Restrictions"
+              error={errors.medical?.food_restriction}
+              disabled={disabled}
+              options={[
+                { value: 'None', label: 'None' },
+                { value: 'Vegetarian', label: 'Vegetarian' },
+                { value: 'Vegan', label: 'Vegan' },
+                { value: 'Gluten Free', label: 'Gluten Free' },
+                { value: 'Diabetic', label: 'Diabetic' },
+                { value: 'Other', label: 'Other' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <Grid size={12}>
               <Box
                 data-testid="medical-toggle-well"
@@ -240,36 +215,26 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Divider />
             </Grid>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="medical.limitations"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.limitations)} fullWidth disabled={disabled}>
-                    <InputLabel>Medical Limitations</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
-                    {errors.medical?.limitations ? (
-                      <FormHelperText>{errors.medical.limitations.message}</FormHelperText>
-                    ) : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="medical.experience"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.medical?.experience)} fullWidth disabled={disabled}>
-                    <InputLabel>Medical Experience</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
-                    {errors.medical?.experience ? (
-                      <FormHelperText>{errors.medical.experience.message}</FormHelperText>
-                    ) : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="medical.limitations"
+              label="Medical Limitations"
+              error={errors.medical?.limitations}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
+            <FormTextField
+              control={control}
+              name="medical.experience"
+              label="Medical Experience"
+              error={errors.medical?.experience}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
@@ -293,19 +258,14 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             />
           </Stack>
           <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="call.assigned_to"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.call?.assigned_to)} fullWidth disabled={disabled}>
-                    <InputLabel>Call Assigned To</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.call?.assigned_to ? <FormHelperText>{errors.call.assigned_to.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="call.assigned_to"
+              label="Call Assigned To"
+              error={errors.call?.assigned_to}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <FormSelectField
               control={control}
               name="call.how_heard_about"
@@ -315,68 +275,40 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
               disabled={disabled}
               gridProps={{ size: { xs: 12, md: 6 } }}
             />
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.confirmed_date"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.confirmed_date)} fullWidth disabled={disabled}>
-                    <InputLabel>Confirmed Date</InputLabel>
-                    <OutlinedInput {...field} type="date" />
-                    {errors.flight?.confirmed_date ? <FormHelperText>{errors.flight.confirmed_date.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.confirmed_by"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.confirmed_by)} fullWidth disabled={disabled}>
-                    <InputLabel>Confirmed By</InputLabel>
-                    <OutlinedInput {...field} />
-                    {errors.flight?.confirmed_by ? <FormHelperText>{errors.flight.confirmed_by.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="crew.crew_position"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.crew?.crew_position)} fullWidth disabled={disabled}>
-                    <InputLabel>Crew Position</InputLabel>
-                    <Select {...field} name="crew.crew_position">
-                      {crewPositionOptions.map((option) => (
-                        <Option key={option || 'blank'} value={option}>
-                          {option}
-                        </Option>
-                      ))}
-                    </Select>
-                    {errors.crew?.crew_position ? (
-                      <FormHelperText>{errors.crew.crew_position.message}</FormHelperText>
-                    ) : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="crew.comms_username"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.crew?.comms_username)} fullWidth disabled={disabled}>
-                    <InputLabel>Comms Username</InputLabel>
-                    <OutlinedInput {...field} name="crew.comms_username" />
-                    {errors.crew?.comms_username ? (
-                      <FormHelperText>{errors.crew.comms_username.message}</FormHelperText>
-                    ) : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="flight.confirmed_date"
+              label="Confirmed Date"
+              error={errors.flight?.confirmed_date}
+              disabled={disabled}
+              type="date"
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="flight.confirmed_by"
+              label="Confirmed By"
+              error={errors.flight?.confirmed_by}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormSelectField
+              control={control}
+              name="crew.crew_position"
+              label="Crew Position"
+              error={errors.crew?.crew_position}
+              disabled={disabled}
+              options={crewPositionOptions.map((option) => ({ value: option, label: option }))}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="crew.comms_username"
+              label="Comms Username"
+              error={errors.crew?.comms_username}
+              disabled={disabled}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <Grid size={12}>
               <Box
                 data-testid="call-toggle-well"
@@ -401,19 +333,16 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Divider />
             </Grid>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="call.notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.call?.notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Call Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
-                    {errors.call?.notes ? <FormHelperText>{errors.call.notes.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="call.notes"
+              label="Call Notes"
+              error={errors.call?.notes}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>
@@ -497,38 +426,31 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
                 )}
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.training"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.training)} fullWidth disabled={disabled}>
-                    <InputLabel>Training</InputLabel>
-                    <Select {...field}>
-                      <Option value="None">None</Option>
-                      <Option value="Main">Main</Option>
-                      <Option value="Previous">Previous</Option>
-                      <Option value="Phone">Phone</Option>
-                      <Option value="Web">Web</Option>
-                    </Select>
-                    {errors.flight?.training ? <FormHelperText>{errors.flight.training.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Controller
-                control={control}
-                name="flight.booksOrdered"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.booksOrdered)} fullWidth disabled={disabled}>
-                    <InputLabel>Books Ordered</InputLabel>
-                    <OutlinedInput {...field} type="number" inputProps={{ min: 0 }} />
-                    {errors.flight?.booksOrdered ? <FormHelperText>{errors.flight.booksOrdered.message}</FormHelperText> : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormSelectField
+              control={control}
+              name="flight.training"
+              label="Training"
+              error={errors.flight?.training}
+              disabled={disabled}
+              options={[
+                { value: 'None', label: 'None' },
+                { value: 'Main', label: 'Main' },
+                { value: 'Previous', label: 'Previous' },
+                { value: 'Phone', label: 'Phone' },
+                { value: 'Web', label: 'Web' },
+              ]}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
+            <FormTextField
+              control={control}
+              name="flight.booksOrdered"
+              label="Books Ordered"
+              error={errors.flight?.booksOrdered}
+              disabled={disabled}
+              type="number"
+              inputProps={{ min: 0 }}
+              gridProps={{ size: { xs: 12, md: 6 } }}
+            />
             <Grid size={12}>
               <FlightStatusNoteField
                 control={control}
@@ -619,21 +541,16 @@ export function EssentialInfoSection({ control, errors, guardian, onOpenHistory,
             <Grid size={12}>
               <Divider />
             </Grid>
-            <Grid size={12}>
-              <Controller
-                control={control}
-                name="flight.training_notes"
-                render={({ field }) => (
-                  <FormControl error={Boolean(errors.flight?.training_notes)} fullWidth disabled={disabled}>
-                    <InputLabel>Training Notes</InputLabel>
-                    <OutlinedInput {...field} multiline rows={3} sx={{ '& textarea': { resize: 'vertical' } }} />
-                    {errors.flight?.training_notes ? (
-                      <FormHelperText>{errors.flight.training_notes.message}</FormHelperText>
-                    ) : null}
-                  </FormControl>
-                )}
-              />
-            </Grid>
+            <FormTextField
+              control={control}
+              name="flight.training_notes"
+              label="Training Notes"
+              error={errors.flight?.training_notes}
+              disabled={disabled}
+              multiline
+              rows={3}
+              gridProps={{ size: { xs: 12 } }}
+            />
           </Grid>
         </CardContent>
       </Card>

@@ -15,15 +15,6 @@ jest.mock('@/components/main/shared/form-section-header', () => ({
   )
 }));
 
-jest.mock('@/components/main/shared/form-text-field', () => ({
-  FormTextField: ({ label, name, control }) => (
-    <div data-testid={`form-text-field-${name}`}>
-      <label>{label}</label>
-      <input name={name} />
-    </div>
-  )
-}));
-
 describe('AdditionalDetailsSection', () => {
   const TestWrapper = ({ children, defaultValues = {} }) => {
     const { control } = useForm({ defaultValues });
@@ -41,8 +32,9 @@ describe('AdditionalDetailsSection', () => {
     expect(screen.getByText('Apparel Information')).toBeInTheDocument();
     expect(screen.getByText('Homecoming Information')).toBeInTheDocument();
     expect(screen.getByText('Media Permissions')).toBeInTheDocument();
-    // Metadata might be rendered differently, check for the form fields instead
-    expect(screen.getByTestId('form-text-field-metadata.created_at')).toBeInTheDocument();
+    expect(screen.getByLabelText('Created At')).toHaveAttribute('name', 'metadata.created_at');
+    expect(screen.getByRole('combobox', { name: 'Apparel Item' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Homecoming Destination')).toHaveAttribute('name', 'homecoming.destination');
   });
 
   test('renders apparel fields in consistent order with Delivery Method label', () => {
@@ -139,10 +131,10 @@ describe('AdditionalDetailsSection', () => {
       </TestWrapper>
     );
 
-    expect(screen.getByTestId('form-text-field-metadata.created_at')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.created_by')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.updated_at')).toBeInTheDocument();
-    expect(screen.getByTestId('form-text-field-metadata.updated_by')).toBeInTheDocument();
+    expect(screen.getByLabelText('Created At')).toHaveValue('2024-01-01');
+    expect(screen.getByLabelText('Created By')).toHaveValue('admin');
+    expect(screen.getByLabelText('Updated At')).toHaveValue('2024-01-02');
+    expect(screen.getByLabelText('Updated By')).toHaveValue('admin');
   });
 
   test('displays error messages for apparel fields', () => {

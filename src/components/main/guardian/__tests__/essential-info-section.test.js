@@ -120,6 +120,9 @@ describe('EssentialInfoSection', () => {
 
     expect(container.querySelector('input[name="medical.level"]') || container.querySelector('select[name="medical.level"]')).toBeInTheDocument();
     expect(container.querySelector('input[name="medical.food_restriction"]')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Medical Level' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Food Restrictions' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Occupation')).toHaveAttribute('name', 'occupation');
   });
 
   test('renders call center information fields', () => {

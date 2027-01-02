@@ -1,13 +1,9 @@
 'use client';
 
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
-import { Controller } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 
-import { Option } from '@/components/core/option';
+import { FormSelectField } from '@/components/main/shared/form-select-field';
+import { FormTextField } from '@/components/main/shared/form-text-field';
 
 const VETERAN_STATUSES = [
   'Active',
@@ -42,110 +38,83 @@ export function FlightStatusSelect({ control, error, includeCopied = false }) {
   const statuses = includeCopied ? [...VETERAN_STATUSES, 'Copied'] : VETERAN_STATUSES;
 
   return (
-    <Controller
+    <FormSelectField
       control={control}
       name="flight.status"
-      rules={{ required: 'Status is required' }}
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth>
-          <InputLabel required>Status</InputLabel>
-          <Select {...field} SelectDisplayProps={{ 'data-form-field-name': 'flight.status' }}>
-            {statuses.map((status) => (
-              <Option key={status} value={status}>
-                {status}
-              </Option>
-            ))}
-          </Select>
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label="Status"
+      error={error}
+      required
+      options={statuses.map((status) => ({ value: status, label: status }))}
+      gridProps={false}
     />
   );
 }
 
 export function AssignedFlightSelect({ control, error, disabled = false, flightOptions = [] }) {
+  const assignedFlightId = useWatch({ control, name: 'flight.id' });
+
   return (
-    <Controller
+    <FormSelectField
       control={control}
       name="flight.id"
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
-          <InputLabel>Assigned Flight</InputLabel>
-          <Select {...field} value={field.value || ''}>
-            {flightOptions.map((option) => (
-              <Option
-                key={option.value}
-                value={option.value}
-                disabled={option.disabled}
-                sx={option.disabled ? { opacity: 0.5, textDecoration: 'line-through' } : {}}
-              >
-                {option.disabled ? `${option.label} (Completed)` : option.label}
-              </Option>
-            ))}
-          </Select>
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label="Assigned Flight"
+      error={error}
+      disabled={disabled}
+      value={assignedFlightId ?? ''}
+      options={flightOptions.map((option) => ({
+        value: option.value,
+        label: option.disabled ? `${option.label} (Completed)` : option.label,
+        disabled: option.disabled,
+        sx: option.disabled ? { opacity: 0.5, textDecoration: 'line-through' } : undefined,
+      }))}
+      gridProps={false}
     />
   );
 }
 
 export function FlightBusSelect({ control, error, disabled = false, label, emptyValue }) {
   return (
-    <Controller
+    <FormSelectField
       control={control}
       name="flight.bus"
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
-          <InputLabel>{label}</InputLabel>
-          <Select {...field}>
-            <Option value={emptyValue}>None</Option>
-            {BUS_VALUES.map((bus) => (
-              <Option key={bus} value={bus}>
-                {bus}
-              </Option>
-            ))}
-          </Select>
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label={label}
+      error={error}
+      disabled={disabled}
+      options={[
+        { value: emptyValue, label: 'None' },
+        ...BUS_VALUES.map((bus) => ({ value: bus, label: bus })),
+      ]}
+      gridProps={false}
     />
   );
 }
 
 export function FlightSeatField({ control, error, disabled = false, label, maxLength }) {
   return (
-    <Controller
+    <FormTextField
       control={control}
       name="flight.seat"
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
-          <InputLabel>{label}</InputLabel>
-          <OutlinedInput {...field} inputProps={maxLength ? { maxLength } : undefined} />
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label={label}
+      error={error}
+      disabled={disabled}
+      inputProps={maxLength ? { maxLength } : undefined}
+      gridProps={false}
     />
   );
 }
 
 export function FlightStatusNoteField({ control, error, disabled = false, resize = false }) {
   return (
-    <Controller
+    <FormTextField
       control={control}
       name="flight.status_note"
-      render={({ field }) => (
-        <FormControl error={Boolean(error)} fullWidth disabled={disabled}>
-          <InputLabel>Status Note</InputLabel>
-          <OutlinedInput
-            {...field}
-            multiline
-            rows={3}
-            sx={resize ? { '& textarea': { resize: 'vertical' } } : undefined}
-          />
-          {error ? <FormHelperText>{error.message}</FormHelperText> : null}
-        </FormControl>
-      )}
+      label="Status Note"
+      error={error}
+      disabled={disabled}
+      multiline
+      rows={3}
+      sx={resize ? { '& textarea': { resize: 'vertical' } } : undefined}
+      gridProps={false}
     />
   );
 }

@@ -159,3 +159,46 @@ describe('SideNav collapsed icon rail', () => {
     expect(onCollapsedChange).toHaveBeenCalledWith(true);
   });
 });
+
+describe('SideNav section toggle (#324)', () => {
+  beforeEach(() => {
+    resetApiVersionCache();
+    mockGetPublicApiVersion.mockResolvedValue('2.1.0');
+    window.localStorage.removeItem('nav-items-state');
+  });
+
+  test('exposes aria-expanded on a collapsible section and updates it when toggled', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SideNav
+        items={[
+          {
+            key: 'workbench',
+            title: 'Workbench',
+            items: [
+              {
+                key: 'tools',
+                title: 'Tools',
+                icon: 'database',
+                items: [
+                  { key: 'query', title: 'Ad-hoc Query', href: '/tools/query' },
+                  { key: 'other', title: 'Other Tool', href: '/tools/other' },
+                ],
+              },
+            ],
+          },
+        ]}
+      />
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Tools' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Ad-hoc Query' })).toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Ad-hoc Query' })).not.toBeInTheDocument();
+  });
+});

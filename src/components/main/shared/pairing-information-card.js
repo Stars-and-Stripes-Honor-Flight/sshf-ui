@@ -2,16 +2,12 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid2';
-import InputLabel from '@mui/material/InputLabel';
-import OutlinedInput from '@mui/material/OutlinedInput';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
@@ -20,6 +16,7 @@ import { Eye } from '@phosphor-icons/react/dist/ssr/Eye';
 import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { paths } from '@/paths';
 import { FormSectionHeader } from './form-section-header';
+import { FormTextField } from './form-text-field';
 import { HistoryButton } from '@/components/main/shared/history-button';
 
 export function PairingInformationCard({
@@ -41,6 +38,7 @@ export function PairingInformationCard({
   disabled = false,
 }) {
   const router = useRouter();
+  const fmNumber = useWatch({ control, name: 'call.fm_number' });
   
   // Determine if we have pairings to display
   const hasPairings = pairingType === 'guardian' 
@@ -127,7 +125,9 @@ export function PairingInformationCard({
           {hasPairings && (
             <>
               <Grid size={{ xs: 12, md: 6 }}>
-                <InputLabel sx={{ mb: 2 }}>{pairingLabel}</InputLabel>
+                <Typography variant="subtitle2" sx={{ mb: 2, color: 'text.primary' }}>
+                  {pairingLabel}
+                </Typography>
                 <Stack spacing={2}>
                   {pairingsArray.map((pairing, index) => {
                     const navDetails = getNavigationDetails(pairing);
@@ -169,25 +169,16 @@ export function PairingInformationCard({
             </>
           )}
           <Grid size={{ xs: 12, md: notesGridSize }}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
-              <InputLabel>
-                {preferenceNotesPlaceholder}
-              </InputLabel>
-              {searchButton}
-            </Stack>
-            <Controller
+            <FormTextField
               control={control}
               name={preferenceNotesFieldName}
-              render={({ field }) => {
-                const [prefix, fieldName] = preferenceNotesFieldName.split('.');
-                const fieldError = errors[prefix]?.[fieldName];
-                return (
-                  <FormControl error={Boolean(fieldError)} fullWidth>
-                    <OutlinedInput {...field} multiline rows={8} placeholder={preferenceNotesPlaceholder} />
-                    {fieldError && <FormHelperText>{fieldError.message}</FormHelperText>}
-                  </FormControl>
-                );
-              }}
+              label={preferenceNotesPlaceholder}
+              error={errors[preferenceNotesFieldName.split('.')[0]]?.[preferenceNotesFieldName.split('.')[1]]}
+              multiline
+              rows={8}
+              placeholder={preferenceNotesPlaceholder}
+              gridProps={false}
+              labelAction={searchButton}
             />
           </Grid>
           {showHiddenFields && pairingType === 'guardian' && entity?.guardian && (
@@ -210,26 +201,16 @@ export function PairingInformationCard({
           )}
         </Grid>
         <Grid container spacing={3} sx={{ mt: 1 }}>
-          <Grid size={{ xs: 12, sm: 4, md: 3 }}>
-            <Controller
-              control={control}
-              name="call.fm_number"
-              render={({ field }) => (
-                <FormControl error={Boolean(errors.call?.fm_number)} fullWidth disabled={disabled}>
-                  <InputLabel>FM #</InputLabel>
-                  <OutlinedInput
-                    {...field}
-                    value={field.value ?? ''}
-                    label="FM #"
-                    inputProps={{ maxLength: 5 }}
-                  />
-                  {errors.call?.fm_number ? (
-                    <FormHelperText>{errors.call.fm_number.message}</FormHelperText>
-                  ) : null}
-                </FormControl>
-              )}
-            />
-          </Grid>
+          <FormTextField
+            control={control}
+            name="call.fm_number"
+            label="FM #"
+            error={errors.call?.fm_number}
+            disabled={disabled}
+            value={fmNumber ?? ''}
+            inputProps={{ maxLength: 5 }}
+            gridProps={{ size: { xs: 12, sm: 4, md: 3 } }}
+          />
         </Grid>
       </CardContent>
     </Card>

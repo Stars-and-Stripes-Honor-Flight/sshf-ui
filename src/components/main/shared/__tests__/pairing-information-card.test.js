@@ -114,6 +114,31 @@ describe('PairingInformationCard', () => {
     expect(screen.getByText('John Guardian')).toBeInTheDocument();
   });
 
+  test('styles the currently paired heading as subtitle2', () => {
+    render(
+      <TestWrapper>
+        <PairingInformationCard
+          errors={{}}
+          cardId="test-pairing-card"
+          title="Guardian Information"
+          pairingType="guardian"
+          preferenceNotesFieldName="guardian.pref_notes"
+          preferenceNotesPlaceholder="Guardian preference notes"
+          onManagePairing={jest.fn()}
+          entity={{
+            guardian: {
+              id: 'guardian-123',
+              name: 'John Guardian',
+            },
+          }}
+        />
+      </TestWrapper>
+    );
+
+    const heading = screen.getByText('Currently Paired Guardian');
+    expect(heading).toHaveClass('MuiTypography-subtitle2');
+  });
+
   test('displays veteran pairings when entity has veteran pairings', () => {
     const entity = {
       veteran: {
@@ -161,6 +186,32 @@ describe('PairingInformationCard', () => {
     );
 
     expect(screen.getByText('Guardian preference notes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Guardian preference notes')).toHaveValue('Test notes');
+  });
+
+  test('keeps Search for Guardian on the same row as the preference notes label', () => {
+    render(
+      <TestWrapper defaultValues={{ guardian: { pref_notes: 'Needs a helper' } }}>
+        <PairingInformationCard
+          errors={{}}
+          cardId="test-pairing-card"
+          title="Guardian Information"
+          pairingType="guardian"
+          preferenceNotesFieldName="guardian.pref_notes"
+          preferenceNotesPlaceholder="Guardian preference notes"
+          onManagePairing={jest.fn()}
+          entity={{}}
+          searchButton={<button type="button">Search for Guardian</button>}
+        />
+      </TestWrapper>
+    );
+
+    const label = screen.getByText('Guardian preference notes').closest('label');
+    const action = screen.getByRole('button', { name: 'Search for Guardian' });
+    const notes = screen.getByLabelText('Guardian preference notes');
+
+    expect(label.parentElement).toContainElement(action);
+    expect(notes.closest('.MuiFormControl-root').previousElementSibling).toBeNull();
   });
 
   test('displays error message for preference notes field', () => {
@@ -237,6 +288,7 @@ describe('PairingInformationCard', () => {
     const fmInput = document.querySelector('input[name="call.fm_number"]');
     expect(fmInput).toBeInTheDocument();
     expect(fmInput).toHaveValue('16');
+    expect(screen.getByLabelText('FM #')).toBe(fmInput);
   });
 
   test('allows editing FM # up to maxLength 5', async () => {
@@ -280,6 +332,32 @@ describe('PairingInformationCard', () => {
     );
 
     expect(document.querySelector('input[name="call.fm_number"]')).toBeDisabled();
+  });
+
+  test('treats a null FM # as an empty controlled value', () => {
+    const errors = [];
+    const spy = jest.spyOn(console, 'error').mockImplementation((...args) => {
+      errors.push(args.map(String).join(' '));
+    });
+
+    render(
+      <TestWrapper defaultValues={{ call: { fm_number: null } }}>
+        <PairingInformationCard
+          errors={{}}
+          cardId="test-pairing-card"
+          title="Guardian Pairing Information"
+          pairingType="guardian"
+          preferenceNotesFieldName="guardian.pref_notes"
+          preferenceNotesPlaceholder="Guardian preference notes"
+          onManagePairing={jest.fn()}
+          entity={{}}
+        />
+      </TestWrapper>
+    );
+
+    expect(screen.getByLabelText('FM #')).toHaveValue('');
+    expect(errors.join('\n')).not.toMatch(/value` prop on `%s` should not be null/);
+    spy.mockRestore();
   });
 });
 
