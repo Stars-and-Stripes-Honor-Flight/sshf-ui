@@ -13,13 +13,51 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  quality:
+    name: lint, typecheck, build
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Cache node_modules
+      id: node-modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-node20-${{ hashFiles('package-lock.json') }}
+
+    - name: Install dependencies
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      run: npm ci --prefer-offline --no-audit --no-fund
+
+    - name: Lint
+      run: npm run lint
+
+    - name: Typecheck
+      run: npm run typecheck
+
+    - name: Production build
+      run: npm run build
+
   test:
+    name: test (${{ matrix.os }}, ${{ matrix.shard }}/3)
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        shard: [1, 2, 3]
 
     steps:
     - uses: actions/checkout@v4
@@ -30,44 +68,86 @@ jobs:
         node-version: '20'
         cache: 'npm'
 
-    - name: Install dependencies
-      run: npm ci
-
-    # Jest's transform cache lives outside node_modules so `npm ci` does not wipe it.
-    # The key changes every commit; restore-keys reuse the newest cache for this lockfile.
-    - name: Cache Jest transform
+    - name: Cache node_modules
+      id: node-modules
       uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-node20-${{ hashFiles('package-lock.json') }}
+
+    - name: Install dependencies
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      run: npm ci --prefer-offline --no-audit --no-fund
+
+    # Jest's transform cache lives in .jest-cache (jest.config.mjs cacheDirectory).
+    # restore/save is split so a failed test step still writes the cache.
+    - name: Restore Jest transform cache
+      id: jest-cache
+      uses: actions/cache/restore@v4
       with:
         path: .jest-cache
         key: jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-${{ github.sha }}
         restore-keys: |
           jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-
 
-    - name: Lint
-      if: matrix.os == 'ubuntu-latest'
-      run: npm run lint
+    - name: Run tests
+      run: npm test -- --maxWorkers=4 --shard=${{ matrix.shard }}/3
+      env:
+        NODE_ENV: test
+        TZ: America/Chicago
 
-    - name: Typecheck
-      if: matrix.os == 'ubuntu-latest'
-      run: npm run typecheck
+    - name: Save Jest transform cache
+      if: always() && steps.jest-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .jest-cache
+        key: jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-${{ github.sha }}
 
-    - name: Production build
-      if: matrix.os == 'ubuntu-latest'
-      run: npm run build
+  coverage:
+    name: coverage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Cache node_modules
+      id: node-modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-node20-${{ hashFiles('package-lock.json') }}
+
+    - name: Install dependencies
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      run: npm ci --prefer-offline --no-audit --no-fund
+
+    - name: Restore Jest transform cache
+      id: jest-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: .jest-cache
+        key: jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-${{ github.sha }}
+        restore-keys: |
+          jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-
 
     - name: Run tests with coverage
-      if: matrix.os == 'ubuntu-latest'
-      run: npm test -- --maxWorkers=3 --coverage
+      run: npm test -- --maxWorkers=4 --coverage
       env:
         NODE_ENV: test
         TZ: America/Chicago
 
-    - name: Run tests
-      if: matrix.os == 'windows-latest'
-      run: npm test -- --maxWorkers=3
-      env:
-        NODE_ENV: test
-        TZ: America/Chicago
+    - name: Save Jest transform cache
+      if: always() && steps.jest-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .jest-cache
+        key: jest-${{ runner.os }}-node20-${{ hashFiles('package-lock.json', 'jest.config.mjs') }}-${{ github.sha }}
 
   # info.version can stay the same while paths change, so this hashes the document.
   openapi-drift:
