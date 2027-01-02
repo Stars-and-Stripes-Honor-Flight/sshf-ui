@@ -36,11 +36,11 @@ const VETERAN_WIDTHS = {
   '#': '4%',
   Name: '16%',
   Age: '9%',
-  City: '9%',
+  City: '8%',
   'Application Date': '12%',
-  Conflict: '8%',
-  Group: '8%',
-  Guardian: '12%',
+  Conflict: '14%',
+  Group: '5%',
+  Guardian: '10%',
   Notes: '22%',
 };
 
@@ -126,8 +126,10 @@ function NotesCell({ entry }) {
 
 function ConflictCell({ entry }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', minWidth: 0 }}>
-      <ConflictChip vetType={entry.vet_type} />
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
+      <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
+        <ConflictChip vetType={entry.vet_type} />
+      </Box>
       {!entry.vet_type ? '—' : null}
     </Box>
   );
