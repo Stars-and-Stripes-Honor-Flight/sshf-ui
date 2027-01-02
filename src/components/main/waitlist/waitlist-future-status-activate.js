@@ -180,7 +180,12 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
               onClick={handleConfirmActivate}
               disabled={activateDisabled}
               aria-describedby={!futureStatus ? activateHelpId : undefined}
-              sx={GRID_TOUCH_TARGET_SX}
+              sx={(theme) => ({
+                ...GRID_TOUCH_TARGET_SX(theme),
+                '&.Mui-disabled': {
+                  color: 'text.secondary',
+                },
+              })}
             >
               {activating ? 'Activating…' : 'Activate'}
             </Button>

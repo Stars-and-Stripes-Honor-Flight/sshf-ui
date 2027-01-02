@@ -63,7 +63,7 @@ export function ConflictChip({ vetType }) {
         ...(style || {}),
         '& .MuiChip-label': {
           whiteSpace: 'normal',
-          overflowWrap: 'anywhere',
+          overflowWrap: 'normal',
           wordBreak: 'normal',
         },
       }}

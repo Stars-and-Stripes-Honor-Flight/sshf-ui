@@ -11,6 +11,12 @@ import { CaretRight as CaretRightIcon } from '@phosphor-icons/react/dist/ssr/Car
 
 import { controls } from '@/styles/theme/controls';
 
+const disabledControlSx = {
+  '&.Mui-disabled': {
+    color: 'text.secondary',
+  },
+};
+
 const labeledButtonSx = (theme) => {
   const size = theme.controls ?? controls;
   return {
@@ -19,12 +25,14 @@ const labeledButtonSx = (theme) => {
     fontSize: size.fontSize,
     fontWeight: size.fontWeight,
     px: 2,
+    ...disabledControlSx,
   };
 };
 
 function iconButtonSx() {
   return {
     '--IconButton-size': '40px',
+    ...disabledControlSx,
   };
 }
 

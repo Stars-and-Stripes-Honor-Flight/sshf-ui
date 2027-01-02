@@ -114,7 +114,7 @@ function NotesCell({ entry }) {
         fontSize: '0.8125rem',
         lineHeight: 1.45,
         color: 'text.secondary',
-        overflowWrap: 'anywhere',
+        overflowWrap: 'normal',
         wordBreak: 'normal',
         whiteSpace: 'normal',
       }}
@@ -175,7 +175,7 @@ function columnSet(type) {
       {
         name: 'Conflict',
         width: widths.Conflict,
-        cellSx: { ...cellSx, minWidth: 72 },
+        cellSx: { ...cellSx, minWidth: 120 },
         render: (entry) => <ConflictCell entry={entry} />,
       },
       {
@@ -197,7 +197,7 @@ function columnSet(type) {
   columns.push({
     name: 'Notes',
     width: widths.Notes,
-    cellSx: { ...cellSx, minWidth: 140 },
+    cellSx: { ...cellSx, minWidth: 240 },
     render: (entry) => <NotesCell entry={entry} />,
   });
 
