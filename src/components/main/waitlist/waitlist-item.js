@@ -37,7 +37,7 @@ const VETERAN_WIDTHS = {
   Name: '16%',
   Age: '9%',
   City: '8%',
-  'Application Date': '12%',
+  applicationDate: '12%',
   Conflict: '14%',
   Group: '7%',
   Guardian: '8%',
@@ -49,7 +49,7 @@ const GUARDIAN_WIDTHS = {
   Name: '19%',
   Age: '7%',
   City: '12%',
-  'Application Date': '13%',
+  applicationDate: '13%',
   'Veteran(s)': '18%',
   Notes: '26%',
 };
@@ -165,8 +165,9 @@ function columnSet(type) {
       render: (entry) => entry.city,
     },
     {
-      name: 'Application Date',
-      width: widths['Application Date'],
+      id: 'applicationDate',
+      name: 'Applied',
+      width: widths.applicationDate,
       cellSx,
       render: (entry) => <DateTile value={entry.appdate} />,
     },
@@ -219,7 +220,7 @@ export function WaitlistItem({ entry, type, position }) {
   return (
     <TableRow hover>
       {columnSet(type).map((column) => (
-        <TableCell key={column.name} sx={column.cellSx}>
+        <TableCell key={column.id ?? column.name} sx={column.cellSx}>
           {column.render(entry, position)}
         </TableCell>
       ))}
