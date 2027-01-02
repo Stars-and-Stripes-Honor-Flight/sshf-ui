@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import '@testing-library/jest-dom';
 
-import { renderWithTheme } from '@/test/theme-render';
+import { renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { WaitlistFutureStatusActivate } from '@/components/main/waitlist/waitlist-future-status-activate';
 
@@ -19,6 +19,7 @@ jest.mock('@/components/core/toaster', () => ({
 }));
 
 const HELPER_COPY = 'Select a Future status to enable Activate.';
+const RIGHT_JUSTIFY = ['flex-end', 'end', 'right'];
 
 function closestSharedAncestor(first, second) {
   let node = first;
@@ -28,10 +29,72 @@ function closestSharedAncestor(first, second) {
   return node;
 }
 
-function actionButtons(row) {
-  return within(row)
-    .getAllByRole('button')
-    .filter((button) => button.textContent === 'Cancel' || button.textContent === 'Activate');
+function declaredOrComputed(element, name, computedValue) {
+  const token = responsiveToken(element, name);
+  return token.md ?? token.sm ?? token.xs ?? computedValue;
+}
+
+function isFlexSpacer(node) {
+  if (!node || node.nodeType !== Node.ELEMENT_NODE) {
+    return false;
+  }
+  if (within(node).queryAllByRole('button').length > 0) {
+    return false;
+  }
+  if ((node.textContent ?? '').trim() !== '') {
+    return false;
+  }
+  const grow = Number.parseFloat(declaredOrComputed(node, 'flexGrow', getComputedStyle(node).flexGrow));
+  const flex = String(declaredOrComputed(node, 'flex', getComputedStyle(node).flex) ?? '');
+  return (Number.isFinite(grow) && grow > 0) || /^(1|auto)\b/.test(flex.trim());
+}
+
+function isRightAlignedActions(row, cancel) {
+  const justify = declaredOrComputed(row, 'justifyContent', getComputedStyle(row).justifyContent);
+  if (RIGHT_JUSTIFY.includes(justify)) {
+    return true;
+  }
+  const marginLeft = declaredOrComputed(cancel, 'marginLeft', getComputedStyle(cancel).marginLeft);
+  if (marginLeft === 'auto') {
+    return true;
+  }
+  let sibling = cancel.previousElementSibling;
+  while (sibling) {
+    if (isFlexSpacer(sibling)) {
+      return true;
+    }
+    sibling = sibling.previousElementSibling;
+  }
+  return false;
+}
+
+function stacksVertically(node) {
+  const display = declaredOrComputed(node, 'display', getComputedStyle(node).display);
+  const direction = declaredOrComputed(node, 'flexDirection', getComputedStyle(node).flexDirection);
+  if (!display || display === 'block' || display === 'flow-root') {
+    return true;
+  }
+  return /flex/.test(display) && direction === 'column';
+}
+
+function disabledHelper(dialog) {
+  const helperText = within(dialog).getByText(HELPER_COPY);
+  const formHelper = helperText.closest('.MuiFormHelperText-root');
+  return formHelper ?? helperText;
+}
+
+function assertCancelActivateRow(dialog) {
+  const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+  const activate = within(dialog).getByRole('button', { name: 'Activate' });
+  const row = closestSharedAncestor(cancel, activate);
+
+  expect(row).toBeTruthy();
+  expect(cancel.nextElementSibling).toBe(activate);
+  expect(getComputedStyle(row).display).toMatch(/flex/);
+  expect(['row', '']).toContain(getComputedStyle(row).flexDirection);
+  expect(isRightAlignedActions(row, cancel)).toBe(true);
+
+  return { cancel, activate, row };
 }
 
 async function openActivateDialog() {
@@ -45,33 +108,32 @@ async function openActivateDialog() {
 describe('Activate Future Status dialog actions layout (Refs #324)', () => {
   test('places Cancel immediately left of Activate on one actions row', async () => {
     const { dialog } = await openActivateDialog();
-    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
-    const activate = within(dialog).getByRole('button', { name: 'Activate' });
-    const helper = within(dialog).getByText(HELPER_COPY);
-    const row = closestSharedAncestor(cancel, activate);
+    const { row } = assertCancelActivateRow(dialog);
+    const helper = disabledHelper(dialog);
 
-    expect(row).toBeTruthy();
     expect(row.contains(helper)).toBe(false);
-    expect(cancel.parentElement).toBe(activate.parentElement);
-    expect(actionButtons(row).map((button) => button.textContent)).toEqual(['Cancel', 'Activate']);
-    expect(cancel.compareDocumentPosition(activate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('keeps the disabled helper on its own line below the button row and tied to Activate', async () => {
     const { dialog } = await openActivateDialog();
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
     const activate = within(dialog).getByRole('button', { name: 'Activate' });
-    const helper = within(dialog).getByText(HELPER_COPY);
+    const helper = disabledHelper(dialog);
     const row = closestSharedAncestor(cancel, activate);
+    const helperStack = closestSharedAncestor(row, helper);
 
     expect(activate).toBeDisabled();
     expect(helper).toBeVisible();
+    expect(helperStack).toBeTruthy();
+    expect(stacksVertically(helperStack)).toBe(true);
     expect(row.contains(helper)).toBe(false);
     expect(row.compareDocumentPosition(helper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const describedBy = activate.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy)).toHaveTextContent(HELPER_COPY);
+    const helperHost = helper.id ? helper : helper.closest('[id]');
+    expect(describedBy.split(/\s+/)).toContain(helperHost.id);
+    expect(document.getElementById(helperHost.id)).toHaveTextContent(HELPER_COPY);
   });
 
   test('keeps Cancel and Activate on the same row after a Future status is selected', async () => {
@@ -80,13 +142,9 @@ describe('Activate Future Status dialog actions layout (Refs #324)', () => {
     const listbox = await screen.findByRole('listbox');
     await user.click(within(listbox).getByRole('option', { name: 'Future-Spring' }));
 
-    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
-    const activate = within(dialog).getByRole('button', { name: 'Activate' });
-    const row = closestSharedAncestor(cancel, activate);
+    const { activate } = assertCancelActivateRow(dialog);
 
     expect(activate).toBeEnabled();
     expect(within(dialog).queryByText(HELPER_COPY)).not.toBeInTheDocument();
-    expect(cancel.parentElement).toBe(activate.parentElement);
-    expect(actionButtons(row).map((button) => button.textContent)).toEqual(['Cancel', 'Activate']);
   });
 });

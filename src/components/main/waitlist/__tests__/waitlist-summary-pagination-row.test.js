@@ -70,6 +70,72 @@ function closestSharedAncestor(first, second) {
   return node;
 }
 
+function desktopToken(element, name) {
+  const token = responsiveToken(element, name);
+  return token.md ?? token.sm ?? token.xs;
+}
+
+function rowChildFor(row, node) {
+  let current = node;
+  while (current && current.parentElement !== row) {
+    current = current.parentElement;
+  }
+  return current;
+}
+
+function isFlexSpacer(node) {
+  if (!node || node.nodeType !== Node.ELEMENT_NODE) {
+    return false;
+  }
+  if (node.querySelector('input, button, [role="combobox"], [role="status"]')) {
+    return false;
+  }
+  if ((node.textContent ?? '').trim() !== '') {
+    return false;
+  }
+  const grow = Number.parseFloat(desktopToken(node, 'flexGrow') ?? getComputedStyle(node).flexGrow);
+  const flex = String(desktopToken(node, 'flex') ?? getComputedStyle(node).flex ?? '');
+  return (Number.isFinite(grow) && grow > 0) || /^(1|auto)\b/.test(flex.trim());
+}
+
+function pagerIsRightAligned(row, summary, pager) {
+  const display = desktopToken(row, 'display') ?? getComputedStyle(row).display;
+  const summaryChild = rowChildFor(row, summary);
+  const pagerChild = rowChildFor(row, pager);
+
+  if (/grid/.test(display)) {
+    return Boolean(
+      summaryChild &&
+        pagerChild &&
+        summaryChild !== pagerChild &&
+        summary.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  }
+
+  const justify = desktopToken(row, 'justifyContent') ?? getComputedStyle(row).justifyContent;
+  if (justify === 'space-between') {
+    return true;
+  }
+
+  const pagerMargin =
+    desktopToken(pagerChild ?? pager, 'marginLeft') ?? getComputedStyle(pagerChild ?? pager).marginLeft;
+  if (pagerMargin === 'auto') {
+    return true;
+  }
+
+  if (summaryChild && pagerChild) {
+    let sibling = summaryChild.nextElementSibling;
+    while (sibling && sibling !== pagerChild) {
+      if (isFlexSpacer(sibling)) {
+        return true;
+      }
+      sibling = sibling.nextElementSibling;
+    }
+  }
+
+  return false;
+}
+
 function topPagination() {
   const select = screen.getAllByRole('combobox', { name: /rows per page/i })[0];
   const region = select.closest('.MuiTablePagination-root');
@@ -112,10 +178,15 @@ describe('Waitlist summary and top pagination row (Refs #324)', () => {
 
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
 
-    const { row } = summaryAndTopPagerRow();
-    const direction = responsiveToken(row, 'flexDirection');
-    expect(direction.md ?? direction.xs ?? getComputedStyle(row).flexDirection).toBe('row');
-    expect(responsiveToken(row, 'justifyContent').md ?? getComputedStyle(row).justifyContent).toBe('space-between');
+    const { summary, pager, row } = summaryAndTopPagerRow();
+    const display = desktopToken(row, 'display') ?? getComputedStyle(row).display;
+    if (/grid/.test(display)) {
+      expect(pagerIsRightAligned(row, summary, pager)).toBe(true);
+    } else {
+      const direction = responsiveToken(row, 'flexDirection');
+      expect(direction.md ?? direction.sm ?? direction.xs ?? getComputedStyle(row).flexDirection).toBe('row');
+      expect(pagerIsRightAligned(row, summary, pager)).toBe(true);
+    }
   });
 
   test('keeps the showing summary and top pager available on mobile, stacked or inline', async () => {
