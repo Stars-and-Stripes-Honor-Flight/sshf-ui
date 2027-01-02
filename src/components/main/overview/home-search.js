@@ -32,10 +32,13 @@ import {
 } from '@/lib/home-search-interpret';
 import {
   clearLastHomeSearch,
+  consumeHomeSearchHandoffPending,
   readLastHomeSearch,
   serializeHomeSearch,
+  subscribeHomeSearchHandoff,
   writeLastHomeSearch,
 } from '@/lib/home-search-last-search';
+import { useInterpretedSearch } from '@/hooks/use-interpreted-search';
 import {
   clearHomeSearchResults,
   readHomeSearchResults,
@@ -129,20 +132,50 @@ export function HomeSearch() {
   const [mode, setMode] = React.useState('filter');
   const [question, setQuestion] = React.useState('');
   const [askedQuestion, setAskedQuestion] = React.useState('');
-  const [interpreting, setInterpreting] = React.useState(false);
-  const [interpretExplanation, setInterpretExplanation] = React.useState(null);
-  const [interpretDropped, setInterpretDropped] = React.useState([]);
-  const [pendingInterpretConfirm, setPendingInterpretConfirm] = React.useState(false);
-  const [interpretError, setInterpretError] = React.useState(null);
   const [hasInterpreted, setHasInterpreted] = React.useState(false);
   const askInputRef = React.useRef(null);
-  const interpretSeqRef = React.useRef(0);
+  const runSearchRef = React.useRef(async () => {});
 
   const [bookmarkTrail, setBookmarkTrail] = React.useState([undefined]);
   const [bookmarkIndex, setBookmarkIndex] = React.useState(0);
   const [lastBody, setLastBody] = React.useState(null);
   const [hasSearched, setHasSearched] = React.useState(false);
   const [responseBookmark, setResponseBookmark] = React.useState(null);
+  const interpretedSearch = useInterpretedSearch({
+    onInterpreted: (data, trimmed) => {
+      const structured = data?.structured ?? {};
+      const nextTypes = structured.types?.length ? structured.types : undefined;
+      const nextConditions = Array.isArray(structured.conditions) ? structured.conditions : [];
+      const nextText = typeof structured.text === 'string' ? structured.text : '';
+      const nextDropped = Array.isArray(data?.dropped) ? data.dropped : [];
+
+      typesRef.current = nextTypes;
+      setTypes(nextTypes);
+      conditionsRef.current = nextConditions;
+      setConditions(nextConditions);
+      textRef.current = nextText;
+      setText(nextText);
+      setPinnedQuery(null);
+      setActiveSaved(null);
+      setAskedQuestion(trimmed);
+      setHasInterpreted(true);
+      setLastCatalogVersion(data?.catalogVersion ?? null);
+      if (nextDropped.length > 0) {
+        setRows([]);
+        setHasSearched(false);
+      }
+    },
+    executeStructuredSearch: async (body) => {
+      await runSearchRef.current(body);
+    },
+  });
+
+  const interpreting = interpretedSearch.interpreting;
+  const interpretExplanation = interpretedSearch.explanation;
+  const interpretDropped = interpretedSearch.dropped;
+  const pendingInterpretConfirm = interpretedSearch.pendingConfirm;
+  const interpretError = interpretedSearch.interpretError;
+
   const requestSeqRef = React.useRef(0);
   const lastQuerySnapshotRef = React.useRef({ text: '', types: undefined, conditions: [] });
   const restoredOnLoad = React.useRef(undefined);
@@ -291,6 +324,41 @@ export function HomeSearch() {
       cancelled = true;
     };
   }, [ensureCatalog]);
+
+  const applyHandoffSearch = React.useCallback(async () => {
+    const saved = readLastHomeSearch();
+    if (!saved?.request) {
+      return;
+    }
+    const restoredText = saved.text ?? '';
+    const restoredTypes = saved.types?.length ? saved.types : undefined;
+    const restoredConditions = saved.conditions ?? [];
+    textRef.current = restoredText;
+    setText(restoredText);
+    typesRef.current = restoredTypes;
+    setTypes(restoredTypes);
+    conditionsRef.current = restoredConditions;
+    setConditions(restoredConditions);
+    lastQuerySnapshotRef.current = {
+      text: restoredText,
+      types: restoredTypes,
+      conditions: restoredConditions,
+    };
+    setMode('filter');
+    await runSearchRef.current(saved.request);
+  }, []);
+
+  React.useEffect(() => {
+    if (consumeHomeSearchHandoffPending()) {
+      void applyHandoffSearch();
+    }
+  }, [applyHandoffSearch]);
+
+  React.useEffect(() => subscribeHomeSearchHandoff(() => {
+    if (consumeHomeSearchHandoffPending()) {
+      void applyHandoffSearch();
+    }
+  }), [applyHandoffSearch]);
 
   const handleTextChange = (event) => {
     const value = event.target.value;
@@ -494,98 +562,36 @@ export function HomeSearch() {
     }
   };
 
+  runSearchRef.current = runSearch;
+
   const handleSearch = () => {
     void runSearch();
   };
 
   const resetAskState = () => {
-    interpretSeqRef.current += 1;
-    setInterpreting(false);
+    interpretedSearch.reset();
     setQuestion('');
     setAskedQuestion('');
-    setInterpretExplanation(null);
-    setInterpretDropped([]);
-    setPendingInterpretConfirm(false);
-    setInterpretError(null);
     setHasInterpreted(false);
   };
 
-  const runInterpret = async (rawQuestion) => {
-    const trimmed = String(rawQuestion ?? '').trim();
-    if (!trimmed) {
-      return;
-    }
-
-    const interpretSeq = ++interpretSeqRef.current;
+  const runInterpret = (rawQuestion) => {
     requestSeqRef.current += 1;
-    setInterpreting(true);
-    setInterpretError(null);
     setNeedsUpdate(null);
     setResultError(null);
-
-    try {
-      const data = await api.postInterpretSearch(buildInterpretRequest(trimmed));
-      if (interpretSeq !== interpretSeqRef.current) {
-        return;
-      }
-
-      const structured = data?.structured ?? {};
-      const nextTypes = structured.types?.length ? structured.types : undefined;
-      const nextConditions = Array.isArray(structured.conditions) ? structured.conditions : [];
-      const nextText = typeof structured.text === 'string' ? structured.text : '';
-      const nextDropped = Array.isArray(data?.dropped) ? data.dropped : [];
-
-      typesRef.current = nextTypes;
-      setTypes(nextTypes);
-      conditionsRef.current = nextConditions;
-      setConditions(nextConditions);
-      textRef.current = nextText;
-      setText(nextText);
-      setPinnedQuery(null);
-      setActiveSaved(null);
-      setAskedQuestion(trimmed);
-      setInterpretExplanation(data?.explanation || null);
-      setInterpretDropped(nextDropped);
-      setHasInterpreted(true);
-      setLastCatalogVersion(data?.catalogVersion ?? null);
-
-      if (nextDropped.length === 0) {
-        setPendingInterpretConfirm(false);
-        const normalized = structuredSearchPayload({
-          types: nextTypes,
-          text: nextText,
-          conditions: nextConditions,
-        });
-        if (normalized.ok) {
-          void runSearch(normalized.body);
-        }
-      } else {
-        setPendingInterpretConfirm(true);
-        setRows([]);
-        setHasSearched(false);
-      }
-    } catch (error) {
-      if (interpretSeq !== interpretSeqRef.current) {
-        return;
-      }
-      setInterpretError(formatInterpretError(error));
-    } finally {
-      if (interpretSeq === interpretSeqRef.current) {
-        setInterpreting(false);
-      }
-    }
+    void interpretedSearch.runInterpret(rawQuestion);
   };
 
   const handleModeChange = (_event, nextMode) => {
     if (!nextMode || nextMode === mode) {
       return;
     }
-    setInterpretError(null);
+    interpretedSearch.reset();
     setMode(nextMode);
   };
 
   const handleSwitchToFilter = () => {
-    setInterpretError(null);
+    interpretedSearch.reset();
     setMode('filter');
   };
 
@@ -597,14 +603,14 @@ export function HomeSearch() {
     setQuestion(draft);
     textRef.current = '';
     setText('');
-    setInterpretError(null);
+    interpretedSearch.dismissInterpretError();
     setMode('ask');
     void runInterpret(draft);
   };
 
   const handleExampleClick = (example) => {
     setQuestion(example);
-    setInterpretError(null);
+    interpretedSearch.dismissInterpretError();
     void runInterpret(example);
   };
 
@@ -616,8 +622,15 @@ export function HomeSearch() {
   };
 
   const handleConfirmDroppedSearch = () => {
-    setPendingInterpretConfirm(false);
-    void runSearch();
+    const normalized = structuredSearchPayload({
+      types: typesRef.current,
+      text: textRef.current,
+      conditions: conditionsRef.current,
+    });
+    if (!normalized.ok) {
+      return;
+    }
+    void interpretedSearch.confirmDroppedSearch(normalized.body);
   };
 
   const handleNext = () => {
@@ -858,7 +871,7 @@ export function HomeSearch() {
   );
 
   return (
-    <Card component="section" aria-label="Record search">
+    <Card component="section" role="region" aria-label="Record search">
       <CardContent>
         <Stack spacing={2}>
           <Stack
@@ -952,11 +965,11 @@ export function HomeSearch() {
                     <Alert
                       severity="error"
                       role="alert"
-                      onClose={() => setInterpretError(null)}
+                      onClose={() => interpretedSearch.dismissInterpretError()}
                     >
                       <Stack spacing={1}>
                         <Typography variant="body2">{interpretError.message}</Typography>
-                        {interpretError.dropped.length > 0 ? (
+                        {interpretError.dropped?.length > 0 ? (
                           <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                             {interpretError.dropped.map((item, idx) => (
                               <Typography key={`${item.clause ?? idx}-${idx}`} component="li" variant="body2">

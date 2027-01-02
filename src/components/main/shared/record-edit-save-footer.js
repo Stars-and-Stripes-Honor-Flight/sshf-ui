@@ -6,11 +6,13 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import { ArrowUp } from '@phosphor-icons/react/dist/ssr/ArrowUp';
 
+import { WINGMAN_DRAWER_WIDTH_CSS_VAR } from '@/components/main/wingman/wingman-layout';
+
 const barSx = {
   position: 'fixed',
   bottom: 0,
   left: { xs: 0, lg: 'var(--SideNav-width)' },
-  right: 0,
+  right: `var(${WINGMAN_DRAWER_WIDTH_CSS_VAR}, 0px)`,
   padding: 2,
   backgroundColor: 'background.paper',
   borderTop: 1,

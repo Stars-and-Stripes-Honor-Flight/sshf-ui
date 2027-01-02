@@ -438,8 +438,22 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
         type="guardian"
       />
       <FormSectionNavigation sections={FORM_SECTIONS} />
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 2 }, width: '100%', alignItems: 'stretch' }}>
-        <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, display: 'flex' }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+          gap: { xs: 4, md: 2 },
+          width: '100%',
+          alignItems: 'stretch',
+          containerType: 'inline-size',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            '@container (max-width: 800px)': { gridColumn: '1 / -1', width: '100%' },
+          }}
+        >
           <RecordMetadataCard
             id="guardian-info"
             nickname={watch('name.nickname') || guardian.name?.nickname}
@@ -544,7 +558,14 @@ export function GuardianEditForm({ guardian, onNavigationReady, onNavigate }) {
                   </Box>
           </RecordMetadataCard>
         </Box>
-        <Box sx={{ width: { xs: '100%', md: '50%' }, flexShrink: 0, pr: { md: 3 }, ml: { md: 0 }, display: 'flex' }}>
+        <Box
+          sx={{
+            pr: { md: 3 },
+            ml: { md: 0 },
+            display: 'flex',
+            '@container (max-width: 800px)': { gridColumn: '1 / -1', width: '100%', pr: 0 },
+          }}
+        >
           <Box sx={{ width: '100%', display: 'flex' }}>
             <GoodToFlyStatus data={watch()} type="guardian" onScrollToSection={handleScrollToSection} />
           </Box>

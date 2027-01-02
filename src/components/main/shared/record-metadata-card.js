@@ -65,7 +65,7 @@ export function RecordMetadataCard({
                   </Typography>
                 )}
               </Stack>
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
                 <StatusChip status={status} getStatusColor={getStatusColor} />
                 <MedicalLevelChip level={medicalLevel} getMedicalLevelColor={getMedicalLevelColor} />
               </Stack>
