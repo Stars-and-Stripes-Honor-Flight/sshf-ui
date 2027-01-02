@@ -77,12 +77,17 @@ function isEmptySpacer(node) {
   return text === '' && !hasControl;
 }
 
-function flexGrowFrom(flexValue) {
-  if (!flexValue) {
-    return null;
-  }
-  const grow = String(flexValue).trim().split(/\s+/)[0];
-  return Number.parseFloat(grow);
+function xsFlexGrow(element) {
+  const flex = responsiveToken(element, 'flex').xs;
+  const longhand = responsiveToken(element, 'flexGrow').xs;
+  const token = (flex ?? 'initial').trim().split(/\s+/)[0];
+  return longhand != null
+    ? Number(longhand)
+    : ['none', 'initial'].includes(token)
+      ? 0
+      : token === 'auto'
+        ? 1
+        : Number.parseFloat(token);
 }
 
 describe('Waitlist mobile toolbar gap (#332)', () => {
@@ -122,9 +127,7 @@ describe('Waitlist mobile toolbar gap (#332)', () => {
     // jsdom does not paint the ~200px mobile gap. The search wrapper currently
     // sets flex: "1 1 200px". On the stacked toolbar that grow value stretches
     // the search block and leaves empty space above Veterans/Guardians.
-    const flex = responsiveToken(searchChild, 'flex');
-    const grow = flexGrowFrom(flex.xs ?? flex.md);
-    expect(grow === null || grow === 0).toBe(true);
+    expect(xsFlexGrow(searchChild)).toBe(0);
 
     const css = emotionCss(searchChild)
       .map((rule) => rule.text)

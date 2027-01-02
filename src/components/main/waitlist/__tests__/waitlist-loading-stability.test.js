@@ -93,12 +93,8 @@ function deferred() {
   return { promise, resolve };
 }
 
-function resultSummary() {
-  return (
-    screen.queryByRole('status', { name: /showing|loading waitlist/i }) ||
-    screen.queryByText(/showing \d/i) ||
-    screen.queryByRole('status')
-  );
+function showingSummary() {
+  return screen.getByText(/showing \d/i);
 }
 
 function paginationRegions() {
@@ -121,6 +117,13 @@ function busyValue(container) {
     return container.getAttribute('aria-busy');
   }
   return container.closest('[aria-busy]')?.getAttribute('aria-busy') ?? null;
+}
+
+function expectRowChainVisible(link) {
+  expect(link).toBeVisible();
+  for (let node = link; node; node = node.parentElement) {
+    expect(getComputedStyle(node).opacity).not.toBe('0');
+  }
 }
 
 async function chooseRowsPerPage(user, size, index = 0) {
@@ -150,8 +153,9 @@ describe('Waitlist loading stability (#332)', () => {
       expect(api.getWaitlist).toHaveBeenCalled();
     });
 
-    expect(resultSummary()).toBeTruthy();
-    expect(paginationRegions().length).toBeGreaterThanOrEqual(2);
+    const summary = showingSummary();
+    expect(summary).toBeVisible();
+    expect(paginationRegions()).toHaveLength(2);
     const list = listContainer();
     expect(list).toBeTruthy();
     expect(busyValue(list)).toBe('true');
@@ -161,7 +165,7 @@ describe('Waitlist loading stability (#332)', () => {
     });
 
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/showing/i);
+    expect(showingSummary()).toBeVisible();
     expect(paginationRegions()).toHaveLength(2);
     expect(busyValue(listContainer())).not.toBe('true');
   });
@@ -180,7 +184,9 @@ describe('Waitlist loading stability (#332)', () => {
 
       const { rerender } = render(<WaitlistView />);
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
-      expect(screen.getByRole('status')).toHaveTextContent(/showing/i);
+      const summary = showingSummary();
+      const summaryText = summary.textContent;
+      expect(summary).toBeVisible();
       expect(paginationRegions()).toHaveLength(2);
 
       const user = userEvent.setup();
@@ -192,7 +198,10 @@ describe('Waitlist loading stability (#332)', () => {
         expect(api.getWaitlist).toHaveBeenCalledTimes(2);
       });
 
-      expect(resultSummary()).toBeTruthy();
+      expect(summary).toBeVisible();
+      // Review asked for the captured summary text to stay unchanged during refetch.
+      // eslint-disable-next-line jest-dom/prefer-to-have-text-content
+      expect(summary.textContent).toBe(summaryText);
       expect(paginationRegions()).toHaveLength(2);
       expect(screen.getAllByRole('button', { name: /go to next page/i })).toHaveLength(2);
       expect(screen.getAllByRole('button', { name: /go to previous page/i })).toHaveLength(2);
@@ -200,7 +209,7 @@ describe('Waitlist loading stability (#332)', () => {
       // WaitlistView keeps `entries` until the next response arrives, so the
       // previous page can stay on screen during the refetch instead of swapping
       // to a skeleton that would collapse the list.
-      expect(screen.getByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
+      expectRowChainVisible(screen.getByRole('link', { name: 'Casey Quinn' }));
 
       const list = listContainer();
       expect(list).toBeTruthy();
@@ -212,7 +221,7 @@ describe('Waitlist loading stability (#332)', () => {
 
       expect(await screen.findByRole('link', { name: 'Riley Morgan' })).toBeInTheDocument();
       expect(busyValue(listContainer())).not.toBe('true');
-      expect(resultSummary()).toBeTruthy();
+      expect(showingSummary()).toBeVisible();
       expect(paginationRegions()).toHaveLength(2);
     }
   );
@@ -225,6 +234,8 @@ describe('Waitlist loading stability (#332)', () => {
 
     render(<WaitlistView />);
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
+    const summary = showingSummary();
+    const summaryText = summary.textContent;
 
     const user = userEvent.setup();
     await chooseRowsPerPage(user, 50);
@@ -233,10 +244,13 @@ describe('Waitlist loading stability (#332)', () => {
       expect(api.getWaitlist).toHaveBeenCalledTimes(2);
     });
 
-    expect(resultSummary()).toBeTruthy();
+    expect(summary).toBeVisible();
+    // Review asked for the captured summary text to stay unchanged during refetch.
+    // eslint-disable-next-line jest-dom/prefer-to-have-text-content
+    expect(summary.textContent).toBe(summaryText);
     expect(paginationRegions()).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: /go to next page/i })).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
+    expectRowChainVisible(screen.getByRole('link', { name: 'Casey Quinn' }));
     expect(busyValue(listContainer())).toBe('true');
 
     await act(async () => {

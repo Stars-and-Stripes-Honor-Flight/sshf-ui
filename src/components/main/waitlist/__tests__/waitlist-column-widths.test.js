@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
-import { emotionCss, renderWithTheme } from '@/test/theme-render';
+import { emotionCss, renderWithTheme, responsiveToken } from '@/test/theme-render';
 
 import { DataTable } from '@/components/core/data-table';
 import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
@@ -41,15 +41,24 @@ function cssText(element) {
     .join('\n');
 }
 
-function minWidthPx(column) {
-  const raw = column?.cellSx?.minWidth;
-  if (typeof raw === 'number') {
-    return raw;
+function pxFrom(value) {
+  if (value == null) {
+    return null;
   }
-  if (typeof raw === 'string' && raw.endsWith('px')) {
-    return Number.parseFloat(raw);
+  if (typeof value === 'number') {
+    return value;
   }
-  return 0;
+  const text = String(value).trim();
+  if (text.endsWith('px')) {
+    return Number.parseFloat(text);
+  }
+  return null;
+}
+
+function desktopMinWidthPx(element) {
+  const token = responsiveToken(element, 'minWidth');
+  const raw = token.md ?? token.sm ?? token.xs ?? getComputedStyle(element).minWidth;
+  return pxFrom(raw) ?? 0;
 }
 
 function expectNormalWordWrap(element) {
@@ -63,16 +72,7 @@ describe('Waitlist desktop column widths (#332)', () => {
     installDesktop();
   });
 
-  test('gives Conflict and Notes wide enough min-widths for normal words', () => {
-    const columns = waitlistTableColumns('veterans');
-    const conflict = columns.find((column) => column.name === 'Conflict');
-    const notes = columns.find((column) => column.name === 'Notes');
-
-    expect(minWidthPx(conflict)).toBeGreaterThanOrEqual(120);
-    expect(minWidthPx(notes)).toBeGreaterThanOrEqual(240);
-  });
-
-  test('does not break normal Conflict or Notes words mid-word', () => {
+  test('gives Conflict and Notes wide enough desktop min-widths for normal words', () => {
     renderWithTheme(
       <DataTable
         columns={waitlistTableColumns('veterans')}
@@ -85,11 +85,16 @@ describe('Waitlist desktop column widths (#332)', () => {
 
     const conflictHeader = screen.getByRole('columnheader', { name: 'Conflict' });
     const notesHeader = screen.getByRole('columnheader', { name: 'Notes' });
-    expect(cssText(conflictHeader)).toMatch(/min-width:\s*120px|min-width:\s*1[2-9]\dpx|min-width:\s*[2-9]\d{2,}px/);
-    expect(cssText(notesHeader)).toMatch(/min-width:\s*240px|min-width:\s*2[4-9]\dpx|min-width:\s*[3-9]\d{2,}px/);
-
     const vietnam = screen.getByText('Vietnam');
     const notes = screen.getByText('Prefers an aisle seat.');
+    const conflictCell = vietnam.closest('td');
+    const notesCell = notes.closest('td');
+
+    expect(desktopMinWidthPx(conflictHeader)).toBeGreaterThanOrEqual(120);
+    expect(desktopMinWidthPx(notesHeader)).toBeGreaterThanOrEqual(240);
+    expect(desktopMinWidthPx(conflictCell)).toBeGreaterThanOrEqual(120);
+    expect(desktopMinWidthPx(notesCell)).toBeGreaterThanOrEqual(240);
+
     expectNormalWordWrap(vietnam);
     expectNormalWordWrap(vietnam.closest('.MuiChip-label') ?? vietnam);
     expectNormalWordWrap(notes);

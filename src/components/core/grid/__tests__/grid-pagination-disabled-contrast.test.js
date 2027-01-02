@@ -39,15 +39,17 @@ function renderPagination({ mode, compact, page, count = 250, rowsPerPage = 100 
   );
 }
 
-function expectDisabledSecondaryLabel(control) {
-  const disabled = control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true';
-  expect(disabled).toBe(true);
+function expectDisabledSecondaryLabel(control, mode) {
+  expect(control.disabled || control.getAttribute('aria-disabled') === 'true').toBeTruthy();
   const color = getComputedStyle(control).color.trim();
   const resolvedSecondary = getComputedStyle(document.documentElement)
     .getPropertyValue('--mui-palette-text-secondary')
     .trim();
+  const resolvedRgb = mode === 'dark' ? 'rgb(159, 166, 173)' : 'rgb(102, 112, 133)';
   expect(resolvedSecondary).toBeTruthy();
-  expect(['var(--mui-palette-text-secondary)', resolvedSecondary, theme.palette.text.secondary]).toContain(color);
+  expect(['var(--mui-palette-text-secondary)', resolvedSecondary, resolvedRgb, theme.palette.text.secondary]).toContain(
+    color
+  );
 }
 
 describe('Disabled pagination contrast (#332)', () => {
@@ -67,8 +69,8 @@ describe('Disabled pagination contrast (#332)', () => {
       : screen.getByRole('button', { name: /go to next page/i });
 
     expect(document.documentElement).toHaveClass(mode);
-    expect(next).toBeEnabled();
-    expectDisabledSecondaryLabel(prev);
+    expect(next.disabled || next.getAttribute('aria-disabled') === 'true').toBeFalsy();
+    expectDisabledSecondaryLabel(prev, mode);
   });
 
   test.each([
@@ -87,7 +89,7 @@ describe('Disabled pagination contrast (#332)', () => {
       : screen.getByRole('button', { name: /go to next page/i });
 
     expect(document.documentElement).toHaveClass(mode);
-    expect(prev).toBeEnabled();
-    expectDisabledSecondaryLabel(next);
+    expect(prev.disabled || prev.getAttribute('aria-disabled') === 'true').toBeFalsy();
+    expectDisabledSecondaryLabel(next, mode);
   });
 });

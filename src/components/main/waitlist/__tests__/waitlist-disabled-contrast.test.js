@@ -27,15 +27,17 @@ function renderActivate(mode) {
   );
 }
 
-function expectDisabledSecondaryLabel(control) {
-  const disabled = control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true';
-  expect(disabled).toBe(true);
+function expectDisabledSecondaryLabel(control, mode) {
+  expect(control.disabled || control.getAttribute('aria-disabled') === 'true').toBeTruthy();
   const color = getComputedStyle(control).color.trim();
   const resolvedSecondary = getComputedStyle(document.documentElement)
     .getPropertyValue('--mui-palette-text-secondary')
     .trim();
+  const resolvedRgb = mode === 'dark' ? 'rgb(159, 166, 173)' : 'rgb(102, 112, 133)';
   expect(resolvedSecondary).toBeTruthy();
-  expect(['var(--mui-palette-text-secondary)', resolvedSecondary, theme.palette.text.secondary]).toContain(color);
+  expect(['var(--mui-palette-text-secondary)', resolvedSecondary, resolvedRgb, theme.palette.text.secondary]).toContain(
+    color
+  );
 }
 
 describe('Disabled Activate contrast (#332)', () => {
@@ -50,7 +52,7 @@ describe('Disabled Activate contrast (#332)', () => {
       const activate = within(dialog).getByRole('button', { name: 'Activate' });
 
       expect(document.documentElement).toHaveClass(mode);
-      expectDisabledSecondaryLabel(activate);
+      expectDisabledSecondaryLabel(activate, mode);
     }
   );
 });

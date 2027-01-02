@@ -102,12 +102,22 @@ function rowsPerPageSelects() {
   return screen.getAllByRole('combobox', { name: /rows per page/i });
 }
 
+function expectDisabled(control) {
+  expect(control.disabled || control.getAttribute('aria-disabled') === 'true').toBeTruthy();
+}
+
+function expectEnabled(control) {
+  expect(control.disabled || control.getAttribute('aria-disabled') === 'true').toBeFalsy();
+}
+
 async function activateControl(user, control, how) {
   if (how === 'click') {
     await user.click(control);
     return;
   }
-  control.focus();
+  act(() => {
+    control.focus();
+  });
   await user.keyboard(how === 'Space' ? '[Space]' : '{Enter}');
 }
 
@@ -174,10 +184,11 @@ describe('Waitlist pagination focus (#332)', () => {
     ['Space', 'top', 0],
     ['Space', 'bottom', 1],
   ])('returns focus to the %s Previous control at the %s after the previous page loads', async (how, _place, index) => {
-    mockWaitlistQuery({ page: '1' });
+    // Start on page 3 (URL page 2) and land on page 2 so Previous stays enabled.
+    mockWaitlistQuery({ page: '2' });
     const pending = deferred();
     api.getWaitlist
-      .mockResolvedValueOnce({ rows: [casey], total_rows: 250 })
+      .mockResolvedValueOnce({ rows: [casey], total_rows: 350 })
       .mockImplementationOnce(() => pending.promise);
 
     const { rerender } = render(<WaitlistView />);
@@ -186,18 +197,19 @@ describe('Waitlist pagination focus (#332)', () => {
     const user = userEvent.setup();
     await activateControl(user, pageButtons('prev')[index], how);
 
-    mockWaitlistQuery({ page: '0' });
+    mockWaitlistQuery({ page: '1' });
     rerender(<WaitlistView />);
     await waitFor(() => {
       expect(api.getWaitlist).toHaveBeenCalledTimes(2);
     });
     expectFocusNotOnBody();
 
-    await finishLoad(pending, { rows: [riley], total_rows: 250 });
+    await finishLoad(pending, { rows: [riley], total_rows: 350 });
 
     await waitFor(() => {
       expect(pageButtons('prev')[index]).toHaveFocus();
     });
+    expectEnabled(pageButtons('prev')[index]);
     expectFocusNotOnBody();
   });
 
@@ -227,8 +239,8 @@ describe('Waitlist pagination focus (#332)', () => {
     await waitFor(() => {
       expect(pageButtons('prev')[index]).toHaveFocus();
     });
-    expect(pageButtons('next')[index]).toBeDisabled();
-    expect(pageButtons('prev')[index]).toBeEnabled();
+    expectDisabled(pageButtons('next')[index]);
+    expectEnabled(pageButtons('prev')[index]);
     expectFocusNotOnBody();
     // Opposite-page fallback stays on the toolbar that was used. The bottom
     // Next must not send focus to the top toolbar's rows-per-page select.
@@ -239,7 +251,10 @@ describe('Waitlist pagination focus (#332)', () => {
     }
   });
 
-  test('moves focus to Next when Previous becomes disabled on the first page', async () => {
+  test.each([
+    ['top', 0],
+    ['bottom', 1],
+  ])('moves focus to %s Next when that toolbar Previous becomes disabled on the first page', async (_place, index) => {
     mockWaitlistQuery({ page: '1' });
     const pending = deferred();
     api.getWaitlist
@@ -250,7 +265,7 @@ describe('Waitlist pagination focus (#332)', () => {
     expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(pageButtons('prev')[0]);
+    await user.click(pageButtons('prev')[index]);
     mockWaitlistQuery({ page: '0' });
     rerender(<WaitlistView />);
     await waitFor(() => {
@@ -260,10 +275,15 @@ describe('Waitlist pagination focus (#332)', () => {
     await finishLoad(pending, { rows: [riley], total_rows: 250 });
 
     await waitFor(() => {
-      expect(pageButtons('next')[0]).toHaveFocus();
+      expect(pageButtons('next')[index]).toHaveFocus();
     });
-    expect(pageButtons('prev')[0]).toBeDisabled();
+    expectDisabled(pageButtons('prev')[index]);
+    expectEnabled(pageButtons('next')[index]);
     expectFocusNotOnBody();
+    if (index === 1) {
+      expect(pageButtons('next')[0]).not.toHaveFocus();
+      expect(rowsPerPageSelects()[0]).not.toHaveFocus();
+    }
   });
 
   test.each([
@@ -294,8 +314,8 @@ describe('Waitlist pagination focus (#332)', () => {
     await waitFor(() => {
       expect(rowsPerPageSelects()[index]).toHaveFocus();
     });
-    expect(pageButtons('prev')[index]).toBeDisabled();
-    expect(pageButtons('next')[index]).toBeDisabled();
+    expectDisabled(pageButtons('prev')[index]);
+    expectDisabled(pageButtons('next')[index]);
     expectFocusNotOnBody();
     if (index === 1) {
       expect(rowsPerPageSelects()[0]).not.toHaveFocus();
