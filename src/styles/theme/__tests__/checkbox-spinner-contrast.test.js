@@ -1,9 +1,8 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-
 import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
 import { ThemeProvider } from '@mui/material/styles';
+import { render, screen } from '@testing-library/react';
 
 import { contrastRatio } from '@/lib/color-contrast';
 
@@ -24,10 +23,24 @@ function rgbToHex(value) {
   return `#${[match[1], match[2], match[3]].map((channel) => Number(channel).toString(16).padStart(2, '0')).join('')}`;
 }
 
+function namedColorHex(value) {
+  const normalized = String(value ?? '')
+    .trim()
+    .toLowerCase();
+  if (normalized === 'white') {
+    return '#ffffff';
+  }
+  if (normalized === 'black') {
+    return '#000000';
+  }
+  return null;
+}
+
 function resolveCssColor(value) {
   let current = String(value ?? '').trim();
-  if (current === 'white') {
-    return '#ffffff';
+  const named = namedColorHex(current);
+  if (named) {
+    return named;
   }
   for (let depth = 0; depth < 6; depth += 1) {
     const variable = current.match(/^var\(\s*(--[^,\s)]+)\s*(?:,\s*([^)]+))?\)$/);
@@ -37,8 +50,9 @@ function resolveCssColor(value) {
     const fromDom = getComputedStyle(document.documentElement).getPropertyValue(variable[1]).trim();
     current = fromDom || String(variable[2] ?? '').trim();
   }
-  if (current === 'white') {
-    return '#ffffff';
+  const resolvedNamed = namedColorHex(current);
+  if (resolvedNamed) {
+    return resolvedNamed;
   }
   if (current.startsWith('#')) {
     return current.toLowerCase();

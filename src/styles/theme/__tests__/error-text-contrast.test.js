@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import '@testing-library/jest-dom';
 
 import FormControl from '@mui/material/FormControl';
@@ -17,7 +18,7 @@ import { createTheme } from '../create-theme';
 
 const theme = createTheme({ primaryColor: 'honorFlightBlue', direction: 'ltr' });
 
-const LIGHT_ERROR_TEXT_VAR = 'var(--mui-palette-error-text)';
+/** Light error text is redOrange[700] (`#bb241a`), not redOrange[800]. */
 const LIGHT_ERROR_TEXT_HEX = '#bb241a';
 const LIGHT_ERROR_MAIN = '#f04438';
 const DARK_ERROR_MAIN = '#f97970';
@@ -60,7 +61,7 @@ function renderWithMode(ui, mode) {
   );
 }
 
-function ErrorField({ focused = false }) {
+function ErrorField({ focused }) {
   return (
     <FormControl error>
       <InputLabel htmlFor="mail-call-notes" focused={focused}>
@@ -73,13 +74,11 @@ function ErrorField({ focused = false }) {
 }
 
 function expectLightErrorTextContrast(element) {
-  const computed = getComputedStyle(element).color;
-  const resolved = resolveCssColor(computed);
+  // resolveCssColor accepts the theme CSS variable or an already resolved color.
+  const resolved = resolveCssColor(getComputedStyle(element).color);
 
   expect(contrastRatio(resolved, WHITE)).toBeGreaterThanOrEqual(4.5);
-  expect(
-    computed === LIGHT_ERROR_TEXT_VAR || resolved === LIGHT_ERROR_TEXT_HEX || contrastRatio(resolved, WHITE) >= 4.5
-  ).toBe(true);
+  expect(resolved).toBe(LIGHT_ERROR_TEXT_HEX);
 }
 
 describe('light-mode error text contrast (Refs #324)', () => {
@@ -106,6 +105,7 @@ describe('light-mode error text contrast (Refs #324)', () => {
     await user.click(screen.getByRole('textbox', { name: 'Mail Call Notes' }));
 
     expect(screen.getByRole('textbox', { name: 'Mail Call Notes' })).toHaveFocus();
+    expect(screen.getByText('Mail Call Notes')).toHaveClass('Mui-focused');
     expectLightErrorTextContrast(screen.getByText('Mail Call Notes'));
   });
 
