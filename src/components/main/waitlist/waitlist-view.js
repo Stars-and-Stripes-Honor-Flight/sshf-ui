@@ -3,15 +3,17 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import TablePagination from '@mui/material/TablePagination';
+import Typography from '@mui/material/Typography';
 
 import { api } from '@/lib/api';
 import { reportApiError } from '@/lib/api-error';
 import { useGridControls } from '@/hooks/use-grid-controls';
+import { useGridPagination } from '@/hooks/use-grid-pagination';
+import { useRequestSeq } from '@/hooks/use-request-seq';
 import { DataTable } from '@/components/core/data-table';
 import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
-import { GridSegmentedToggle } from '@/components/core/grid';
+import { GridPagination, GridSegmentedToggle } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
@@ -36,14 +38,10 @@ import {
 } from '@/components/main/waitlist/waitlist-controls';
 import { waitlistTableColumns } from '@/components/main/waitlist/waitlist-item';
 import { WaitlistMobileCard } from '@/components/main/waitlist/waitlist-mobile-card';
-import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
-
-const WAITLIST_PAGINATION_ACTION_SLOT_PROPS = {
-  actions: {
-    previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-    nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-  },
-};
+import {
+  restoreWaitlistPaginationFocus,
+  waitlistPaginationComboboxFromEvent,
+} from '@/components/main/waitlist/waitlist-pagination-focus';
 
 function displayedRange(page, rowsPerPage, count) {
   if (count === 0) {
@@ -80,35 +78,11 @@ function buildFilterEmptyMessage({ waitlistType, q, vet_type, group, status }) {
   return `No ${noun} match ${parts.join(', ')} and ${tail}.`;
 }
 
-function WaitlistTablePagination(tablePaginationProps) {
-  return (
-    <Box
-      sx={{
-        p: 0,
-        '& .MuiTablePagination-toolbar': {
-          minHeight: { xs: 44, md: 40 },
-          height: { xs: 44, md: 40 },
-        },
-        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select': {
-          fontSize: '0.875rem',
-        },
-      }}
-    >
-      <TablePagination
-        component="div"
-        ActionsComponent={WaitlistPaginationActions}
-        slotProps={WAITLIST_PAGINATION_ACTION_SLOT_PROPS}
-        {...tablePaginationProps}
-      />
-    </Box>
-  );
-}
-
 export function WaitlistView({ onReloadReady }) {
   const isCompact = useGridCompact();
   const searchInputRef = React.useRef(null);
   const filtersButtonRef = React.useRef(null);
-  const waitlistRequestSeqRef = React.useRef(0);
+  const { next: nextWaitlistRequest, isCurrent: isCurrentWaitlistRequest } = useRequestSeq();
   const { values, setValues } = useGridControls({
     schema: WAITLIST_GRID_CONTROLS,
     pathname: '/waitlist',
@@ -120,10 +94,20 @@ export function WaitlistView({ onReloadReady }) {
   const [totalRows, setTotalRows] = React.useState(0);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [groupOptions, setGroupOptions] = React.useState([{ value: '', label: 'All groups' }]);
+  const paginationFocusRef = React.useRef(null);
+  const [summarySnapshot, setSummarySnapshot] = React.useState({
+    page: 0,
+    rowsPerPage: WAITLIST_PAGE_SIZE,
+    totalRows: 0,
+  });
+  const { rowsPerPage, effectivePage: currentPage, handlePageChange, handleRowsPerPageChange } = useGridPagination({
+    page: values.page,
+    setValues,
+    defaultRowsPerPage: WAITLIST_PAGE_SIZE,
+  });
 
   const waitlistType = values.type === 'guardians' ? 'guardians' : 'veterans';
-  const currentPage = values.page;
-  const offset = currentPage * WAITLIST_PAGE_SIZE;
+  const offset = currentPage * rowsPerPage;
   const lastname = values.q?.trim() || '';
   const vetType = waitlistType === 'veterans' ? values.vet_type || '' : '';
   const group = waitlistType === 'veterans' ? values.group || '' : '';
@@ -140,14 +124,6 @@ export function WaitlistView({ onReloadReady }) {
     setValues({ type: newType, page: 0 });
   };
 
-  const handlePageChange = (_event, newPage) => {
-    setValues({ page: newPage });
-  };
-
-  const handleRowsPerPageChange = () => {
-    // Fixed page size for now
-  };
-
   const handleClearFilters = React.useCallback(() => {
     setValues({ q: '', vet_type: '', group: '', status: '', page: 0 });
     searchInputRef.current?.focus();
@@ -157,7 +133,7 @@ export function WaitlistView({ onReloadReady }) {
     const request = {
       type: waitlistType,
       offset,
-      limit: WAITLIST_PAGE_SIZE,
+      limit: rowsPerPage,
     };
     if (lastname) {
       request.lastname = lastname;
@@ -172,15 +148,15 @@ export function WaitlistView({ onReloadReady }) {
       request.status = status;
     }
     return request;
-  }, [waitlistType, offset, lastname, vetType, group, status]);
+  }, [waitlistType, offset, rowsPerPage, lastname, vetType, group, status]);
 
   const loadWaitlist = React.useCallback(async () => {
-    const requestSeq = ++waitlistRequestSeqRef.current;
+    const requestSeq = nextWaitlistRequest();
     try {
       setIsLoading(true);
 
       const response = await api.getWaitlist(waitlistRequest);
-      if (requestSeq !== waitlistRequestSeqRef.current) {
+      if (!isCurrentWaitlistRequest(requestSeq)) {
         return;
       }
 
@@ -188,21 +164,34 @@ export function WaitlistView({ onReloadReady }) {
       setError(null);
       setEntries(pageEntries);
 
+      const resolvedTotal =
+        !Array.isArray(response) && response.total_rows != null
+          ? response.total_rows
+          : Array.isArray(response)
+            ? pageEntries.length >= rowsPerPage
+              ? offset + rowsPerPage + 1
+              : offset + pageEntries.length
+            : Boolean(response.has_more)
+              ? offset + rowsPerPage + 1
+              : offset + pageEntries.length;
+
+      setSummarySnapshot({ page: currentPage, rowsPerPage, totalRows: resolvedTotal });
+
       if (!Array.isArray(response) && response.total_rows != null) {
         setTotalRows(response.total_rows);
       } else if (Array.isArray(response)) {
-        const hasMoreGuess = pageEntries.length >= WAITLIST_PAGE_SIZE;
-        setTotalRows(hasMoreGuess ? offset + WAITLIST_PAGE_SIZE + 1 : offset + pageEntries.length);
+        const hasMoreGuess = pageEntries.length >= rowsPerPage;
+        setTotalRows(hasMoreGuess ? offset + rowsPerPage + 1 : offset + pageEntries.length);
       } else {
         const hasMore = Boolean(response.has_more);
         if (hasMore) {
-          setTotalRows(offset + WAITLIST_PAGE_SIZE + 1);
+          setTotalRows(offset + rowsPerPage + 1);
         } else {
           setTotalRows(offset + pageEntries.length);
         }
       }
     } catch (err) {
-      if (requestSeq !== waitlistRequestSeqRef.current) {
+      if (!isCurrentWaitlistRequest(requestSeq)) {
         return;
       }
       setError({
@@ -212,11 +201,11 @@ export function WaitlistView({ onReloadReady }) {
       setEntries([]);
       setTotalRows(0);
     } finally {
-      if (requestSeq === waitlistRequestSeqRef.current) {
+      if (isCurrentWaitlistRequest(requestSeq)) {
         setIsLoading(false);
       }
     }
-  }, [waitlistRequest, offset]);
+  }, [waitlistRequest, offset, rowsPerPage, currentPage, nextWaitlistRequest, isCurrentWaitlistRequest]);
 
   React.useEffect(() => {
     loadWaitlist();
@@ -225,6 +214,42 @@ export function WaitlistView({ onReloadReady }) {
   React.useEffect(() => {
     onReloadReady?.(loadWaitlist);
   }, [loadWaitlist, onReloadReady]);
+
+  const handlePageChangeWithFocus = React.useCallback(
+    (event, newPage) => {
+      if (event?.currentTarget instanceof HTMLElement) {
+        paginationFocusRef.current = event.currentTarget;
+      }
+      handlePageChange(event, newPage);
+    },
+    [handlePageChange]
+  );
+
+  const handleRowsPerPageChangeWithFocus = React.useCallback(
+    (event) => {
+      const combobox = waitlistPaginationComboboxFromEvent(event);
+      if (combobox) {
+        paginationFocusRef.current = combobox;
+      }
+      handleRowsPerPageChange(event);
+      if (combobox) {
+        queueMicrotask(() => combobox.focus());
+      }
+    },
+    [handleRowsPerPageChange]
+  );
+
+  React.useEffect(() => {
+    if (isLoading) {
+      return;
+    }
+    const control = paginationFocusRef.current;
+    if (!control) {
+      return;
+    }
+    paginationFocusRef.current = null;
+    queueMicrotask(() => restoreWaitlistPaginationFocus(control));
+  }, [isLoading]);
 
   React.useEffect(() => {
     if (waitlistType !== 'veterans') {
@@ -267,8 +292,19 @@ export function WaitlistView({ onReloadReady }) {
   });
 
   const noun = waitlistType === 'guardians' ? 'guardians' : 'veterans';
-  const { from, to } = displayedRange(currentPage, WAITLIST_PAGE_SIZE, totalRows);
+  const { from, to } = displayedRange(currentPage, rowsPerPage, totalRows);
   const countLabel = totalRows === 0 ? `Showing 0 of 0 ${noun}` : `Showing ${from}–${to} of ${totalRows} ${noun}`;
+  const snapRange = displayedRange(summarySnapshot.page, summarySnapshot.rowsPerPage, summarySnapshot.totalRows);
+  const snapshotCountLabel =
+    summarySnapshot.totalRows === 0
+      ? `Showing 0 of 0 ${noun}`
+      : `Showing ${snapRange.from}–${snapRange.to} of ${summarySnapshot.totalRows} ${noun}`;
+  const showInitialLoadingMessage = isLoading && entries.length === 0;
+  const resultCountLabel = showInitialLoadingMessage
+    ? null
+    : isLoading
+      ? snapshotCountLabel
+      : countLabel;
 
   const chips = React.useMemo(() => {
     const next = [];
@@ -337,7 +373,9 @@ export function WaitlistView({ onReloadReady }) {
     </Stack>
   );
 
-  const showPagination = !isLoading && !error && (totalRows > 0 || currentPage > 0);
+  const showPagination = !error && (isLoading || totalRows > 0 || currentPage > 0);
+  const showInitialSkeleton = isLoading && entries.length === 0;
+  const listAriaBusy = isLoading ? 'true' : undefined;
   const filterEmptyMessage = buildFilterEmptyMessage({
     waitlistType,
     q: values.q,
@@ -350,12 +388,12 @@ export function WaitlistView({ onReloadReady }) {
 
   const tablePaginationProps = {
     count: totalRows,
-    onPageChange: handlePageChange,
-    onRowsPerPageChange: handleRowsPerPageChange,
+    onPageChange: handlePageChangeWithFocus,
+    onRowsPerPageChange: handleRowsPerPageChangeWithFocus,
     page: currentPage,
-    rowsPerPage: WAITLIST_PAGE_SIZE,
-    rowsPerPageOptions: [WAITLIST_PAGE_SIZE],
-    labelDisplayedRows: ({ from: pageFrom, to: pageTo }) => `${pageFrom}\u2013${pageTo}`,
+    rowsPerPage,
+    labelDisplayedRows: ({ from: pageFrom, to: pageTo, count }) =>
+      `${pageFrom}\u2013${pageTo} of ${count}`,
   };
 
   const tableRows = entries.map((entry, index) => ({
@@ -370,7 +408,7 @@ export function WaitlistView({ onReloadReady }) {
         <GridChrome>
           <Stack spacing={1} sx={{ width: '100%' }}>
             <GridToolbar label="Waitlist" sx={{ flexWrap: 'wrap', width: '100%' }}>
-              <Box sx={{ flex: '1 1 200px', minWidth: 0 }}>
+              <Box sx={{ flex: { xs: '0 0 auto', md: '1 1 200px' }, minWidth: 0 }}>
                 <GridSearchField
                   inputRef={searchInputRef}
                   label="Last name starts with"
@@ -399,11 +437,15 @@ export function WaitlistView({ onReloadReady }) {
                 filterFields
               )}
             </GridToolbar>
-            {!error && !isLoading ? (
+            {!error && showInitialLoadingMessage ? (
+              <Typography variant="body2" sx={{ color: 'text.primary', px: { xs: 1.5, md: 2 }, py: 0.5 }}>
+                Loading waitlist…
+              </Typography>
+            ) : !error ? (
               <GridResultStrip
-                countLabel={countLabel}
-                chips={chips}
-                showClear={hasActiveFilters}
+                countLabel={resultCountLabel}
+                chips={isLoading ? [] : chips}
+                showClear={!isLoading && hasActiveFilters}
                 onClear={handleClearFilters}
                 searchInputRef={searchInputRef}
                 clearLabel="Clear filters"
@@ -416,7 +458,7 @@ export function WaitlistView({ onReloadReady }) {
               spacing={1}
               sx={{ alignItems: { md: 'center' }, justifyContent: 'flex-end' }}
             >
-              <WaitlistTablePagination {...tablePaginationProps} />
+              <GridPagination {...tablePaginationProps} />
             </Stack>
           ) : null}
         </GridChrome>
@@ -449,34 +491,40 @@ export function WaitlistView({ onReloadReady }) {
           </Box>
         ) : null}
 
-        {isLoading ? (
-          <GridSkeleton label="Loading waitlist" />
-        ) : error ? null : showFilterEmpty ? (
+        {error ? null : showInitialSkeleton ? (
+          <Box component="section" aria-label={`${noun} waitlist`} aria-busy="true">
+            <GridSkeleton label="Loading waitlist" />
+          </Box>
+        ) : showFilterEmpty ? (
           <GridEmptyState message={filterEmptyMessage} actionLabel="Clear filters" onAction={handleClearFilters} />
         ) : showGenericEmpty ? (
           <GridEmptyState message={`No ${noun} on waitlist.`} />
         ) : isCompact ? (
-          <GridCardList label={`${noun} waitlist`}>
-            {entries.map((entry, index) => (
-              <WaitlistMobileCard
-                key={`${waitlistType}-${entry.id}-${index}`}
-                entry={entry}
-                type={waitlistType}
-                position={entry.position ?? offset + index + 1}
-              />
-            ))}
-          </GridCardList>
+          <Box aria-busy={listAriaBusy}>
+            <GridCardList label={`${noun} waitlist`}>
+              {entries.map((entry, index) => (
+                <WaitlistMobileCard
+                  key={`${waitlistType}-${entry.id}-${index}`}
+                  entry={entry}
+                  type={waitlistType}
+                  position={entry.position ?? offset + index + 1}
+                />
+              ))}
+            </GridCardList>
+          </Box>
         ) : (
-          <DataTable
-            columns={waitlistTableColumns(waitlistType)}
-            hover
-            rows={tableRows}
-            stickyTop
-            sx={{ width: '100%', tableLayout: 'fixed' }}
-          />
+          <Box aria-busy={listAriaBusy} sx={{ width: '100%' }}>
+            <DataTable
+              columns={waitlistTableColumns(waitlistType)}
+              hover
+              rows={tableRows}
+              stickyTop
+              sx={{ width: '100%', tableLayout: 'fixed' }}
+            />
+          </Box>
         )}
 
-        {showPagination ? <WaitlistTablePagination {...tablePaginationProps} /> : null}
+        {showPagination ? <GridPagination {...tablePaginationProps} /> : null}
       </Stack>
     </GridShell>
   );

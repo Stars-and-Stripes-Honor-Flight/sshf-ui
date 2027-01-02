@@ -127,6 +127,18 @@ describe('WaitlistItem', () => {
     expect(notes.closest('td')).toBe(screen.getAllByRole('cell').at(-1));
   });
 
+  test('keeps a long note fully visible with no Read more control', () => {
+    const longNote =
+      'Spring flight only. Prefers an aisle seat near the front and needs a wheelchair at the airport; daughter will meet the group at the welcome-home ceremony.';
+    renderRow(
+      <WaitlistItem entry={{ ...veteranEntry, prefs: longNote }} type="veterans" position={1} />
+    );
+
+    expect(screen.getByText(longNote)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /read more/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show less/i })).not.toBeInTheDocument();
+  });
+
   test('shows em-dash for missing pairing, conflict and group', () => {
     renderRow(
       <WaitlistItem

@@ -173,6 +173,12 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
     expectRequired(statusSelect);
     expect(confirmButton(dialog)).toBeDisabled();
 
+    const helper = within(dialog).getByText('Select a Future status to enable Activate.');
+    expect(helper).toBeVisible();
+    const describedBy = confirmButton(dialog).getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy)).toHaveTextContent('Select a Future status to enable Activate.');
+
     fireEvent.mouseDown(statusSelect);
     const listbox = await screen.findByRole('listbox');
     const options = within(listbox).getAllByRole('option');
@@ -184,6 +190,7 @@ describe('Activate Future status on the waitlist (issue #252)', () => {
     await user.click(within(listbox).getByRole('option', { name: 'Future-Spring' }));
 
     expect(confirmButton(dialog)).toBeEnabled();
+    expect(within(dialog).queryByText('Select a Future status to enable Activate.')).not.toBeInTheDocument();
   });
 
   test('confirm dialog names the selected status and says those people become Active', async () => {

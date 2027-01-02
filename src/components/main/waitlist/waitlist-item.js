@@ -36,11 +36,11 @@ const VETERAN_WIDTHS = {
   '#': '4%',
   Name: '16%',
   Age: '9%',
-  City: '9%',
-  'Application Date': '12%',
-  Conflict: '8%',
-  Group: '8%',
-  Guardian: '12%',
+  City: '8%',
+  applicationDate: '12%',
+  Conflict: '14%',
+  Group: '7%',
+  Guardian: '8%',
   Notes: '22%',
 };
 
@@ -49,7 +49,7 @@ const GUARDIAN_WIDTHS = {
   Name: '19%',
   Age: '7%',
   City: '12%',
-  'Application Date': '13%',
+  applicationDate: '13%',
   'Veteran(s)': '18%',
   Notes: '26%',
 };
@@ -114,7 +114,7 @@ function NotesCell({ entry }) {
         fontSize: '0.8125rem',
         lineHeight: 1.45,
         color: 'text.secondary',
-        overflowWrap: 'anywhere',
+        overflowWrap: 'normal',
         wordBreak: 'normal',
         whiteSpace: 'normal',
       }}
@@ -126,8 +126,10 @@ function NotesCell({ entry }) {
 
 function ConflictCell({ entry }) {
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', minWidth: 0 }}>
-      <ConflictChip vetType={entry.vet_type} />
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
+      <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
+        <ConflictChip vetType={entry.vet_type} />
+      </Box>
       {!entry.vet_type ? '—' : null}
     </Box>
   );
@@ -163,8 +165,9 @@ function columnSet(type) {
       render: (entry) => entry.city,
     },
     {
-      name: 'Application Date',
-      width: widths['Application Date'],
+      id: 'applicationDate',
+      name: 'Applied',
+      width: widths.applicationDate,
       cellSx,
       render: (entry) => <DateTile value={entry.appdate} />,
     },
@@ -175,7 +178,7 @@ function columnSet(type) {
       {
         name: 'Conflict',
         width: widths.Conflict,
-        cellSx: { ...cellSx, minWidth: 72 },
+        cellSx: { ...cellSx, minWidth: 120 },
         render: (entry) => <ConflictCell entry={entry} />,
       },
       {
@@ -197,7 +200,7 @@ function columnSet(type) {
   columns.push({
     name: 'Notes',
     width: widths.Notes,
-    cellSx: { ...cellSx, minWidth: 140 },
+    cellSx: { ...cellSx, minWidth: 240 },
     render: (entry) => <NotesCell entry={entry} />,
   });
 
@@ -217,7 +220,7 @@ export function WaitlistItem({ entry, type, position }) {
   return (
     <TableRow hover>
       {columnSet(type).map((column) => (
-        <TableCell key={column.name} sx={column.cellSx}>
+        <TableCell key={column.id ?? column.name} sx={column.cellSx}>
           {column.render(entry, position)}
         </TableCell>
       ))}
