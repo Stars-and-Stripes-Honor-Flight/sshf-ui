@@ -40,8 +40,8 @@ const VETERAN_WIDTHS = {
   'Application Date': '12%',
   Conflict: '14%',
   Group: '7%',
-  Guardian: '10%',
-  Notes: '20%',
+  Guardian: '8%',
+  Notes: '22%',
 };
 
 const GUARDIAN_WIDTHS = {
