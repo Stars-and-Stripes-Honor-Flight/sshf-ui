@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { ThemeProvider } from '@mui/material/styles';
@@ -302,7 +302,6 @@ describe('Veteran edit section jump links (#327)', () => {
   });
 
   test('scrolls to and focuses the first invalid text field on save (first name, zip, city) without saving', async () => {
-    const user = userEvent.setup();
     renderForm();
 
     const firstName = screen.getByRole('textbox', {
@@ -316,26 +315,34 @@ describe('Veteran edit section jump links (#327)', () => {
     });
     const save = screen.getByRole('button', { name: 'Save Changes' });
 
+    // fireEvent skips userEvent's per-click timers. handleSubmit is async, so
+    // wait for the same focus/scroll assertions instead of userEvent delays.
     fireEvent.change(firstName, { target: { value: '' } });
     scrolled.length = 0;
-    await user.click(save);
-    expect(firstName).toHaveFocus();
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(firstName).toHaveFocus();
+    });
     expect(scrolled.some(({ el }) => el === firstName || el.contains(firstName))).toBe(true);
     expect(api.updateVeteran).not.toHaveBeenCalled();
 
     fireEvent.change(firstName, { target: { value: fictionalVeteran.name.first } });
     fireEvent.change(zip, { target: { value: '123' } });
     scrolled.length = 0;
-    await user.click(save);
-    expect(zip).toHaveFocus();
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(zip).toHaveFocus();
+    });
     expect(scrolled.some(({ el }) => el === zip || el.contains(zip))).toBe(true);
     expect(api.updateVeteran).not.toHaveBeenCalled();
 
     fireEvent.change(zip, { target: { value: fictionalVeteran.address.zip } });
     fireEvent.change(city, { target: { value: '' } });
     scrolled.length = 0;
-    await user.click(save);
-    expect(city).toHaveFocus();
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(city).toHaveFocus();
+    });
     expect(scrolled.some(({ el }) => el === city || el.contains(city))).toBe(true);
     expect(api.updateVeteran).not.toHaveBeenCalled();
   });
