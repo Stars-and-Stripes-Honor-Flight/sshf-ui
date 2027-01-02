@@ -103,15 +103,15 @@ describe('ApiClient exportFullData', () => {
   });
 
   test.each([
-    [400, 'Reason must not exceed 500 characters'],
-    [429, 'An export is already in progress'],
-    [500, 'Failed to build export'],
-    [503, 'Database session could not be established'],
-  ])('propagates status %i and server error message', async (status, message) => {
+    [400, { error: 'Reason must not exceed 500 characters' }, 'Reason must not exceed 500 characters'],
+    [500, { error: 'Failed to build export' }, 'Failed to build export'],
+    [503, { error: 'Database session could not be established' }, 'Database session could not be established'],
+  ])('propagates status %i and server error message', async (status, body, message) => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status,
-      json: async () => ({ error: message }),
+      headers: new Headers(),
+      json: async () => body,
     }));
 
     const { api } = loadModules();
@@ -121,10 +121,54 @@ describe('ApiClient exportFullData', () => {
     });
   });
 
+  test('propagates single-flight 429 message and Retry-After header', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'Retry-After': '60' }),
+      json: async () => ({
+        error: 'A full data export is already in progress. Please try again shortly.',
+      }),
+    }));
+
+    const { api } = loadModules();
+    await expect(api.exportFullData({ reason: 'Quarterly archive' })).rejects.toMatchObject({
+      status: 429,
+      message: 'A full data export is already in progress. Please try again shortly.',
+      retryAfter: 60,
+    });
+  });
+
+  test('propagates rate-limit 429 message without Retry-After header', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: new Headers(),
+      json: async () => ({
+        message: 'Too many requests. Please wait and try again.',
+      }),
+    }));
+
+    const { api } = loadModules();
+    let caught;
+    try {
+      await api.exportFullData({ reason: 'Quarterly archive' });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toMatchObject({
+      status: 429,
+      message: 'Too many requests. Please wait and try again.',
+    });
+    expect(caught.retryAfter).toBeUndefined();
+  });
+
   test('uses safe copy and refreshes stale permissions on 403 with requiredPermission', async () => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status: 403,
+      headers: new Headers(),
       json: async () => ({
         message: 'Forbidden: requires permission exports:admin',
         requiredPermission: 'exports:admin',
@@ -146,6 +190,7 @@ describe('ApiClient exportFullData', () => {
     global.fetch = jest.fn(async () => ({
       ok: false,
       status: 403,
+      headers: new Headers(),
       json: async () => ({ error: 'Forbidden' }),
     }));
 

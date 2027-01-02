@@ -234,21 +234,48 @@ describe('formatFullExportError', () => {
     expect(message).not.toMatch(/exports:admin|Forbidden|localhost/i);
   });
 
-  test('distinguishes 429 already-in-progress from hourly rate limit', () => {
+  test('distinguishes single-flight 429 from rate-limit 429 using real API messages and Retry-After', () => {
     const inProgress = formatFullExportError({
       status: 429,
-      message: 'An export is already in progress',
+      message: 'A full data export is already in progress. Please try again shortly.',
+      retryAfter: 60,
+    });
+    const inProgressDefault = formatFullExportError({
+      status: 429,
+      message: 'A full data export is already in progress. Please try again shortly.',
+    });
+    const inProgressTwoMinutes = formatFullExportError({
+      status: 429,
+      message: 'A full data export is already in progress. Please try again shortly.',
+      retryAfter: 120,
     });
     const rateLimited = formatFullExportError({
       status: 429,
-      message: 'Hourly rate limit exceeded',
+      message: 'Too many requests. Please wait and try again.',
+    });
+    const otherRateLimited = formatFullExportError({
+      status: 429,
+      message: 'Too many requests',
     });
 
-    expect(inProgress).toMatch(/in progress|already running/i);
-    expect(rateLimited).toMatch(/rate limit|too many/i);
-    expect(inProgress).not.toBe(rateLimited);
-    expect(inProgress).not.toMatch(/exports:admin|localhost/i);
-    expect(rateLimited).not.toMatch(/exports:admin|localhost/i);
+    expect(inProgress).toMatch(/already in progress/i);
+    expect(inProgress).toMatch(/about a minute/i);
+    expect(inProgressDefault).toMatch(/already in progress/i);
+    expect(inProgressDefault).toMatch(/about a minute/i);
+    expect(inProgressTwoMinutes).toMatch(/already in progress/i);
+    expect(inProgressTwoMinutes).toMatch(/about 2 minutes/i);
+
+    expect(rateLimited).toMatch(/too many|rate limit|wait and try again/i);
+    expect(rateLimited).not.toMatch(/hourly/i);
+    expect(rateLimited).not.toBe(inProgress);
+
+    expect(otherRateLimited).toMatch(/too many|rate limit|wait and try again/i);
+    expect(otherRateLimited).not.toMatch(/already in progress/i);
+    expect(otherRateLimited).not.toMatch(/hourly/i);
+
+    for (const msg of [inProgress, inProgressDefault, inProgressTwoMinutes, rateLimited, otherRateLimited]) {
+      expect(msg).not.toMatch(/exports:admin|localhost/i);
+    }
   });
 
   test('maps 500, 503, and mid-stream download interruptions to clear messages', () => {

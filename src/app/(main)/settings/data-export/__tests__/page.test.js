@@ -14,6 +14,12 @@ import { createTheme } from '@/styles/theme/create-theme';
 
 import Page from '../page';
 
+const mockPush = jest.fn();
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+}));
+
 jest.mock('@/lib/exports', () => ({
   downloadFullDataExport: jest.fn(),
   formatFullExportError: jest.fn((error) => {
@@ -25,10 +31,13 @@ jest.mock('@/lib/exports', () => ({
     }
     if (error?.status === 429) {
       const msg = String(error?.message || '').toLowerCase();
-      if (msg.includes('progress')) {
-        return 'Another full data export is already in progress. Please wait for it to finish.';
+      if (msg.includes('in progress')) {
+        const seconds = Number(error?.retryAfter);
+        const waitText =
+          Number.isFinite(seconds) && seconds >= 90 ? `about ${Math.ceil(seconds / 60)} minutes` : 'about a minute';
+        return `A full data export is already in progress. Please wait ${waitText} and try again.`;
       }
-      return 'You have reached the hourly rate limit for full data exports. Please try again later.';
+      return 'Too many export requests. Please wait and try again.';
     }
     if (error?.status === 500) {
       return 'The server could not build the full data export. Please try again later.';
@@ -45,21 +54,26 @@ jest.mock('@/lib/exports', () => ({
 
 const theme = createTheme({ primaryColor: 'honorFlightBlue' });
 
-function renderPage({ mode = 'light' } = {}) {
+function renderPage({ mode = 'light', withNavLink = false } = {}) {
   localStorage.clear();
   return render(
     <ThemeProvider theme={theme} defaultMode={mode} storageWindow={null}>
+      {withNavLink ? <a href="/settings/account">Account</a> : null}
       <Page />
     </ThemeProvider>
   );
 }
 
 function getExportTrigger() {
-  return screen.getByRole('button', { name: /export|download/i });
+  return screen.getByRole('button', { name: 'Export Full Database' });
 }
 
 function getConfirmButton(dialog) {
-  return within(dialog).getByRole('button', { name: /confirm|download|start export|export/i });
+  return within(dialog).getByRole('button', { name: 'Download Full Export' });
+}
+
+function getBusyButton(dialog) {
+  return within(dialog).getByRole('button', { name: 'Generating Export…' });
 }
 
 function createDeferred() {
@@ -72,10 +86,50 @@ function createDeferred() {
   return { promise, resolve, reject };
 }
 
+function trackBeforeUnload() {
+  const listeners = new Set();
+  const originalAdd = window.addEventListener.bind(window);
+  const originalRemove = window.removeEventListener.bind(window);
+  const addSpy = jest.spyOn(window, 'addEventListener').mockImplementation((type, handler, options) => {
+    if (type === 'beforeunload') {
+      listeners.add(handler);
+    }
+    return originalAdd(type, handler, options);
+  });
+  const removeSpy = jest.spyOn(window, 'removeEventListener').mockImplementation((type, handler, options) => {
+    if (type === 'beforeunload') {
+      listeners.delete(handler);
+    }
+    return originalRemove(type, handler, options);
+  });
+
+  return {
+    listeners,
+    restore() {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    },
+  };
+}
+
+async function openAndStartExport(user, reason = 'Annual board archive') {
+  await user.click(getExportTrigger());
+  const dialog = screen.getByRole('dialog');
+  await user.type(within(dialog).getByRole('textbox', { name: /reason/i }), reason);
+  await user.click(within(dialog).getByRole('checkbox'));
+  await user.click(getConfirmButton(dialog));
+  return dialog;
+}
+
 describe('Full Data Export page (/settings/data-export)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPush.mockReset();
     document.title = '';
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test('frames the page as a last-resort archival export with security warnings and a link to /reports', () => {
@@ -92,7 +146,10 @@ describe('Full Data Export page (/settings/data-export)', () => {
     expect(screen.getByText(/google drive/i)).toBeInTheDocument();
     expect(screen.getByText(/do not email|personal devices|usb/i)).toBeInTheDocument();
     expect(screen.getByText(/delete local copies/i)).toBeInTheDocument();
-    expect(screen.getByText(/logged in multiple locations|multiple locations/i)).toBeInTheDocument();
+    expect(screen.getByText(/logged for security purposes/i)).toBeInTheDocument();
+    expect(screen.getByText(/account/i)).toBeInTheDocument();
+    expect(screen.getByText(/time|timestamp/i)).toBeInTheDocument();
+    expect(screen.getByText(/reason/i)).toBeInTheDocument();
     expect(screen.queryByText(/exports:admin/i)).not.toBeInTheDocument();
   });
 
@@ -106,7 +163,9 @@ describe('Full Data Export page (/settings/data-export)', () => {
     expect(downloadFullDataExport).not.toHaveBeenCalled();
 
     expect(within(dialog).getByText(/unencrypted/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/multiple locations/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/logged for security purposes/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/account/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/time|timestamp/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/0\s*\/\s*500/)).toBeInTheDocument();
     expect(within(dialog).getByText(/ssn|social security/i)).toBeInTheDocument();
 
@@ -114,6 +173,7 @@ describe('Full Data Export page (/settings/data-export)', () => {
     const checkbox = within(dialog).getByRole('checkbox');
     const confirmButton = getConfirmButton(dialog);
 
+    expect(reasonInput).toHaveAttribute('maxlength', '500');
     expect(checkbox).not.toBeChecked();
     expect(confirmButton).toBeDisabled();
     expect(within(dialog).getByText(/8 characters|at least 8/i)).toBeInTheDocument();
@@ -136,19 +196,17 @@ describe('Full Data Export page (/settings/data-export)', () => {
     await user.click(checkbox);
     expect(confirmButton).toBeDisabled();
 
-    // Exceeding 500 characters is either clamped or blocks submission.
+    // Input is clamped to 500 characters via maxLength.
     await user.click(checkbox);
     await user.clear(reasonInput);
     await user.click(reasonInput);
     await user.paste('A'.repeat(510));
-    if (reasonInput.value.length > 500) {
-      expect(confirmButton).toBeDisabled();
-    } else {
-      expect(reasonInput.value.length).toBeLessThanOrEqual(500);
-    }
+    expect(reasonInput).toHaveValue('A'.repeat(500));
+    expect(within(dialog).getByText(/500\s*\/\s*500/)).toBeInTheDocument();
+    expect(confirmButton).toBeEnabled();
 
     // Cancel closes the dialog without calling downloadFullDataExport.
-    await user.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -162,21 +220,17 @@ describe('Full Data Export page (/settings/data-export)', () => {
 
     renderPage();
 
-    await user.click(getExportTrigger());
-    const dialog = screen.getByRole('dialog');
-
-    await user.type(within(dialog).getByRole('textbox', { name: /reason/i }), '  Annual board archival export  ');
-    await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(getConfirmButton(dialog));
+    const dialog = await openAndStartExport(user, '  Annual board archival export  ');
 
     expect(downloadFullDataExport).toHaveBeenCalledTimes(1);
     expect(downloadFullDataExport).toHaveBeenCalledWith({
       reason: 'Annual board archival export',
     });
 
-    // Busy indicator visible and duplicate submission prevented.
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(getConfirmButton(dialog)).toBeDisabled();
+    // Busy indicator, keep-open guidance, and disabled button prevent duplicate submissions.
+    expect(within(dialog).getByRole('progressbar')).toBeInTheDocument();
+    expect(within(dialog).getByText(/keep this page open until the download starts/i)).toBeInTheDocument();
+    expect(getBusyButton(dialog)).toBeDisabled();
 
     await act(async () => {
       deferred.resolve({
@@ -199,8 +253,20 @@ describe('Full Data Export page (/settings/data-export)', () => {
       { status: 403, message: 'Forbidden: requires permission exports:admin' },
       /don't have access to this page/i,
     ],
-    ['429 already in progress', { status: 429, message: 'An export is already in progress' }, /already in progress/i],
-    ['429 hourly rate limit', { status: 429, message: 'Hourly rate limit exceeded' }, /rate limit/i],
+    [
+      '429 already in progress',
+      {
+        status: 429,
+        message: 'A full data export is already in progress. Please try again shortly.',
+        retryAfter: 60,
+      },
+      /already in progress.*about a minute/i,
+    ],
+    [
+      '429 rate limit',
+      { status: 429, message: 'Too many requests. Please wait and try again.' },
+      /too many|wait and try again/i,
+    ],
     ['500 server error', { status: 500, message: 'Failed to build export' }, /could not build|try again/i],
     [
       '503 service unavailable',
@@ -212,31 +278,158 @@ describe('Full Data Export page (/settings/data-export)', () => {
       { code: 'DOWNLOAD_INTERRUPTED', message: 'Stream interrupted' },
       /interrupted/i,
     ],
-  ])('renders a safe inline alert and allows retry on %s', async (_label, error, pattern) => {
+  ])('keeps dialog open with inline alert and preserved reason for retry on %s', async (_label, error, pattern) => {
     const user = userEvent.setup();
-    downloadFullDataExport.mockRejectedValueOnce(error);
+    downloadFullDataExport.mockRejectedValueOnce(error).mockResolvedValueOnce({
+      filename: 'sshf-data-export-2027-01-02T15-30-00Z.zip',
+      exportId: 'exp-retry-ok',
+    });
 
     renderPage();
 
-    await user.click(getExportTrigger());
-    const dialog = screen.getByRole('dialog');
+    await openAndStartExport(user, 'Annual board archive');
 
-    await user.type(within(dialog).getByRole('textbox', { name: /reason/i }), 'Annual board archive');
-    await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(getConfirmButton(dialog));
-
+    const openDialog = screen.getByRole('dialog');
     await waitFor(() => {
-      const alerts = screen.getAllByRole('alert');
+      const alerts = within(openDialog).getAllByRole('alert');
       expect(alerts.some((alert) => pattern.test(alert.textContent || ''))).toBe(true);
     });
-    expect(screen.queryByText(/exports:admin/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/localhost/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
-    // User can retry after an error.
-    const openDialog = screen.queryByRole('dialog');
-    const retryButton = openDialog ? getConfirmButton(openDialog) : getExportTrigger();
+    expect(within(openDialog).queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(within(openDialog).queryByText(/exports:admin/i)).not.toBeInTheDocument();
+    expect(within(openDialog).queryByText(/localhost/i)).not.toBeInTheDocument();
+    expect(within(openDialog).queryByText(/hourly/i)).not.toBeInTheDocument();
+
+    // Reason and acknowledgment remain populated so retry is straightforward.
+    expect(within(openDialog).getByRole('textbox', { name: /reason/i })).toHaveValue('Annual board archive');
+    expect(within(openDialog).getByRole('checkbox')).toBeChecked();
+
+    const retryButton = getConfirmButton(openDialog);
     expect(retryButton).toBeEnabled();
+    await user.click(retryButton);
+
+    expect(downloadFullDataExport).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.getByText(/exp-retry-ok/)).toBeInTheDocument();
+  });
+
+  test('guards beforeunload only while the export download is in progress', async () => {
+    const user = userEvent.setup();
+    const tracked = trackBeforeUnload();
+    const first = createDeferred();
+    const second = createDeferred();
+    downloadFullDataExport.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    const view = renderPage();
+
+    expect(tracked.listeners.size).toBe(0);
+
+    await openAndStartExport(user, 'Annual board archive');
+    expect(tracked.listeners.size).toBe(1);
+
+    const handler = [...tracked.listeners][0];
+    const unloadEvent = new Event('beforeunload', { cancelable: true });
+    const result = handler(unloadEvent);
+    expect(unloadEvent.defaultPrevented || unloadEvent.returnValue === '' || result === '').toBe(true);
+
+    // Removed after resolution.
+    await act(async () => {
+      first.resolve({ filename: 'sshf-data-export.zip', exportId: 'exp-done' });
+    });
+    await waitFor(() => {
+      expect(tracked.listeners.size).toBe(0);
+    });
+
+    // Removed after rejection.
+    await openAndStartExport(user, 'Second export attempt');
+    expect(tracked.listeners.size).toBe(1);
+    await act(async () => {
+      second.reject({ status: 500, message: 'Failed to build export' });
+    });
+    await waitFor(() => {
+      expect(tracked.listeners.size).toBe(0);
+    });
+
+    // Removed on unmount while busy.
+    const third = createDeferred();
+    downloadFullDataExport.mockReturnValueOnce(third.promise);
+    const dialog = screen.getByRole('dialog');
+    await user.click(getConfirmButton(dialog));
+    expect(tracked.listeners.size).toBe(1);
+    view.unmount();
+    expect(tracked.listeners.size).toBe(0);
+
+    tracked.restore();
+  });
+
+  test('intercepts in-app link clicks only while an export is in progress', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferred();
+    downloadFullDataExport.mockReturnValue(deferred.promise);
+
+    renderPage({ withNavLink: true });
+
+    const navLink = screen.getByRole('link', { name: 'Account' });
+
+    // Idle click is not intercepted.
+    const idleClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    navLink.dispatchEvent(idleClick);
+    expect(idleClick.defaultPrevented).toBe(false);
+    expect(screen.queryByRole('dialog', { name: /unsaved|leave/i })).not.toBeInTheDocument();
+
+    // Start export so the guard becomes active.
+    await openAndStartExport(user, 'Annual board archive');
+
+    let busyClick;
+    act(() => {
+      busyClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      navLink.dispatchEvent(busyClick);
+    });
+    expect(busyClick.defaultPrevented).toBe(true);
+    expect(mockPush).not.toHaveBeenCalled();
+
+    const leaveDialog = await screen.findByRole('dialog', { name: /unsaved|leave/i });
+    await user.click(within(leaveDialog).getByRole('button', { name: /cancel|stay/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /unsaved|leave/i })).not.toBeInTheDocument();
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+
+    act(() => {
+      const confirmLeaveClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      navLink.dispatchEvent(confirmLeaveClick);
+    });
+    const reopenLeaveDialog = await screen.findByRole('dialog', { name: /unsaved|leave/i });
+    await user.click(within(reopenLeaveDialog).getByRole('button', { name: /discard|leave/i }));
+    expect(mockPush).toHaveBeenCalledWith('/settings/account');
+
+    await act(async () => {
+      deferred.resolve({ filename: 'sshf-data-export.zip', exportId: 'exp-cleanup' });
+    });
+  });
+
+  test('does not intercept browser Back while an export is in progress', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferred();
+    downloadFullDataExport.mockReturnValue(deferred.promise);
+
+    window.history.pushState({ marker: 'floor' }, '', '/settings/account');
+    window.history.pushState({ marker: 'export' }, '', '/settings/data-export');
+
+    renderPage();
+    await openAndStartExport(user, 'Annual board archive');
+
+    act(() => {
+      window.history.back();
+    });
+
+    expect(screen.queryByRole('dialog', { name: /unsaved|leave/i })).not.toBeInTheDocument();
+
+    await act(async () => {
+      deferred.resolve({ filename: 'sshf-data-export.zip', exportId: 'exp-back' });
+    });
   });
 
   test('has no accessibility violations on the page or in the open confirmation dialog', async () => {

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import '@testing-library/jest-dom';
 
+import { paths } from '@/paths';
 import { PERMISSIONS } from '@/lib/auth/permissions';
 
 import { SideNav } from '../side-nav';
@@ -38,7 +39,7 @@ describe('Settings SideNav', () => {
     render(<SideNav />);
 
     expect(screen.getByText('Personal')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/settings/account');
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', paths.main.settings.account);
   });
 
   test('shows Administration group and Data Export link for exports:admin', () => {
@@ -46,8 +47,9 @@ describe('Settings SideNav', () => {
 
     render(<SideNav />);
 
+    expect(paths.main.settings.dataExport).toBe('/settings/data-export');
     expect(screen.getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Data Export' })).toHaveAttribute('href', '/settings/data-export');
+    expect(screen.getByRole('link', { name: 'Data Export' })).toHaveAttribute('href', paths.main.settings.dataExport);
   });
 
   test('hides Administration group and Data Export link when user has no permissions', () => {
@@ -70,13 +72,23 @@ describe('Settings SideNav', () => {
     expect(screen.queryByRole('link', { name: 'Data Export' })).not.toBeInTheDocument();
   });
 
-  test('marks Data Export as active when on /settings/data-export', () => {
+  test('marks only Account with aria-current="page" when on /settings/account', () => {
+    mockUsePathname.mockReturnValue('/settings/account');
+    mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.EXPORTS_ADMIN]));
+
+    render(<SideNav />);
+
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Data Export' })).not.toHaveAttribute('aria-current');
+  });
+
+  test('marks only Data Export with aria-current="page" when on /settings/data-export', () => {
     mockUsePathname.mockReturnValue('/settings/data-export');
     mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.EXPORTS_ADMIN]));
 
     render(<SideNav />);
 
-    const link = screen.getByRole('link', { name: 'Data Export' });
-    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Data Export' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Account' })).not.toHaveAttribute('aria-current');
   });
 });
