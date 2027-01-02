@@ -258,7 +258,7 @@ describe('WaitlistView', () => {
       'Name',
       'Age',
       'City',
-      'Application Date',
+      'Applied',
       'Conflict',
       'Group',
       'Guardian',
