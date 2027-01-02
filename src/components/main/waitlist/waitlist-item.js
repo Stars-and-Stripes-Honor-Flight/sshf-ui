@@ -39,9 +39,9 @@ const VETERAN_WIDTHS = {
   City: '8%',
   'Application Date': '12%',
   Conflict: '14%',
-  Group: '5%',
+  Group: '7%',
   Guardian: '10%',
-  Notes: '22%',
+  Notes: '20%',
 };
 
 const GUARDIAN_WIDTHS = {
