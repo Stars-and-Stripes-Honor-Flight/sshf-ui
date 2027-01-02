@@ -3,13 +3,15 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import TablePagination from '@mui/material/TablePagination';
 
 import { api } from '@/lib/api';
 import { useGridControls } from '@/hooks/use-grid-controls';
+import { useGridPagination } from '@/hooks/use-grid-pagination';
+import { useRequestSeq } from '@/hooks/use-request-seq';
 import { DataTable } from '@/components/core/data-table';
 import { AccessDenied } from '@/components/core/access-denied';
 import { ErrorState } from '@/components/core/error-state';
+import { GridPagination } from '@/components/core/grid';
 import { GridCardList } from '@/components/core/grid/grid-card-list';
 import { GridChrome } from '@/components/core/grid/grid-chrome';
 import { GridEmptyState } from '@/components/core/grid/grid-empty-state';
@@ -21,9 +23,9 @@ import { useGridCompact } from '@/components/core/grid/use-grid-compact';
 import { activityTableColumns } from '@/components/main/activity/activity-columns';
 import { ActivityMobileCard } from '@/components/main/activity/activity-mobile-card';
 import { ActivityTypeFilter } from '@/components/main/activity/activity-type-filter';
-import { WaitlistPaginationActions } from '@/components/main/waitlist/waitlist-pagination-actions';
 
-const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 25;
+const ACTIVITY_PAGE_SIZE_MAX = 100;
 
 const ACTIVITY_CONTROLS = {
   type: { defaultValue: 'modified' },
@@ -43,45 +45,15 @@ const ACTIVITY_CONTROLS = {
   },
 };
 
-const PAGINATION_SLOT_PROPS = {
-  actions: {
-    previousButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-    nextButton: { sx: { '--IconButton-size': { xs: '44px', md: '40px' } } },
-  },
-};
-
 function displayedRange(page, rowsPerPage, count) {
   const from = count === 0 ? 0 : page * rowsPerPage + 1;
   const to = count === -1 ? (page + 1) * rowsPerPage : Math.min(count, (page + 1) * rowsPerPage);
   return `${from}\u2013${to}`;
 }
 
-function ActivityTablePagination(tablePaginationProps) {
-  return (
-    <Box
-      sx={{
-        p: 0,
-        '& .MuiTablePagination-toolbar': {
-          minHeight: { xs: 44, md: 40 },
-          height: { xs: 44, md: 40 },
-        },
-        '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select': {
-          fontSize: '0.875rem',
-        },
-      }}
-    >
-      <TablePagination
-        component="div"
-        ActionsComponent={WaitlistPaginationActions}
-        slotProps={PAGINATION_SLOT_PROPS}
-        {...tablePaginationProps}
-      />
-    </Box>
-  );
-}
-
 export function ActivityList() {
   const isCompact = useGridCompact();
+  const { next: nextActivityRequest, isCurrent: isCurrentActivityRequest } = useRequestSeq();
   const { values, setValues, clear } = useGridControls({
     schema: ACTIVITY_CONTROLS,
     pathname: '/activity',
@@ -91,42 +63,52 @@ export function ActivityList() {
   const [error, setError] = React.useState(null);
   const [activities, setActivities] = React.useState([]);
   const [totalRows, setTotalRows] = React.useState(0);
+  const { rowsPerPage, effectivePage: currentPage, handlePageChange, handleRowsPerPageChange } = useGridPagination({
+    page: values.page,
+    setValues,
+    defaultRowsPerPage: DEFAULT_PAGE_SIZE,
+  });
 
   const activityType = values.type || 'modified';
-  const currentPage = values.page;
-  const offset = currentPage * DEFAULT_PAGE_SIZE;
+  const offset = currentPage * rowsPerPage;
 
   const handleTypeChange = (newType) => {
     setValues({ type: newType, page: 0 });
   };
 
-  const handlePageChange = (_event, newPage) => {
-    setValues({ page: newPage });
-  };
-
   const loadActivities = React.useCallback(async () => {
+    const requestSeq = nextActivityRequest();
     try {
       setIsLoading(true);
+      const requestLimit = Math.min(rowsPerPage + 1, ACTIVITY_PAGE_SIZE_MAX);
       const response = await api.getRecentActivity({
         type: activityType,
         offset,
-        limit: DEFAULT_PAGE_SIZE + 1,
+        limit: requestLimit,
       });
+      if (!isCurrentActivityRequest(requestSeq)) {
+        return;
+      }
 
       const allResults = Array.isArray(response) ? response : response.rows || [];
-      const hasMorePages = allResults.length > DEFAULT_PAGE_SIZE;
-      const pageActivities = allResults.slice(0, DEFAULT_PAGE_SIZE);
+      const hasMorePages =
+        allResults.length > rowsPerPage ||
+        (rowsPerPage === ACTIVITY_PAGE_SIZE_MAX && allResults.length === rowsPerPage);
+      const pageActivities = allResults.slice(0, rowsPerPage);
       setError(null);
       setActivities(pageActivities);
 
       if (!Array.isArray(response) && response.total_rows != null) {
         setTotalRows(response.total_rows);
       } else if (hasMorePages) {
-        setTotalRows(offset + DEFAULT_PAGE_SIZE + 1);
+        setTotalRows(offset + rowsPerPage + 1);
       } else {
         setTotalRows(offset + pageActivities.length);
       }
     } catch (err) {
+      if (!isCurrentActivityRequest(requestSeq)) {
+        return;
+      }
       setError({
         status: err.status,
         message: "Couldn't load recent activity.",
@@ -134,26 +116,27 @@ export function ActivityList() {
       setActivities([]);
       setTotalRows(0);
     } finally {
-      setIsLoading(false);
+      if (isCurrentActivityRequest(requestSeq)) {
+        setIsLoading(false);
+      }
     }
-  }, [activityType, offset]);
+  }, [activityType, offset, rowsPerPage, nextActivityRequest, isCurrentActivityRequest]);
 
   React.useEffect(() => {
     loadActivities();
   }, [loadActivities]);
 
   const showPagination = !isLoading && !error && (activities.length > 0 || currentPage > 0);
-  const rangeLabel = displayedRange(currentPage, DEFAULT_PAGE_SIZE, totalRows);
+  const rangeLabel = displayedRange(currentPage, rowsPerPage, totalRows);
   const canRetry = error?.status !== 403 && error?.status !== 404;
   const hasActiveFilters = activityType !== 'modified' || currentPage > 0;
 
   const tablePaginationProps = {
     count: totalRows,
     onPageChange: handlePageChange,
-    onRowsPerPageChange: () => {},
+    onRowsPerPageChange: handleRowsPerPageChange,
     page: currentPage,
-    rowsPerPage: DEFAULT_PAGE_SIZE,
-    rowsPerPageOptions: [DEFAULT_PAGE_SIZE],
+    rowsPerPage,
     labelDisplayedRows: ({ from, to }) => `${from}\u2013${to}`,
   };
 
@@ -176,7 +159,7 @@ export function ActivityList() {
               sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
             >
               <GridResultStrip countLabel={`Showing ${rangeLabel}`} />
-              <ActivityTablePagination {...tablePaginationProps} />
+              <GridPagination {...tablePaginationProps} />
             </Stack>
           ) : null}
         </GridChrome>
@@ -220,7 +203,7 @@ export function ActivityList() {
           />
         )}
 
-        {showPagination ? <ActivityTablePagination {...tablePaginationProps} /> : null}
+        {showPagination ? <GridPagination {...tablePaginationProps} /> : null}
       </Stack>
     </GridShell>
   );
