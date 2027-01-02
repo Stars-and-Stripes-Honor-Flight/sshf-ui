@@ -4,36 +4,15 @@ globs: ["src/app/**/*.{js,jsx}", "src/components/**/*.{js,jsx}", "src/lib/**/*.{
 alwaysApply: false
 ---
 
-# Code standards: tokens, shared components, layout tests
+# Code standards workflow
 
-Pairs with ui-ux-standards.mdc and docs/UI_STANDARDS.md. Those cover what screens look like; this covers how the code is built.
+Rationale and full guidance live in [`docs/CODE_STANDARDS.md`](../../docs/CODE_STANDARDS.md). Read it before you build UI.
 
-## 1. Theme tokens only
-- No raw colors in components: no hex, rgb(), rgba() or hsl(). Use palette keys ('primary.main', 'error.text', theme.vars.palette.*).
-- If a color has no token, add one in src/styles/theme for both light and dark, then use it. No module-level color constants like ROSTER_DARK_PRIMARY.
-- Handle dark mode in the theme (colorSchemes, theme.applyStyles('dark', ...), component styleOverrides), not with theme.palette.mode === 'dark' branches in components.
-- Spacing uses theme units (p: 2, gap: 1.5, theme.spacing()), never '16px'. Sizes come from theme control sizes. Breakpoints use theme.breakpoints / { xs, md }, never hardcoded @media queries.
-- To style a MUI component the same way everywhere, use the theme's components.<Mui...>.styleOverrides or variants, not repeated sx.
+## Summary
 
-## 2. Shared layout components before one-off sx
-- Check src/components/core (and its grid kit) first. Extend a shared component with a prop before writing new layout.
-- Use the shared pieces: page container, flex row / responsive stack, DialogActionBar (Cancel left, primary right, helper line below), ListSummaryPager, and the FormTextField / FormSelectField / FormCheckboxField wrappers.
-- Local sx is fine for a one-off tweak of 1–3 properties. A multi-property layout block that already exists elsewhere means use or extract the shared component.
-
-## 3. When to extract a shared component
-Extract when any of these is true:
-- The same structure or sx block is in 2+ places, or you're about to copy it a second time.
-- It encodes a standard from UI_STANDARDS.md (button order, pager placement, field height).
-- A fix to it would otherwise be repeated in several files.
-Keep it small: one job, clear props, theme tokens inside, a JSDoc line, in src/components/core. Two simple components beat one with ten flags. Add it to the shared-components table in docs/UI_STANDARDS.md.
-
-## 4. Playwright screenshots vs. jsdom unit tests
-- jsdom has no layout engine. Widths, wrapping, overflow, clipping, sticky positioning, on-screen order and computed contrast aren't real there. Don't write jest tests that assert percentages, pixel sizes, hex values or "doesn't overflow".
-- Check those in Playwright at 1280x800 and 390 wide, light and dark, using bounding boxes, scrollWidth <= clientWidth and computed styles, with screenshots for review.
-- Keep jest for behavior: rendering, props, roles and labels, a11y names, state, handlers and formatting.
-- Keep the Playwright smoke job at about 130s or less. Add layout checks to existing specs rather than new long flows.
-
-## Before you finish
-- No new raw colors or px spacing (lint passes).
-- Reused or extended a shared component where one fits, and named any new one in the PR.
-- Layout changes verified in Playwright at 1280 and 390, light and dark.
+- **Theme tokens only:** palette keys and `theme.spacing()` / breakpoints — no hex, rgb(), or hardcoded `'16px'` in components.
+- **Theme-level dark mode:** `colorSchemes`, `theme.applyStyles('dark', …)`, and component `styleOverrides` — not `theme.palette.mode === 'dark'` in components.
+- **Shared components before one-off sx:** extend `src/components/core` (and the grid kit), `DialogActionBar`, `ListSummaryPager`, and the form field wrappers before new layout blocks.
+- **When to extract:** duplicate structure in 2+ places, a UI_STANDARDS encoding, or a fix you'd repeat — small pieces in `src/components/core`, listed in `docs/UI_STANDARDS.md`.
+- **Playwright vs jsdom:** layout, order, overflow, and contrast at 1280×800 and 390px (light and dark) in Playwright; jest for behavior, roles, and handlers.
+- **Before you finish:** lint clean on tokens/spacing, name new shared components in the PR, and verify layout in Playwright at both widths and themes.
