@@ -258,7 +258,7 @@ describe('WaitlistView', () => {
       'Name',
       'Age',
       'City',
-      'Application Date',
+      'Applied',
       'Conflict',
       'Group',
       'Guardian',
@@ -435,8 +435,8 @@ describe('WaitlistView', () => {
     expect(anchor.contains(bottom)).toBe(false);
     expect(isBefore(top, anchor)).toBe(true);
     expect(isBefore(anchor, bottom)).toBe(true);
-    expect(within(top).getByText('1–100')).toBeInTheDocument();
-    expect(within(bottom).getByText('1–100')).toBeInTheDocument();
+    expect(within(top).getByText('1–100 of 250')).toBeInTheDocument();
+    expect(within(bottom).getByText('1–100 of 250')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('of 250 veterans');
     expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeDisabled();
     expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeDisabled();
@@ -497,8 +497,8 @@ describe('WaitlistView', () => {
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
       let { top, bottom } = pageRegions(isMobile);
-      expect(within(top).getByText('101–200')).toBeInTheDocument();
-      expect(within(bottom).getByText('101–200')).toBeInTheDocument();
+      expect(within(top).getByText('101–200 of 350')).toBeInTheDocument();
+      expect(within(bottom).getByText('101–200 of 350')).toBeInTheDocument();
       expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
       expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
       expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
@@ -514,8 +514,8 @@ describe('WaitlistView', () => {
 
       expect(await screen.findByRole('link', { name: 'Casey Quinn' })).toBeInTheDocument();
       ({ top, bottom } = pageRegions(isMobile));
-      expect(within(top).getByText('201–300')).toBeInTheDocument();
-      expect(within(bottom).getByText('201–300')).toBeInTheDocument();
+      expect(within(top).getByText('201–300 of 350')).toBeInTheDocument();
+      expect(within(bottom).getByText('201–300 of 350')).toBeInTheDocument();
       expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
       expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
       expect(pageButton(top, NEXT_PAGE, isMobile)).toBeEnabled();
@@ -542,8 +542,8 @@ describe('WaitlistView', () => {
 
     expect(isBefore(top, empty)).toBe(true);
     expect(isBefore(empty, bottom)).toBe(true);
-    expect(within(top).getByText('101–120')).toBeInTheDocument();
-    expect(within(bottom).getByText('101–120')).toBeInTheDocument();
+    expect(within(top).getByText('101–120 of 120')).toBeInTheDocument();
+    expect(within(bottom).getByText('101–120 of 120')).toBeInTheDocument();
     expect(pageButton(top, PREVIOUS_PAGE, isMobile)).toBeEnabled();
     expect(pageButton(bottom, PREVIOUS_PAGE, isMobile)).toBeEnabled();
     expect(pageButton(top, NEXT_PAGE, isMobile)).toBeDisabled();

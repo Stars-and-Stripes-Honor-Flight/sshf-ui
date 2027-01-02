@@ -81,6 +81,7 @@ export const PostDocsResponse = zod.object({
 
 
 /**
+ * Requires `documents:admin` (FULL only).
  * @summary Retrieve a CouchDB document by ID
  */
 export const GetDocsIdParams = zod.object({
@@ -133,6 +134,7 @@ export const DeleteDocsIdResponse = zod.object({
  * Returns revision metadata for a document using CouchDB `revs_info=true`.
  * Revisions marked `missing` were removed by database compaction and cannot
  * be fetched or diffed. This endpoint is intended for testers and debugging.
+ * Requires `documents:admin` (FULL only).
  * @summary List a document's CouchDB revision history
  */
 export const GetDocsIdRevisionsParams = zod.object({
@@ -148,6 +150,7 @@ export const GetDocsIdRevisionsResponse = DocRevisionList
  * compared with the next most recent available revision. Aliases
  * `current` and `previous` are accepted. Compacted revisions cannot be
  * retrieved and return 404. Intended for testers and debugging.
+ * Requires `documents:admin` (FULL only).
  * @summary Diff two revisions of a CouchDB document
  */
 export const GetDocsIdDiffParams = zod.object({

@@ -59,4 +59,16 @@ describe('WaitlistMobileCard', () => {
     // Active status renders no chip
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
+
+  test('keeps a long note fully visible with no Read more control', () => {
+    const longNote =
+      'Uses a walker for longer distances. Please seat with the Testwell family if possible, and note a mild hearing loss in the left ear.';
+    render(
+      <WaitlistMobileCard entry={{ ...veteranEntry, prefs: longNote }} type="veterans" position={5} />
+    );
+
+    expect(screen.getByText(longNote)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /read more/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show less/i })).not.toBeInTheDocument();
+  });
 });

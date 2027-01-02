@@ -5294,6 +5294,7 @@
     "/docs/{id}": {
       "get": {
         "summary": "Retrieve a CouchDB document by ID",
+        "description": "Requires `documents:admin` (FULL only).",
         "tags": [
           "Documents"
         ],
@@ -5302,7 +5303,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5332,7 +5333,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document not found"
@@ -5473,7 +5474,7 @@
     "/docs/{id}/revisions": {
       "get": {
         "summary": "List a document's CouchDB revision history",
-        "description": "Returns revision metadata for a document using CouchDB `revs_info=true`.\nRevisions marked `missing` were removed by database compaction and cannot\nbe fetched or diffed. This endpoint is intended for testers and debugging.\n",
+        "description": "Returns revision metadata for a document using CouchDB `revs_info=true`.\nRevisions marked `missing` were removed by database compaction and cannot\nbe fetched or diffed. This endpoint is intended for testers and debugging.\nRequires `documents:admin` (FULL only).\n",
         "tags": [
           "Documents"
         ],
@@ -5482,7 +5483,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5524,7 +5525,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document not found",
@@ -5565,7 +5566,7 @@
     "/docs/{id}/diff": {
       "get": {
         "summary": "Diff two revisions of a CouchDB document",
-        "description": "Fetches two revision snapshots and returns a field-level JSON diff.\nWhen `from` and `to` are omitted, the current winning revision is\ncompared with the next most recent available revision. Aliases\n`current` and `previous` are accepted. Compacted revisions cannot be\nretrieved and return 404. Intended for testers and debugging.\n",
+        "description": "Fetches two revision snapshots and returns a field-level JSON diff.\nWhen `from` and `to` are omitted, the current winning revision is\ncompared with the next most recent available revision. Aliases\n`current` and `previous` are accepted. Compacted revisions cannot be\nretrieved and return 404. Intended for testers and debugging.\nRequires `documents:admin` (FULL only).\n",
         "tags": [
           "Documents"
         ],
@@ -5574,7 +5575,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5632,7 +5633,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document or requested revision not found",
@@ -6504,7 +6505,19 @@
                       }
                     }
                   }
-                }
+                },
+                "example": [
+                  {
+                    "_id": "example-flight-1",
+                    "name": "Example Flight",
+                    "flight_date": "2026-01-15",
+                    "capacity": 100,
+                    "completed": false,
+                    "veterans": 10,
+                    "guardians": 10,
+                    "crew": 2
+                  }
+                ]
               }
             }
           },
@@ -8249,6 +8262,16 @@
                     "limit": 10
                   }
                 },
+                "withBookmark": {
+                  "summary": "Paginated query with bookmark",
+                  "value": {
+                    "selector": {
+                      "flight": "F23"
+                    },
+                    "bookmark": "g1AAAAG3eJzLYWBg4M",
+                    "limit": 50
+                  }
+                },
                 "withSort": {
                   "summary": "Query with sorting",
                   "value": {
@@ -8492,6 +8515,23 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecentActivityList"
+                },
+                "example": {
+                  "rows": [
+                    {
+                      "id": "example-activity-1",
+                      "type": "Veteran",
+                      "name": "Jane Doe",
+                      "city": "Springfield, IL",
+                      "appdate": "2024-03-15",
+                      "recdate": "2026-06-02T10:00:00Z",
+                      "recby": "Example Staff",
+                      "change": "changed flight from: Alpha1 to: Bravo1"
+                    }
+                  ],
+                  "total_rows": 42,
+                  "offset": 0,
+                  "has_more": true
                 }
               }
             }
@@ -11082,7 +11122,22 @@
                   "items": {
                     "$ref": "#/components/schemas/WaitlistVeteranGroup"
                   }
-                }
+                },
+                "example": [
+                  {
+                    "group": "example-group-1",
+                    "names": [
+                      "John Smith (F23)",
+                      "Jane Doe (F23)"
+                    ]
+                  },
+                  {
+                    "group": "example-group-2",
+                    "names": [
+                      "Alex Example"
+                    ]
+                  }
+                ]
               }
             }
           },

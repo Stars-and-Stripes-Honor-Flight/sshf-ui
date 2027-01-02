@@ -103,7 +103,11 @@ describe('Waitlist contrast, width, and touch targets', () => {
     expect(cssText(screen.getByRole('link', { name: 'Jamie Testcase' }))).toContain('word-break: normal');
     const notes = screen.getByText(entry.prefs);
     expect(notes).not.toHaveAttribute('title');
-    expect(cssText(notes)).toContain('overflow-wrap: anywhere');
+    expect(cssText(notes)).not.toMatch(/overflow-wrap:\s*anywhere/);
+    expect(cssText(notes)).not.toMatch(/word-break:\s*break-all/);
+    expect(cssText(notes)).toMatch(/overflow-wrap:\s*normal/);
+    expect(cssText(notes)).toMatch(/word-break:\s*normal/);
+    expect(cssText(notes)).toMatch(/white-space:\s*normal/);
 
     const guardian = screen.getByRole('link', { name: 'Jamie Testcase' });
     expect(cssText(guardian)).toContain('#93c5fd');
