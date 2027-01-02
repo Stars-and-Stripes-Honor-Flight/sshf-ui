@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "SSHF API",
-    "version": "2.3.1",
+    "version": "2.4.0",
     "description": "API for managing veterans documents with Google authentication"
   },
   "servers": [
@@ -4009,6 +4009,18 @@
             "type": "string",
             "format": "date-time",
             "description": "When the server-side cache entry expires"
+          },
+          "features": {
+            "type": "object",
+            "description": "AI feature flags for Wingman and help discovery",
+            "properties": {
+              "help": {
+                "type": "boolean"
+              },
+              "interpret": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },
@@ -4886,6 +4898,221 @@
             "description": "True when additional filtered rows exist after this page"
           }
         }
+      },
+      "HelpAskRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "How-to question (SSNs rejected)",
+            "example": "How do I check in guardians for training?"
+          },
+          "currentRoute": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional sshf-ui route for page-aware grounding",
+            "example": "/flights/details"
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              }
+            }
+          }
+        }
+      },
+      "HelpAskResult": {
+        "type": "object",
+        "required": [
+          "answer",
+          "answered",
+          "sources",
+          "links"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "example": "Open the flight, choose View, then Training."
+          },
+          "answered": {
+            "type": "boolean",
+            "example": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slug",
+                "anchor",
+                "title",
+                "topicTitle"
+              ],
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "example": "flights-and-roster"
+                },
+                "anchor": {
+                  "type": "string",
+                  "example": "training-check-in"
+                },
+                "title": {
+                  "type": "string",
+                  "example": "Training check-in"
+                },
+                "topicTitle": {
+                  "type": "string",
+                  "example": "Flights and the flight roster"
+                }
+              }
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "route"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "example": "Flights"
+                },
+                "route": {
+                  "type": "string",
+                  "example": "/search-flights"
+                }
+              }
+            }
+          }
+        }
+      },
+      "HelpDoc": {
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "markdown",
+          "sections",
+          "routes"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "flights-and-roster"
+          },
+          "title": {
+            "type": "string",
+            "example": "Flights and the flight roster"
+          },
+          "markdown": {
+            "type": "string",
+            "description": "Topic Markdown without YAML front matter"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "anchor",
+                "title"
+              ],
+              "properties": {
+                "anchor": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HelpDocList": {
+        "type": "object",
+        "required": [
+          "version",
+          "topics"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "2.2.0"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slug",
+                "title",
+                "order",
+                "sections"
+              ],
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "order": {
+                  "type": "integer"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "anchor",
+                      "title"
+                    ],
+                    "properties": {
+                      "anchor": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -5067,6 +5294,7 @@
     "/docs/{id}": {
       "get": {
         "summary": "Retrieve a CouchDB document by ID",
+        "description": "Requires `documents:admin` (FULL only).",
         "tags": [
           "Documents"
         ],
@@ -5075,7 +5303,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5105,7 +5333,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document not found"
@@ -5246,7 +5474,7 @@
     "/docs/{id}/revisions": {
       "get": {
         "summary": "List a document's CouchDB revision history",
-        "description": "Returns revision metadata for a document using CouchDB `revs_info=true`.\nRevisions marked `missing` were removed by database compaction and cannot\nbe fetched or diffed. This endpoint is intended for testers and debugging.\n",
+        "description": "Returns revision metadata for a document using CouchDB `revs_info=true`.\nRevisions marked `missing` were removed by database compaction and cannot\nbe fetched or diffed. This endpoint is intended for testers and debugging.\nRequires `documents:admin` (FULL only).\n",
         "tags": [
           "Documents"
         ],
@@ -5255,7 +5483,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5297,7 +5525,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document not found",
@@ -5338,7 +5566,7 @@
     "/docs/{id}/diff": {
       "get": {
         "summary": "Diff two revisions of a CouchDB document",
-        "description": "Fetches two revision snapshots and returns a field-level JSON diff.\nWhen `from` and `to` are omitted, the current winning revision is\ncompared with the next most recent available revision. Aliases\n`current` and `previous` are accepted. Compacted revisions cannot be\nretrieved and return 404. Intended for testers and debugging.\n",
+        "description": "Fetches two revision snapshots and returns a field-level JSON diff.\nWhen `from` and `to` are omitted, the current winning revision is\ncompared with the next most recent available revision. Aliases\n`current` and `previous` are accepted. Compacted revisions cannot be\nretrieved and return 404. Intended for testers and debugging.\nRequires `documents:admin` (FULL only).\n",
         "tags": [
           "Documents"
         ],
@@ -5347,7 +5575,7 @@
             "GoogleAuth": []
           }
         ],
-        "x-required-permission": "records:read",
+        "x-required-permission": "documents:admin",
         "parameters": [
           {
             "in": "path",
@@ -5405,7 +5633,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden: requires permission documents:admin"
           },
           "404": {
             "description": "Document or requested revision not found",
@@ -6277,7 +6505,19 @@
                       }
                     }
                   }
-                }
+                },
+                "example": [
+                  {
+                    "_id": "example-flight-1",
+                    "name": "Example Flight",
+                    "flight_date": "2026-01-15",
+                    "capacity": 100,
+                    "completed": false,
+                    "veterans": 10,
+                    "guardians": 10,
+                    "crew": 2
+                  }
+                ]
               }
             }
           },
@@ -7768,6 +8008,214 @@
         }
       }
     },
+    "/help/ask": {
+      "post": {
+        "summary": "Ask the in-app help assistant a how-to question",
+        "description": "Grounded in docs/help and live permission facts. Requires AI_HELP_ENABLED=true.\nAuth-only with requireAccess; no CouchDB access.\n",
+        "tags": [
+          "Help"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpAskRequest"
+              },
+              "example": {
+                "question": "How do I check in guardians for training?",
+                "currentRoute": "/flights/details"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Help answer with sources and app links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpAskResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Signed-in account without app access"
+          },
+          "404": {
+            "description": "AI help is not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "AI rate or budget limit"
+          },
+          "500": {
+            "description": "Unexpected error"
+          },
+          "502": {
+            "description": "Invalid model output"
+          },
+          "503": {
+            "description": "Help or Vertex unavailable"
+          }
+        }
+      }
+    },
+    "/help/docs": {
+      "get": {
+        "summary": "List help topics",
+        "tags": [
+          "Help"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Topic index",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpDocList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Signed-in account without app access"
+          },
+          "503": {
+            "description": "Help docs unavailable"
+          }
+        }
+      }
+    },
+    "/help/docs/{slug}": {
+      "get": {
+        "summary": "Fetch one help topic as Markdown",
+        "tags": [
+          "Help"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Topic body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpDoc"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Signed-in account without app access"
+          },
+          "404": {
+            "description": "Unknown topic"
+          },
+          "503": {
+            "description": "Help docs unavailable"
+          }
+        }
+      }
+    },
+    "/help/assets/{file}": {
+      "get": {
+        "summary": "Stream a help topic PNG asset",
+        "tags": [
+          "Help"
+        ],
+        "security": [
+          {
+            "GoogleAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+\\.png$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG bytes",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, max-age=3600"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Signed-in account without app access"
+          },
+          "404": {
+            "description": "Asset not found"
+          },
+          "503": {
+            "description": "Help docs unavailable"
+          }
+        }
+      }
+    },
     "/query": {
       "post": {
         "summary": "Execute a CouchDB Mango _find query",
@@ -7812,6 +8260,16 @@
                       "status"
                     ],
                     "limit": 10
+                  }
+                },
+                "withBookmark": {
+                  "summary": "Paginated query with bookmark",
+                  "value": {
+                    "selector": {
+                      "flight": "F23"
+                    },
+                    "bookmark": "g1AAAAG3eJzLYWBg4M",
+                    "limit": 50
                   }
                 },
                 "withSort": {
@@ -8057,6 +8515,23 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecentActivityList"
+                },
+                "example": {
+                  "rows": [
+                    {
+                      "id": "example-activity-1",
+                      "type": "Veteran",
+                      "name": "Jane Doe",
+                      "city": "Springfield, IL",
+                      "appdate": "2024-03-15",
+                      "recdate": "2026-06-02T10:00:00Z",
+                      "recby": "Example Staff",
+                      "change": "changed flight from: Alpha1 to: Bravo1"
+                    }
+                  ],
+                  "total_rows": 42,
+                  "offset": 0,
+                  "has_more": true
                 }
               }
             }
@@ -9293,7 +9768,7 @@
     "/user/permissions": {
       "get": {
         "summary": "Summarize the authenticated user's roles and permissions",
-        "description": "Auth-only permission summary for UI hints. Skips requirePermission so a signed-in user with no roles receives 200 and an empty permissions list. roles lists only the roles granted directly by group membership (a FULL user is [\"FULL\"], not READ and WRITE). permissions is the effective union, including inheritance. Group emails are omitted. The API still enforces permissions on each data route.\n",
+        "description": "Auth-only permission summary for UI hints. Skips requirePermission so a signed-in user with no roles receives 200 and an empty permissions list. roles lists only the roles granted directly by group membership (a FULL user is [\"FULL\"], not READ and WRITE). permissions is the effective union, including inheritance. Group emails are omitted. features exposes AI_HELP_ENABLED and AI_SEARCH_INTERPRET_ENABLED for Wingman without calling /search/catalog. The API still enforces permissions on each data route.\n",
         "tags": [
           "User"
         ],
@@ -10647,7 +11122,22 @@
                   "items": {
                     "$ref": "#/components/schemas/WaitlistVeteranGroup"
                   }
-                }
+                },
+                "example": [
+                  {
+                    "group": "example-group-1",
+                    "names": [
+                      "John Smith (F23)",
+                      "Jane Doe (F23)"
+                    ]
+                  },
+                  {
+                    "group": "example-group-2",
+                    "names": [
+                      "Alex Example"
+                    ]
+                  }
+                ]
               }
             }
           },

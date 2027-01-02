@@ -28,6 +28,7 @@ const config = {
     '^@phosphor-icons/react/dist/ssr/([^/]+)$': '<rootDir>/node_modules/@phosphor-icons/react/dist/ssr/$1.mjs',
   },
   cacheDirectory: '<rootDir>/.jest-cache',
+  testSequencer: '<rootDir>/src/test/duration-shard-sequencer.js',
   // DOM render and grid-size helpers live next to their tests. They are not suites.
   testPathIgnorePatterns: [
     'flight-packet-dom-render\\.js',
