@@ -11,6 +11,7 @@ import {
 
 import {
   computeReadinessVisibleChipCount,
+  getPairReadinessAccent,
   getRosterReadiness,
   getRosterReadinessLabels,
   ReadinessChipsCell,
@@ -53,6 +54,57 @@ describe('roster readiness priority', () => {
   test('unpaired veteran surfaces Needs guardian first', () => {
     expect(getRosterReadinessLabels(unpairedPair)[0]).toBe('Needs guardian');
     expect(readinessChipTone('Needs guardian')).toBe('red');
+  });
+
+  test('missing paired guardian surfaces only Missing Person, not Needs guardian', () => {
+    const missingPairedPair = {
+      pairId: 'missing-paired',
+      busMismatch: false,
+      missingPairedPerson: true,
+      people: [
+        {
+          type: 'Veteran',
+          id: 'vet-sage',
+          name_first: 'Sage',
+          name_last: 'Testerly',
+          bus: 'Alpha4',
+          confirmed: true,
+          medical_form: true,
+          medical_level: 'Level 1',
+          mail_call_received: true,
+        },
+      ],
+    };
+
+    expect(getRosterReadinessLabels(missingPairedPair)).toEqual(['Missing Person']);
+    expect(getRosterReadiness(missingPairedPair)).toEqual({ primary: 'Missing Person', extraCount: 0 });
+    expect(getRosterReadinessLabels(missingPairedPair)).not.toContain('Needs guardian');
+  });
+
+  test('Missing Person stays red, matching error severity on mobile cards and compact Ops rows', () => {
+    const missingPairedPair = {
+      pairId: 'missing-paired',
+      busMismatch: false,
+      missingPairedPerson: true,
+      people: [
+        {
+          type: 'Veteran',
+          id: 'vet-sage',
+          name_first: 'Sage',
+          name_last: 'Testerly',
+          bus: 'Alpha4',
+          confirmed: true,
+          medical_form: true,
+          medical_level: 'Level 1',
+          mail_call_received: true,
+        },
+      ],
+    };
+
+    expect(readinessChipTone('Missing Person')).toBe('red');
+    expect(getPairReadinessAccent(missingPairedPair)).toBe('red');
+    expect(getPairReadinessAccent(unpairedPair)).toBe('red');
+    expect(readinessChipTone('Bus mismatch')).toBe('amber');
   });
 
   test('orders guardian before bus mismatch and mail on a multi-issue pair', () => {

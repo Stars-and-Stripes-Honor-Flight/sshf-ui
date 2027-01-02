@@ -81,7 +81,7 @@ export function readinessChipTone(label) {
   if (label === 'Ready') {
     return 'ready';
   }
-  if (label === 'Needs guardian') {
+  if (label === 'Needs guardian' || label === 'Missing Person') {
     return 'red';
   }
   return 'amber';
@@ -96,7 +96,7 @@ export function getPairReadinessAccent(pair) {
   if (labels.length === 1 && labels[0] === 'Ready') {
     return 'ready';
   }
-  if (labels[0] === 'Needs guardian') {
+  if (labels.some((label) => readinessChipTone(label) === 'red')) {
     return 'red';
   }
   return 'amber';

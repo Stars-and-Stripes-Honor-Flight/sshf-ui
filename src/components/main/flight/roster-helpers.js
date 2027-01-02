@@ -270,15 +270,19 @@ export function compareSeatNumbers(seatA, seatB) {
 }
 
 /**
- * True when the pair has a veteran and no guardian.
+ * True when the pair has a veteran and no guardian at all.
  * Crew (guardian-only) rows are not unpaired veterans.
  * A no-fly / meet-in-DC guardian who is on the pair still counts as paired.
- * This is separate from the API `missingPairedPerson` flag, which means a
- * recorded partner is not on this flight.
+ * A recorded partner who is not on this flight (`missingPairedPerson`) is
+ * Missing Person, not an unpaired veteran.
  * @param {Object} pair
  * @returns {boolean}
  */
 export function veteranHasNoGuardian(pair) {
+  if (pair?.missingPairedPerson) {
+    return false;
+  }
+
   const people = pair?.people;
   if (!Array.isArray(people)) {
     return false;

@@ -6,6 +6,8 @@ import {
   getPairSortGroup,
   getUniqueAssignedCallers,
   getPairStatusIssues,
+  veteranHasNoGuardian,
+  collectFlightIssueTypeOptions,
   pairHasIssues,
   filterPairs,
   getTrainingTypeOptions,
@@ -188,6 +190,26 @@ describe('roster-helpers', () => {
       };
       const issues = getPairStatusIssues(pair);
       expect(issues).toContainEqual({ id: 'missingPairedPerson', label: 'Missing Person', severity: 'error' });
+    });
+
+    test('does not also flag No Guardian when the paired guardian is missing from this flight', () => {
+      const pair = {
+        busMismatch: false,
+        missingPairedPerson: true,
+        people: [
+          {
+            type: 'Veteran',
+            confirmed: true,
+            medical_form: true,
+            medical_level: 'L1',
+            bus: 'Alpha1',
+            mail_call_received: true,
+          },
+        ],
+      };
+      const issues = getPairStatusIssues(pair);
+      expect(issues).toEqual([{ id: 'missingPairedPerson', label: 'Missing Person', severity: 'error' }]);
+      expect(issues.some((issue) => issue.id === 'noGuardian')).toBe(false);
     });
 
     test('includes veteran not confirmed issue when confirmed is false', () => {
@@ -384,6 +406,24 @@ describe('roster-helpers', () => {
       };
       expect(getPairStatusIssues(pair).some((issue) => issue.id === 'noGuardian')).toBe(false);
       expect(getPairStatusIssues(pair)).toEqual([]);
+    });
+
+    test('still flags No Guardian when a veteran has no guardian at all', () => {
+      const pair = {
+        busMismatch: false,
+        missingPairedPerson: false,
+        people: [
+          {
+            type: 'Veteran',
+            confirmed: true,
+            medical_form: true,
+            medical_level: 'L1',
+            bus: 'Alpha1',
+            mail_call_received: true,
+          },
+        ],
+      };
+      expect(getPairStatusIssues(pair).some((issue) => issue.id === 'noGuardian')).toBe(true);
     });
 
     test('does not flag guardian-only crew as No Guardian', () => {
@@ -701,6 +741,54 @@ describe('roster-helpers', () => {
 
       const ok = filterPairs(pairs, { statusFilter: 'ok' });
       expect(ok.map((pair) => pair.pairId)).toEqual(['1']);
+    });
+
+    test('noGuardianOnly excludes a veteran whose paired guardian is missing from this flight', () => {
+      const missingPaired = {
+        pairId: 'missing-paired',
+        busMismatch: false,
+        missingPairedPerson: true,
+        people: [
+          {
+            type: 'Veteran',
+            name_first: 'Sage',
+            name_last: 'Testerly',
+            bus: 'Alpha4',
+            confirmed: true,
+            medical_form: true,
+            medical_level: 'Level 1',
+            nofly: false,
+          },
+        ],
+      };
+      const unpaired = testPairs.find((pair) => pair.pairId === '3');
+      const result = filterPairs([...testPairs, missingPaired], { noGuardianOnly: true });
+      expect(result.map((pair) => pair.pairId)).toEqual([unpaired.pairId]);
+    });
+
+    test('issue type filter for noGuardian excludes a missing paired guardian', () => {
+      const missingPaired = {
+        pairId: 'missing-paired',
+        busMismatch: false,
+        missingPairedPerson: true,
+        people: [
+          {
+            type: 'Veteran',
+            name_first: 'Sage',
+            name_last: 'Testerly',
+            bus: 'Alpha4',
+            confirmed: true,
+            medical_form: true,
+            medical_level: 'Level 1',
+            nofly: false,
+          },
+        ],
+      };
+      const pairs = [...testPairs, missingPaired];
+      expect(filterPairs(pairs, { issueTypeFilter: 'noGuardian' }).map((pair) => pair.pairId)).toEqual(['3']);
+      expect(filterPairs(pairs, { issueTypeFilter: 'missingPairedPerson' }).map((pair) => pair.pairId)).toEqual([
+        'missing-paired',
+      ]);
     });
 
     test('noGuardianOnly shows only veterans without a guardian', () => {
@@ -1829,6 +1917,87 @@ describe('roster-helpers', () => {
 
     test('applies the crew filter together with the bus filter', () => {
       expect(ids(filterPairs(pairs, { crewFilter: 'any', busFilter: 'Alpha1' }))).toEqual(['captain', 'solo']);
+    });
+  });
+
+  describe('veteranHasNoGuardian', () => {
+    const completeVeteran = {
+      type: 'Veteran',
+      confirmed: true,
+      medical_form: true,
+      medical_level: 'Level 1',
+      bus: 'Alpha4',
+      mail_call_received: true,
+    };
+
+    test('is false when the paired guardian is missing from this flight', () => {
+      expect(
+        veteranHasNoGuardian({
+          busMismatch: false,
+          missingPairedPerson: true,
+          people: [completeVeteran],
+        })
+      ).toBe(false);
+    });
+
+    test('is true when the veteran has no guardian at all', () => {
+      expect(
+        veteranHasNoGuardian({
+          busMismatch: false,
+          missingPairedPerson: false,
+          people: [completeVeteran],
+        })
+      ).toBe(true);
+    });
+
+    test('is false when a guardian is on the pair', () => {
+      expect(
+        veteranHasNoGuardian({
+          busMismatch: false,
+          missingPairedPerson: false,
+          people: [completeVeteran, { type: 'Guardian', confirmed: true }],
+        })
+      ).toBe(false);
+    });
+  });
+
+  describe('collectFlightIssueTypeOptions', () => {
+    test('counts Missing Person without also counting No Guardian for a missing paired guardian', () => {
+      const pairs = [
+        {
+          pairId: 'missing-paired',
+          busMismatch: false,
+          missingPairedPerson: true,
+          people: [
+            {
+              type: 'Veteran',
+              confirmed: true,
+              medical_form: true,
+              medical_level: 'Level 1',
+              bus: 'Alpha4',
+              mail_call_received: true,
+            },
+          ],
+        },
+        {
+          pairId: 'unpaired',
+          busMismatch: false,
+          missingPairedPerson: false,
+          people: [
+            {
+              type: 'Veteran',
+              confirmed: true,
+              medical_form: true,
+              medical_level: 'Level 1',
+              bus: 'Alpha1',
+              mail_call_received: true,
+            },
+          ],
+        },
+      ];
+      const options = collectFlightIssueTypeOptions(pairs);
+      expect(options.find((option) => option.id === 'missingPairedPerson')?.count).toBe(1);
+      expect(options.find((option) => option.id === 'noGuardian')?.count).toBe(1);
     });
   });
 });

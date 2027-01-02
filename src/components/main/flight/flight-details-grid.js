@@ -36,7 +36,6 @@ import { CheckCircle as CheckCircleIcon } from '@phosphor-icons/react/dist/ssr/C
 import { Headset as HeadsetIcon } from '@phosphor-icons/react/dist/ssr/Headset';
 import { MedalMilitary as MedalMilitaryIcon } from '@phosphor-icons/react/dist/ssr/MedalMilitary';
 import { Phone as PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
-import { Plus as PlusIcon } from '@phosphor-icons/react/dist/ssr/Plus';
 import { User as UserIcon } from '@phosphor-icons/react/dist/ssr/User';
 import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
@@ -54,10 +53,11 @@ import {
   RosterClickToEditProvider,
   useRosterClickToEdit,
 } from '@/components/main/flight/roster-click-to-edit-cell';
-import { getAssignedTo, veteranHasNoGuardian } from '@/components/main/flight/roster-helpers';
+import { getAssignedTo } from '@/components/main/flight/roster-helpers';
 import { pairedRosterWrites, runRosterWrites } from '@/components/main/flight/roster-writes';
 import { getPairReadinessAccent, ReadinessChipsCollapsed } from '@/components/main/flight/roster-readiness';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
+import { RosterGuardianSlot } from '@/components/main/flight/roster-guardian-slot';
 import { RosterNameLink } from '@/components/main/flight/roster-name-link';
 import { RosterMobileEditSheet } from '@/components/main/flight/roster-mobile-edit-sheet';
 import { TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
@@ -1413,12 +1413,6 @@ export const PairRowStacked = React.memo(function PairRowStacked({
     [guardian, onUpdate]
   );
 
-  const handleAddGuardian = React.useCallback(() => {
-    if (veteran) {
-      onOpenPairingDialog(veteran);
-    }
-  }, [onOpenPairingDialog, veteran]);
-
   const handleMiddleNameChange = React.useCallback(
     async (newValue, personId, personType) => {
       if (!onUpdate) {
@@ -1779,30 +1773,18 @@ export const PairRowStacked = React.memo(function PairRowStacked({
         </TableRow>
       )}
 
-      {/* Add Guardian button row if no guardian */}
-      {!guardian && !readOnly && (
+      {/* Guardian slot: missing paired guardian, or unpaired veteran */}
+      {!guardian && veteran && (
         <TableRow sx={pairRowSx}>
           <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(EXPAND_COL_WIDTH_PX) }} />
           <TableCell sx={{ borderBottom: 'none', ...leadingColumnBox(INDEX_COL_WIDTH_PX) }} />
-          <TableCell sx={{ borderBottom: 'none' }}>
-            <Button
-              startIcon={<PlusIcon size={16} />}
-              size="small"
-              variant="outlined"
-              onClick={handleAddGuardian}
-            >
-              Add Guardian
-            </Button>
-          </TableCell>
-          {columns.map((column) => (
-            <TableCell
-              key={column.id}
-              sx={{
-                borderBottom: 'none',
-                ...(stickyEnabled && { position: 'relative', zIndex: 0 }),
-              }}
+          <TableCell sx={{ borderBottom: 'none' }} colSpan={1 + columns.length}>
+            <RosterGuardianSlot
+              pair={pair}
+              readOnly={readOnly}
+              onAddGuardian={readOnly ? undefined : onOpenPairingDialog}
             />
-          ))}
+          </TableCell>
         </TableRow>
       )}
 
@@ -1987,7 +1969,7 @@ function RosterMobileCardList({
         const veteran = pair.people.find((person) => person.type === 'Veteran');
         const guardian = pair.people.find((person) => person.type === 'Guardian');
         const label = veteran ? `${veteran.name_first} ${veteran.name_last}`.trim() : 'Roster entry';
-        const unpaired = veteranHasNoGuardian(pair);
+        const showGuardianSlot = Boolean(veteran) && !guardian;
         const veteranUrl = veteran ? paths.main.veterans.details(veteran.id) : '#';
         const guardianUrl = guardian ? paths.main.guardians.details(guardian.id) : '#';
         const showGuardianBlock = Boolean(guardian) && !(veteransFocus && veteran);
@@ -2079,32 +2061,13 @@ function RosterMobileCardList({
                       </Box>
                     </Stack>
                   </Box>
-                ) : unpaired ? (
+                ) : showGuardianSlot ? (
                   <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', mt: 1.25, pt: 1.25 }}>
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
-                    >
-                      <Typography variant="body2" sx={{ color: '#d32f2f', fontWeight: 600 }}>
-                        No guardian assigned
-                      </Typography>
-                      {!readOnly && onAddGuardian && veteran ? (
-                        <Button
-                          startIcon={<PlusIcon size={16} />}
-                          variant="outlined"
-                          size="small"
-                          onClick={() => onAddGuardian(veteran)}
-                          sx={{
-                            ...TOUCH_TARGET_SX,
-                            '--Button-minHeight': '44px',
-                            flexShrink: 0,
-                          }}
-                        >
-                          Add Guardian
-                        </Button>
-                      ) : null}
-                    </Stack>
+                    <RosterGuardianSlot
+                      pair={pair}
+                      readOnly={readOnly}
+                      onAddGuardian={onAddGuardian}
+                    />
                   </Box>
                 ) : null}
 

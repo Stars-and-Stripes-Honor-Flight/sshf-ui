@@ -1261,7 +1261,7 @@ describe('FlightDetailsGrid - add guardian pairings', () => {
           {
             pairId: 'pair-new',
             busMismatch: false,
-            missingPairedPerson: true,
+            missingPairedPerson: false,
             people: [
               {
                 type: 'Veteran',
@@ -1922,5 +1922,235 @@ describe('FlightDetailsGrid - crew marker (issue #240)', () => {
     expect(crewCell('Daniel Schneider')).toHaveTextContent('—');
     expect(crewCell('Nina Neighbor')).toHaveTextContent('—');
     expect(crewCell('Vic Veteran')).toHaveTextContent('—');
+  });
+});
+
+describe('FlightDetailsGrid missing paired guardian (#376)', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  function mockViewport(width) {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: width,
+    });
+    window.matchMedia = jest.fn().mockImplementation((query) => {
+      const max = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
+      const min = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(query);
+      let matches = false;
+      if (max) {
+        matches = width <= Number(max[1]);
+      } else if (min) {
+        matches = width >= Number(min[1]);
+      }
+      return {
+        matches,
+        media: query,
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+      };
+    });
+  }
+
+  function missingGuardianPair() {
+    return {
+      pairId: 'pair-missing',
+      busMismatch: false,
+      missingPairedPerson: true,
+      people: [
+        {
+          type: 'Veteran',
+          id: 'vet-sage',
+          name_first: 'Sage',
+          name_last: 'Testerly',
+          bus: 'Alpha4',
+          seat: '05C',
+          confirmed: true,
+          medical_form: true,
+          medical_level: 'Level 1',
+          nofly: false,
+          mail_call_received: true,
+        },
+      ],
+    };
+  }
+
+  function unpairedVeteranPair() {
+    return {
+      pairId: 'pair-unpaired',
+      busMismatch: false,
+      missingPairedPerson: false,
+      people: [
+        {
+          type: 'Veteran',
+          id: 'vet-rowan',
+          name_first: 'Rowan',
+          name_last: 'Mockridge',
+          bus: 'Alpha1',
+          seat: '06A',
+          confirmed: true,
+          medical_form: true,
+          medical_level: 'Level 1',
+          nofly: false,
+          mail_call_received: true,
+        },
+      ],
+    };
+  }
+
+  function busMismatchPair() {
+    return {
+      pairId: 'pair-mismatch',
+      busMismatch: true,
+      missingPairedPerson: false,
+      people: [
+        {
+          type: 'Veteran',
+          id: 'vet-harper',
+          name_first: 'Harper',
+          name_last: 'Testwell',
+          bus: 'Alpha1',
+          seat: '06B',
+          confirmed: true,
+          medical_form: true,
+          medical_level: 'Level 1',
+          nofly: false,
+          mail_call_received: true,
+        },
+        {
+          type: 'Guardian',
+          id: 'grd-reese',
+          name_first: 'Reese',
+          name_last: 'Samplefield',
+          bus: 'Alpha2',
+          seat: '06B',
+          confirmed: true,
+          medical_form: true,
+          training_complete: true,
+          training: 'Complete',
+          nofly: false,
+        },
+      ],
+    };
+  }
+
+  function renderRoster(pairs, extraProps = {}) {
+    return render(
+      <FlightDetailsGrid
+        pairs={pairs}
+        onUpdate={jest.fn()}
+        nameFilter=""
+        statusFilter="all"
+        busFilter="all"
+        flightId="flight-1"
+        flightName="Spring 2027 Sample Flight"
+        {...extraProps}
+      />
+    );
+  }
+
+  test('desktop: missing paired guardian shows Missing Person and hides Add Guardian', () => {
+    mockViewport(1280);
+    renderRoster([missingGuardianPair()]);
+
+    expect(screen.getByRole('link', { name: 'Sage Testerly' })).toBeInTheDocument();
+    expect(screen.getByText('Paired guardian')).toBeInTheDocument();
+    expect(screen.getAllByText('Missing Person').length).toBeGreaterThan(0);
+    expect(screen.getByText('Paired guardian is not on this flight')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Move guardian/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('No guardian assigned')).not.toBeInTheDocument();
+    expect(screen.queryByText('Needs guardian')).not.toBeInTheDocument();
+  });
+
+  test('desktop: veteran with no guardian still shows No guardian assigned and Add Guardian', () => {
+    mockViewport(1280);
+    renderRoster([unpairedVeteranPair()]);
+
+    expect(screen.getByRole('link', { name: 'Rowan Mockridge' })).toBeInTheDocument();
+    expect(screen.getByText('No guardian assigned')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Guardian' })).toBeInTheDocument();
+    expect(screen.getByText('Needs guardian')).toBeInTheDocument();
+    expect(screen.queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
+  });
+
+  test('desktop: guardian on another bus of this flight stays a Bus Mismatch', () => {
+    mockViewport(1280);
+    renderRoster([busMismatchPair()]);
+
+    expect(screen.getByRole('link', { name: 'Harper Testwell' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reese Samplefield' })).toBeInTheDocument();
+    expect(screen.getByText('Bus mismatch')).toBeInTheDocument();
+    expect(screen.queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+  });
+
+  test('desktop: read-only roster hides Add Guardian for an unpaired veteran', () => {
+    mockViewport(1280);
+    renderRoster([unpairedVeteranPair()], { readOnly: true });
+
+    expect(screen.getByText('No guardian assigned')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+  });
+
+  test('mobile: missing paired guardian shows Missing Person and hides Add Guardian', () => {
+    mockViewport(390);
+    renderRoster([missingGuardianPair()]);
+
+    const card = screen.getByRole('article', { name: 'Sage Testerly' });
+    expect(within(card).getByText('Paired guardian')).toBeInTheDocument();
+    expect(within(card).getAllByText('Missing Person').length).toBeGreaterThan(0);
+    expect(within(card).getByText('Paired guardian is not on this flight')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Move guardian/i })).not.toBeInTheDocument();
+    expect(within(card).queryByText('No guardian assigned')).not.toBeInTheDocument();
+    expect(within(card).queryByText('Needs guardian')).not.toBeInTheDocument();
+  });
+
+  test('mobile: veteran with no guardian still shows No guardian assigned and Add Guardian', () => {
+    mockViewport(390);
+    renderRoster([unpairedVeteranPair()]);
+
+    const card = screen.getByRole('article', { name: 'Rowan Mockridge' });
+    expect(within(card).getByText('No guardian assigned')).toBeInTheDocument();
+    const addGuardian = within(card).getByRole('button', { name: 'Add Guardian' });
+    expect(addGuardian).toBeInTheDocument();
+    expect(within(card).getByText('Needs guardian')).toBeInTheDocument();
+    expect(within(card).queryByText('Paired guardian is not on this flight')).not.toBeInTheDocument();
+  });
+
+  test('mobile: read-only roster hides Add Guardian for an unpaired veteran', () => {
+    mockViewport(390);
+    renderRoster([unpairedVeteranPair()], { readOnly: true });
+
+    const card = screen.getByRole('article', { name: 'Rowan Mockridge' });
+    expect(within(card).getByText('No guardian assigned')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Add Guardian' })).not.toBeInTheDocument();
+  });
+
+  test('mobile: clicking Add Guardian opens the pairing dialog', async () => {
+    const user = userEvent.setup();
+    mockViewport(390);
+    renderRoster([unpairedVeteranPair()]);
+
+    const card = screen.getByRole('article', { name: 'Rowan Mockridge' });
+    await user.click(within(card).getByRole('button', { name: 'Add Guardian' }));
+    expect(await screen.findByRole('dialog', { name: 'Add Guardian for Rowan Mockridge' })).toBeInTheDocument();
+  });
+
+  test('does not offer Add Guardian when missingPairedPerson is set on an unpaired veteran', () => {
+    mockViewport(1280);
+    renderRoster([missingGuardianPair(), unpairedVeteranPair()]);
+
+    expect(screen.getByText('Paired guardian is not on this flight')).toBeInTheDocument();
+    expect(screen.getByText('No guardian assigned')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Add Guardian' })).toHaveLength(1);
   });
 });
