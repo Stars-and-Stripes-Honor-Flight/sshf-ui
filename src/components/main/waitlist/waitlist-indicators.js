@@ -58,11 +58,13 @@ export function ConflictChip({ vetType }) {
       size="small"
       sx={{
         fontWeight: 500,
-        maxWidth: '100%',
+        maxWidth: 'none',
         height: 'auto',
         ...(style || {}),
         '& .MuiChip-label': {
           whiteSpace: 'normal',
+          overflow: 'visible',
+          textOverflow: 'clip',
           overflowWrap: 'normal',
           wordBreak: 'normal',
         },
