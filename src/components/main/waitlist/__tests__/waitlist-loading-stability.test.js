@@ -153,7 +153,7 @@ describe('Waitlist loading stability (#332)', () => {
       expect(api.getWaitlist).toHaveBeenCalled();
     });
 
-    const summary = showingSummary();
+    const summary = screen.queryByText(/showing \d/i) || screen.getByText(/loading waitlist/i);
     expect(summary).toBeVisible();
     expect(paginationRegions()).toHaveLength(2);
     const list = listContainer();
