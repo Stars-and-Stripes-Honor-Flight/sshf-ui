@@ -3,14 +3,16 @@
 import * as React from 'react';
 import RouterLink from 'next/link';
 import { usePathname } from 'next/navigation';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { Database as DatabaseIcon } from '@phosphor-icons/react/dist/ssr/Database';
 import { UserCircle as UserCircleIcon } from '@phosphor-icons/react/dist/ssr/UserCircle';
 
 import { paths } from '@/paths';
+import { PERMISSIONS } from '@/lib/auth/permissions';
 import { isNavItemActive } from '@/lib/is-nav-item-active';
+import { usePermissions } from '@/hooks/use-permissions';
 
 // NOTE: First level elements are groups.
 
@@ -22,14 +24,36 @@ const navItems = [
       { key: 'account', title: 'Account', href: paths.main.settings.account, icon: 'user-circle' },
     ],
   },
+  {
+    key: 'administration',
+    title: 'Administration',
+    items: [
+      {
+        key: 'data-export',
+        title: 'Data Export',
+        href: paths.main.settings.dataExport,
+        icon: 'database',
+        permission: PERMISSIONS.EXPORTS_ADMIN,
+      },
+    ],
+  },
 ];
 
 const icons = {
   'user-circle': UserCircleIcon,
+  database: DatabaseIcon,
 };
 
 export function SideNav() {
   const pathname = usePathname();
+  const { can } = usePermissions();
+
+  const visibleGroups = navItems
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || can(item.permission)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div>
@@ -44,7 +68,7 @@ export function SideNav() {
         }}
       >
         <Stack component="ul" spacing={3} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {navItems.map((group) => (
+          {visibleGroups.map((group) => (
             <Stack component="li" key={group.key} spacing={2}>
               {group.title ? (
                 <div>
@@ -79,6 +103,7 @@ function NavItem({ disabled, external, href, icon, pathname, title }) {
               href,
               target: external ? '_blank' : undefined,
               rel: external ? 'noreferrer' : undefined,
+              'aria-current': active ? 'page' : undefined,
             }
           : { role: 'button' })}
         sx={{
@@ -96,7 +121,7 @@ function NavItem({ disabled, external, href, icon, pathname, title }) {
           ...(active && { bgcolor: 'var(--mui-palette-action-selected)', color: 'var(--mui-palette-text-primary)' }),
           '&:hover': {
             ...(!active &&
-              !disabled && { bgcolor: 'var(--mui-palette-action-hover)', color: 'var(---mui-palette-text-primary)' }),
+              !disabled && { bgcolor: 'var(--mui-palette-action-hover)', color: 'var(--mui-palette-text-primary)' }),
           },
         }}
         tabIndex={0}

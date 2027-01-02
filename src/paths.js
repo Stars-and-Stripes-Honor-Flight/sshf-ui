@@ -9,6 +9,7 @@ export const paths = {
     overview: '/',
     settings: {
       account: '/settings/account',
+      dataExport: '/settings/data-export',
     },
     search: {
       list: '/search',

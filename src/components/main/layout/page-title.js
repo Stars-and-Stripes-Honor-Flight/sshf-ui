@@ -22,6 +22,7 @@ const pageTitles = {
   '/search': 'Search Veterans & Guardians',
   '/search-flights': 'Search Flights',
   '/settings/account': 'Account',
+  '/settings/data-export': 'Data Export',
   '/tools/query': 'Ad-hoc Query',
   '/veterans': 'Search Veterans & Guardians',
   '/veterans/create': 'Create Veteran',

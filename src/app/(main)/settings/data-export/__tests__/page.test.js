@@ -138,11 +138,11 @@ describe('Full Data Export page (/settings/data-export)', () => {
     expect(screen.getByRole('heading', { name: /data export/i })).toBeInTheDocument();
     expect(document.title).toBe(`Data Export | ${config.site.name}`);
 
-    expect(screen.getByText(/migration|archival|archive/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/migration|archival|archive/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /reports/i })).toHaveAttribute('href', '/reports');
 
-    expect(screen.getByText(/unencrypted/i)).toBeInTheDocument();
-    expect(screen.getByText(/sensitive/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/unencrypted/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/sensitive/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/google drive/i)).toBeInTheDocument();
     expect(screen.getByText(/do not email|personal devices|usb/i)).toBeInTheDocument();
     expect(screen.getByText(/delete local copies/i)).toBeInTheDocument();
@@ -162,8 +162,8 @@ describe('Full Data Export page (/settings/data-export)', () => {
     const dialog = screen.getByRole('dialog');
     expect(downloadFullDataExport).not.toHaveBeenCalled();
 
-    expect(within(dialog).getByText(/unencrypted/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/logged for security purposes/i)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/unencrypted/i).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/logged for security purposes/i).length).toBeGreaterThan(0);
     expect(within(dialog).getByText(/account/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/time|timestamp/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/0\s*\/\s*500/)).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('Full Data Export page (/settings/data-export)', () => {
     expect(reasonInput).toHaveAttribute('maxlength', '500');
     expect(checkbox).not.toBeChecked();
     expect(confirmButton).toBeDisabled();
-    expect(within(dialog).getByText(/8 characters|at least 8/i)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/8 characters|at least 8/i).length).toBeGreaterThan(0);
 
     // Whitespace or fewer than 8 trimmed characters keeps confirm disabled even when checked.
     await user.click(checkbox);
@@ -242,8 +242,9 @@ describe('Full Data Export page (/settings/data-export)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(screen.getByText(/exp-9f8e7d6c/)).toBeInTheDocument();
-    expect(screen.getByText(/delete local copies/i)).toBeInTheDocument();
+    const completionAlert = screen.getAllByRole('alert').find((alert) => /exp-9f8e7d6c/.test(alert.textContent || ''));
+    expect(completionAlert).toBeDefined();
+    expect(within(completionAlert).getByText(/delete local copies/i)).toBeInTheDocument();
   });
 
   test.each([
@@ -390,10 +391,11 @@ describe('Full Data Export page (/settings/data-export)', () => {
     expect(busyClick.defaultPrevented).toBe(true);
     expect(mockPush).not.toHaveBeenCalled();
 
-    const leaveDialog = await screen.findByRole('dialog', { name: /unsaved|leave/i });
-    await user.click(within(leaveDialog).getByRole('button', { name: /cancel|stay/i }));
+    const leaveDialog = await screen.findByRole('dialog', { name: /leave during export/i });
+    expect(within(leaveDialog).getByText(/cancels the export.*nothing will be saved/i)).toBeInTheDocument();
+    await user.click(within(leaveDialog).getByRole('button', { name: 'Stay on page' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /unsaved|leave/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: /leave during export/i })).not.toBeInTheDocument();
     });
     expect(mockPush).not.toHaveBeenCalled();
 
@@ -401,8 +403,8 @@ describe('Full Data Export page (/settings/data-export)', () => {
       const confirmLeaveClick = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
       navLink.dispatchEvent(confirmLeaveClick);
     });
-    const reopenLeaveDialog = await screen.findByRole('dialog', { name: /unsaved|leave/i });
-    await user.click(within(reopenLeaveDialog).getByRole('button', { name: /discard|leave/i }));
+    const reopenLeaveDialog = await screen.findByRole('dialog', { name: /leave during export/i });
+    await user.click(within(reopenLeaveDialog).getByRole('button', { name: 'Leave page' }));
     expect(mockPush).toHaveBeenCalledWith('/settings/account');
 
     await act(async () => {
@@ -421,11 +423,25 @@ describe('Full Data Export page (/settings/data-export)', () => {
     renderPage();
     await openAndStartExport(user, 'Annual board archive');
 
-    act(() => {
-      window.history.back();
-    });
+    let popCount = 0;
+    const handlePop = () => {
+      popCount += 1;
+    };
+    window.addEventListener('popstate', handlePop);
 
-    expect(screen.queryByRole('dialog', { name: /unsaved|leave/i })).not.toBeInTheDocument();
+    try {
+      act(() => {
+        window.history.back();
+      });
+
+      await waitFor(() => {
+        expect(popCount).toBe(1);
+        expect(window.location.pathname).toBe('/settings/account');
+      });
+      expect(screen.queryByRole('dialog', { name: /leave during export/i })).not.toBeInTheDocument();
+    } finally {
+      window.removeEventListener('popstate', handlePop);
+    }
 
     await act(async () => {
       deferred.resolve({ filename: 'sshf-data-export.zip', exportId: 'exp-back' });
