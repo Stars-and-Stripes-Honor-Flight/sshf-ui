@@ -81,11 +81,29 @@ describe('useHasFullAccess', () => {
           PERMISSIONS.RECORDS_DELETE,
           PERMISSIONS.DOCUMENTS_ADMIN,
           PERMISSIONS.FLIGHTS_MANAGE,
+          PERMISSIONS.EXPORTS_ADMIN,
         ],
       },
     });
 
     expect(renderHook(() => useHasFullAccess()).result.current).toBe(true);
+  });
+
+  test('is false when exports:admin is omitted from an otherwise FULL permission set', () => {
+    mockUseUser.mockReturnValue({
+      user: {
+        permissions: [
+          PERMISSIONS.RECORDS_READ,
+          PERMISSIONS.RECORDS_WRITE,
+          PERMISSIONS.EXPORTS_READ,
+          PERMISSIONS.RECORDS_DELETE,
+          PERMISSIONS.DOCUMENTS_ADMIN,
+          PERMISSIONS.FLIGHTS_MANAGE,
+        ],
+      },
+    });
+
+    expect(renderHook(() => useHasFullAccess()).result.current).toBe(false);
   });
 
   test('is false for WRITE, which does not include flight management or deletes', () => {

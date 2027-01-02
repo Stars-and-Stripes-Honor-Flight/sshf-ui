@@ -1,19 +1,21 @@
 /** @jest-environment node */
 
 import {
-  FULL_ONLY_PERMISSIONS,
-  PERMISSIONS,
   friendlyForbiddenMessage,
+  FULL_ONLY_PERMISSIONS,
   hasFullAccess,
   hasPermission,
+  PERMISSIONS,
   requiredPermissionForPath,
 } from '@/lib/auth/permissions';
 
 describe('permission helpers', () => {
   test('can() is true only when the permission is in the API summary', () => {
     const permissions = [PERMISSIONS.RECORDS_READ, PERMISSIONS.EXPORTS_READ];
+    expect(PERMISSIONS.EXPORTS_ADMIN).toBe('exports:admin');
     expect(hasPermission(permissions, PERMISSIONS.RECORDS_READ)).toBe(true);
     expect(hasPermission(permissions, PERMISSIONS.RECORDS_WRITE)).toBe(false);
+    expect(hasPermission(permissions, PERMISSIONS.EXPORTS_ADMIN)).toBe(false);
     expect(hasPermission(undefined, PERMISSIONS.RECORDS_READ)).toBe(false);
   });
 
@@ -22,10 +24,18 @@ describe('permission helpers', () => {
       PERMISSIONS.RECORDS_DELETE,
       PERMISSIONS.DOCUMENTS_ADMIN,
       PERMISSIONS.FLIGHTS_MANAGE,
+      PERMISSIONS.EXPORTS_ADMIN,
     ]);
     const write = [PERMISSIONS.RECORDS_READ, PERMISSIONS.RECORDS_WRITE, PERMISSIONS.EXPORTS_READ];
+    const missingExportsAdmin = [
+      ...write,
+      PERMISSIONS.RECORDS_DELETE,
+      PERMISSIONS.DOCUMENTS_ADMIN,
+      PERMISSIONS.FLIGHTS_MANAGE,
+    ];
     const full = [...write, ...FULL_ONLY_PERMISSIONS];
     expect(hasFullAccess(write)).toBe(false);
+    expect(hasFullAccess(missingExportsAdmin)).toBe(false);
     expect(hasFullAccess(full)).toBe(true);
   });
 
@@ -41,6 +51,8 @@ describe('permission helpers', () => {
     expect(requiredPermissionForPath('/review/applications')).toBe(PERMISSIONS.APPLICATIONS_REVIEW);
     expect(requiredPermissionForPath('/review/applications/detail')).toBe(PERMISSIONS.APPLICATIONS_REVIEW);
     expect(requiredPermissionForPath('/settings/account')).toBeNull();
+    expect(requiredPermissionForPath('/settings/data-export')).toBe(PERMISSIONS.EXPORTS_ADMIN);
+    expect(requiredPermissionForPath('/settings/data-export/sub')).toBe(PERMISSIONS.EXPORTS_ADMIN);
     expect(requiredPermissionForPath('/')).toBeNull();
   });
 
@@ -82,5 +94,15 @@ describe('friendlyForbiddenMessage', () => {
 
   test('falls back to the same safe authorization message', () => {
     expect(friendlyForbiddenMessage({})).toBe(denial);
+  });
+
+  test('never names exports:admin when an export permission is denied', () => {
+    const message = friendlyForbiddenMessage({
+      message: 'Forbidden: requires permission exports:admin',
+      requiredPermission: 'exports:admin',
+    });
+    expect(message).toBe(denial);
+    expect(message).not.toMatch(/exports:admin/);
+    expect(message).not.toMatch(/Forbidden: requires permission/);
   });
 });

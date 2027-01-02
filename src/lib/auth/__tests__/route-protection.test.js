@@ -36,6 +36,7 @@ const PROTECTED_PATHS = [
   '/search',
   '/search-flights',
   '/settings/account',
+  '/settings/data-export',
   '/tools/query',
   '/veterans',
   '/veterans/create',
