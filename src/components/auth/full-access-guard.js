@@ -13,7 +13,10 @@ import { ErrorFallbackLayout } from '@/components/core/error-fallback';
 import { rosterOutlinedPrimarySx } from '@/components/main/flight/roster-accessible-primary';
 
 function isSettingsPath(pathname) {
-  return typeof pathname === 'string' && (pathname === '/settings' || pathname.startsWith('/settings/'));
+  return (
+    typeof pathname === 'string' &&
+    (pathname === '/settings' || pathname === '/settings/account' || pathname.startsWith('/settings/account/'))
+  );
 }
 
 export function FullAccessGuard({ children }) {

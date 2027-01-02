@@ -126,6 +126,13 @@ class ApiClient {
           errorData.error || errorData.message || `API request failed with status ${activeResponse.status}`
         );
         error.status = activeResponse.status;
+        const retryAfterHeader = activeResponse.headers?.get?.('Retry-After');
+        if (typeof retryAfterHeader === 'string' && /^\d+$/.test(retryAfterHeader.trim())) {
+          const parsedRetryAfter = Number.parseInt(retryAfterHeader.trim(), 10);
+          if (parsedRetryAfter > 0) {
+            error.retryAfter = parsedRetryAfter;
+          }
+        }
         if (Array.isArray(errorData.dropped)) {
           error.dropped = errorData.dropped;
         }

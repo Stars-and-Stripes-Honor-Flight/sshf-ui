@@ -12,6 +12,7 @@ export const PERMISSIONS = {
   RECORDS_DELETE: 'records:delete',
   DOCUMENTS_ADMIN: 'documents:admin',
   FLIGHTS_MANAGE: 'flights:manage',
+  EXPORTS_ADMIN: 'exports:admin',
   APPLICATIONS_REVIEW: 'applications:review',
   APPLICATIONS_ACCEPT: 'applications:accept',
   MEDICAL_READ: 'medical:read',
@@ -23,6 +24,7 @@ export const FULL_ONLY_PERMISSIONS = [
   PERMISSIONS.RECORDS_DELETE,
   PERMISSIONS.DOCUMENTS_ADMIN,
   PERMISSIONS.FLIGHTS_MANAGE,
+  PERMISSIONS.EXPORTS_ADMIN,
 ];
 
 /**
@@ -51,6 +53,7 @@ export const NAV_LEAF_PERMISSION = {
 };
 
 const ROUTE_PERMISSIONS = [
+  { prefix: '/settings/data-export', permission: PERMISSIONS.EXPORTS_ADMIN },
   { prefix: '/veterans/create', permission: PERMISSIONS.RECORDS_WRITE },
   { prefix: '/guardians/create', permission: PERMISSIONS.RECORDS_WRITE },
   { prefix: '/flights/create', permission: PERMISSIONS.FLIGHTS_MANAGE },
@@ -84,7 +87,12 @@ export function requiredPermissionForPath(pathname) {
     return null;
   }
 
-  if (pathname === '/' || pathname === '/settings' || pathname.startsWith('/settings/')) {
+  if (
+    pathname === '/' ||
+    pathname === '/settings' ||
+    pathname === '/settings/account' ||
+    pathname.startsWith('/settings/account/')
+  ) {
     return null;
   }
 

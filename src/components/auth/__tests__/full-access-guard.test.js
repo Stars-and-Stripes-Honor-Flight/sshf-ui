@@ -193,6 +193,74 @@ describe('FullAccessGuard', () => {
     expect(screen.queryByText(/don't have access to this page/i)).not.toBeInTheDocument();
   });
 
+  test('renders /settings/data-export for a user with exports:admin', () => {
+    mockUsePermissions.mockReturnValue(permissionsFor([PERMISSIONS.EXPORTS_ADMIN]));
+    mockUsePathname.mockReturnValue('/settings/data-export');
+
+    renderWithUser(
+      <FullAccessGuard>
+        <div>Data export content</div>
+      </FullAccessGuard>
+    );
+
+    expect(requiredPermissionForPath('/settings/data-export')).toBe(PERMISSIONS.EXPORTS_ADMIN);
+    expect(screen.getByText('Data export content')).toBeInTheDocument();
+  });
+
+  test('blocks /settings/data-export for a zero-role user without naming exports:admin', () => {
+    mockUsePermissions.mockReturnValue(permissionsFor([]));
+    mockUsePathname.mockReturnValue('/settings/data-export');
+
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Data export content</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: [], hasAccess: false }
+    );
+
+    expect(screen.queryByText('Data export content')).not.toBeInTheDocument();
+    expectSharedDenial();
+    expect(screen.queryByText(/exports:admin/i)).not.toBeInTheDocument();
+  });
+
+  test('blocks /settings/data-export for a WRITE user without naming exports:admin', () => {
+    const writePermissions = [PERMISSIONS.RECORDS_READ, PERMISSIONS.RECORDS_WRITE, PERMISSIONS.EXPORTS_READ];
+    mockUsePermissions.mockReturnValue(permissionsFor(writePermissions));
+    mockUsePathname.mockReturnValue('/settings/data-export');
+
+    renderWithUser(
+      <main>
+        <FullAccessGuard>
+          <div>Data export content</div>
+        </FullAccessGuard>
+      </main>,
+      { permissions: writePermissions }
+    );
+
+    expect(screen.queryByText('Data export content')).not.toBeInTheDocument();
+    expectSharedDenial();
+    expect(screen.queryByText(/exports:admin/i)).not.toBeInTheDocument();
+  });
+
+  test('shows a safe connectivity message on /settings/data-export when the permissions probe failed', () => {
+    mockUsePermissions.mockReturnValue(permissionsFor([]));
+    mockUseMembershipProbeFailed.mockReturnValue(true);
+    mockUsePathname.mockReturnValue('/settings/data-export');
+
+    renderWithUser(
+      <FullAccessGuard>
+        <div>Data export content</div>
+      </FullAccessGuard>
+    );
+
+    expect(screen.queryByText('Data export content')).not.toBeInTheDocument();
+    expect(screen.getByText(/could not verify your permissions/i)).toBeInTheDocument();
+    expect(screen.queryByText(/exports:admin/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/localhost/i)).not.toBeInTheDocument();
+  });
+
   test('logs out from the shared denial', async () => {
     const user = userEvent.setup();
     mockUsePermissions.mockReturnValue(permissionsFor([]));

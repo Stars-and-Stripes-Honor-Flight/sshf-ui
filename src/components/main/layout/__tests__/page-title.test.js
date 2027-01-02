@@ -2,6 +2,7 @@ import * as React from 'react';
 import { render } from '@testing-library/react';
 
 import { config } from '@/config';
+
 import { PageTitle } from '../page-title';
 
 describe('PageTitle', () => {
@@ -21,6 +22,10 @@ describe('PageTitle', () => {
     rerender(<PageTitle pathname="/review/applications/detail" />);
 
     expect(document.title).toBe(`Review Application | ${config.site.name}`);
+
+    rerender(<PageTitle pathname="/settings/data-export" />);
+
+    expect(document.title).toBe(`Data Export | ${config.site.name}`);
   });
 
   test('resets to the site name for an unrecognized main route', () => {

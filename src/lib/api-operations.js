@@ -1,3 +1,5 @@
+import { notifyPermissionsStale } from '@/lib/auth/permissions-refresh';
+
 export const operationsApiMethods = {
   // Get recent activity
   async getRecentActivity({ type = 'modified', offset = 0, limit = 20 } = {}) {
@@ -251,5 +253,26 @@ export const operationsApiMethods = {
       method: 'GET',
     });
     return response.json();
+  },
+
+  /**
+   * Stream the full logistics database as a ZIP archive (requires exports:admin).
+   * Returns the raw Response so callers can read Content-Disposition, X-Export-Id, and blob().
+   */
+  async exportFullData({ reason } = {}) {
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : '';
+    const payload = trimmedReason ? { reason: trimmedReason } : {};
+
+    try {
+      return await this.request('/exports/full', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      if (error?.status === 403 && !error?.requiredPermission) {
+        notifyPermissionsStale();
+      }
+      throw error;
+    }
   },
 };
