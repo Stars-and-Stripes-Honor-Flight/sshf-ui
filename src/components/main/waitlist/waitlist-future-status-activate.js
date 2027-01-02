@@ -4,7 +4,6 @@ import * as React from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControl from '@mui/material/FormControl';
@@ -12,7 +11,6 @@ import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Info as InfoIcon } from '@phosphor-icons/react/dist/ssr/Info';
 import { Lightning as LightningIcon } from '@phosphor-icons/react/dist/ssr/Lightning';
@@ -20,8 +18,9 @@ import { X as XIcon } from '@phosphor-icons/react/dist/ssr/X';
 
 import { api } from '@/lib/api';
 import { toastActivateFutureStatusResult } from '@/lib/flight-status-bulk-toast';
+import { DialogActionBar, DialogActionHelper } from '@/components/core/dialog-action-bar';
 import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
-import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { GRID_TOUCH_FIELD_SX, GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
 import { toast } from '@/components/core/toaster';
 
 const FUTURE_STATUSES = ['Future-Spring', 'Future-Fall', 'Future-PostRestriction'];
@@ -40,11 +39,10 @@ function cancelButtonSx(theme) {
 }
 
 function futureStatusFieldSx(theme) {
+  const fieldHeights = GRID_TOUCH_FIELD_SX(theme);
   return {
-    mt: 2,
-    '& .MuiInputBase-root': {
-      minHeight: { xs: 44, md: 40 },
-    },
+    mt: theme.spacing(2),
+    ...fieldHeights,
     ...theme.applyStyles('dark', {
       '& .MuiInputLabel-root.Mui-focused, & .MuiInputLabel-root.MuiFormLabel-filled': {
         color: GRID_DARK_ACCENT,
@@ -139,10 +137,7 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
               label="Future status"
               required
               onChange={(event) => setFutureStatus(event.target.value)}
-              sx={{
-                '--Input-minHeight': { xs: '44px', md: '40px' },
-                minHeight: { xs: 44, md: 40 },
-              }}
+              sx={(theme) => GRID_TOUCH_FIELD_SX(theme)}
             >
               {FUTURE_STATUSES.map((status) => (
                 <MenuItem key={status} value={status}>
@@ -169,11 +164,13 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
             Waitlist tab you are viewing.
           </Alert>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <Button type="button" onClick={closeDialog} disabled={activating} sx={cancelButtonSx}>
-            Cancel
-          </Button>
-          <Stack spacing={0.75} sx={{ alignItems: 'flex-end' }}>
+        <DialogActionBar
+          cancel={
+            <Button type="button" onClick={closeDialog} disabled={activating} sx={cancelButtonSx}>
+              Cancel
+            </Button>
+          }
+          primary={
             <Button
               type="button"
               variant="contained"
@@ -189,19 +186,16 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
             >
               {activating ? 'Activating…' : 'Activate'}
             </Button>
-            {!futureStatus ? (
-              <Typography
-                id={activateHelpId}
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'flex', alignItems: 'center', gap: 0.5, textAlign: 'right' }}
-              >
+          }
+          helper={
+            !futureStatus ? (
+              <DialogActionHelper id={activateHelpId}>
                 <InfoIcon size={14} aria-hidden />
                 Select a Future status to enable Activate.
-              </Typography>
-            ) : null}
-          </Stack>
-        </DialogActions>
+              </DialogActionHelper>
+            ) : null
+          }
+        />
       </Dialog>
     </>
   );

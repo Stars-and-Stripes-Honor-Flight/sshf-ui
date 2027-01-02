@@ -271,6 +271,7 @@ export function colorSchemes(config) {
           light: redOrange[400],
           main: redOrange[500],
           dark: redOrange[600],
+          text: redOrange[700],
           contrastText: 'var(--mui-palette-common-white)',
           activated: 'rgba(var(--mui-palette-error-mainChannel) / var(--mui-palette-action-activatedOpacity))',
           hovered: 'rgba(var(--mui-palette-error-mainChannel) / var(--mui-palette-action-hoverOpacity))',

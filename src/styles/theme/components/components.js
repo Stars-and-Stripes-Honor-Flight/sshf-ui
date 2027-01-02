@@ -12,9 +12,11 @@ import { MuiCardContent } from './card-content';
 import { MuiCardHeader } from './card-header';
 import { MuiCheckbox } from './checkbox';
 import { MuiChip } from './chip';
+import { MuiCircularProgress } from './circular-progress';
 import { MuiFilledInput } from './filled-input';
 import { MuiFormControlLabel } from './form-control-label';
 import { MuiFormGroup } from './form-group';
+import { MuiFormHelperText } from './form-helper-text';
 import { MuiFormLabel } from './form-label';
 import { MuiIconButton } from './icon-button';
 import { MuiInput } from './input';
@@ -62,10 +64,12 @@ export const components = {
   MuiCardHeader,
   MuiCheckbox,
   MuiChip,
+  MuiCircularProgress,
   MuiCssBaseline,
   MuiFilledInput,
   MuiFormControlLabel,
   MuiFormGroup,
+  MuiFormHelperText,
   MuiFormLabel,
   MuiIconButton,
   MuiInput,

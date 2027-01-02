@@ -12,6 +12,7 @@ import { Controller } from 'react-hook-form';
 
 import { PhoneNumberInput } from '@/components/main/shared/phone-number-input';
 import { normalizeGridProps } from '@/components/main/shared/normalize-grid-props';
+import { controls } from '@/styles/theme/controls';
 
 /**
  * Labeled text, multiline, and phone input wired to react-hook-form.
@@ -100,20 +101,26 @@ export function FormTextField({
                 alignItems={{ xs: 'stretch', sm: 'center' }}
                 justifyContent="space-between"
                 spacing={2}
-                sx={{
-                  mb: 1,
-                  minHeight: { xs: 80, sm: 40 },
-                  flexWrap: 'wrap',
-                  rowGap: 1,
+                sx={(theme) => {
+                  const size = theme.controls ?? controls;
+                  return {
+                    mb: theme.spacing(1),
+                    minHeight: { xs: size.labelActionRowMinHeightXs, sm: size.height },
+                    flexWrap: 'wrap',
+                    rowGap: theme.spacing(1),
+                  };
                 }}
               >
                 {labelNode}
                 {labelAction ? (
                   <Box
-                    sx={{
-                      flexShrink: 0,
-                      whiteSpace: 'nowrap',
-                      '& > *': { minHeight: { xs: 44, sm: 'auto' } },
+                    sx={(theme) => {
+                      const size = theme.controls ?? controls;
+                      return {
+                        flexShrink: 0,
+                        whiteSpace: 'nowrap',
+                        '& > *': { minHeight: { xs: size.heightMobile, sm: 'auto' } },
+                      };
                     }}
                   >
                     {labelAction}
