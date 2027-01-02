@@ -20,7 +20,8 @@ import { api } from '@/lib/api';
 import { toastActivateFutureStatusResult } from '@/lib/flight-status-bulk-toast';
 import { DialogActionBar, DialogActionHelper } from '@/components/core/dialog-action-bar';
 import { GRID_DARK_ACCENT } from '@/components/core/grid/grid-accent';
-import { GRID_TOUCH_FIELD_SX, GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { GRID_TOUCH_TARGET_SX } from '@/components/core/grid/grid-touch-targets';
+import { controls } from '@/styles/theme/controls';
 import { toast } from '@/components/core/toaster';
 
 const FUTURE_STATUSES = ['Future-Spring', 'Future-Fall', 'Future-PostRestriction'];
@@ -36,10 +37,18 @@ function cancelButtonSx(theme) {
 }
 
 function futureStatusFieldSx(theme) {
-  const fieldHeights = GRID_TOUCH_FIELD_SX(theme);
+  const size = theme.controls ?? controls;
   return {
     mt: theme.spacing(2),
-    ...fieldHeights,
+    '& .MuiInputBase-root': {
+      minHeight: { xs: size.heightMobile, md: size.height },
+      height: { xs: size.heightMobile, md: size.height },
+      '--Input-minHeight': { xs: size.heightMobile, md: size.height },
+      fontSize: size.fontSize,
+    },
+    '& .MuiInputBase-input, & .MuiSelect-select': {
+      fontSize: size.fontSize,
+    },
     ...theme.applyStyles('dark', {
       '& .MuiInputLabel-root.Mui-focused, & .MuiInputLabel-root.MuiFormLabel-filled': {
         color: GRID_DARK_ACCENT,
@@ -134,7 +143,6 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
               label="Future status"
               required
               onChange={(event) => setFutureStatus(event.target.value)}
-              sx={(theme) => GRID_TOUCH_FIELD_SX(theme)}
             >
               {FUTURE_STATUSES.map((status) => (
                 <MenuItem key={status} value={status}>

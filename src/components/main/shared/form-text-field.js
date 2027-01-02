@@ -120,6 +120,11 @@ export function FormTextField({
                         flexShrink: 0,
                         whiteSpace: 'nowrap',
                         '& > *': { minHeight: { xs: size.heightMobile, sm: 'auto' } },
+                        '& .MuiButton-root': {
+                          minHeight: { xs: size.heightMobile, md: size.height },
+                          '--Button-minHeight': { xs: size.heightMobile, md: size.height },
+                          fontSize: size.fontSize,
+                        },
                       };
                     }}
                   >

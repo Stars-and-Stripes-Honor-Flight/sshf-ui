@@ -20,6 +20,7 @@ import { Users } from '@phosphor-icons/react/dist/ssr/Users';
 import { useWatch } from 'react-hook-form';
 
 import { paths } from '@/paths';
+import { controls } from '@/styles/theme/controls';
 import {
   CONTACT_COPY_ACTIONS,
   formatOverwriteMessage,
@@ -474,13 +475,19 @@ export function ContactInfoSection({
               <Button
                 startIcon={<MagnifyingGlass size={18} weight="bold" />}
                 variant="outlined"
-                size="small"
+                size="medium"
                 onClick={handleSearchForGuardian}
-                sx={{
-                  borderRadius: 1,
-                  textTransform: 'none',
-                  fontWeight: 'medium',
-                  ml: 'auto',
+                sx={(theme) => {
+                  const size = theme.controls ?? controls;
+                  return {
+                    borderRadius: size.radius,
+                    textTransform: 'none',
+                    fontWeight: size.fontWeight,
+                    ml: 'auto',
+                    minHeight: { xs: size.heightMobile, md: size.height },
+                    '--Button-minHeight': { xs: size.heightMobile, md: size.height },
+                    fontSize: size.fontSize,
+                  };
                 }}
               >
                 Search for Guardian

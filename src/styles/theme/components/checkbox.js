@@ -56,7 +56,7 @@ export const MuiCheckbox = {
       padding: 0,
       '&.Mui-focusVisible': { outline: '2px solid var(--mui-palette-primary-text)' },
       ...theme.applyStyles('dark', {
-        '&.Mui-checked': {
+        '&.Mui-checked.MuiCheckbox-colorPrimary:not(.Mui-disabled)': {
           color: 'var(--mui-palette-primary-text)',
           '& svg path': {
             stroke: 'var(--mui-palette-common-black)',
