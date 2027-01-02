@@ -10,7 +10,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 2 : undefined,
   reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 60_000,
   use: {
@@ -21,12 +21,12 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /mobile-layout\.spec\.mjs/,
+      testIgnore: /mobile-.*\.spec\.mjs/,
     },
     {
       name: 'mobile-chrome',
       use: { ...devices['Pixel 5'] },
-      testMatch: /mobile-layout\.spec\.mjs/,
+      testMatch: /mobile-.*\.spec\.mjs/,
     },
   ],
   webServer: {

@@ -16,7 +16,7 @@ export function FormSectionHeader({ icon: Icon, title, actions }) {
       <Stack direction="row" alignItems="center" spacing={2}>
         <Box
           sx={{
-            backgroundColor: 'primary.main',
+            backgroundColor: 'primary.text',
             width: 4,
             height: 24,
             borderRadius: 1,
@@ -27,7 +27,7 @@ export function FormSectionHeader({ icon: Icon, title, actions }) {
             <Icon
               size={24}
               weight="bold"
-              color="var(--mui-palette-primary-main)"
+              color="var(--mui-palette-primary-text)"
             />
           )}
           <Typography

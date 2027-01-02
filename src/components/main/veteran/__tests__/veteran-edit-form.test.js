@@ -405,9 +405,11 @@ describe('VeteranEditForm - Update Functionality', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledTimes(1);
     });
-    expect(toast.error).toHaveBeenCalledWith(
-      'Failed to update veteran: You do not have permission to do that. This action requires records:write.'
-    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    const toastMessage = toast.error.mock.calls[0][0];
+    expect(toastMessage).toMatch(/don't have access to this page/i);
+    expect(toastMessage).toMatch(/contact an SSHF administrator/i);
+    expect(toastMessage).not.toMatch(/records:write/);
   });
 
   test('updates _rev state when veteran prop changes', async () => {

@@ -60,9 +60,7 @@ export function FormSectionNavigation({ sections }) {
 
   React.useEffect(() => {
     const readFallbackTop = () => {
-      const fromVar = getComputedStyle(document.documentElement)
-        .getPropertyValue('--MainNav-height')
-        .trim();
+      const fromVar = getComputedStyle(document.documentElement).getPropertyValue('--MainNav-height').trim();
       const parsed = parseFloat(fromVar);
       return Number.isFinite(parsed) ? parsed : 56;
     };
@@ -109,7 +107,7 @@ export function FormSectionNavigation({ sections }) {
       sx={{
         position: 'sticky',
         top: `${stickyTopPx}px`,
-        zIndex: 1100,
+        zIndex: (theme) => theme.zIndex.appBar,
         display: 'flex',
         flexWrap: 'nowrap',
         gap: 1,

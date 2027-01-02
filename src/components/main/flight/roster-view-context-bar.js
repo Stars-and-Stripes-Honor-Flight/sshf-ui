@@ -12,7 +12,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 
 import { ACTIVITY_PRESETS } from '@/components/main/flight/column-configs';
 import { RosterFilterToggleButton } from '@/components/main/flight/roster-filter-toggle-button';
-import { ROSTER_DARK_PRIMARY, rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
+import { rosterAccessiblePrimaryColor } from '@/components/main/flight/roster-accessible-primary';
 import { TOUCH_FIELD_SX, TOUCH_TARGET_SX } from '@/components/main/flight/roster-touch-targets';
 
 function ContextTitle({ children }) {
@@ -27,7 +27,7 @@ function ContextTitle({ children }) {
           width: 6,
           height: 6,
           borderRadius: '50%',
-          bgcolor: theme.palette.mode === 'dark' ? ROSTER_DARK_PRIMARY : 'primary.main',
+          bgcolor: titleColor,
           flexShrink: 0,
         }}
       />

@@ -1,10 +1,12 @@
 import React from 'react';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import '@testing-library/jest-dom';
 
-import { ErrorState } from '@/components/core/error-state';
 import { renderWithUser } from '@/test/render-with-user';
+
+import { ErrorState } from '@/components/core/error-state';
 
 function expectNamedBy(element, pattern) {
   expect(element).not.toHaveAttribute('aria-label');
@@ -29,9 +31,7 @@ describe('ErrorState (#336)', () => {
   });
 
   test('shows no button when Try again has no handler', () => {
-    renderWithUser(
-      <ErrorState message="Couldn't load these results." actionLabel="Try again" />
-    );
+    renderWithUser(<ErrorState message="Couldn't load these results." actionLabel="Try again" />);
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
@@ -41,13 +41,7 @@ describe('ErrorState (#336)', () => {
     const user = userEvent.setup();
     const onAction = jest.fn();
 
-    renderWithUser(
-      <ErrorState
-        message="Couldn't load these results."
-        actionLabel="Try again"
-        onAction={onAction}
-      />
-    );
+    renderWithUser(<ErrorState message="Couldn't load these results." actionLabel="Try again" onAction={onAction} />);
 
     const alert = screen.getByRole('alert', { name: /Couldn't load these results/i });
     const retry = within(alert).getByRole('button', { name: 'Try again' });
@@ -74,9 +68,7 @@ describe('ErrorState (#336)', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Flight not found' })).toBeInTheDocument();
-    expect(screen.getByRole('alert', { name: /This flight is not in the system/i })).toHaveClass(
-      'MuiAlert-colorError'
-    );
+    expect(screen.getByRole('alert', { name: /This flight is not in the system/i })).toHaveClass('MuiAlert-colorError');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to Flights' }));
@@ -106,5 +98,24 @@ describe('ErrorState (#336)', () => {
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('renders an illustrated full-page mode with the shared illustration', () => {
+    renderWithUser(
+      <ErrorState
+        illustrated
+        title="Something went wrong"
+        message="This page couldn’t be displayed. Try again, or go back to Search."
+        illustration="/assets/error.svg"
+        helper="If it keeps happening, contact an SSHF administrator."
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+    expect(screen.getByText('This page couldn’t be displayed. Try again, or go back to Search.')).toBeInTheDocument();
+    expect(screen.getByText('If it keeps happening, contact an SSHF administrator.')).toBeInTheDocument();
+    expect(document.querySelector('img[src="/assets/error.svg"]')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
   });
 });
