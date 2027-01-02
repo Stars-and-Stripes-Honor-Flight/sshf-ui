@@ -25,9 +25,6 @@ import { toast } from '@/components/core/toaster';
 
 const FUTURE_STATUSES = ['Future-Spring', 'Future-Fall', 'Future-PostRestriction'];
 
-/** Dark enough on the light info alert fill to clear 3:1 non-text contrast. */
-const INFO_ICON_LIGHT = '#0d6d91';
-
 function cancelButtonSx(theme) {
   return {
     ...GRID_TOUCH_TARGET_SX(theme),
@@ -153,11 +150,8 @@ export function WaitlistFutureStatusActivate({ onActivated }) {
             severity="info"
             icon={<InfoIcon size={20} aria-hidden />}
             sx={(theme) => ({
-              mt: 2,
-              '& .MuiAlert-icon': { color: INFO_ICON_LIGHT },
-              ...theme.applyStyles('dark', {
-                '& .MuiAlert-icon': { color: GRID_DARK_ACCENT },
-              }),
+              mt: theme.spacing(2),
+              '& .MuiAlert-icon': (theme) => ({ color: theme.palette.info.icon }),
             })}
           >
             This updates <strong>every matching record in the database</strong> — veterans and guardians — not just the
